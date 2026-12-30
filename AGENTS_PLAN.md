@@ -1169,7 +1169,7 @@ concept, the reason is nearly always that the act is a person's and MCP carries 
 | Consult and message | `/consults`, `/messages` | `consult_employee`, `get_consult`, `send_message`; `consults`, `message_threads` | `armada consult`, `armada message` | `ConsultsClient`, `MessagesClient` | | `cns_`, `mth_`, `emg_` |
 | Escalation | `/escalations` | `escalate`, `answer_escalation`; `escalations` | `armada escalation` | `EscalationsClient` | `escalation.changed` | `esc_` |
 | Guard and budget | `/guards`, `/budgets` | `explain_guard`; `guard_events`, `budgets`. Changing either is a person's act | `armada guard`, `armada budget` | `GuardsClient`, `BudgetsClient` | `guard.tripped`, `budget.changed` | `gev_`, `bdg_` |
-| Secret and grant | `/secrets`, `/secrets/{id}/reveal`, `/secret-grants` | `grant_secret`, `preview_secret_grant`, `revoke_secret_grant`; `secrets`, `secret_grants`, `secret_uses`. Writing a value is a person's act, and no tool reveals one | `armada secret` | `SecretsClient`, `SecretGrantsClient` | `secret.expiring`, `secret.revealed` | `sec_`, `sgr_` |
+| Secret and grant | `/secrets`, `/secrets/{id}/reveal`, `/secret-grants` | `get_secret`, `grant_secret`, `preview_secret_grant`, `revoke_secret_grant`; `secrets`, `secret_grants`, `secret_uses`. Writing a value is a person's act, and `get_secret` gives an employee's own run a value it was granted | `armada secret` | `SecretsClient`, `SecretGrantsClient` | `secret.expiring`, `secret.revealed` | `sec_`, `sgr_` |
 | Registry | `/registries` | `check_published`, `add_registry`, `update_registry`, `remove_registry`, `probe_registry`; `registries` | `armada registry` | `RegistriesClient` | `registry.changed` | `reg_` |
 | Release | `/releases`, `/release-approvals`, `/publish-intents` | `preview_release`, `propose_version`, `claim_publish_intent`, `publish_package`, `armada_submit_release`, `propose_withdrawal`; `publish_intents`. Approving is a person's act | `armada release` | `ReleasesClient`, `ReleaseApprovalsClient` | `release.approval` | `rel_` (kept), `pin_` |
 | Dependent updates | `/fleets/{id}/dependencies`, `/propagations` | `open_dependent_updates`; `propagations` | `armada deps` | `FleetsClient`, `ReleasesClient` | `propagation.changed` | `pgn_` |
@@ -5311,7 +5311,8 @@ pipeline.
 - [x] **AG-8.5** Delivery at launch. `SecretDeliveryPlanner` is the one place that decides what a process is handed,
   as `RuntimeLoginEnvironmentPlanner` is for logins. For a mission whose employee, duty, vessel and registry match a
   grant, it sets the variable or writes the file (owner-only, in a directory private to the run and outside the
-  workspace, removed when the run ends) for that process alone. Turns of every kind receive no secrets. Both launch
+  workspace, removed when the run ends) for that process alone. Turns of every kind receive no secrets (changed
+  2026-12-29: a turn that a signed-in person started reads a granted value with `get_secret`). Both launch
   paths, the captain launch in `BaseAgentRuntime` and the check run in `CheckRunService`, also strip Armada's own
   variables from the environment they pass on. Today a captain's launch removes only the initial admin password and
   a check run inherits everything, so whatever the Admiral was started with reaches a process by inheritance. A
@@ -5521,7 +5522,8 @@ pipeline.
   `revoke_secret_grant`. For a person's harness: `add_registry`, `update_registry`, `remove_registry` and
   `probe_registry`. Writing a secret, creating a first grant and approving a release are a person's acts and have no
   tool. The `enumerate` types `secret_grants`, `secret_uses`, `registries`, `publish_intents`, `propagations` and
-  `outward_posts`. No tool returns a secret value, and each tool's description says so. Evidence:
+  `outward_posts`. No tool returns a secret value, and each tool's description says so (changed 2026-12-29: `get_secret`
+  returns one to the run of the employee it was granted to). Evidence:
   `E2E.McpTenantIsolation`. Merged 2026-12-18. On the join with Phases 5 and 6: SQLite 581 of 587 targeted cases,
   the six failures fixed and rerun; PostgreSQL 119 of 119; upgrade from 1.7.0 10 of 10 on both databases; registries
   are local, with no real key.

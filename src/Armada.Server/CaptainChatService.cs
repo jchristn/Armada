@@ -16,6 +16,7 @@ namespace Armada.Server
     using Armada.Core.Protocol;
     using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
+    using Armada.Core.Services.Secrets;
     using Armada.Runtimes;
     using Armada.Runtimes.Interfaces;
     using Armada.Server.Ask;
@@ -44,6 +45,11 @@ namespace Armada.Server
         /// requireHarborForLaunch. Null runs every turn on the Admiral host.
         /// </summary>
         public CaptainLaunchRouter? LaunchRouter { get; set; } = null;
+
+        /// <summary>
+        /// Prepares an employee's turn for the secrets it was granted, or null: get_secret then gives a turn nothing.
+        /// </summary>
+        public TurnSecretDelivery? Secrets { get; set; } = null;
 
         #endregion
 
@@ -220,8 +226,11 @@ namespace Armada.Server
             string prompt = options.Prompt;
             bool showThinking = options.ShowThinking;
             ToolCallCollector toolCalls = new ToolCallCollector();
-            Action<string> emitChunk = delta => { if (!String.IsNullOrEmpty(delta)) { try { options.OnChunk?.Invoke(delta); } catch { } } };
-            Action<string> emitThinking = delta => { if (!String.IsNullOrEmpty(delta)) { try { options.OnThinking?.Invoke(delta); } catch { } } };
+            // Each line is already free of delivered secrets, but a value can be spread over several deltas.
+            SecretStreamRedactor chunkGuard = new SecretStreamRedactor();
+            SecretStreamRedactor thinkingGuard = new SecretStreamRedactor();
+            Action<string> emitChunk = delta => { if (!String.IsNullOrEmpty(delta)) PassOn(chunkGuard, delta, options.OnChunk); };
+            Action<string> emitThinking = delta => { if (!String.IsNullOrEmpty(delta)) PassOn(thinkingGuard, delta, options.OnThinking); };
             Action<CaptainToolActivity> emitTool = activity =>
             {
                 toolCalls.Observe(activity);
@@ -249,6 +258,7 @@ namespace Armada.Server
 
             IAgentRuntime? runtime = null;
             RemoteAgentRuntime? remoteRuntime = null;
+            IAsyncDisposable? secrets = null;
             int processId = -1;
 
             try
@@ -784,6 +794,7 @@ namespace Armada.Server
                 {
                     Armada.Core.Services.CaptainEligibility.RequireActive(await _Database.Captains.ReadAsync(captain.Id).ConfigureAwait(false) ?? captain);
                     await Armada.Runtimes.Logins.RuntimeLoginBinding.BindAsync(runtime, captain, _RuntimeFactory.LoginResolver, token).ConfigureAwait(false);
+                    if (Secrets != null) secrets = await Secrets.PrepareAsync(run, runtime, token).ConfigureAwait(false);
                     processId = await runtime.StartAsync(
                         remoteRuntime != null ? (requestedDirectory ?? String.Empty) : localDirectory,
                         prompt,
@@ -825,6 +836,8 @@ namespace Armada.Server
                 }
 
                 int? exitCode = await exitSource.Task.ConfigureAwait(false);
+                PassOn(chunkGuard, null, options.OnChunk);
+                PassOn(thinkingGuard, null, options.OnThinking);
 
                 string? recordedFailure;
                 lock (outputLock) recordedFailure = openCodeProviderFailure;
@@ -860,6 +873,8 @@ namespace Armada.Server
                     return Failed(Armada.Core.Services.CaptainFailureReason.Append(noReply, why));
                 }
 
+                reply = DeliveredSecrets.Redact(reply);
+
                 // For non-Mux runtimes, lift the prompt-instructed <thinking> block out of the reply so it
                 // renders in the collapsible thinking section instead of inline with the final answer.
                 if (showThinking && !isMux)
@@ -885,7 +900,7 @@ namespace Armada.Server
                 long? realOutputTokens = telemetry.OutputTokens;
 
                 string thinkingText;
-                lock (outputLock) thinkingText = thinking.ToString().Trim();
+                lock (outputLock) thinkingText = DeliveredSecrets.Redact(thinking.ToString().Trim());
 
                 CaptainChatResponse response = new CaptainChatResponse
                 {
@@ -933,11 +948,23 @@ namespace Armada.Server
             }
             finally
             {
+                if (secrets != null) await secrets.DisposeAsync().ConfigureAwait(false);
                 try { DirectoryRemoval.Delete(workingDirectory); }
                 catch { }
             }
         }
 
+        // Pass a delta on without the values of delivered secrets; null passes on what was held back.
+        private static void PassOn(SecretStreamRedactor guard, string? delta, Action<string>? to)
+        {
+            lock (guard)
+            {
+                string ready = delta == null ? guard.Flush() : guard.Push(delta);
+                if (ready.Length == 0) return;
+                try { to?.Invoke(ready); }
+                catch { }
+            }
+        }
 
         private static string HarborLabel(CaptainChatTurnOptions options, string harborId)
         {

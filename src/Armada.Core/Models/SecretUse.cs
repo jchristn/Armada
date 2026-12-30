@@ -44,7 +44,7 @@ namespace Armada.Core.Models
         public SecretRunKindEnum RunKind { get; set; } = SecretRunKindEnum.Mission;
 
         /// <summary>
-        /// The mission or the check run.
+        /// The mission, the check run or the conversation.
         /// </summary>
         public string RunId { get; set; } = "";
 
@@ -74,7 +74,7 @@ namespace Armada.Core.Models
         public SecretDeliveryModeEnum DeliveryMode { get; set; } = SecretDeliveryModeEnum.EnvironmentVariable;
 
         /// <summary>
-        /// The variable or header that named it, or null.
+        /// The variable or header that named it, or null when the run fetched it with get_secret.
         /// </summary>
         public string? VariableName { get; set; } = null;
 

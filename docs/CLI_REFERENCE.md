@@ -5319,7 +5319,7 @@ armada secret grant <SECRET> [options]
 | `--registry <VALUE>` | Registry it may publish to (repeatable; required for a registry key) |
 | `--tool-server <VALUE>` | Tool server of that employee that receives it instead, by name or id |
 | `--variable <VALUE>` | Variable that holds the value, or the path of its file with --file (default: the name of the secret in capitals) |
-| `--vessel <VALUE>` | Vessel it may be used on, by name or id, or * for every vessel (repeatable) |
+| `--vessel <VALUE>` | Vessel it may be used on, by name or id, or * for every vessel and for conversations (repeatable) |
 | `--workflow-profile <VALUE>` | Workflow profile (wfp_ prefix) whose checks receive it when a person starts them |
 
 ### armada secret grants

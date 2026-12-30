@@ -4,6 +4,22 @@ All notable changes to Armada are documented in this file.
 
 ---
 
+## Unreleased
+
+### Fixed
+
+- **An employee can use a granted secret in a conversation.** Secrets reached missions only. When a signed-in person asks for it,
+  the employee now reads the value with the new MCP tool `get_secret`, which needs no approval beyond the grant and works in
+  missions too. The grant must cover every vessel (`*`), because a conversation has none. Turns that an outside party, a wake or
+  Armada itself started are still refused, with the reason and what to change. A value that only a Harbor holds stays there: a turn
+  on that Harbor receives it in the variable or file of the grant.
+- Each value read this way is on the list of `armada secret uses`, and stored messages, tool calls, logs and events have
+  `[REDACTED]` in its place.
+- The grant forms and previews say whether a grant covers conversations. See
+  [VAULT.md](docs/VAULT.md#a-secret-in-a-conversation).
+
+---
+
 ## v2.1.0 (2026-12-29)
 
 ### Folders for conversations

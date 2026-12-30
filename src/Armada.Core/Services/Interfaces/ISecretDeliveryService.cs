@@ -35,7 +35,7 @@ namespace Armada.Core.Services.Interfaces
         /// <summary>
         /// Say that a run ended: its uses are closed and its values are watched for a while longer.
         /// </summary>
-        /// <param name="runId">The mission or the check run.</param>
+        /// <param name="runId">The mission, the check run or the conversation.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>Task.</returns>
         Task EndRunAsync(string runId, CancellationToken token = default);
@@ -51,5 +51,26 @@ namespace Armada.Core.Services.Interfaces
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
         /// <exception cref="ArgumentException">Thrown when the plan brokers no such grant.</exception>
         Task<SecretResolution> BrokerAsync(SecretDeliveryPlan plan, string grantId, CancellationToken token = default);
+
+        /// <summary>
+        /// Read a value that the Admiral holds for a run that asked for it, register it with the redactor and record the use. A
+        /// lease is taken once for the run and given back when the run ends.
+        /// </summary>
+        /// <param name="plan">The plan of <see cref="ISecretDeliveryPlanner.PlanSecretAsync"/>, made for the run now.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The resolution, whose value goes to the run and nowhere else.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when plan is null.</exception>
+        /// <exception cref="ArgumentException">Thrown when the plan allows no value that the Admiral holds.</exception>
+        Task<SecretResolution> FetchAsync(SecretDeliveryPlan plan, CancellationToken token = default);
+
+        /// <summary>
+        /// Watch again for the values a run received before. The session of a conversation goes on in a later turn and can still
+        /// repeat them.
+        /// </summary>
+        /// <param name="tenantId">Tenant.</param>
+        /// <param name="runId">The conversation.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>How many values are watched again.</returns>
+        Task<int> WatchAgainAsync(string tenantId, string runId, CancellationToken token = default);
     }
 }

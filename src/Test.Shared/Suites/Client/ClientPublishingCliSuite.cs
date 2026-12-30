@@ -8,6 +8,7 @@ namespace Test.Shared.Suites.Client
     using System.Threading.Tasks;
     using System.Xml.Linq;
     using Armada.Client;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
     using Test.Shared.Infrastructure;
     using Test.Shared.Infrastructure.ApiSurface;
@@ -59,8 +60,29 @@ namespace Test.Shared.Suites.Client
             AssertContains("Taken", given);
             string uses = await server.FitsAsync("secret-uses", "secret", "uses").ConfigureAwait(false);
             foreach (string id in new[] { use.RunId, use.GrantId }) AssertContains(id, uses);
+            AssertFalse(uses.Contains("Fetched", StringComparison.Ordinal), "a brokered use is not a fetch");
+            foreach (SecretDeliveryModeEnum mode in new[] { SecretDeliveryModeEnum.File, SecretDeliveryModeEnum.EnvironmentVariable })
+            {
+                use.DeliveryMode = mode;
+                use.VariableName = null;
+                AssertContains("Fetched with get_secret", await UsesAsync(use).ConfigureAwait(false), "a use without a variable, granted as " + mode);
+                use.VariableName = "TEST_KEY";
+                string delivered = await UsesAsync(use).ConfigureAwait(false);
+                AssertContains((mode == SecretDeliveryModeEnum.File ? "As a file" : "As a variable") + " TEST_KEY", delivered, "handed over at the start of the run");
+                AssertFalse(delivered.Contains("Fetched", StringComparison.Ordinal), "a delivery at the start is not a fetch");
+            }
+
             string shown = await server.FitsAsync("secret-reveals", "secret", "reveals").ConfigureAwait(false);
             foreach (string text in new[] { secrets[0].Id, "crd" + Tail, "nuget-push-key", "admin@armada" }) AssertContains(text, shown);
+        }
+
+        // What armada secret uses prints for one use.
+        private static async Task<string> UsesAsync(SecretUse use)
+        {
+            StubHttpHandler stub = TuiPublishingFixtures.Server();
+            stub.Page("/api/v1/secret-uses/enumerate", "[" + ArmadaJson.Serialize(use) + "]");
+            using HelmStubServer server = new HelmStubServer(stub);
+            return await server.FitsAsync("secret-uses", "secret", "uses").ConfigureAwait(false);
         }
 
         private static async Task ReleasesAsync()

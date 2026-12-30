@@ -491,7 +491,7 @@ namespace Test.Shared.Suites.E2E
             {
                 Word = "secret",
                 Routes = new List<string> { "GET /api/v1/secret-grants", "POST /api/v1/secret-grants", "POST /api/v1/secret-grants/enumerate", "POST /api/v1/secret-grants/preview", "GET /api/v1/secret-grants/{id}", "DELETE /api/v1/secret-grants/{id}" },
-                Tools = new List<string> { "grant_secret", "preview_secret_grant", "revoke_secret_grant" },
+                Tools = new List<string> { "get_secret", "grant_secret", "preview_secret_grant", "revoke_secret_grant" },
                 SocketCommands = new List<string> { "list_secret_grants", "grant_secret", "preview_secret_grant", "get_secret_grant", "revoke_secret_grant" },
                 EntityTypes = new List<string> { "secret_grants" },
                 Commands = new List<string> { "secret grant", "secret grants", "secret revoke" },
