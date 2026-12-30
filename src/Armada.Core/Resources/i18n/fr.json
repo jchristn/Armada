@@ -69,6 +69,10 @@
     "Organize": "Organiser"
   },
   "phrases": {
+    "Questions": "Questions",
+    "Answer every question with a choice or text (up to 4000 characters).": "R\u00e9pondez \u00e0 chaque question par un choix ou du texte (4000 caract\u00e8res maximum).",
+    "No answer was returned. Try again.": "Aucune r\u00e9ponse re\u00e7ue. R\u00e9essayez.",
+    "This question is already closed. Close the picker to read its current state.": "Cette question est d\u00e9j\u00e0 ferm\u00e9e. Fermez le s\u00e9lecteur pour lire son \u00e9tat actuel.",
     "Hide this failure from your own list. Nothing is deleted, cancelled or retried, others still see it, and it comes back if it fails again.": "Masquer cet échec de votre propre liste. Rien n'est supprimé, annulé ni relancé, les autres le voient toujours, et il revient s'il échoue de nouveau.",
     "Dismiss all failures": "Ignorer tous les échecs",
     "Hide every failure in this section from your own list, after you confirm. Nothing is deleted, cancelled or retried, others still see them, and one that fails again comes back.": "Masquer tous les échecs de cette section de votre propre liste, après confirmation. Rien n'est supprimé, annulé ni relancé, les autres les voient toujours, et celui qui échoue de nouveau revient.",

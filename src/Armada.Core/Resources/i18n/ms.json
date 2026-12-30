@@ -102,6 +102,10 @@
     "Organize": "Susun"
   },
   "phrases": {
+    "Questions": "Soalan",
+    "Answer every question with a choice or text (up to 4000 characters).": "Jawab setiap soalan dengan pilihan atau teks (sehingga 4000 aksara).",
+    "No answer was returned. Try again.": "Tiada jawapan diterima. Cuba lagi.",
+    "This question is already closed. Close the picker to read its current state.": "Soalan ini sudah ditutup. Tutup pemilih untuk membaca keadaan semasa.",
     "Merge Queue": "Baris gilir cantuman",
     "Captains": "Kapten",
     "Docks": "Dok",

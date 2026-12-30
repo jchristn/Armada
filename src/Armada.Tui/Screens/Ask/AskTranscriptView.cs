@@ -172,6 +172,16 @@ namespace Armada.Tui.Screens.Ask
 
         #region Public-Methods
 
+        /// <summary>Focus the question reached from Needs You once its message has loaded.</summary>
+        public bool SelectQuestion(string id)
+        {
+            Layout(LastWidth());
+            AskBlock? block = _Blocks.FirstOrDefault(b => b.Message?.QuestionSet?.Id == id);
+            if (block == null) return false;
+            Select(block.Key, -1);
+            return true;
+        }
+
         /// <summary>
         /// The focused block, or null.
         /// </summary>
@@ -341,6 +351,7 @@ namespace Armada.Tui.Screens.Ask
         public static bool IsPendingCard(AskBlock? block)
         {
             if (block == null) return false;
+            if (block.Message?.QuestionSet?.State == ConversationQuestionStateEnum.Open) return true;
             if (block.Proposal != null && block.Proposal.Status == ProposalStatusEnum.Pending) return true;
             return block.CliRequest != null && block.CliRequest.Status == CliPermissionRequestStatusEnum.Pending && block.CliRequest.CanDecide;
         }
@@ -812,6 +823,11 @@ namespace Armada.Tui.Screens.Ask
         {
             AskBlock? block = Selected();
             if (block == null) return false;
+            if (block.Message?.QuestionSet is ConversationQuestionSet questions)
+            {
+                if (questions.State == ConversationQuestionStateEnum.Open) AskQuestionDialog.Open(_Context, _Ask, questions);
+                return true;
+            }
             if (block.Kind == AskBlockKindEnum.Older)
             {
                 _Ask.LoadOlder();
@@ -882,6 +898,11 @@ namespace Armada.Tui.Screens.Ask
         private bool HandleChar(char c)
         {
             AskBlock? block = Selected();
+            if (c == 'd' && block?.Message?.QuestionSet is ConversationQuestionSet questions)
+            {
+                if (questions.State == ConversationQuestionStateEnum.Open) _Ask.DismissQuestions(questions);
+                return true;
+            }
             switch (c)
             {
                 case '/':

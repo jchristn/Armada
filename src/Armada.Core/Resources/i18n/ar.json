@@ -102,6 +102,10 @@
     "Organize": "تنظيم"
   },
   "phrases": {
+    "Questions": "\u0627\u0644\u0623\u0633\u0626\u0644\u0629",
+    "Answer every question with a choice or text (up to 4000 characters).": "\u0623\u062c\u0628 \u0639\u0646 \u0643\u0644 \u0633\u0624\u0627\u0644 \u0628\u062e\u064a\u0627\u0631 \u0623\u0648 \u0646\u0635 (\u062d\u062a\u0649 4000 \u062d\u0631\u0641).",
+    "No answer was returned. Try again.": "\u0644\u0645 \u064a\u0635\u0644 \u0631\u062f. \u062d\u0627\u0648\u0644 \u0645\u0631\u0629 \u0623\u062e\u0631\u0649.",
+    "This question is already closed. Close the picker to read its current state.": "\u0647\u0630\u0627 \u0627\u0644\u0633\u0624\u0627\u0644 \u0645\u063a\u0644\u0642 \u0628\u0627\u0644\u0641\u0639\u0644. \u0623\u063a\u0644\u0642 \u0646\u0627\u0641\u0630\u0629 \u0627\u0644\u0627\u062e\u062a\u064a\u0627\u0631 \u0644\u0642\u0631\u0627\u0621\u0629 \u062d\u0627\u0644\u062a\u0647 \u0627\u0644\u062d\u0627\u0644\u064a\u0629.",
     "Merge Queue": "قائمة انتظار الدمج",
     "Captains": "القباطنة",
     "Docks": "الأحواض",

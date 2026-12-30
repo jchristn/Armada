@@ -130,6 +130,7 @@ namespace Armada.Tui.Screens.Ask
         private int _CliPolicyRow = -1;
         private int _CliPolicyX = 0;
         private bool _Narrow = false;
+        private bool _QuestionFocused = false;
         private string? _EscapeHint = null;
 
         #endregion
@@ -368,7 +369,11 @@ namespace Armada.Tui.Screens.Ask
                 AskBlock? block = Transcript.Selected();
                 Proposal? proposal = block?.Proposal;
                 List<AskPendingDecision> decisions = Transcript.SelectedDecisions();
-                if (decisions.Count > 0)
+                if (block?.Message?.QuestionSet?.State == ConversationQuestionStateEnum.Open)
+                {
+                    hints.Add("Enter", "Answer the question").Add("d", "Dismiss");
+                }
+                else if (decisions.Count > 0)
                 {
                     bool onlyCli = decisions.All(d => d.Kind == AskPendingDecisionKindEnum.CliPermission);
                     bool anyCli = decisions.Any(d => d.Kind == AskPendingDecisionKindEnum.CliPermission);
@@ -642,6 +647,16 @@ namespace Armada.Tui.Screens.Ask
         /// <inheritdoc />
         public override void Render(ISurface surface)
         {
+            if (!_QuestionFocused && Route.Query.TryGetValue("question", out string? question))
+            {
+                if (Transcript.SelectQuestion(question))
+                {
+                    _QuestionFocused = true;
+                    Scope.Focus(Transcript);
+                }
+                else if (!Ask.ConvLoading && Ask.Conversation.ConversationId == Route.Param("conversationId") && Ask.Conversation.HasMore && !Ask.LoadingOlder)
+                    Ask.LoadOlder();
+            }
             int width = surface.Size.Width;
             int height = surface.Size.Height;
             SurfaceText.FillRect(surface, new Rect(0, 0, width, height), Theme.Text);

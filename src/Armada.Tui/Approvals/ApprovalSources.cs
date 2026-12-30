@@ -176,6 +176,8 @@ namespace Armada.Tui.Approvals
             item.Title = InboxItemText.Title(loc, inbox);
             item.Detail = FeedbackApprovals.Explains(inbox) ? "" : InboxItemText.Detail(loc, inbox);
             item.Route = FeedbackApprovals.Route(inbox) ?? (String.IsNullOrEmpty(inbox.Href) ? null : inbox.Href);
+            if (inbox.QuestionSet != null)
+                item.Route = TabLinks.Conversation(inbox.QuestionSet.ConversationId) + "?question=" + Uri.EscapeDataString(inbox.QuestionSet.Id);
             item.Urgency = inbox.Severity == InboxSeverityEnum.Critical ? 2 : inbox.Severity == InboxSeverityEnum.Warning ? 1 : 0;
             item.Source = "Needs You";
             return item;

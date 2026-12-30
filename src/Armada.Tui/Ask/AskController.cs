@@ -326,6 +326,7 @@ namespace Armada.Tui.Ask
         private string? _ReadinessKey = null;
         private DateTime _ReadinessNextUtc = DateTime.MinValue;
         private readonly HashSet<string> _BusyProposals = new HashSet<string>(StringComparer.Ordinal);
+        private readonly HashSet<string> _DismissingQuestions = new HashSet<string>(StringComparer.Ordinal);
         private readonly HashSet<string> _BusyCliPermissions = new HashSet<string>(StringComparer.Ordinal);
         private readonly HashSet<string> _ToolCallFetches = new HashSet<string>(StringComparer.Ordinal);
         private readonly HashSet<string> _WorkRowFetches = new HashSet<string>(StringComparer.Ordinal);
@@ -362,6 +363,7 @@ namespace Armada.Tui.Ask
                 Folders.Load();
             };
             context.Events.Subscribe("conversation.", OnConversationEvent);
+            context.Events.Subscribe("question.", OnQuestionEvent);
             context.Events.Subscribe(ArmadaEventTypes.TurnChanged, OnConversationEvent);
             context.Events.Subscribe(ArmadaEventTypes.EmployeeInboxChanged, OnConversationEvent);
             context.Events.Subscribe(ArmadaEventTypes.ProposalChanged, OnConversationEvent);
@@ -1478,6 +1480,51 @@ namespace Armada.Tui.Ask
             return String.IsNullOrEmpty(captainId) ? ActiveCaptain?.Name : CaptainName(captainId);
         }
 
+        /// <summary>Submit an entire question card and reconcile its authoritative state, including conflicts.</summary>
+        public async Task<string?> AnswerQuestionsAsync(ConversationQuestionSet set, List<ConversationQuestionAnswer> answers)
+        {
+            bool closed = false;
+            await OnUiAsync(() => closed = Conversation.Messages.FirstOrDefault(m => m.QuestionSet?.Id == set.Id)?.QuestionSet?.State is ConversationQuestionStateEnum state && state != ConversationQuestionStateEnum.Open).ConfigureAwait(false);
+            if (closed) return "This question is already closed. Close the picker to read its current state.";
+            try
+            {
+                ConversationQuestionAnswerResponse? response = await Context.Client.Conversations.AnswerQuestionsAsync(set.ConversationId, set.Id, answers).ConfigureAwait(false);
+                if (response == null) return "No answer was returned. Try again.";
+                await OnUiAsync(() => ApplyQuestions(response.QuestionSet)).ConfigureAwait(false);
+                await RefreshLatestAsync(set.ConversationId).ConfigureAwait(false);
+                return null;
+            }
+            catch (ArmadaApiException ex)
+            {
+                await RefreshLatestAsync(set.ConversationId).ConfigureAwait(false);
+                return ex.StatusCode == 409 ? "This question is already closed. Close the picker to read its current state." : ex.Message;
+            }
+        }
+
+        /// <summary>Dismiss a question card without starting a turn.</summary>
+        public void DismissQuestions(ConversationQuestionSet set)
+        {
+            if (set.State != ConversationQuestionStateEnum.Open || !_DismissingQuestions.Add(set.Id)) return;
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    ConversationQuestionSet? response = await Context.Client.Conversations.DismissQuestionsAsync(set.ConversationId, set.Id).ConfigureAwait(false);
+                    if (response == null) throw new InvalidOperationException("No answer was returned. Try again.");
+                    await OnUiAsync(() => ApplyQuestions(response)).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (ex is ArmadaApiException || ex is InvalidOperationException)
+                {
+                    await OnUiAsync(() => Context.Notifications.Toast(NotificationSeverityEnum.Error, Context.Loc.T(ex.Message))).ConfigureAwait(false);
+                }
+                finally
+                {
+                    await OnUiAsync(() => _DismissingQuestions.Remove(set.Id)).ConfigureAwait(false);
+                }
+                await RefreshLatestAsync(set.ConversationId).ConfigureAwait(false);
+            });
+        }
+
         /// <summary>
         /// After a socket reconnect: refetch the thread list and the open conversation so nothing missed while offline
         /// is lost.
@@ -1563,6 +1610,23 @@ namespace Armada.Tui.Ask
 
             AskEvent? e = AskEventParser.Parse(message);
             if (e != null) HandleEvent(e);
+        }
+
+        private void OnQuestionEvent(ArmadaSocketMessage message)
+        {
+            ConversationQuestionEvent? data = message.GetData<ConversationQuestionEvent>();
+            if (data?.ConversationId != Conversation.ConversationId) return;
+            if (data?.QuestionSet != null) ApplyQuestions(data.QuestionSet);
+            if (data?.ConversationId != null) _ = RefreshLatestAsync(data.ConversationId);
+        }
+
+        private void ApplyQuestions(ConversationQuestionSet set)
+        {
+            if (Conversation.ConversationId != set.ConversationId) return;
+            ConversationMessage? message = Conversation.Messages.FirstOrDefault(m => m.QuestionSet?.Id == set.Id || m.Id == set.MessageId);
+            if (message == null) return;
+            message.QuestionSet = set;
+            Conversation.Latest(set.ConversationId, new[] { message });
         }
 
         private void OnCliPermissionEvent(ArmadaSocketMessage message)

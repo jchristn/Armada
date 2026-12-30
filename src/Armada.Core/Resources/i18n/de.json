@@ -69,6 +69,10 @@
     "Organize": "Ordnen"
   },
   "phrases": {
+    "Questions": "Fragen",
+    "Answer every question with a choice or text (up to 4000 characters).": "Beantworten Sie jede Frage mit einer Auswahl oder Text (bis zu 4000 Zeichen).",
+    "No answer was returned. Try again.": "Keine Antwort erhalten. Versuchen Sie es erneut.",
+    "This question is already closed. Close the picker to read its current state.": "Diese Frage ist bereits geschlossen. Schlie\u00dfen Sie die Auswahl, um den aktuellen Status zu lesen.",
     "Hide this failure from your own list. Nothing is deleted, cancelled or retried, others still see it, and it comes back if it fails again.": "Diesen Fehler aus Ihrer eigenen Liste ausblenden. Nichts wird gelöscht, abgebrochen oder wiederholt, andere sehen ihn weiterhin, und er kommt zurück, wenn er erneut fehlschlägt.",
     "Dismiss all failures": "Alle Fehler verwerfen",
     "Hide every failure in this section from your own list, after you confirm. Nothing is deleted, cancelled or retried, others still see them, and one that fails again comes back.": "Nach Ihrer Bestätigung jeden Fehler dieses Abschnitts aus Ihrer eigenen Liste ausblenden. Nichts wird gelöscht, abgebrochen oder wiederholt, andere sehen sie weiterhin, und einer, der erneut fehlschlägt, kommt zurück.",

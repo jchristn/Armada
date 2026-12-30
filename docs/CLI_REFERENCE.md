@@ -2550,6 +2550,32 @@ armada employee-template show <template>
 
 Questions employees could not settle
 
+### armada question answer / dismiss
+
+Answer all questions in an executive's question card, or dismiss the card without starting a turn.
+These commands never read standard input. They require a signed-in person, like the conversation card.
+
+```bash
+armada question answer <id> [--conversation <id>] --option 2
+armada question answer <id> --option 1:2 --option 2:1,3 --text "2:Linux first" --text "3:My own answer"
+armada question dismiss <id> [--conversation <id>] [--json]
+```
+
+The ID is the `cqs_` question set ID printed by the conversation. Without `--conversation`, the command finds its
+conversation in Needs You. An explicit `--conversation` takes precedence, including when the inbox has changed.
+Each repeated `--option` is `question:option,option`; each repeated `--text` is `question:text`. Questions and choices
+are numbered from 1. A bare option or text applies to question 1. Prefix text containing a colon with its question number.
+Every question needs a choice, text, or both. Single choice and yes/no take one choice; yes is 1 and no is 2.
+Multiple choice takes several numbers. Open text takes only `--text`. Other text is accepted for every kind (4000 characters).
+The server validates the whole set. Missing answers, HTTP failures and an already closed set (409) produce a nonzero exit.
+`--json` prints the server result; normal output reports Answered or Dismissed.
+
+With `armada executive say ... --follow` or `armada employee say ... --follow`, an interactive terminal prints numbered
+questions and asks for choices and Other text, with nothing preselected. Type `send` to submit all answers,
+`/dismiss` to close the set, or `/cancel` to leave it open. End of input leaves it open without a partial answer.
+When input is redirected, the console is non-interactive, or `--json` is used, no input is read: the question and ID
+are printed for a later `armada question` command. JSON includes the question set on its conversation message.
+
 ### armada escalation answer
 
 Answer an escalation
