@@ -49,6 +49,7 @@ namespace Test.Shared.Suites.Services
                 Case("back_off_before_the_report", "A wake asked for before its turn reported counts that turn's wake as Quiet, and says so", TestTags.Positive, BackOffFirstAsync),
                 Case("back_off_resets", "A message of the person, the answer to a proposal and every outcome but Quiet start the count again; a cancelled wake does not", TestTags.Positive, BackOffResetsAsync),
                 Case("back_off_leaves_others", "A person's wake, another conversation and a longer delay are not moved", TestTags.Negative, BackOffOthersAsync),
+                Case("back_off_counts_its_own", "A wake that never reported starts the count again, and a person's wake in between neither counts nor resets", TestTags.Negative, BackOffCountsAsync),
                 Case("prompt_says_when_to_stay_silent", "The prompt of its own wake explains Quiet, the backoff and that nobody polls for a person's answer; a person's wake is always answered", TestTags.Positive, PromptAsync)
             };
             return new TestSuiteDescriptor(SuiteId, "One-time wakes", cases);
@@ -477,6 +478,26 @@ namespace Test.Shared.Suites.Services
             Wake longer = await AskAsync(rig, run, "tomorrow", 1440);
             AssertEqual(rig.Now.AddMinutes(1440), longer.DueUtc, "a longer delay is kept");
             AssertNull(longer.Summary);
+        }
+
+        private static async Task BackOffCountsAsync(WakeRig rig)
+        {
+            AuthContext run = await ConversationRunAsync(rig);
+            await QuietAsync(rig, run, 2);
+            ScheduleWakeRequest persons = new ScheduleWakeRequest { EmployeeId = rig.Fx.Vp.Id, Note = "look", AfterMinutes = 10 };
+            await EndAsync(rig, await rig.Orders.Once.ScheduleAsync(rig.Fx.Admin, persons), WakeOutcomeEnum.Quiet);
+            AssertEqual(rig.Now.AddMinutes(10), (await CancelledAsync(rig, run)).DueUtc, "a person's Quiet wake is not its third");
+            await QuietAsync(rig, run, 1);
+            await EndAsync(rig, await rig.Orders.Once.ScheduleAsync(rig.Fx.Admin, persons), WakeOutcomeEnum.Acted);
+            AssertEqual(rig.Now.AddMinutes(20), (await CancelledAsync(rig, run)).DueUtc, "a person's Acted wake resets nothing");
+
+            Wake silent = await AskAsync(rig, run, "approved?", 10);
+            rig.Clock.Advance(silent.DueUtc - rig.Now + TimeSpan.FromHours(2));
+            AssertEqual(1, (await rig.Scheduler.TickAsync()).Started);
+            await rig.EndSilentlyAsync(await WakeAsync(rig, silent), true);
+            AssertEqual(WakeOutcomeEnum.Unreported, (await WakeAsync(rig, silent)).Outcome);
+            await QuietAsync(rig, run, 2);
+            AssertEqual(rig.Now.AddMinutes(10), (await CancelledAsync(rig, run)).DueUtc, "after Unreported");
         }
 
         private static async Task PromptAsync(WakeRig rig)

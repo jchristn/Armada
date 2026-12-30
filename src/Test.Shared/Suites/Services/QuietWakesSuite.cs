@@ -3,12 +3,14 @@ namespace Test.Shared.Suites.Services
     using System;
     using System.Collections.Generic;
     using System.Linq;
+    using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Authorization;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Ask;
+    using Armada.Core.Services.Interfaces;
     using Armada.Core.Settings;
     using Armada.Server.Ask;
     using Test.Shared.Infrastructure;
@@ -38,7 +40,10 @@ namespace Test.Shared.Suites.Services
                 Case("proposal_posts", "A Quiet turn that made a proposal posts its reply", TestTags.Negative, ProposalAsync),
                 Case("question_posts", "A Quiet turn that asked a question posts its reply", TestTags.Negative, QuestionAsync),
                 Case("started_work_posts", "A Quiet turn that started work or changed something posts its reply; setting the next wake or keeping a note is no such change", TestTags.Negative, StartedWorkAsync),
-                Case("other_notes_in_the_turn_post", "A turn that reads something else beside the wake posts its reply as always", TestTags.Negative, BesideAsync)
+                Case("other_notes_in_the_turn_post", "A turn that reads something else beside the wake posts its reply as always", TestTags.Negative, BesideAsync),
+                Case("several_wakes_in_one_turn", "A turn that reads two wakes is silent only when both are its own and both ended Quiet", TestTags.Negative, SeveralAsync),
+                Case("unsure_posts", "When Armada cannot tell what a Quiet turn did, the reply is posted", TestTags.Negative, UnsureAsync),
+                Case("question_answer_resets", "Dismissing a question starts no turn and leaves the backoff, and answering one starts a turn at once and ends it", TestTags.Positive, QuestionAnswerAsync)
             };
             return new TestSuiteDescriptor(SuiteId, "Quiet wakes", cases);
         }
@@ -174,6 +179,57 @@ namespace Test.Shared.Suites.Services
             await rig.PostedAsync(Reply);
         }
 
+        private static async Task SeveralAsync(Rig rig)
+        {
+            await rig.RunTogetherAsync(false, WakeOutcomeEnum.Quiet, WakeOutcomeEnum.Quiet);
+            AssertEqual(0, (await rig.MessagesAsync()).Count, "both found nothing");
+            int posted = 0;
+            foreach (WakeOutcomeEnum? second in new WakeOutcomeEnum?[] { WakeOutcomeEnum.Acted, null })
+            {
+                await rig.RunTogetherAsync(false, WakeOutcomeEnum.Quiet, second);
+                AssertEqual(++posted, (await rig.MessagesAsync()).Count(m => m.ContentText == Reply), "Quiet beside " + (second?.ToString() ?? "no outcome"));
+            }
+
+            await rig.RunTogetherAsync(true, WakeOutcomeEnum.Quiet, WakeOutcomeEnum.Quiet);
+            AssertEqual(++posted, (await rig.MessagesAsync()).Count(m => m.ContentText == Reply), "the person's wake is answered");
+            AssertEqual(posted, (await rig.MessagesAsync()).Count, "and nothing else is posted");
+        }
+
+        private static async Task UnsureAsync(Rig rig)
+        {
+            rig.Turns.TurnActs = new UnreadableActs();
+            Wake wake = await rig.RunAsync(turn => rig.ReportAsync(turn, WakeOutcomeEnum.Quiet));
+            AssertEqual(WakeOutcomeEnum.Quiet, wake.Outcome);
+            await rig.PostedAsync(Reply);
+        }
+
+        private static async Task QuestionAnswerAsync(Rig rig)
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                await rig.RunAsync(turn => rig.ReportAsync(turn, WakeOutcomeEnum.Quiet));
+                rig.Wakes.Clock.Advance(TimeSpan.FromHours(2));
+            }
+
+            // Messages are stamped with the real time, so the clock of the wakes goes there first.
+            rig.Wakes.Clock.Advance(DateTime.UtcNow - rig.Wakes.Now);
+            rig.Runner.BeforeGate = null;
+            int turns = rig.Runner.Calls.Count;
+            AuthContext person = rig.Wakes.Fx.Admin;
+            QuestionAnswerService answers = new QuestionAnswerService(rig.Wakes.Db, rig.Conversations, rig.Turns);
+
+            ConversationQuestionSet dismissed = await rig.AskPersonAsync();
+            await answers.DismissAsync(person, rig.ConversationId, dismissed.Id);
+            AssertNull(rig.Turns.ActiveTurnId(rig.ConversationId), "a dismissal starts nothing");
+            AssertEqual(20.0, await rig.DelayAsync(), "and is no answer");
+
+            ConversationQuestionSet asked = await rig.AskPersonAsync();
+            AssertEqual(20.0, await rig.DelayAsync(), "an open question is no answer");
+            await answers.AnswerAsync(person, rig.ConversationId, asked.Id, new ConversationQuestionAnswerRequest { Answers = new List<ConversationQuestionAnswer> { new ConversationQuestionAnswer { Question = 1, Choices = new List<int> { 1 } } } });
+            AssertTrue(await AskTestHarness.WaitUntilAsync(() => Task.FromResult(rig.Runner.Calls.Count == turns + 1 && rig.Turns.ActiveTurnId(rig.ConversationId) == null)), "the answer starts one turn, with no wake due");
+            AssertEqual(10.0, await rig.DelayAsync(), "the count starts again");
+        }
+
         private static TestCaseDescriptor Case(string id, string name, string tag, Func<Rig, Task> body)
         {
             return new TestCaseDescriptor(SuiteId, id, name, async ct =>
@@ -181,6 +237,14 @@ namespace Test.Shared.Suites.Services
                 using AuthorityFixture fx = await AuthorityFixture.CreateAsync().ConfigureAwait(false);
                 await body(await Rig.CreateAsync(fx).ConfigureAwait(false)).ConfigureAwait(false);
             }, tags: new List<string> { tag });
+        }
+
+        private sealed class UnreadableActs : ITurnActReader
+        {
+            public Task<List<TurnAct>> ReadAsync(Turn turn, int limit, CancellationToken token = default)
+            {
+                throw new InvalidOperationException("the audit cannot be read");
+            }
         }
 
         // The wake services of an Admiral over the turns of its conversations.
@@ -269,6 +333,67 @@ namespace Test.Shared.Suites.Services
                 // The last event follows the end of the turn.
                 await AskTestHarness.WaitUntilAsync(() => Task.FromResult(EventsOf("turn.changed").Split(',').Length % 2 == 0)).ConfigureAwait(false);
                 return wake;
+            }
+
+            // Two wakes that one turn reads: they come due while the turn of another wake runs, which ends Quiet itself.
+            internal async Task RunTogetherAsync(bool secondByPerson, WakeOutcomeEnum? first, WakeOutcomeEnum? second)
+            {
+                List<Wake> both = new List<Wake>();
+                int calls = Runner.Calls.Count;
+                Exception? failed = null;
+                await RunAsync(async turn =>
+                {
+                    AuthContext own = Wakes.Fx.RunOf(Wakes.Fx.Vp);
+                    own.ConversationId = ConversationId;
+                    if (secondByPerson) await Wakes.Db.AgentTasks.SetThreadAsync(Wakes.Fx.Vp.Id, Wakes.Fx.Vp.TenantId, ConversationId).ConfigureAwait(false);
+                    foreach (AuthContext caller in new[] { own, secondByPerson ? Wakes.Fx.Admin : own })
+                        both.Add(await Wakes.Orders.Once.ScheduleAsync(caller, new ScheduleWakeRequest { EmployeeId = Wakes.Fx.Vp.Id, Note = "Look", AfterMinutes = 300 }).ConfigureAwait(false));
+                    Wakes.Clock.Advance(TimeSpan.FromMinutes(301));
+                    AssertEqual(2, (await Wakes.Scheduler.TickAsync().ConfigureAwait(false)).Started);
+                    await ReportAsync(turn, WakeOutcomeEnum.Quiet).ConfigureAwait(false);
+                    Runner.BeforeGate = _ =>
+                    {
+                        try
+                        {
+                            Turn next = Wakes.Db.Turns.EnumerateByStateAsync(TurnStateEnum.Running, 10).GetAwaiter().GetResult().Single();
+                            WakeOutcomeEnum?[] outcomes = { first, second };
+                            for (int i = 0; i < 2; i++)
+                            {
+                                if (outcomes[i] != null) Wakes.Outcomes.SubmitAsync(RunOf(next), new WakeOutcomeRequest { WakeId = both[i].Id, Outcome = outcomes[i]!.Value, Summary = "Looked" }).GetAwaiter().GetResult();
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            failed = ex;
+                        }
+                    };
+                }).ConfigureAwait(false);
+                AssertTrue(await AskTestHarness.WaitUntilAsync(async () => (await Wakes.Db.Wakes.ReadAsync(both[0].Id).ConfigureAwait(false))!.State == WakeStateEnum.Ended
+                    && (await Wakes.Db.Wakes.ReadAsync(both[1].Id).ConfigureAwait(false))!.State == WakeStateEnum.Ended && Turns.ActiveTurnId(ConversationId) == null).ConfigureAwait(false), "both ended");
+                if (failed != null) throw new AssertionException("the captain's part failed: " + failed);
+                AssertEqual(calls + 2, Runner.Calls.Count, "one turn read both");
+                Wakes.Clock.Advance(TimeSpan.FromHours(2));
+            }
+
+            internal async Task<ConversationQuestionSet> AskPersonAsync()
+            {
+                // Asked by an earlier turn of the conversation, which is over.
+                AuthContext run = RunOf(new Turn { TenantId = Wakes.Fx.Vp.TenantId!, EmployeeId = Wakes.Fx.Vp.Id, ConversationId = ConversationId });
+                run.ConversationId = ConversationId;
+                await Conversations.Questions.AskAsync(run, new List<ConversationQuestion?> { new ConversationQuestion { Kind = ConversationQuestionKindEnum.YesNo, Question = "Shall I go on?" } }).ConfigureAwait(false);
+                return (await Conversations.Questions.ReadOpenAsync(await ConversationAsync().ConfigureAwait(false)).ConfigureAwait(false))!;
+            }
+
+            // How many minutes a wake asked for in ten is given now. It is taken back.
+            internal async Task<double> DelayAsync()
+            {
+                AuthContext run = Wakes.Fx.RunOf(Wakes.Fx.Vp);
+                run.ConversationId = ConversationId;
+                // Later than whatever the database stamped meanwhile.
+                if (DateTime.UtcNow > Wakes.Now) Wakes.Clock.Advance(DateTime.UtcNow - Wakes.Now);
+                Wake asked = await Wakes.Orders.Once.ScheduleAsync(run, new ScheduleWakeRequest { Note = "Look", AfterMinutes = 10 }).ConfigureAwait(false);
+                await Wakes.Orders.Once.CancelAsync(run, asked.Id).ConfigureAwait(false);
+                return Math.Round((asked.DueUtc - asked.AskedUtc!.Value).TotalMinutes);
             }
 
             internal async Task<Conversation> ConversationAsync()

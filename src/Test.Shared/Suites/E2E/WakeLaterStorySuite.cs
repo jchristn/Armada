@@ -33,7 +33,8 @@ namespace Test.Shared.Suites.E2E
             return new TestSuiteDescriptor(SuiteId, "Look at it later", new List<TestCaseDescriptor>
             {
                 new TestCaseDescriptor(SuiteId, "asked_later_and_restarted", "An executive that is asked to check later sets a wake, the Admiral restarts, and the wake checks, acts and tells the person", StoryAsync, tags: new[] { TestTags.EndToEnd, TestTags.Positive }),
-                new TestCaseDescriptor(SuiteId, "waiting_for_an_approval", "An executive that keeps looking whether its proposal was approved says nothing until it is, looks less and less often, and the approval wakes it at once", ApprovalAsync, tags: new[] { TestTags.EndToEnd, TestTags.Positive })
+                new TestCaseDescriptor(SuiteId, "waiting_for_an_approval", "An executive that keeps looking whether its proposal was approved says nothing until it is, looks less and less often, and the approval wakes it at once", ApprovalAsync, tags: new[] { TestTags.EndToEnd, TestTags.Positive }),
+                new TestCaseDescriptor(SuiteId, "looks_then_proposes", "Over MCP, a Quiet look that only read is silent, one that made a proposal is posted, and denying the proposal wakes the executive at once", DenialAsync, tags: new[] { TestTags.EndToEnd, TestTags.Negative })
             });
         }
 
@@ -166,11 +167,77 @@ namespace Test.Shared.Suites.E2E
             List<Wake> looks = (await client.Wakes.EnumerateAsync(new WakeEnumerateRequest { Status = "Ended" }).ConfigureAwait(false))!.Objects.Where(w => w.Note == look).ToList();
             AssertEqual("Not approved yet x5", looks.Select(w => w.Summary).Distinct().Single() + " x" + looks.Count, "the history has them all");
 
+            // Each look asks for the next one. The answer to the third says that the time was moved.
+            List<string> answers = organization.RunsOf(captain.Name).Select(r => r.Calls.Single(c => c.Tool == "schedule_wake").Text).ToList();
+            AssertEqual("no,no,no,yes,yes,yes", String.Join(",", answers.Select(a => a.Contains("Moved to ", StringComparison.Ordinal) ? "yes" : "no")), "the executive is told when its wake was moved");
+
             Proposal proposal = (await client.Conversations.EnumerateProposalsAsync(thread.Id).ConfigureAwait(false))!.Objects.Single();
             await client.Conversations.ApproveProposalAsync(thread.Id, proposal.Id).ConfigureAwait(false);
             // The clock stands still: no wake is due, the approval itself starts the turn.
             await SaidAsync(client, thread.Id, "Approved, and it is done.", organization).ConfigureAwait(false);
             AssertTrue(organization.Errors.IsEmpty, String.Join("; ", organization.Errors));
+        }
+
+        private static async Task DenialAsync(CancellationToken token)
+        {
+            string dataDirectory = TestTemp.NewDirectory("wake-denial");
+            DatabaseSettings database = new DatabaseSettings { Type = DatabaseTypeEnum.Sqlite, Filename = Path.Combine(dataDirectory, "armada.db") };
+            SettableTimeProvider clock = new SettableTimeProvider();
+            clock.Advance(DateTimeOffset.UtcNow - clock.GetUtcNow());
+            using InProcessArmadaServer server = await InProcessArmadaServer.StartAsync(dataDirectory, database, null, clock).ConfigureAwait(false);
+            ScriptedOrganization organization = new ScriptedOrganization();
+            organization.Install(server.Server!);
+            using ArmadaClient client = await SignInAsync(server).ConfigureAwait(false);
+
+            Captain captain = await LiveServerSetup.CreateCaptainAsync(client, "denial-" + Guid.NewGuid().ToString("N").Substring(0, 6)).ConfigureAwait(false);
+            organization.Play(captain.Name, run => run.Prompt.Contains("Your note to yourself:\nOnly look.", StringComparison.Ordinal)
+                ? new ScriptedCaptainScript()
+                    .Call("enumerate", new { entityType = "wakes", status = "Waiting" })
+                    .Call("call_read_tool", new { name = "enumerate", arguments = new { entityType = "deployments" } })
+                    .Call("armada_submit_wake_outcome", new { outcome = "Quiet", summary = "Nothing new" })
+                    .Call("call_acting_tool", new { name = "schedule_wake", arguments = new { afterMinutes = 10, note = "Look and propose." } })
+                    .Say("Nothing changed.")
+                : run.Prompt.Contains("Your note to yourself:\nLook and propose.", StringComparison.Ordinal)
+                    ? new ScriptedCaptainScript()
+                        .Call("create_standing_order", new { employeeId = "Relia", objective = "Look at the release each day" })
+                        .Call("armada_submit_wake_outcome", new { outcome = "Quiet", summary = "Proposed a daily look" })
+                        .Say("I proposed a daily look.")
+                    : run.Prompt.Contains("was denied", StringComparison.Ordinal)
+                        ? new ScriptedCaptainScript().Say("I go on without it.")
+                        : new ScriptedCaptainScript().Call("schedule_wake", new { afterMinutes = 10, note = "Only look." }).Say("I keep an eye on it."));
+
+            Employee executive = (await client.Executives.CreateAsync(new ExecutiveCreateRequest { Name = "Relia", Template = "SiteReliability" }).ConfigureAwait(false))!;
+            Conversation thread = (await client.Conversations.CreateAsync(new ConversationCreateRequest { Title = "Eye on it", EmployeeId = executive.Id, CaptainId = captain.Id }).ConfigureAwait(false))!;
+            await client.Conversations.SendMessageAsync(thread.Id, "Keep an eye on the release.").ConfigureAwait(false);
+            await SaidAsync(client, thread.Id, "I keep an eye on it.", organization).ConfigureAwait(false);
+
+            await LookAsync(client, clock, executive, thread, "Only look.").ConfigureAwait(false);
+            List<ConversationMessage> silent = (await client.Conversations.EnumerateMessagesAsync(thread.Id).ConfigureAwait(false))!.Messages;
+            AssertFalse(silent.Any(m => m.ContentText == "Nothing changed."), "reading, and setting the next wake through call_acting_tool, is no news");
+            ScriptedCaptainRun looked = organization.RunsOf(captain.Name)[1];
+            AssertEqual("", String.Join("; ", looked.Calls.Where(c => c.IsError).Select(c => c.Tool + ": " + c.Text)), "every call was taken");
+
+            await LookAsync(client, clock, executive, thread, "Look and propose.").ConfigureAwait(false);
+            await SaidAsync(client, thread.Id, "I proposed a daily look.", organization).ConfigureAwait(false);
+            Proposal proposal = (await client.Conversations.EnumerateProposalsAsync(thread.Id).ConfigureAwait(false))!.Objects.Single();
+            await client.Conversations.DenyProposalAsync(thread.Id, proposal.Id).ConfigureAwait(false);
+            // The clock stands still: no wake is due, the denial itself starts the turn.
+            await SaidAsync(client, thread.Id, "I go on without it.", organization).ConfigureAwait(false);
+            AssertTrue(organization.Errors.IsEmpty, String.Join("; ", organization.Errors));
+        }
+
+        // Go to the time of the waiting wake with this note, and wait until its turn is over.
+        private static async Task LookAsync(ArmadaClient client, SettableTimeProvider clock, Employee executive, Conversation thread, string note)
+        {
+            Wake? waiting = null;
+            await LiveServerSetup.WaitUntilAsync(async () => (waiting = (await client.Wakes.EnumerateAsync(new WakeEnumerateRequest { Status = "Waiting" }).ConfigureAwait(false))!.Objects.SingleOrDefault(w => w.Note == note)) != null, TimeoutMs).ConfigureAwait(false);
+            AssertNotNull(waiting, "a wake waits: " + note);
+            clock.Advance(waiting!.DueUtc - clock.GetUtcNow().UtcDateTime + TimeSpan.FromSeconds(1));
+            // The Admiral looks at its clock every five seconds, or when a wake is asked for or cancelled.
+            Wake poke = (await client.Wakes.ScheduleAsync(new ScheduleWakeRequest { EmployeeId = executive.Id, Note = "Far away", AfterMinutes = 20000 }).ConfigureAwait(false))!;
+            await client.Wakes.CancelAsync(poke.Id).ConfigureAwait(false);
+            AssertTrue(await LiveServerSetup.WaitUntilAsync(async () => (await client.Wakes.GetAsync(waiting.Id).ConfigureAwait(false))?.State == WakeStateEnum.Ended
+                && (await client.Conversations.GetAsync(thread.Id).ConfigureAwait(false))!.Conversation!.ActiveTurnId == null, TimeoutMs).ConfigureAwait(false), "it ended: " + note);
         }
 
         private static async Task<ArmadaClient> SignInAsync(InProcessArmadaServer server)
