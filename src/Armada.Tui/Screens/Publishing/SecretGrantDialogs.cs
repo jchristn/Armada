@@ -101,7 +101,7 @@ namespace Armada.Tui.Screens.Publishing
             SelectField<string> secret = fields.Choose("Secret", secretId, choices.Secrets.Select(s => new SelectOption<string>(s.Id, s.Name, _Context.Loc.T(Admin.SecretDialogs.KindText(s.Kind)))));
             SelectField<string> kind = fields.Choose("Who receives it", ToEmployee, new[]
             {
-                fields.Option(ToEmployee, "An employee", "Its missions get the value."),
+                fields.Option(ToEmployee, "An employee", "In its missions, and in conversations when a person asks."),
                 fields.Option(ToProfile, "A workflow profile", "The checks a person starts with it get the value.")
             });
             SelectField<string> employee = fields.Choose("Employee", employeeId, choices.Employees.Select(e => new SelectOption<string>(e.Id, e.Name, EmployeeLabel.JobTitle(e.Name, e.Title) ?? "")));

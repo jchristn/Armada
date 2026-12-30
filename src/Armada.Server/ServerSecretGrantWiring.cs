@@ -23,7 +23,8 @@ namespace Armada.Server
             ArgumentNullException.ThrowIfNull(components);
             ArgumentNullException.ThrowIfNull(missions);
             SecretDeliveryPlanner planner = new SecretDeliveryPlanner(components.Database, components.ReleaseSecretGate) { Hosted = components.Settings.HostedMode };
-            SecretDeliveryService delivery = new SecretDeliveryService(components.Database, components.SecretProviders);
+            SecretDeliveryService delivery = new SecretDeliveryService(components.Database, components.SecretProviders) { HarborWatch = components.HarborConnectionManager == null ? null : new HarborSecretWatch(components.HarborConnectionManager) };
+            SecretRunHosts hosts = new SecretRunHosts();
             CheckRunSecrets checks = new CheckRunSecrets(planner, delivery);
             components.SecretPlanner = planner;
             components.SecretDelivery = delivery;
@@ -35,7 +36,9 @@ namespace Armada.Server
             components.CheckRunService.Secrets = checks;
             missions.CheckSecrets = checks;
             components.VesselReadinessService.Inputs = new WorkflowInputCheck(components.Database, components.SecretProviders);
-            components.AgentLifecycle.SecretDelivery = new MissionSecretDelivery(components.Database, planner, delivery, components.Logging, components.ReleaseSecretGate, components.HarborConnectionManager);
+            components.AgentLifecycle.SecretDelivery = new MissionSecretDelivery(components.Database, planner, delivery, components.Logging, components.ReleaseSecretGate, components.HarborConnectionManager, hosts);
+            components.SecretFetch = new SecretFetchService(components.Database, planner, delivery, hosts, components.Logging, components.ReleaseSecretGate);
+            components.TurnSecrets = new TurnSecretDelivery(components.Database, planner, delivery, hosts, components.Logging, components.HarborConnectionManager);
         }
 
         /// <summary>

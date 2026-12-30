@@ -28,6 +28,12 @@ namespace Test.Shared.Infrastructure
         }
 
         /// <inheritdoc />
+        public Task<SecretDeliveryPlan> PlanSecretAsync(SecretRun run, string secretId, CancellationToken token = default)
+        {
+            return PlanAsync(run, token);
+        }
+
+        /// <inheritdoc />
         public Task<SecretHostRequirement> PlaceAsync(SecretRun run, CancellationToken token = default)
         {
             return Task.FromResult(new SecretHostRequirement());
@@ -60,6 +66,18 @@ namespace Test.Shared.Infrastructure
         public Task<SecretResolution> BrokerAsync(SecretDeliveryPlan plan, string grantId, CancellationToken token = default)
         {
             throw new NotSupportedException();
+        }
+
+        /// <inheritdoc />
+        public Task<SecretResolution> FetchAsync(SecretDeliveryPlan plan, CancellationToken token = default)
+        {
+            throw new NotSupportedException();
+        }
+
+        /// <inheritdoc />
+        public Task<int> WatchAgainAsync(string tenantId, string runId, CancellationToken token = default)
+        {
+            return Task.FromResult(0);
         }
     }
 }

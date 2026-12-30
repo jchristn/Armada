@@ -24,7 +24,7 @@ namespace Armada.Core.Models
         public SecretRunKindEnum Kind { get; set; } = SecretRunKindEnum.Mission;
 
         /// <summary>
-        /// The mission or the check run.
+        /// The mission, the check run or the conversation of the turn.
         /// </summary>
         public string RunId { get; set; } = "";
 
@@ -69,9 +69,25 @@ namespace Armada.Core.Models
         public bool Shadow { get; set; } = false;
 
         /// <summary>
-        /// Whether a person started the check.
+        /// Whether a person started the check or the turn. A turn that no signed-in person started gets no secret.
         /// </summary>
         public bool StartedByPerson { get; set; } = false;
+
+        /// <summary>
+        /// For a turn that no signed-in person started: why it gets no secret and what to do instead. Else null.
+        /// </summary>
+        public string? NotByPerson { get; set; } = null;
+
+        /// <summary>
+        /// Whether the run asks for one secret by itself while it runs, through get_secret. Grants that Armada hands over on its
+        /// own, to a tool server or a Publish stage, then do not count.
+        /// </summary>
+        public bool OnDemand { get; set; } = false;
+
+        /// <summary>
+        /// The lineage it belongs to, or null.
+        /// </summary>
+        public string? LineageId { get; set; } = null;
 
         /// <summary>
         /// Whether the check runs another command than its profile's.
