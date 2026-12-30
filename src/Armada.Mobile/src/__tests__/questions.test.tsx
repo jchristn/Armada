@@ -277,6 +277,27 @@ describe('the question card in a conversation', () => {
     expect(scroll).not.toHaveBeenCalledWith(expect.objectContaining({ offset: 1200 }));
     scroll.mockRestore();
   });
+
+  it('sending the answer brings the transcript back to its end, and it follows the reply', async () => {
+    const set = setOf([NAME]);
+    serve([messageOf(set)], set);
+    const closed = setOf([NAME], { state: 'Answered', answers: [{ question: 1, choices: [], text: 'Harbor' }] });
+    api.answerConversationQuestions.mockResolvedValue({ questionSet: closed, messageId: 'amg_10', turnId: 'trn_2', queuePosition: null } as never);
+    await show();
+    await card();
+    const scroll = jest.spyOn(FlatList.prototype, 'scrollToOffset').mockImplementation(() => undefined);
+    const transcript = screen.getByTestId('ask-transcript');
+    await act(async () => { await fireEvent(screen.getByTestId(`question-${id}-1-text`), 'focus', {}); });
+    await write(1, 'Harbor');
+    await act(async () => { await fireEvent(transcript, 'contentSizeChange', 300, 1200); });
+    expect(scroll).not.toHaveBeenCalledWith(expect.objectContaining({ offset: 1200 }));
+    await press(`questions-send-${id}`);
+    await screen.findByTestId(`questions-outcome-${id}`);
+    scroll.mockClear();
+    await act(async () => { await fireEvent(transcript, 'contentSizeChange', 300, 1500); });
+    expect(scroll).toHaveBeenCalledWith(expect.objectContaining({ offset: 1500 }));
+    scroll.mockRestore();
+  });
 });
 
 describe('the way to the card', () => {
