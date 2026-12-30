@@ -58,6 +58,17 @@ namespace Armada.Server.Ask
         public const string ProposedOutsideFormat = "Proposed as {0}. A person has to approve it. Do not retry. Your work is kept, and you go on when it is answered.";
 
         /// <summary>
+        /// Text returned to a run that asks to land work whose landing waits for approval already. {0} is the id of the proposal
+        /// that waits.
+        /// </summary>
+        public const string LandingWaitsFormat = "Proposed as {0} already, before this call, and waiting for the person's approval. Nothing new was proposed. No retry or polling is needed: the work lands when the person approves it.";
+
+        /// <summary>
+        /// Text returned instead of <see cref="LandingWaitsFormat"/> to a run that may not read the proposal that waits.
+        /// </summary>
+        public const string LandingWaitsText = "This landing is already waiting for approval. No retry or polling is needed.";
+
+        /// <summary>
         /// Text returned to a run whose proposal a standing approval approved at once. {0} is the proposal id, {1} the standing
         /// approval id.
         /// </summary>
@@ -640,7 +651,19 @@ namespace Armada.Server.Ask
 
             proposal.ExecutiveId = await _Rules.FindExecutiveAsync(proposal.TenantId!, proposal.EmployeeId).ConfigureAwait(false);
             await _Rules.SetBasisAsync(proposal).ConfigureAwait(false);
-            proposal = await _Conversations.CreateProposalAsync(conversation, proposal, true).ConfigureAwait(false);
+            if (String.Equals(name, HeldLandingDenials.LandingToolName, StringComparison.Ordinal) && !String.IsNullOrEmpty(proposal.BasisReference))
+            {
+                // One landing is asked about once, also when Armada or another run asks at the same moment.
+                using IDisposable gate = await PendingLandingApprovals.EnterAsync(proposal.BasisReference).ConfigureAwait(false);
+                string? waits = await FindWaitingLandingAsync(caller, conversation, proposal.BasisReference).ConfigureAwait(false);
+                if (waits != null) return waits;
+                proposal = await _Conversations.CreateProposalAsync(conversation, proposal, true).ConfigureAwait(false);
+            }
+            else
+            {
+                proposal = await _Conversations.CreateProposalAsync(conversation, proposal, true).ConfigureAwait(false);
+            }
+
             AgentActScope.Proposed(proposal.Id);
             _Logging.Info(_Header + (conversation != null ? "conversation " + conversation.Id : "run " + (proposal.MissionId ?? proposal.TurnId)) + ": " + name + " proposed as " + proposal.Id);
 
@@ -658,6 +681,41 @@ namespace Armada.Server.Ask
             IProposalParking? parking = Decisions.Parking;
             if (conversation == null && proposal.MissionId != null && parking != null) _ = Task.Run(() => ParkAsync(parking, proposal));
             return text;
+        }
+
+        // What to tell a run whose landing somebody was asked about already, or null when nobody was. A mission in another tenant
+        // is looked at too: its answer names nothing.
+        private async Task<string?> FindWaitingLandingAsync(AuthContext caller, Conversation? conversation, string missionId)
+        {
+            Mission? mission = await _Database.Missions.ReadAsync(missionId).ConfigureAwait(false);
+            if (mission == null) return null;
+            List<Proposal> waiting = await PendingLandingApprovals.FindAsync(_Database, mission).ConfigureAwait(false);
+            if (waiting.Count == 0) return null;
+            foreach (Proposal proposal in waiting)
+            {
+                if (!await MayReadAsync(caller, conversation, proposal).ConfigureAwait(false)) continue;
+                AgentActScope.Proposed(proposal.Id);
+                return String.Format(LandingWaitsFormat, proposal.Id);
+            }
+
+            AgentActScope.Proposed(null);
+            return LandingWaitsText;
+        }
+
+        // A run reads the proposals of its conversation and of the conversations its person may read. One outside any conversation is
+        // read by the employee it is of and by the person it is for.
+        private async Task<bool> MayReadAsync(AuthContext caller, Conversation? conversation, Proposal proposal)
+        {
+            if (!String.Equals(caller.TenantId, proposal.TenantId, StringComparison.Ordinal)) return false;
+            if (proposal.ConversationId.Length > 0)
+            {
+                if (String.Equals(conversation?.Id, proposal.ConversationId, StringComparison.Ordinal)) return true;
+                return !String.IsNullOrEmpty(caller.UserId) && await _Conversations.GetForPostingAsync(caller, proposal.ConversationId).ConfigureAwait(false) != null;
+            }
+
+            string? employeeId = caller.EmployeeId ?? conversation?.EmployeeId;
+            if (employeeId != null && (String.Equals(employeeId, proposal.EmployeeId, StringComparison.Ordinal) || String.Equals(employeeId, proposal.ExecutiveId, StringComparison.Ordinal))) return true;
+            return !String.IsNullOrEmpty(caller.UserId) && String.Equals(caller.UserId, proposal.UserId, StringComparison.Ordinal);
         }
 
         // The person who asked lacks the right, so the conversation says who has it (WaitingForApprover).

@@ -534,8 +534,10 @@ namespace Armada.Server.Ask
         private async Task<Proposal> CarryOutAsync(AuthContext auth, Proposal proposal, string who, CancellationToken token)
         {
             Conversation? conversation = await ConversationOfAsync(proposal, token).ConfigureAwait(false);
-            proposal = proposal.OriginKey != null && Landing != null
-                ? await _Actions.RecordOutcomeAsync(conversation, proposal, await LandAsync(auth, proposal, token).ConfigureAwait(false), token).ConfigureAwait(false)
+            AskExecutionOutcome? landed = await FindLandedAsync(proposal, token).ConfigureAwait(false);
+            if (landed == null && proposal.OriginKey != null && Landing != null) landed = await LandAsync(auth, proposal, token).ConfigureAwait(false);
+            proposal = landed != null
+                ? await _Actions.RecordOutcomeAsync(conversation, proposal, landed, token).ConfigureAwait(false)
                 : await _Actions.ExecuteProposalAsync(conversation, proposal, auth, token).ConfigureAwait(false);
 
             string outcome = proposal.Status == ProposalStatusEnum.Executed
@@ -592,6 +594,20 @@ namespace Armada.Server.Ask
             }
         }
 
+        // What the approver of a landing asked for happens already or has happened, because somebody allowed it elsewhere. That is
+        // not a failure, and nothing is run. Null when there is something to land.
+        private async Task<AskExecutionOutcome?> FindLandedAsync(Proposal proposal, CancellationToken token)
+        {
+            if (Landing == null || proposal.BasisReference == null || !String.Equals(proposal.ToolName, HeldLandingDenials.LandingToolName, StringComparison.Ordinal)) return null;
+            Mission? mission = await ProposalRules.ReadMissionAsync(_Database, proposal, proposal.BasisReference, token).ConfigureAwait(false);
+            if (mission == null) return null;
+            string? text = null;
+            if (Landing.IsLanding(mission.Id)) text = LandingService.InProgressText;
+            else if (mission.Status == MissionStatusEnum.Complete) text = "This mission is already complete, so nothing was left to land.";
+            else if (mission.Status == MissionStatusEnum.PullRequestOpen) text = "The pull request of this mission is already open, so nothing was left to land.";
+            return text == null ? null : new AskExecutionOutcome { Ok = true, ResultText = text };
+        }
+
         // Runs the landing the approver allowed. The release is recorded first, so a landing that fails can be retried without asking.
         private async Task<AskExecutionOutcome> LandAsync(AuthContext auth, Proposal proposal, CancellationToken token)
         {
@@ -605,14 +621,6 @@ namespace Armada.Server.Ask
 
             try
             {
-                if (Landing!.IsLanding(mission.Id))
-                {
-                    // Somebody allowed it elsewhere. What the approver asked for is happening, so this is not a failure.
-                    outcome.Ok = true;
-                    outcome.ResultText = LandingService.InProgressText;
-                    return outcome;
-                }
-
                 await HeldLandings.ReleaseAsync(_Database, auth, mission, token).ConfigureAwait(false);
                 outcome.Ok = await Landing!.RetryLandingAsync(mission.Id, mission.TenantId, token).ConfigureAwait(false);
                 Mission? after = await _Database.Missions.ReadAsync(mission.Id, token).ConfigureAwait(false);
@@ -659,7 +667,7 @@ namespace Armada.Server.Ask
                 BasisKind = ProposalBasisEnum.BranchHead, BasisReference = mission.Id, BasisValue = mission.CommitHash, DiffText = LandingProposalService.Cut(mission.DiffSnapshot),
                 FilesChanged = files.Count, LinesAdded = files.Sum(f => f.Added), LinesRemoved = files.Sum(f => f.Removed)
             };
-            await _Conversations.CreateProposalAsync(await ConversationOfAsync(old, token).ConfigureAwait(false), next, true, token).ConfigureAwait(false);
+            await LandingProposalService.FileAsync(_Database, _Conversations, await ConversationOfAsync(old, token).ConfigureAwait(false), next, token).ConfigureAwait(false);
         }
 
         private async Task<bool> LapseAsync(Proposal proposal, CancellationToken token)

@@ -70,9 +70,31 @@ namespace Armada.Server.Ask
                 LinesAdded = landing.LinesAdded,
                 LinesRemoved = landing.LinesRemoved
             };
+            Conversation? conversation = await FindConversationAsync(landing, tenantId, token).ConfigureAwait(false);
+            if (await FileAsync(_Database, _Conversations, conversation, proposal, token).ConfigureAwait(false)) await _Events.ProposeAsync(landing, token).ConfigureAwait(false);
+        }
+
+        // Files the question Armada itself asks about a landing. It carries the diff and answers for the whole run, so it takes the
+        // place of one that a retry_landing call filed a moment before. False when it was filed before.
+        internal static async Task<bool> FileAsync(DatabaseDriver database, ConversationService conversations, Conversation? conversation, Proposal proposal, CancellationToken token)
+        {
+            using IDisposable gate = await PendingLandingApprovals.EnterAsync(proposal.MissionId!, token).ConfigureAwait(false);
             string id = proposal.Id;
-            Proposal stored = await _Conversations.CreateProposalAsync(await FindConversationAsync(landing, tenantId, token).ConfigureAwait(false), proposal, true, token).ConfigureAwait(false);
-            if (String.Equals(stored.Id, id, StringComparison.Ordinal)) await _Events.ProposeAsync(landing, token).ConfigureAwait(false);
+            Proposal stored = await conversations.CreateProposalAsync(conversation, proposal, true, token).ConfigureAwait(false);
+            if (!String.Equals(stored.Id, id, StringComparison.Ordinal)) return false;
+
+            Mission? mission = await ProposalRules.ReadMissionAsync(database, stored, stored.MissionId, token).ConfigureAwait(false);
+            if (mission == null) return true;
+            foreach (Proposal earlier in await PendingLandingApprovals.FindAsync(database, mission, token).ConfigureAwait(false))
+            {
+                if (earlier.OriginKey != null) continue;
+                ProposalAnswer closed = new ProposalAnswer { Reason = "Armada asks about this landing itself now, with its diff, so nobody has to ask again." };
+                if (!await database.Proposals.TryAnswerAsync(earlier.TenantId!, earlier.Id, ProposalStatusEnum.Stale, closed, token).ConfigureAwait(false)) continue;
+                Proposal answered = await database.Proposals.ReadAsync(earlier.TenantId!, earlier.Id, token).ConfigureAwait(false) ?? earlier;
+                conversations.AnnounceProposal(answered.ConversationId.Length == 0 ? null : await conversations.ReadConversationInternalAsync(answered.ConversationId, token).ConfigureAwait(false), answered);
+            }
+
+            return true;
         }
 
         // The run the proposal is about, and the commit when it asks about the same run again.
