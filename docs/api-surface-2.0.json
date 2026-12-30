@@ -3181,6 +3181,48 @@
     },
     {
       "method": "POST",
+      "route": "/api/v1/conversations/{id}/questions/{questionSetId}/answer",
+      "auth": "Authenticated",
+      "resource": "ConversationQuestion:Execute",
+      "requestType": "ConversationQuestionAnswerRequest",
+      "requestRequired": true,
+      "responses": {
+        "200": "ConversationQuestionAnswerResponse",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Conversations"
+      ],
+      "summary": "Answer the questions of a conversation",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/conversations/{id}/questions/{questionSetId}/dismiss",
+      "auth": "Authenticated",
+      "resource": "ConversationQuestion:Execute",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "ConversationQuestionSet",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Conversations"
+      ],
+      "summary": "Dismiss the questions of a conversation",
+      "experimental": false
+    },
+    {
+      "method": "POST",
       "route": "/api/v1/conversations/{id}/read",
       "auth": "Authenticated",
       "resource": "Conversation:Execute",
@@ -17449,6 +17491,25 @@
       "experimental": false
     },
     {
+      "name": "ask_user",
+      "auth": "Authenticated",
+      "resource": "ConversationQuestion:Create",
+      "arguments": [
+        {
+          "name": "idempotencyKey",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "questions",
+          "type": "array<object>",
+          "required": true
+        }
+      ],
+      "description": "Ask the person in this conversation, on a card. Use it whenever you offer choices, need a yes or no or a decision before you go on, or are asked for multiple choice. Then end your turn: the answer starts your next one. Unlike escalate, which goes to your manager, it asks this person.",
+      "experimental": false
+    },
+    {
       "name": "assign_work",
       "auth": "Authenticated",
       "resource": "AgentTask:Create",
@@ -21198,7 +21259,7 @@
           "required": false
         }
       ],
-      "description": "Ask your manager a question you cannot settle. It answers or passes it up, at most to a person. Give options with a recommendation when you see choices. blocking true ends a mission here with its work kept, and starts it again with the answer, so first finish what does not depend on it; otherwise you go on and the answer comes as a note. Do not raise an answered question again: the second time it goes over your manager's head. Returns the escalation (esc_). Refused when the person it would go to reads another language, which it names.",
+      "description": "Ask your manager a question you cannot settle. It answers or passes it up, at most to a person. In a conversation, ask the person with ask_user instead. Give options with a recommendation when you see choices. blocking true ends a mission here with its work kept, and starts it again with the answer, so first finish what does not depend on it; otherwise you go on and the answer comes as a note. Do not raise an answered question again: the second time it goes over your manager's head. Returns the escalation (esc_). Refused when the person it would go to reads another language, which it names.",
       "experimental": false
     },
     {
@@ -30775,6 +30836,7 @@
       "adopt_company_structure",
       "adopt_runtime_login",
       "annotate_blackbox",
+      "answer_conversation_questions",
       "answer_escalation",
       "answer_inbox_item",
       "apply_blackbox_recommendation",
@@ -30941,6 +31003,7 @@
       "disconnect_teams",
       "discover_runtime_logins",
       "discover_vessels",
+      "dismiss_conversation_questions",
       "dismiss_inbox_notices",
       "dispose_finding",
       "draft_failure_cause_rule",
@@ -31523,6 +31586,7 @@
       "adopt_company_structure": "POST /api/v1/organization/company-structure/adopt",
       "adopt_runtime_login": "POST /api/v1/runtime-logins/adopt",
       "annotate_blackbox": "POST /api/v1/blackbox/{id}/notes",
+      "answer_conversation_questions": "POST /api/v1/conversations/{id}/questions/{questionSetId}/answer",
       "answer_escalation": "POST /api/v1/escalations/{id}/answer",
       "answer_inbox_item": "POST /api/v1/inbox/{id}/answer",
       "apply_blackbox_recommendation": "POST /api/v1/blackbox/{id}/recommendations/{recommendationId}/apply",
@@ -31688,6 +31752,7 @@
       "disconnect_teams": "DELETE /api/v1/team-connections/{id}",
       "discover_runtime_logins": "GET /api/v1/runtime-logins/discover",
       "discover_vessels": "POST /api/v1/vessels/import/discover",
+      "dismiss_conversation_questions": "POST /api/v1/conversations/{id}/questions/{questionSetId}/dismiss",
       "dismiss_inbox_notices": "POST /api/v1/inbox/dismiss",
       "dispose_finding": "POST /api/v1/findings/{id}/dispose",
       "draft_failure_cause_rule": "POST /api/v1/stage-outcomes/{id}/rule",
@@ -33557,6 +33622,34 @@
         "fields": [
           "conversationId",
           "proposal"
+        ],
+        "generic": false
+      },
+      {
+        "type": "question.asked",
+        "scope": "user",
+        "hasMessage": false,
+        "payloadType": null,
+        "fields": [
+          "questionSetId",
+          "conversationId",
+          "messageId",
+          "state",
+          "questionSet"
+        ],
+        "generic": false
+      },
+      {
+        "type": "question.closed",
+        "scope": "user",
+        "hasMessage": false,
+        "payloadType": null,
+        "fields": [
+          "questionSetId",
+          "conversationId",
+          "messageId",
+          "state",
+          "questionSet"
         ],
         "generic": false
       },
@@ -55257,6 +55350,162 @@
           "valueKind": "scalar",
           "type": "String",
           "required": true
+        }
+      ]
+    },
+    {
+      "command": "question answer",
+      "description": "Answer a question set by ID",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "id",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "conversation",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "option",
+          "short": null,
+          "valueKind": "vector",
+          "type": "String[]",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "text",
+          "short": null,
+          "valueKind": "vector",
+          "type": "String[]",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "question dismiss",
+      "description": "Dismiss a question set by ID",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "id",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "conversation",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "option",
+          "short": null,
+          "valueKind": "vector",
+          "type": "String[]",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "text",
+          "short": null,
+          "valueKind": "vector",
+          "type": "String[]",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
         }
       ]
     },

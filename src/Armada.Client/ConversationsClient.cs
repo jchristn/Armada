@@ -219,6 +219,37 @@ namespace Armada.Client
         }
 
         /// <summary>
+        /// Dashboard <c>answerConversationQuestions</c>: POST /api/v1/conversations/{id}/questions/{questionSetId}/answer. The
+        /// answer becomes the person's message and starts the next turn. 409 when the questions no longer wait.
+        /// </summary>
+        /// <param name="id">Conversation id.</param>
+        /// <param name="questionSetId">Question set id.</param>
+        /// <param name="answers">One answer for each question.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The answered set, its message, and the turn or the place in the queue.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("answerConversationQuestions")]
+        public Task<ConversationQuestionAnswerResponse?> AnswerQuestionsAsync(string id, string questionSetId, List<ConversationQuestionAnswer> answers, CancellationToken token = default)
+        {
+            return _Transport.PostAsync<ConversationQuestionAnswerResponse>($"/api/v1/conversations/{ArmadaQueryString.Escape(id)}/questions/{ArmadaQueryString.Escape(questionSetId)}/answer", new ConversationQuestionAnswerRequest { Answers = answers }, null, token);
+        }
+
+        /// <summary>
+        /// Dashboard <c>dismissConversationQuestions</c>: POST /api/v1/conversations/{id}/questions/{questionSetId}/dismiss.
+        /// Closes the questions without an answer. 409 when they no longer wait.
+        /// </summary>
+        /// <param name="id">Conversation id.</param>
+        /// <param name="questionSetId">Question set id.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The dismissed set.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("dismissConversationQuestions")]
+        public Task<ConversationQuestionSet?> DismissQuestionsAsync(string id, string questionSetId, CancellationToken token = default)
+        {
+            return _Transport.PostAsync<ConversationQuestionSet>($"/api/v1/conversations/{ArmadaQueryString.Escape(id)}/questions/{ArmadaQueryString.Escape(questionSetId)}/dismiss", new Dictionary<string, object?>(), null, token);
+        }
+
+        /// <summary>
         /// Dashboard <c>cancelTurn</c>: POST `/api/v1/conversations/${id}/cancel`.
         /// </summary>
         /// <param name="id">id.</param>

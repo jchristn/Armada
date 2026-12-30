@@ -1305,6 +1305,14 @@
     },
     {
       "kind": "api",
+      "key": "answerConversationQuestions",
+      "status": "implemented",
+      "surface": "view:armadaAsk",
+      "milestone": "",
+      "notes": "The question card of the chat (ask_user)"
+    },
+    {
+      "kind": "api",
       "key": "answerEscalation",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -2582,6 +2590,14 @@
       "surface": "command:armada.vessel.import",
       "milestone": "",
       "notes": "Vessel Import"
+    },
+    {
+      "kind": "api",
+      "key": "dismissConversationQuestions",
+      "status": "implemented",
+      "surface": "view:armadaAsk",
+      "milestone": "",
+      "notes": "The question card of the chat (ask_user)"
     },
     {
       "kind": "api",

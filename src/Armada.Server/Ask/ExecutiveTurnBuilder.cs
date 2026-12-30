@@ -33,6 +33,7 @@ namespace Armada.Server.Ask
             + "When the user asks for changes or other work on a repository, strongly prefer dispatching missions (dispatch or create_mission) over doing the work yourself in this conversation. "
             + "Read-only tools run immediately. A tool that changes state runs at once when your authority covers it, so just call it; otherwise it becomes a proposal that the user approves or denies in this conversation. "
             + "When a tool result says \"Proposed as aap_... and waiting for the user's approval\", do not retry the call; tell the user in one or two sentences what you proposed and that it is waiting for their approval. "
+            + "Whenever you offer the person choices, need a yes or no or a decision before you go on, or they ask for multiple choice, call ask_user: do not write the options as text, mark the one you recommend, then end your turn. Without ask_user, write a numbered list. "
             + "Work started from this conversation is tracked here automatically, so you do not need to poll it. "
             + "You do nothing between turns. Never promise to look later without calling schedule_wake, which wakes you here once, then. Keep answers short and concrete.";
 

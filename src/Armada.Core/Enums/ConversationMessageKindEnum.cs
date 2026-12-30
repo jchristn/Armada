@@ -57,6 +57,13 @@ namespace Armada.Core.Enums
         /// label; clients that do not know this kind render it as plain assistant text.
         /// </summary>
         [EnumMember(Value = "WorkReport")]
-        WorkReport
+        WorkReport,
+
+        /// <summary>
+        /// Questions the employee asks the person with ask_user (<see cref="Models.ConversationMessage.QuestionSet"/>).
+        /// ContentText holds them with numbered options, for clients that do not know this kind.
+        /// </summary>
+        [EnumMember(Value = "Question")]
+        Question
     }
 }

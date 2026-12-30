@@ -65,6 +65,9 @@ namespace Armada.Core.Models
         /// <summary>A question an employee could not settle has reached a person.</summary>
         public const string Escalation = "escalation";
 
+        /// <summary>An employee asked the person in a conversation, which goes on with the answer.</summary>
+        public const string Question = "question";
+
         /// <summary>Two employees disagree about a finding, and a person decides.</summary>
         public const string Dispute = "dispute";
 

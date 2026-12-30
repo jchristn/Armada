@@ -100,6 +100,40 @@ The dashboard, the mobile app and the TUI share one set of commands, opened by t
 `/fleet-action`, `/health` and `/import` need a tenant admin. To send a message that starts with a slash, such as a file
 path, start it with `//`.
 
+### Questions from an executive
+
+An executive that needs a decision asks up to four questions at once. In the dashboard, the mobile
+app and VS Code they stand on one card in the conversation:
+
+- Choose an option, or several where the question allows it, or answer in your own words under **Other**. The option the executive
+  recommends is marked and never chosen for you.
+- **Send the answer** works once every question has an answer. It starts the executive's next turn. **Dismiss** closes the card
+  without an answer and starts nothing.
+- What you filled in is kept until the questions close: in the browser tab and in VS Code also through a reload, in the mobile app
+  while it runs.
+- Write an ordinary message instead, and the questions close: the executive reads your message as the answer.
+- The first answer counts. If somebody else in a shared conversation was faster, the card shows theirs.
+
+In the TUI, Enter on the card opens a form with all questions, Ctrl+S sends it and `d` on the card dismisses it.
+
+With `armada executive say ... --follow`, an interactive terminal prints the questions with numbered options and asks for option
+numbers, separated by commas where several count, and for your own words. Type `send` to send all answers, `/dismiss` to dismiss
+the questions, or `/cancel` to leave them open; the end of the input leaves them open too. With redirected input or `--json`
+nothing is read: the questions and their ID are printed for a later command.
+
+```bash
+armada question answer cqs_abc123 --option 2
+armada question answer cqs_abc123 --option 1:2 --option 2:1,3 --text "2:Linux first" --text "3:My own answer"
+armada question dismiss cqs_abc123
+```
+
+A value is `question:options` or `question:text`, numbered from 1, and without a number it answers question 1, so put the number
+before a text that has a colon. For yes or no, 1 is yes and 2 is no. Every question needs an option, a text or both. The commands
+find the conversation in Needs You unless you give `--conversation <id>`, and exit with an error when the questions are closed.
+
+The item in Needs You opens the conversation at the card, so does the notification on a phone, and a link to it is
+`/conversations/{id}?question={questionSetId}`. The API is in [REST_API.md](REST_API.md#questions-in-a-conversation).
+
 ### Shared conversations
 
 A conversation belongs to the person who started it, and nobody else sees it, admins included. Turn on **Shared** and the

@@ -76,6 +76,7 @@ takes them says so. A list without them prints every record.
 | [`plan`](#armada-plan) | Plans: check a draft before it is dispatched |
 | [`playbook`](#armada-playbook) | Manage reusable markdown playbooks |
 | [`profile`](#armada-profile) | Manage saved Admiral targets (remote servers, shared with armada tui) |
+| [`question`](#armada-question) | Answer or dismiss questions in a conversation |
 | [`registry`](#armada-registry) | Manage the package registries that vessels publish to |
 | [`release`](#armada-release) | Work with releases |
 | [`remote`](#armada-remote) | Remote employees: agents outside Armada hired as employees |
@@ -4662,6 +4663,40 @@ armada profile use <name>
 | Argument or option | What it does |
 |---|---|
 | `name` | Profile name ('local' means this machine's Admiral) |
+
+## armada question
+
+Answer or dismiss questions in a conversation
+
+### armada question answer
+
+Answer a question set by ID
+
+```
+armada question answer <id> [options]
+```
+
+| Argument or option | What it does |
+|---|---|
+| `id` | Question set ID (cqs_ prefix) |
+| `--conversation <ID>` | Conversation ID; otherwise found in Needs You |
+| `--option <CHOICES>` | Repeat question:option,option, such as --option 1:2 --option 2:1,3. A bare number answers question 1 |
+| `--text <TEXT>` | Repeat question:text for Other, such as --text '2:Linux first' |
+
+### armada question dismiss
+
+Dismiss a question set by ID
+
+```
+armada question dismiss <id> [options]
+```
+
+| Argument or option | What it does |
+|---|---|
+| `id` | Question set ID (cqs_ prefix) |
+| `--conversation <ID>` | Conversation ID; otherwise found in Needs You |
+| `--option <CHOICES>` | Repeat question:option,option, such as --option 1:2 --option 2:1,3. A bare number answers question 1 |
+| `--text <TEXT>` | Repeat question:text for Other, such as --text '2:Linux first' |
 
 ## armada registry
 

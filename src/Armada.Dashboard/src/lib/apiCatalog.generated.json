@@ -1515,6 +1515,22 @@
   },
   {
    "method": "post",
+   "path": "/api/v1/conversations/{id}/questions/{questionSetId}/answer",
+   "summary": "Answer the questions of a conversation",
+   "tag": "Conversations",
+   "requestType": "ConversationQuestionAnswerRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/conversations/{id}/questions/{questionSetId}/dismiss",
+   "summary": "Dismiss the questions of a conversation",
+   "tag": "Conversations",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
    "path": "/api/v1/conversations/{id}/read",
    "summary": "Mark a conversation read",
    "tag": "Conversations",

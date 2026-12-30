@@ -207,7 +207,7 @@ export const INSIGHT_VERDICT_HELP_TEXT: Record<InsightVerdict, string> = {
 export const ATTENTION_KIND_TEXT: Record<string, string> = {
   Proposal: 'Proposals', CliPermission: 'Command permissions', MissionReview: 'Mission reviews', Deployment: 'Deployments', ModelAlert: 'Model alerts', Mission: 'Missions', Voyage: 'Voyages',
   Conversation: 'Conversations', MergeEntry: 'Merges', Employee: 'Employees', Freeze: 'Freezes', Lineage: 'Lineages', ReleaseApproval: 'Release approvals', Propagation: 'Dependent updates',
-  StandingOrder: 'Standing Orders', Escalation: 'Escalations', Dispute: 'Disputes', Finding: 'Findings', OrgAlert: 'Organization alerts',
+  StandingOrder: 'Standing Orders', Escalation: 'Escalations', Dispute: 'Disputes', Finding: 'Findings', OrgAlert: 'Organization alerts', Question: 'Questions',
 };
 export const TIER_END_LABEL: Record<string, string> = { FirstPass: 'Passed the first time', Reworked: 'Passed after rework', TieredUp: 'Moved up a tier', Failed: 'Failed' };
 export const WAIT_GATE_LABEL: Record<string, string> = {

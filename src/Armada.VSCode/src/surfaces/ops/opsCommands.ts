@@ -40,6 +40,7 @@ import { showPlainText } from '../feedback/plainText';
 import { isOutOfDate } from '@dashboard/lib/answeredElsewhere';
 import { INBOX_KINDS } from '@dashboard/lib/inboxKinds';
 import { openAsPage } from '../dashboard/pageRouting';
+import { OPEN_CONVERSATION_COMMAND } from '../dashboard/protocol';
 import { requestKind, reviewRequest } from '../organization/orgRequests';
 import { DetailKind, DetailPanelManager } from './detailPanels';
 import { FormField, showForm } from './formPanel';
@@ -280,6 +281,11 @@ export function registerOpsCommands(deps: OpsCommandDeps): vscode.Disposable[] {
         if (item.href && !openAsPage(item.href)) await openInBrowser(connection, item.href);
       });
       if (changed) void store.refresh('inbox');
+      return;
+    }
+    // Questions of an executive are answered on their card in the conversation.
+    if (item.kind === INBOX_KINDS.question && item.entityId && item.questionSet) {
+      await vscode.commands.executeCommand(OPEN_CONVERSATION_COMMAND, item.questionSet.conversationId, item.entityId);
       return;
     }
     // The page where the item is acted on (a mission's review, a CLI permission request, a model alert, ...).

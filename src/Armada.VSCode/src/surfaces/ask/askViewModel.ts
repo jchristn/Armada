@@ -5,7 +5,7 @@
  */
 
 import { chatSourceLine } from '@dashboard/lib/chatAccount';
-import { cliRequestForMessage, ConversationState, proposalForMessage } from '@dashboard/lib/askConversation';
+import { cliRequestForMessage, ConversationState, proposalForMessage, questionSetForMessage } from '@dashboard/lib/askConversation';
 import { messageWriter } from '@dashboard/lib/askThreads';
 import { toolCallsToEvents } from '@dashboard/lib/askFormat';
 import { proposalRuleText, whoCanAnswerText, whyYouText } from '@dashboard/lib/approvals';
@@ -14,6 +14,7 @@ import type { ConversationMessage, CaptainChatMetrics } from 'armada-ai-client/t
 import { activeLocale, t, tf, TemplateParams } from '../../i18n';
 import { humanize } from '../ops/presentation';
 import { renderMarkdown } from './markdown';
+import { QuestionsProgress, questionsView, QuestionsView } from './questionAnswers';
 import { fixed } from '@dashboard/lib/numbers';
 
 /** A tool call chip. */
@@ -44,6 +45,8 @@ export interface ChatContext {
   userId: string | null;
   /** Names of employees by id, for "who asks". */
   employeeName(id: string | null | undefined): string | null;
+  /** Requests of the question cards, by set id. */
+  questions?: Record<string, QuestionsProgress>;
 }
 
 const NO_CONTEXT: ChatContext = { speaker: 'Armada', userId: null, employeeName: () => null };
@@ -61,6 +64,8 @@ export interface ChatMessage {
   time: string;
   tools: ToolChip[];
   card?: DecisionCard;
+  /** The questions an executive asks, in place of the text that lists them. */
+  questions?: QuestionsView;
   local: boolean;
   /** Who wrote it, when several people write in the conversation. */
   writer: string | null;
@@ -131,6 +136,11 @@ export function buildChatView(state: ConversationState, connected: boolean, erro
       metrics: formatMetrics(message.metrics, message.durationMs, false),
       metricsDetail: formatMetrics(message.metrics, message.durationMs, true),
     };
+    const set = view.kind === 'Question' ? questionSetForMessage(state, message) : null;
+    if (set) {
+      view.html = '';
+      view.questions = questionsView(set, context.speaker, context.userId, context.questions?.[set.id]);
+    }
     const proposal = proposalForMessage(state, message);
     if (proposal) {
       view.card = {

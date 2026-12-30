@@ -478,6 +478,39 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(CaseAsync("ask_user_guidance_and_upgrade", "executive.system tells the executive to ask with ask_user; every untouched earlier built-in is upgraded to it, and operator edits are kept", TestTags.Positive, async () =>
+            {
+                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
+                {
+                    PromptTemplateService templates = new PromptTemplateService(testDb.Driver, LocalLogging.Create(true));
+                    await templates.SeedDefaultsAsync().ConfigureAwait(false);
+                    string[] earlier =
+                    {
+                        PromptTemplateService._AskSystemDecisionsDefault, PromptTemplateService._AskSystemDispatchDefault, PromptTemplateService._AskSystemRecapDefault,
+                        PromptTemplateService.AskSystemLastDefault, PromptTemplateService.ExecutiveSystemBeforeQuestions
+                    };
+                    AssertEqual(earlier.Length, earlier.Distinct(StringComparer.Ordinal).Count());
+                    foreach (string old in earlier)
+                    {
+                        AssertContains("Then ask one short question", old);
+                        AssertFalse(old.Contains("ask_user", StringComparison.Ordinal), "a shipped text is a fingerprint and never changes");
+                        PromptTemplate row = (await testDb.Driver.PromptTemplates.ReadByNameAsync("executive.system").ConfigureAwait(false))!;
+                        row.Content = old;
+                        await testDb.Driver.PromptTemplates.UpdateAsync(row).ConfigureAwait(false);
+                        await templates.SeedDefaultsAsync().ConfigureAwait(false);
+                        row = (await testDb.Driver.PromptTemplates.ReadByNameAsync("executive.system").ConfigureAwait(false))!;
+                        AssertEqual(PromptTemplateService.ExecutiveSystemDefault, row.Content, "untouched earlier built-in upgraded");
+                        AssertContains("call ask_user", row.Content);
+
+                        row.Content = old + "- Operator note\n";
+                        await testDb.Driver.PromptTemplates.UpdateAsync(row).ConfigureAwait(false);
+                        await templates.SeedDefaultsAsync().ConfigureAwait(false);
+                        row = (await testDb.Driver.PromptTemplates.ReadByNameAsync("executive.system").ConfigureAwait(false))!;
+                        AssertEqual(old + "- Operator note\n", row.Content, "operator edit kept");
+                    }
+                }
+            }));
+
             cases.Add(CaseAsync("ask_system_completion_recap_and_upgrade", "executive.system tells the captain to recap what finished and what remains when work completes; an untouched dispatch-era built-in is upgraded", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))

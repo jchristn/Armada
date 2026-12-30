@@ -531,8 +531,8 @@ at 3.2 characters per token:
 | Caller | Budget of the list | What is listed |
 |---|---|---|
 | A person's token | 90,000 tokens, the employees offered as tools included | Everything that fits; destructive tools come first, and tools that diagnose and measure models are left out first |
-| A turn or a wake of an executive | 14,700 of the 20,000 tokens its tools and prompt may take together | The tools an executive needs, and those of the authority it holds |
-| A turn of another employee | 7,600 of 12,000 | The tools a manager needs, and those of the authority it holds |
+| A turn or a wake of an executive | 15,100 of the 20,000 tokens its tools and prompt may take together | The tools an executive needs, and those of the authority it holds |
+| A turn of another employee | 7,600 of 12,200 | The tools a manager needs, and those of the authority it holds |
 | A mission, or a turn that answers a consult | 6,000 | The tools of its duty; for a consult, reads |
 
 When something is left out, three more tools reach it. A list holds the ones it needs:
@@ -674,6 +674,7 @@ handler is registered through the approval gate, which checks that claim:
   `list_blackbox_entries`, `search_blackbox`, `list_blackbox_notes`, `get_blackbox_bundle`, `list_blackbox_hotspots`,
   `list_blackbox_fingerprints`, `list_blackbox_resilience_gaps`, `get_blackbox_fingerprint_trend`, `get_blackbox_retention`, `get_blackbox_storage`). These are examples.
   A tool is read-only when `McpToolAuthorizationRegistry` declares it a read; any other tool is treated as state-changing.
+- **[`ask_user`](#ask_user)** runs without becoming a proposal: asking changes nothing.
 - **`cli_permission_prompt`** (the captain CLI's own permission prompt) runs without becoming a proposal: an approver
   answers it as a [CLI permission request](#cli-permissions).
 - **CLI permission decisions, rules, and policies** (`decide_cli_permission_request`, `create_cli_permission_rule`,
@@ -1236,6 +1237,7 @@ Purely informational events (completions, normal progress) are deliberately excl
 | `landing_failed` | Mission produced work that could not be merged | `Critical` |
 | `failed` | Mission failed | `Warning` |
 | `escalation` | An employee asked a person a question it could not settle | `Critical`, `Warning` or `Info`: a critical question, a blocking or high one, any other |
+| `question` | An executive asks the person in a conversation (`questionSet`). It is answered there, never with `answer_inbox_item` | `Warning` |
 | `dispute` | An author disputes a finding, and a person or the author's manager must decide | `Warning`, or `Info` while a manager holds a dispute that stopped a review |
 | `guard_freeze` | A guard froze an employee or a chain of work that ran away | `Critical` |
 | `lineage_renewal` | A chain of work reached its age limit and waits for a person to let it go on | `Critical` |
@@ -1671,7 +1673,8 @@ Returns the message with its thread and recipients. It takes an `idempotencyKey`
 
 ### escalate
 
-For the run of an employee only. Asks the level above and returns the escalation (`esc_` prefix). A run with `blocking` ends,
+For the run of an employee only. Asks the level above and returns the escalation (`esc_` prefix). In a conversation, use
+[`ask_user`](#ask_user) for what the person there should answer. A run with `blocking` ends,
 and its mission waits for the answer. See [ESCALATIONS.md](ESCALATIONS.md).
 
 | Parameter | Type | Required | Description |
@@ -3764,6 +3767,28 @@ Sends a message; the conversation's captain answers in the background.
 runs the message waits: `turnId` is null, `queuePosition` is its place, and the next turn answers everything that waits.
 With `waitSeconds` the call returns once nothing runs or waits. `Conflict` when the executive is retired or 50 messages
 wait already.
+
+### ask_user
+
+For a turn of a conversation only. Asks the person in that conversation 1 to 4 questions, which they answer on a card. Use it
+to offer choices, to get a yes or no or a decision before going on, or when the person asks for multiple choice. It needs no
+approval and no authority, and goes to the person directly, also when the executive has a manager. `escalate` is for questions up the
+management chain.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `questions` | array | Yes | 1 to 4 questions |
+| `questions[].question` | string | Yes | The question, at most 1000 characters |
+| `questions[].kind` | string | Yes | `SingleChoice`, `MultiChoice`, `YesNo` or `OpenText`. Each also takes free text |
+| `questions[].header` | string | No | Its subject in a few words, at most 60 characters |
+| `questions[].options` | array | `SingleChoice`, `MultiChoice` | 2 to 6 objects with `label` (at most 200 characters) and an optional `detail` (at most 500). Refused for the other kinds |
+| `questions[].recommendation` | integer | No | Number of the option recommended, from 1. For `YesNo`, 1 is yes and 2 is no |
+
+**Response:** at once, `{ "questionSetId": "cqs_...", "messageId": "amg_...", "state": "Open", "next": "..." }`. The captain ends its turn; the
+answer starts the next one. Errors: `InvalidArgument` for a question outside the limits; `Conflict` with the code `QuestionOpen` while a
+set of the conversation is open; `Forbidden` with the code `NoConversation` outside a conversation, for example in a mission, which
+uses `escalate`. No tool answers or dismisses a set, because only a signed-in person may, over
+[REST](REST_API.md#questions-in-a-conversation) or WebSocket.
 
 ### cancel_turn
 
@@ -8159,7 +8184,7 @@ reads with `tools/list`, and in the page of its feature. Who may call one also d
 
 <!-- BEGIN GENERATED: tools (scripts/common/generate-api-surface.sh) -->
 
-400 tools. A `*` marks an argument that is required.
+401 tools. A `*` marks an argument that is required.
 
 | Tool | What it does | Arguments | Auth |
 |---|---|---|---|
@@ -8187,6 +8212,7 @@ reads with `tools/list`, and in the page of its feature. Who may call one also d
 | `armada_submit_triage` | Submit your Triage decision for the item: its classification, its priority, the earlier items it repeats, and where it goes (route, close, escalate or defer) with the reason. | `classification`*, `priority`*, `routing`*, `summary`*, `duplicates` | Authenticated |
 | `armada_submit_verdict` | Submit your Judge verdict, the three review lenses, structured findings and the evidence you checked for this mission. | `blastRadius`*, `correctness`*, `sourceFidelity`*, `verdict`*, `evidence`, `findings`, `specConflict`, `summary`, `verifications` | Authenticated |
 | `armada_submit_wake_outcome` | End your wake: call it once, from the wake's turn, when you have checked what it names. | `outcome`*, `summary`*, `condition`, `nextWakeMinutes`, `wakeId` | Authenticated |
+| `ask_user` | Ask the person in this conversation, on a card. | `questions`*, `idempotencyKey` | Authenticated |
 | `assign_work` | Assign work to a direct report. | `kind`*, `employee`, `employees`, `idempotencyKey`, `instructions`, `join`, `objectiveId`, `pipeline`, `quorum`, `timeLimitMinutes`, `title`, `vesselId` | Authenticated |
 | `authorize_captain_selection_recovery` | Authorize or revoke preferred-captain fallback and a soft-reserve exception for a Pending mission. | `missionId`*, `recovery`* | TenantAdmin |
 | `backup` | Create a ZIP backup of the Armada database and settings for disaster recovery. | `idempotencyKey`, `outputPath` | AdminOnly |

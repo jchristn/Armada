@@ -153,6 +153,12 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(org.Owner, String.Join(",", ask.Select(r => r.UserId)), "proposal: owner only");
                 AssertTrue(ask[0].CanAct, "the owner decides proposals");
 
+                ConversationQuestionSet asked = new ConversationQuestionSet { TenantId = org.TenantId, UserId = org.Owner, ConversationId = proposal.ConversationId, Questions = new List<ConversationQuestion> { new ConversationQuestion { Question = "Which port?", Kind = ConversationQuestionKindEnum.OpenText } } };
+                PushOccurrence question = PushNotificationService.FromQuestions(asked, "Push Executive");
+                AssertSet(new[] { org.Owner }, await push.ResolveRecipientsAsync(question).ConfigureAwait(false), "a question: the person of the conversation only");
+                AssertEqual("/conversations/" + proposal.ConversationId, question.Url);
+                AssertEqual(PushNotificationKinds.Question, question.Kind);
+
                 Employee executive = await db.Employees.CreateAsync(new Employee("Push Executive", "ask.system") { TenantId = org.TenantId, OwnerUserId = org.Owner, HasOffice = true }).ConfigureAwait(false);
                 Proposal beyond = await db.Proposals.CreateAsync(new Proposal { TenantId = org.TenantId, UserId = org.Owner, ConversationId = proposal.ConversationId, EmployeeId = executive.Id, ExecutiveId = executive.Id, ToolName = "dispatch", SummaryText = "Dispatch a mission" }).ConfigureAwait(false);
                 List<PushRecipient> able = await push.ResolveRecipientsAsync(PushNotificationService.FromAskProposal(beyond)).ConfigureAwait(false);
@@ -571,6 +577,83 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(transport.Messages.Any(m => (m.Title + m.Body).Contains("Which port?", StringComparison.Ordinal)), "the question is in it");
             }));
 
+            cases.Add(CaseAsync("closed_question_is_not_pushed", "A question that closed while its push waited in the queue is not pushed, and an open one behind it is", async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                DatabaseDriver db = testDb.Driver;
+                PushTestOrg org = await CreateOrgAsync(db).ConfigureAwait(false);
+                RecordingPushTransport transport = new RecordingPushTransport();
+                using PushNotificationService push = new PushNotificationService(db, new ArmadaSettings(), Quiet(), transport);
+                push.Start();
+                await AddDeviceAsync(db, org.TenantId, org.Owner).ConfigureAwait(false);
+                ConversationQuestionSet first = await QuestionAsync(db, org).ConfigureAwait(false);
+                ConversationQuestionSet dismissed = await QuestionAsync(db, org).ConfigureAwait(false);
+                ConversationQuestionSet deleted = await QuestionAsync(db, org).ConfigureAwait(false);
+                ConversationQuestionSet open = await QuestionAsync(db, org).ConfigureAwait(false);
+
+                TaskCompletionSource release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                transport.HoldNextSend = release.Task;
+                foreach (ConversationQuestionSet set in new[] { first, dismissed, deleted, open }) push.OnQuestions(set, "Push lead");
+                AssertTrue(await AskTestHarness.WaitUntilAsync(() => Task.FromResult(transport.SendCalls == 1), 30000).ConfigureAwait(false), "the worker is held in the first send");
+                await DismissAsync(db, dismissed).ConfigureAwait(false);
+                await db.ConversationQuestions.DeleteAsync(deleted.Id).ConfigureAwait(false);
+                AssertEqual(0, await push.WithdrawAsync(dismissed.Id).ConfigureAwait(false), "nothing was shown yet");
+                AssertEqual(0, await push.WithdrawAsync(deleted.Id).ConfigureAwait(false), "nothing was shown yet");
+                release.SetResult();
+                await push.WaitForIdleAsync().WaitAsync(TimeSpan.FromSeconds(60)).ConfigureAwait(false);
+                AssertEqual(first.Id + "," + open.Id, String.Join(",", transport.Messages.Select(m => m.Data.EntityId)), "only what still waits");
+                AssertEqual(0, await push.WithdrawAsync(dismissed.Id).ConfigureAwait(false), "no phone is remembered for it");
+            }));
+
+            cases.Add(CaseAsync("question_closed_while_sending", "The withdrawal of a question that closes during its push reaches the phone after the push", async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                DatabaseDriver db = testDb.Driver;
+                PushTestOrg org = await CreateOrgAsync(db).ConfigureAwait(false);
+                RecordingPushTransport transport = new RecordingPushTransport();
+                using PushNotificationService push = new PushNotificationService(db, new ArmadaSettings(), Quiet(), transport);
+                push.Start();
+                await AddDeviceAsync(db, org.TenantId, org.Owner).ConfigureAwait(false);
+                ConversationQuestionSet set = await QuestionAsync(db, org).ConfigureAwait(false);
+                TaskCompletionSource release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                transport.HoldNextSend = release.Task;
+                push.OnQuestions(set, "Push lead");
+                AssertTrue(await AskTestHarness.WaitUntilAsync(() => Task.FromResult(transport.SendCalls == 1), 30000).ConfigureAwait(false), "the push is under way");
+                await DismissAsync(db, set).ConfigureAwait(false);
+                Task<int> withdrawal = push.WithdrawAsync(set.Id);
+                AssertFalse(withdrawal.IsCompleted, "it waits for the push");
+                release.SetResult();
+                AssertEqual(1, await withdrawal.WaitAsync(TimeSpan.FromSeconds(60)).ConfigureAwait(false));
+                AssertEqual("question,withdrawn", String.Join(",", transport.Messages.Select(m => m.Data.Kind)));
+            }));
+
+            cases.Add(CaseAsync("question_push_fails", "The withdrawal of a question whose push fails does not hang, and the next question is still pushed", async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                DatabaseDriver db = testDb.Driver;
+                PushTestOrg org = await CreateOrgAsync(db).ConfigureAwait(false);
+                RecordingPushTransport transport = new RecordingPushTransport { FailNextSends = 1, FailTransient = false };
+                using PushNotificationService push = new PushNotificationService(db, new ArmadaSettings(), Quiet(), transport);
+                push.Start();
+                await AddDeviceAsync(db, org.TenantId, org.Owner).ConfigureAwait(false);
+                ConversationQuestionSet failed = await QuestionAsync(db, org).ConfigureAwait(false);
+                ConversationQuestionSet next = await QuestionAsync(db, org).ConfigureAwait(false);
+                TaskCompletionSource release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                transport.HoldNextSend = release.Task;
+                push.OnQuestions(failed, "Push lead");
+                push.OnQuestions(next, "Push lead");
+                AssertTrue(await AskTestHarness.WaitUntilAsync(() => Task.FromResult(transport.SendCalls == 1), 30000).ConfigureAwait(false), "the push is under way");
+                await DismissAsync(db, failed).ConfigureAwait(false);
+                Task<int> withdrawal = push.WithdrawAsync(failed.Id);
+                AssertFalse(withdrawal.IsCompleted, "it waits for the push");
+                release.SetResult();
+                AssertEqual(1, await withdrawal.WaitAsync(TimeSpan.FromSeconds(60)).ConfigureAwait(false), "a phone may have it although the send failed");
+                await push.WaitForIdleAsync().WaitAsync(TimeSpan.FromSeconds(60)).ConfigureAwait(false);
+                AssertEqual(next.Id, transport.Messages.Single(m => m.Data.Kind == PushNotificationKinds.Question).Data.EntityId, "the worker goes on");
+                AssertEqual(failed.Id, transport.Messages.Single(m => m.Data.Kind == PushNotificationKinds.Withdrawn).Data.EntityId);
+                AssertEqual(1, await push.WithdrawAsync(next.Id).WaitAsync(TimeSpan.FromSeconds(60)).ConfigureAwait(false), "nothing is left to wait for");
+            }));
+
             cases.Add(CaseAsync("badge_counts_pending_approvals", "The badge is the recipient's pending approvals from their inbox", async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
@@ -717,6 +800,22 @@ namespace Test.Shared.Suites.Services
         private static async Task<string> ThreadIdAsync(DatabaseDriver db, PushTestOrg org)
         {
             return (await db.Conversations.CreateAsync(new Conversation { TenantId = org.TenantId, UserId = org.Owner }).ConfigureAwait(false)).Id;
+        }
+
+        private static async Task<ConversationQuestionSet> QuestionAsync(DatabaseDriver db, PushTestOrg org)
+        {
+            return await db.ConversationQuestions.CreateAsync(new ConversationQuestionSet
+            {
+                TenantId = org.TenantId, UserId = org.Owner, ConversationId = await ThreadIdAsync(db, org).ConfigureAwait(false), MessageId = new ConversationMessage().Id,
+                Questions = new List<ConversationQuestion> { new ConversationQuestion { Question = "Which port?", Kind = ConversationQuestionKindEnum.OpenText } }
+            }).ConfigureAwait(false);
+        }
+
+        private static async Task DismissAsync(DatabaseDriver db, ConversationQuestionSet set)
+        {
+            set.State = ConversationQuestionStateEnum.Dismissed;
+            set.ClosedUtc = DateTime.UtcNow;
+            AssertTrue(await db.ConversationQuestions.TryCloseAsync(set).ConfigureAwait(false), "it was open");
         }
 
         private static async Task<PushTestOrg> CreateOrgAsync(DatabaseDriver db)

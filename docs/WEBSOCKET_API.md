@@ -1306,6 +1306,35 @@ the receiving socket's identity (`canDecide` is false once the request is no lon
 }
 ```
 
+### Question events
+
+Sent when an executive asks [questions in a conversation](REST_API.md#questions-in-a-conversation), and when they are answered,
+dismissed or superseded by a typed message. Recipients are those of the [conversation events](#conversation-events). Field names
+are camelCase.
+
+| Type | Payload | When |
+|---|---|---|
+| `question.asked` | `{ questionSetId, conversationId, messageId, state, questionSet }` | A set is `Open` |
+| `question.closed` | `{ questionSetId, conversationId, messageId, state, questionSet }` | The set became `Answered`, `Dismissed` or `Superseded` |
+
+`questionSet` is the whole `ConversationQuestionSet`, with the answers once it is answered. When the conversation is deleted, no
+`question.closed` is sent. A signed-in person answers with the command `answer_conversation_questions` and closes with
+`dismiss_conversation_questions`.
+
+```json
+{
+  "type": "question.asked",
+  "data": {
+    "questionSetId": "cqs_muu5...",
+    "conversationId": "ath_...",
+    "messageId": "amg_...",
+    "state": "Open",
+    "questionSet": { "id": "cqs_muu5...", "conversationId": "ath_...", "messageId": "amg_...", "employeeId": "emp_...", "state": "Open", "questions": [{ "question": "Which database?", "kind": "SingleChoice", "options": [{ "label": "SQLite" }, { "label": "PostgreSQL", "detail": "For several Admirals" }], "recommendation": 1 }], "answers": [] }
+  },
+  "timestamp": "2026-12-29T12:00:00.000Z"
+}
+```
+
 ### Planning session events (removed in 2.0.0)
 
 The `planning-session.*` and `objective-refinement-session.*` events are no longer sent: planning happens in a
@@ -1558,7 +1587,7 @@ event is about.
 
 <!-- BEGIN GENERATED: events (scripts/common/generate-api-surface.sh) -->
 
-117 events.
+119 events.
 
 | Event | Fields of `data` |
 |---|---|
@@ -1654,6 +1683,8 @@ event is about.
 | `plan.fit` | `ArmadaEvent` |
 | `propagation.changed` | `id`, `employeeId` |
 | `proposal.changed` | `conversationId`, `proposal` |
+| `question.asked` | `questionSetId`, `conversationId`, `messageId`, `state`, `questionSet` |
+| `question.closed` | `questionSetId`, `conversationId`, `messageId`, `state`, `questionSet` |
 | `registry.changed` | `id`, `employeeId` |
 | `release.approval` | `id`, `entityType`, `message`, `vesselId`, `employeeId`, `missionId`, `lineageId` |
 | `release.intent` | `id`, `entityType`, `message`, `vesselId`, `employeeId`, `missionId`, `lineageId` |
@@ -1740,7 +1771,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 
 <!-- BEGIN GENERATED: commands (scripts/common/generate-api-surface.sh) -->
 
-746 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
+748 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
 
 ### Collections
 
@@ -2226,6 +2257,8 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `list_conversation_messages` | `POST /api/v1/conversations/{id}/messages/enumerate` | `id` | `ConversationMessageEnumerateRequest` | Authenticated |
 | `send_conversation_message` | `POST /api/v1/conversations/{id}/messages` | `id` | `ConversationMessageSendRequest` | Authenticated |
 | `list_conversation_tool_calls` | `POST /api/v1/conversations/{id}/tool-calls/enumerate` | `id` | `ConversationToolCallQuery` | Authenticated |
+| `answer_conversation_questions` | `POST /api/v1/conversations/{id}/questions/{questionSetId}/answer` | `id`, `path.questionSetId` | `ConversationQuestionAnswerRequest` | Authenticated |
+| `dismiss_conversation_questions` | `POST /api/v1/conversations/{id}/questions/{questionSetId}/dismiss` | `id`, `path.questionSetId` |  | Authenticated |
 | `cancel_turn` | `POST /api/v1/conversations/{id}/cancel` | `id` |  | Authenticated |
 | `reassign_conversation_captain` | `POST /api/v1/conversations/{id}/captain-reassign` | `id` | `ConversationCaptainReassignRequest` | Authenticated |
 | `summarize_conversation` | `POST /api/v1/conversations/{id}/summarize` | `id` |  | Authenticated |

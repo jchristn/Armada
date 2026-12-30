@@ -39,6 +39,9 @@ namespace Armada.Core.Services
             Rule("POST", "/api/v1/escalations/{id}/answer", "id", "answer_escalation", "escalationId", AttentionItemKindEnum.Escalation, AttentionActEnum.Answered),
             Rule("POST", "/api/v1/disputes/{id}/decide", "id", "decide_dispute", "findingId", AttentionItemKindEnum.Dispute, AttentionActEnum.Answered),
 
+            Rule("POST", "/api/v1/conversations/{id}/questions/{questionSetId}/answer", "questionSetId", null, null, AttentionItemKindEnum.Question, AttentionActEnum.Answered),
+            Rule("POST", "/api/v1/conversations/{id}/questions/{questionSetId}/dismiss", "questionSetId", null, null, AttentionItemKindEnum.Question, AttentionActEnum.Dismissed),
+
             // Interventions in open work
             Rule("POST", "/api/v1/missions/{id}/restart", "id", "restart_mission", "missionId", AttentionItemKindEnum.Mission, AttentionActEnum.Retried),
             Rule("POST", "/api/v1/missions/{id}/retry-landing", "id", "retry_landing", "missionId", AttentionItemKindEnum.Mission, AttentionActEnum.Retried),

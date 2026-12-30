@@ -118,6 +118,7 @@ The exact reason an act was refused. A program that can act on the reason reads 
 | `MemoryPinLimit` | The owner's pinned notes are at their limit in count or size. | Unpin a note, or shorten one, then pin again. Memory.PinnedNotesPerEmployee and Memory.PinnedBytesPerEmployee set the limit. |
 | `MemoryPrivateConversation` | A turn of a private conversation never writes shared memory. | Write the note from a shared conversation or a mission. |
 | `MemoryVersionConflict` | The note changed after you read it. | Read it again and apply your change to the version in Data.CurrentVersion. |
+| `NoConversation` | ask_user was called by a run that is no turn of a conversation, such as a mission. | Use escalate to ask the manager. |
 | `NoEmployeeForDuty` | The work asks for a duty no built-in employee holds (Research, Triage), and no employee that could be chosen has it. Data.Duty names it. | Name an employee that has the duty, share one, or hire one. |
 | `NoFittingDuty` | The employee has no duty that does what the request asks: work on a vessel needs a duty that runs missions, and a question needs a duty that runs turns. | Ask another employee, or ask a question without naming a vessel. |
 | `NoLine` | The caller has no line to the employee it addressed. | Go through the common manager the answer names. |
@@ -139,6 +140,8 @@ The exact reason an act was refused. A program that can act on the reason reads 
 | `PersonOnly` | Only a signed-in person may do it. | Stop. No token can do it unless its owner lent it that kind. |
 | `PlanDoesNotFit` | The slices of the dispatch do not pass the plan validator or the fit check. Data.Report names the slice and the field of each finding. | Fix the slices named, or run preview_fit until the plan fits, then dispatch again. |
 | `ProposalChanged` | The proposal asks for something else than when it was read: its tool or arguments changed, so the approval did not run. It still waits. | Read the proposal again, and approve or deny what it asks now. |
+| `QuestionClosed` | The questions were answered, dismissed or superseded by a message before. | Read the conversation again. The first answer counts; write a message to add to it. |
+| `QuestionOpen` | The conversation has open questions, and it holds one open set at a time. | End the turn. The person's answer starts the next one. |
 | `RecoveryRevisionConflict` | The recovery state changed after it was read. | Read it again, then retry. |
 | `ReleaseBlocked` | A release precondition does not hold. The answer names the condition. | Fix the condition named, or ask the person who can. |
 | `RemoteNotWakeable` | A standing order or a trigger is aimed at a remote employee, whose agent holds no thread or wake in Armada. | Aim at the employee it reports to, which can assign it work, or assign the work yourself. |

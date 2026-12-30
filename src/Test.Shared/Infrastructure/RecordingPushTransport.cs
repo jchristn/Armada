@@ -73,6 +73,12 @@ namespace Test.Shared.Infrastructure
         public bool AlwaysThrow { get; set; } = false;
 
         /// <summary>
+        /// Holds the next send until it completes: the call is counted at once and its batch is recorded afterwards. Later sends
+        /// are not held.
+        /// </summary>
+        public Task? HoldNextSend { get; set; } = null;
+
+        /// <summary>
         /// Tokens (Expo push tokens) whose tickets come back as DeviceNotRegistered errors.
         /// </summary>
         public HashSet<string> NotRegisteredTokens { get; } = new HashSet<string>(StringComparer.Ordinal);
@@ -99,13 +105,21 @@ namespace Test.Shared.Infrastructure
         #region Public-Methods
 
         /// <inheritdoc />
-        public Task<List<PushTicket>> SendAsync(List<PushMessage> messages, string? accessToken, CancellationToken token = default)
+        public async Task<List<PushTicket>> SendAsync(List<PushMessage> messages, string? accessToken, CancellationToken token = default)
         {
             if (messages == null) throw new ArgumentNullException(nameof(messages));
             if (messages.Count > ExpoPushTransport.MaxMessagesPerRequest) throw new ArgumentException("Too many messages in one batch: " + messages.Count);
+            Task? hold;
             lock (_Lock)
             {
                 _SendCalls++;
+                hold = HoldNextSend;
+                HoldNextSend = null;
+            }
+
+            if (hold != null) await hold.WaitAsync(token).ConfigureAwait(false);
+            lock (_Lock)
+            {
                 if (AlwaysThrow) throw new PushTransportException("scripted permanent failure", false, 400);
                 if (FailNextSends > 0)
                 {
@@ -129,7 +143,7 @@ namespace Test.Shared.Infrastructure
                     tickets.Add(new PushTicket { Ok = true, TicketId = id });
                 }
 
-                return Task.FromResult(tickets);
+                return tickets;
             }
         }
 

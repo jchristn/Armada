@@ -1,17 +1,19 @@
 import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import type { Proposal, ConversationMessage, TrackedWork, TrackedWorkSnapshot, CliPermissionRequest, CliPermissionResolution } from 'armada-ai-client/types/models';
+import type { Proposal, ConversationMessage, TrackedWork, TrackedWorkSnapshot, CliPermissionRequest, CliPermissionResolution, ConversationQuestionAnswerResult, ConversationQuestionSet } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import Markdown from '../shared/Markdown';
 import ChatToolChips from '../shared/ChatToolChips';
 import AskMessageView from './AskMessageView';
 import AskWorkCard from './AskWorkCard';
-import { awaitsReply, cliRequestForMessage, proposalForMessage, showsTurnError, workCardHosts, type StreamingTurn } from '../../lib/askConversation';
+import { awaitsReply, cliRequestForMessage, proposalForMessage, questionSetForMessage, showsTurnError, workCardHosts, type StreamingTurn } from '../../lib/askConversation';
 import { messageWriter } from '../../lib/askThreads';
 import { permissionDeniedExplanation } from '../../lib/cliPermissions';
 
 export interface AskMessageListHandle {
   /** Scroll the live card for a tracked item into view; false when it is not rendered. */
   scrollToWork: (workId: string) => boolean;
+  /** Scroll to the card of a question set and go on there with the keyboard; false when it is not rendered. */
+  scrollToQuestions: (setId: string) => boolean;
   scrollToBottom: () => void;
 }
 
@@ -44,6 +46,9 @@ interface AskMessageListProps {
   /** Latest CLI permission requests of this thread, by id. */
   cliPermissions?: Record<string, CliPermissionRequest>;
   onCliDecided?: (request: CliPermissionRequest) => void;
+  /** Latest question sets of this conversation, by id. */
+  questionSets?: Record<string, ConversationQuestionSet>;
+  onQuestionsChanged?: (set: ConversationQuestionSet, result?: ConversationQuestionAnswerResult) => void;
   /** The thread's resolved CLI tool permission policy (explains refused tool calls). */
   cliResolution?: CliPermissionResolution | null;
 }
@@ -59,7 +64,7 @@ const AskMessageList = forwardRef<AskMessageListHandle, AskMessageListProps>(fun
   const {
     messages, proposals, trackedWork, snapshots, hasMore, loadingOlder, onLoadOlder, streaming, turnActive, waitingText,
     captainName, speakerName, captainNames, me, onProposalDecided, highlightedWorkId, emptyState, turnError,
-    cliPermissions, onCliDecided, cliResolution, queuedMessageIds, waiting,
+    cliPermissions, onCliDecided, cliResolution, queuedMessageIds, waiting, questionSets, onQuestionsChanged,
   } = props;
   const { t } = useLocale();
   const deniedNote = permissionDeniedExplanation(t, cliResolution);
@@ -69,7 +74,8 @@ const AskMessageList = forwardRef<AskMessageListHandle, AskMessageListProps>(fun
   const prependRef = useRef<{ height: number; top: number; firstSeq: number | null } | null>(null);
   const hostsRef = useRef<Record<string, string>>({});
   const highlightTimerRef = useRef<number | null>(null);
-  const [revealedWorkId, setRevealedWorkId] = useState<string | null>(null);
+  // The card that was scrolled to, by the id of its work or question set.
+  const [revealedId, setRevealedId] = useState<string | null>(null);
 
   // A card stays on the message that first hosted it while that message is loaded, so loading older messages
   // (which can contain the message that started the work) does not move a card out from under the reader.
@@ -92,23 +98,34 @@ const AskMessageList = forwardRef<AskMessageListHandle, AskMessageListProps>(fun
 
   /** Scroll a tracked item's live card into view and flash it; false when the card is not rendered. */
   function revealWork(workId: string): boolean {
+    return reveal(document.getElementById(`ask-work-${workId}`), workId);
+  }
+
+  function revealQuestions(setId: string): boolean {
+    const el = document.getElementById(`ask-question-${setId}`);
+    if (!reveal(el, setId)) return false;
+    el?.focus({ preventScroll: true });
+    return true;
+  }
+
+  function reveal(el: HTMLElement | null, id: string): boolean {
     const container = scrollRef.current;
-    const el = document.getElementById(`ask-work-${workId}`);
     if (!container || !el) return false;
     const offset = el.getBoundingClientRect().top - container.getBoundingClientRect().top;
     stickRef.current = false;
     container.scrollTop += offset - 24;
-    setRevealedWorkId(workId);
+    setRevealedId(id);
     if (highlightTimerRef.current !== null) window.clearTimeout(highlightTimerRef.current);
     highlightTimerRef.current = window.setTimeout(() => {
       highlightTimerRef.current = null;
-      setRevealedWorkId((current) => (current === workId ? null : current));
+      setRevealedId((current) => (current === id ? null : current));
     }, 2000);
     return true;
   }
 
   useImperativeHandle(ref, () => ({
     scrollToWork: revealWork,
+    scrollToQuestions: revealQuestions,
     scrollToBottom: () => {
       const container = scrollRef.current;
       if (!container) return;
@@ -121,7 +138,8 @@ const AskMessageList = forwardRef<AskMessageListHandle, AskMessageListProps>(fun
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return undefined;
-    const pin = () => { if (stickRef.current) el.scrollTop = el.scrollHeight; };
+    // Whoever fills in a question card stays where they are, also when a message arrives or the card itself changes.
+    const pin = () => { if (stickRef.current && !document.activeElement?.closest('.ask-question-form')) el.scrollTop = el.scrollHeight; };
     pin();
     if (typeof MutationObserver === 'undefined') return undefined;
     const observer = new MutationObserver(pin);
@@ -158,7 +176,7 @@ const AskMessageList = forwardRef<AskMessageListHandle, AskMessageListProps>(fun
     const workId = message.trackedWorkId ?? message.trackedWork?.id ?? null;
     if (!workId || hosts[workId] !== message.id) return null;
     const work = workById.get(workId) ?? message.trackedWork ?? null;
-    return <AskWorkCard work={work} snapshot={snapshots[workId] ?? work?.snapshot ?? null} highlighted={highlightedWorkId === workId || revealedWorkId === workId} />;
+    return <AskWorkCard work={work} snapshot={snapshots[workId] ?? work?.snapshot ?? null} highlighted={highlightedWorkId === workId || revealedId === workId} />;
   }
 
   const showThinking = !waiting && awaitsReply(turnActive, streaming);
@@ -179,6 +197,7 @@ const AskMessageList = forwardRef<AskMessageListHandle, AskMessageListProps>(fun
         messages.map((message) => {
           const workId = message.trackedWorkId ?? message.trackedWork?.id ?? null;
           const card = cardFor(message);
+          const questionSet = message.kind === 'Question' ? questionSetForMessage({ questionSets: questionSets ?? {} }, message) : null;
           const resolved = proposalForMessage({ proposals }, message);
           const proposal = resolved && message.kind === 'ActionResult' && proposalHosts.has(resolved.id) ? null : resolved;
           return (
@@ -194,6 +213,10 @@ const AskMessageList = forwardRef<AskMessageListHandle, AskMessageListProps>(fun
               workCard={card}
               cliRequest={message.kind === 'CliPermission' ? cliRequestForMessage(cliState, message) : null}
               onCliDecided={onCliDecided}
+              questionSet={questionSet}
+              questionsHighlighted={!!questionSet && revealedId === questionSet.id}
+              onQuestionsChanged={onQuestionsChanged}
+              me={me}
               permissionDeniedNote={deniedNote}
               onShowWork={workId && !card ? () => { revealWork(workId); } : undefined}
             />

@@ -424,6 +424,9 @@ namespace Armada.Core.Services.Localization
         /// <summary>Detail of an escalation.</summary>
         public const string InboxEscalationDetail = "Choose one of its options or write an answer. The answer goes back to {{employee}}.";
 
+        /// <summary>Detail of the questions of a conversation.</summary>
+        public const string InboxQuestionDetail = "Answer in the conversation. The answer goes back to {{employee}}.";
+
         /// <summary>Title of a dispute.</summary>
         public const string InboxDispute = "{{author}} and {{addressee}} disagree: {{subject}}";
 

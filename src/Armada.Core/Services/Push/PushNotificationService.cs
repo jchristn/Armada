@@ -1,6 +1,7 @@
 namespace Armada.Core.Services.Push
 {
     using System;
+    using System.Collections.Concurrent;
     using System.Collections.Generic;
     using System.Globalization;
     using System.Linq;
@@ -109,6 +110,8 @@ namespace Armada.Core.Services.Push
         private readonly Dictionary<string, Queue<DateTime>> _RateWindows = new Dictionary<string, Queue<DateTime>>(StringComparer.Ordinal);
         private readonly Dictionary<string, PushPendingReceipt> _PendingReceipts = new Dictionary<string, PushPendingReceipt>(StringComparer.Ordinal);
         private readonly PushedEntities _Pushed = new PushedEntities();
+        // The questions being pushed now. Their withdrawal waits for the push, or a phone could be told to clear it first.
+        private readonly ConcurrentDictionary<string, TaskCompletionSource> _QuestionsInFlight = new ConcurrentDictionary<string, TaskCompletionSource>(StringComparer.Ordinal);
         private readonly object _IdleLock = new object();
         private int _InFlight = 0;
         private TaskCompletionSource<bool> _Idle = NewCompletedIdle();
@@ -127,7 +130,7 @@ namespace Armada.Core.Services.Push
 
         private static readonly HashSet<string> _ApprovalKinds = new HashSet<string>(StringComparer.Ordinal)
         {
-            InboxItemKinds.Review, InboxItemKinds.DeploymentApproval, InboxItemKinds.Proposal, InboxItemKinds.CliPermission, InboxItemKinds.ReleaseApproval, InboxItemKinds.WakeAttention, InboxItemKinds.Escalation, InboxItemKinds.Dispute,
+            InboxItemKinds.Review, InboxItemKinds.DeploymentApproval, InboxItemKinds.Proposal, InboxItemKinds.CliPermission, InboxItemKinds.ReleaseApproval, InboxItemKinds.WakeAttention, InboxItemKinds.Escalation, InboxItemKinds.Question, InboxItemKinds.Dispute,
             InboxItemKinds.GuardFreeze, InboxItemKinds.LineageRenewal
         };
 
@@ -504,6 +507,7 @@ namespace Armada.Core.Services.Push
             }
 
             if (messages.Count == 0) return 0;
+            if (occurrence.Kind == PushNotificationKinds.Question) return await SendQuestionAsync(occurrence, messages, targets, token).ConfigureAwait(false);
             _Pushed.Record(occurrence.EntityId, targets);
             return await SendAllAsync(messages, targets, token).ConfigureAwait(false);
         }
@@ -520,6 +524,7 @@ namespace Armada.Core.Services.Push
             if (String.IsNullOrEmpty(entityId) || !_Settings.Push.Enabled) return 0;
             List<PushDevice> shown = _Pushed.Take(entityId);
             if (shown.Count == 0) return 0;
+            if (_QuestionsInFlight.TryGetValue(entityId, out TaskCompletionSource? sending)) await sending.Task.WaitAsync(token).ConfigureAwait(false);
             List<PushMessage> messages = shown.Select(d => PushedEntities.Withdrawal(d, entityId)).ToList();
             return await SendAllAsync(messages, shown, token).ConfigureAwait(false);
         }
@@ -548,6 +553,13 @@ namespace Armada.Core.Services.Push
             List<UserMaster> chosen = new List<UserMaster>();
             switch (occurrence.Category)
             {
+                case PushCategoryEnum.Proposal when occurrence.Kind == PushNotificationKinds.Question:
+                    // Only those who may write in the conversation can answer, so nobody stands in for them.
+                    if (owner != null) chosen.Add(owner);
+                    Conversation? asked = String.IsNullOrEmpty(occurrence.ConversationId) ? null : await _Database.Conversations.ReadByIdAsync(occurrence.ConversationId, token).ConfigureAwait(false);
+                    List<string> readers = asked == null ? new List<string>() : await new OfficeService(_Database).ReadersAsync(asked, token).ConfigureAwait(false);
+                    chosen.AddRange(users.Where(u => readers.Contains(u.Id, StringComparer.Ordinal)));
+                    break;
                 case PushCategoryEnum.Proposal when occurrence.Kind != PushNotificationKinds.Proposal:
                     // Escalations, disputes and the freezes of guards share the category a person already chose for approvals.
                     ManagerLine line = new ManagerLine(_Database);
@@ -596,7 +608,8 @@ namespace Armada.Core.Services.Push
                 recipient.IsOwner = owner != null && String.Equals(owner.Id, user.Id, StringComparison.Ordinal);
                 if (occurrence.Category == PushCategoryEnum.Proposal)
                 {
-                    recipient.CanAct = !String.IsNullOrEmpty(occurrence.ConversationId);
+                    // Approve and Deny do not answer a question.
+                    recipient.CanAct = occurrence.Kind != PushNotificationKinds.Question && !String.IsNullOrEmpty(occurrence.ConversationId);
                 }
                 else if (occurrence.Category == PushCategoryEnum.CliPermission && occurrence.CliPermission != null)
                 {
@@ -1198,6 +1211,17 @@ namespace Armada.Core.Services.Push
         }
 
         /// <summary>
+        /// Announce the questions an employee asked in a conversation.
+        /// </summary>
+        /// <param name="set">The questions.</param>
+        /// <param name="employeeName">Name of the employee that asks.</param>
+        /// <exception cref="ArgumentNullException">Thrown when set is null.</exception>
+        public void OnQuestions(ConversationQuestionSet set, string employeeName)
+        {
+            Enqueue(FromQuestions(set, employeeName));
+        }
+
+        /// <summary>
         /// Announce a dispute that reached a person.
         /// </summary>
         /// <param name="dispute">Dispute.</param>
@@ -1259,6 +1283,19 @@ namespace Armada.Core.Services.Push
             occurrence.LineageId = escalation.LineageId;
             occurrence.ExecutiveId = escalation.ExecutiveId;
             occurrence.Url = "/inbox?item=" + escalation.Id;
+            return occurrence;
+        }
+
+        internal static PushOccurrence FromQuestions(ConversationQuestionSet set, string employeeName)
+        {
+            ArgumentNullException.ThrowIfNull(set);
+            PushOccurrence occurrence = new PushOccurrence { Category = PushCategoryEnum.Proposal, Kind = PushNotificationKinds.Question };
+            Say(occurrence, ServerMessages.EscalationPush, ServerMessages.InboxEscalation, "employee", PushContentFormatter.Name(employeeName), "question", PushContentFormatter.Summary(set.Questions[0].Question));
+            occurrence.EntityId = set.Id;
+            occurrence.TenantId = set.TenantId;
+            occurrence.OwnerUserId = set.UserId;
+            occurrence.ConversationId = set.ConversationId;
+            occurrence.Url = "/conversations/" + set.ConversationId;
             return occurrence;
         }
 
@@ -1342,6 +1379,28 @@ namespace Armada.Core.Services.Push
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested)
             {
+            }
+        }
+
+        // The phones are recorded before the set is read. One that closes after the read finds them for its withdrawal, and one
+        // that closed before it, while this push waited in the queue, is not pushed.
+        private async Task<int> SendQuestionAsync(PushOccurrence occurrence, List<PushMessage> messages, List<PushDevice> targets, CancellationToken token)
+        {
+            string id = occurrence.EntityId ?? String.Empty;
+            TaskCompletionSource sending = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            _QuestionsInFlight[id] = sending;
+            try
+            {
+                _Pushed.Record(id, targets);
+                ConversationQuestionSet? set = await _Database.ConversationQuestions.ReadAsync(occurrence.TenantId!, id, token).ConfigureAwait(false);
+                if (set?.State == ConversationQuestionStateEnum.Open) return await SendAllAsync(messages, targets, token).ConfigureAwait(false);
+                _Pushed.Take(id);
+                return 0;
+            }
+            finally
+            {
+                _QuestionsInFlight.TryRemove(id, out _);
+                sending.TrySetResult();
             }
         }
 

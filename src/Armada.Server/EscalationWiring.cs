@@ -10,7 +10,7 @@ namespace Armada.Server
     using Armada.Core.Services.Push;
 
     /// <summary>
-    /// Composes escalations (AG-7.7), disputes (AG-7.6) and waiting missions (AG-7.8) into the Admiral: the turns their notes are
+    /// Composes escalations (AG-7.7), the questions of conversations, disputes (AG-7.6) and waiting missions (AG-7.8) into the Admiral: the turns their notes are
     /// filed for, the events and pushes they send, and the sweep that moves what nobody answered.
     /// </summary>
     internal static class EscalationWiring
@@ -58,6 +58,8 @@ namespace Armada.Server
             escalations.OnReachedPerson = escalation => Run(components, async () => push.OnEscalation(escalation, await NameAsync(components, escalation.EmployeeId).ConfigureAwait(false)), "the push of " + escalation.Id);
             disputes.OnReachedPerson = dispute => Run(components, async () => push.OnDispute(dispute, await NameAsync(components, dispute.Author.EmployeeId).ConfigureAwait(false), await NameAsync(components, dispute.Addressee.EmployeeId).ConfigureAwait(false)),
                 "the push of " + dispute.Id);
+            components.Conversations.Questions.OnAsked = set => Run(components, async () => push.OnQuestions(set, await NameAsync(components, set.EmployeeId).ConfigureAwait(false)), "the push of " + set.Id);
+            components.Conversations.Questions.OnClosed = set => Run(components, () => push.WithdrawAsync(set.Id), "the withdrawal of the push of " + set.Id);
             if (lineageEvents != null) lineageEvents.OnFreeze = change => Run(components, () => AnnounceAsync(components, push, change.Id), "the push of " + change.Id);
 
             CancellationToken stop = components.TokenSource.Token;

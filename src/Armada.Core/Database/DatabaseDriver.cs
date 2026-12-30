@@ -989,6 +989,15 @@ namespace Armada.Core.Database
         }
 
         /// <summary>
+        /// Methods for the questions employees ask in conversations.
+        /// </summary>
+        public IConversationQuestionMethods ConversationQuestions
+        {
+            get => _ConversationQuestions;
+            protected set => _ConversationQuestions = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
         /// Conversation message methods.
         /// </summary>
         public IConversationMessageMethods ConversationMessages
@@ -1434,6 +1443,7 @@ namespace Armada.Core.Database
         private IVesselImportFleetRecommendationMethods _VesselImportFleetRecommendations = null!;
         private IConversationMethods _Conversations = null!;
         private IConversationFolderMethods _ConversationFolders = null!;
+        private IConversationQuestionMethods _ConversationQuestions = null!;
         private IConversationMessageMethods _ConversationMessages = null!;
         private IConversationToolCallMethods _ConversationToolCalls = null!;
         private IProposalMethods _Proposals = null!;

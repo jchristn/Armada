@@ -16,6 +16,7 @@ if TYPE_CHECKING:
     from ..models.captain_chat_metrics import CaptainChatMetrics
     from ..models.chat_message_source import ChatMessageSource
     from ..models.cli_permission_request import CliPermissionRequest
+    from ..models.conversation_question_set import ConversationQuestionSet
     from ..models.proposal import Proposal
     from ..models.tracked_work import TrackedWork
 
@@ -44,6 +45,7 @@ _WIRE_NAMES = camel_names(
     "Proposal",
     "TrackedWork",
     "CliPermissionRequest",
+    "QuestionSet",
     "ChatSource",
 )
 
@@ -73,6 +75,7 @@ class ConversationMessage:
         proposal (None | Proposal | Unset):
         tracked_work (None | TrackedWork | Unset):
         cli_permission_request (CliPermissionRequest | None | Unset):
+        question_set (ConversationQuestionSet | None | Unset):
         chat_source (ChatMessageSource | None | Unset):
     """
 
@@ -97,6 +100,7 @@ class ConversationMessage:
     proposal: None | Proposal | Unset = UNSET
     tracked_work: None | TrackedWork | Unset = UNSET
     cli_permission_request: CliPermissionRequest | None | Unset = UNSET
+    question_set: ConversationQuestionSet | None | Unset = UNSET
     chat_source: ChatMessageSource | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
@@ -104,6 +108,7 @@ class ConversationMessage:
         from ..models.captain_chat_metrics import CaptainChatMetrics  # noqa: PLC0415
         from ..models.chat_message_source import ChatMessageSource  # noqa: PLC0415
         from ..models.cli_permission_request import CliPermissionRequest  # noqa: PLC0415
+        from ..models.conversation_question_set import ConversationQuestionSet  # noqa: PLC0415
         from ..models.proposal import Proposal  # noqa: PLC0415
         from ..models.tracked_work import TrackedWork  # noqa: PLC0415
 
@@ -205,6 +210,14 @@ class ConversationMessage:
         else:
             cli_permission_request = self.cli_permission_request
 
+        question_set: dict[str, Any] | None | Unset
+        if isinstance(self.question_set, Unset):
+            question_set = UNSET
+        elif isinstance(self.question_set, ConversationQuestionSet):
+            question_set = self.question_set.to_dict()
+        else:
+            question_set = self.question_set
+
         chat_source: dict[str, Any] | None | Unset
         if isinstance(self.chat_source, Unset):
             chat_source = UNSET
@@ -252,6 +265,8 @@ class ConversationMessage:
             field_dict["TrackedWork"] = tracked_work
         if cli_permission_request is not UNSET:
             field_dict["CliPermissionRequest"] = cli_permission_request
+        if question_set is not UNSET:
+            field_dict["QuestionSet"] = question_set
         if chat_source is not UNSET:
             field_dict["ChatSource"] = chat_source
 
@@ -262,6 +277,7 @@ class ConversationMessage:
         from ..models.captain_chat_metrics import CaptainChatMetrics  # noqa: PLC0415
         from ..models.chat_message_source import ChatMessageSource  # noqa: PLC0415
         from ..models.cli_permission_request import CliPermissionRequest  # noqa: PLC0415
+        from ..models.conversation_question_set import ConversationQuestionSet  # noqa: PLC0415
         from ..models.proposal import Proposal  # noqa: PLC0415
         from ..models.tracked_work import TrackedWork  # noqa: PLC0415
 
@@ -424,6 +440,23 @@ class ConversationMessage:
 
         cli_permission_request = _parse_cli_permission_request(d.pop("CliPermissionRequest", UNSET))
 
+        def _parse_question_set(data: object) -> ConversationQuestionSet | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                question_set_type_0 = ConversationQuestionSet.from_dict(data)
+
+                return question_set_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(ConversationQuestionSet | None | Unset, data)
+
+        question_set = _parse_question_set(d.pop("QuestionSet", UNSET))
+
         def _parse_chat_source(data: object) -> ChatMessageSource | None | Unset:
             if data is None:
                 return data
@@ -463,6 +496,7 @@ class ConversationMessage:
             proposal=proposal,
             tracked_work=tracked_work,
             cli_permission_request=cli_permission_request,
+            question_set=question_set,
             chat_source=chat_source,
         )
 

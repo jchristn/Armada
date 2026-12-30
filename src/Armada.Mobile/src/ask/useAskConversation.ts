@@ -8,15 +8,17 @@ import {
   runConversationAction,
   sendConversationMessage,
 } from 'armada-ai-client';
-import type { Proposal, ConversationMessage, ConversationAction, Conversation, TrackedWork, CliPermissionRequest, WebSocketMessage } from 'armada-ai-client/types/models';
+import type { Proposal, ConversationMessage, ConversationAction, Conversation, ConversationQuestionAnswerResult, ConversationQuestionSet, TrackedWork, CliPermissionRequest, WebSocketMessage } from 'armada-ai-client/types/models';
 import { parseAskEvent } from '@dashboard/lib/askEvents';
 import { loadAskThreadView, loadToolCalls, withToolCalls, withWorkRows } from '@dashboard/lib/askPaging';
 import { conversationReducer, initialConversation, isLocalMessage, type ConversationState } from '@dashboard/lib/askConversation';
 import { isWorkActive } from '@dashboard/lib/askWork';
+import { questionOutcome } from '@dashboard/lib/conversationQuestions';
 import { quickActionForm } from '@dashboard/lib/askQuickActions';
 import { isPendingRequest, parseCliPermissionEvent } from '@dashboard/lib/cliPermissions';
 import { randomThinkingMessage } from '@dashboard/lib/askThinkingMessages';
 import { answerIsUnknown } from '../approvals/decisions';
+import { useAuth } from '../auth/AuthContext';
 import { useLocale } from '../i18n/LocaleContext';
 import { useNotifications } from '../notifications/NotificationContext';
 import { useSocket } from '../socket/SocketContext';
@@ -45,6 +47,8 @@ export interface AskConversation {
   runQuickAction: (action: ConversationAction, args: Record<string, unknown>) => Promise<boolean>;
   proposalDecided: (proposal: Proposal) => void;
   cliDecided: (request: CliPermissionRequest) => void;
+  /** The questions on a card were answered, dismissed, or found closed; `result` says what the answer started. */
+  questionsChanged: (set: ConversationQuestionSet, result?: ConversationQuestionAnswerResult) => void;
   /** Fold an updated copy of the open thread (rename, captain, CLI policy) into the conversation. */
   applyThread: (thread: Conversation) => void;
   loadOlder: () => Promise<void>;
@@ -83,6 +87,9 @@ export function useAskConversation({ conversationId, onCreated, schedule = (fn, 
   const [waitingText, setWaitingText] = useState('');
   const tRef = useRef(t);
   useLayoutEffect(() => { tRef.current = t; }, [t]);
+  const { user } = useAuth();
+  const askerRef = useRef({ me: user?.user?.id ?? null, executiveName: executive?.name ?? null });
+  useLayoutEffect(() => { askerRef.current = { me: user?.user?.id ?? null, executiveName: executive?.name ?? null }; }, [user?.user?.id, executive?.name]);
   // Queued on iOS, so a status change does not cut off the reply being read.
   const announce = useCallback((text: string) => { announceForScreenReader(text); }, []);
 
@@ -214,7 +221,12 @@ export function useAskConversation({ conversationId, onCreated, schedule = (fn, 
       if (kind === 'WorkUpdate') announce(tr('Work update: {{text}}', { text: snippet }));
       else if (kind === 'WorkReport') announce(tr('Report: {{text}}', { text: snippet }));
       else if (kind === 'Error') announce(tr('Error: {{text}}', { text: snippet }));
-      else if (kind !== 'ActionProposal' && kind !== 'CliPermission') announce(tr('New message: {{text}}', { text: snippet }));
+      else if (kind !== 'ActionProposal' && kind !== 'CliPermission' && kind !== 'Question') announce(tr('New message: {{text}}', { text: snippet }));
+    } else if (event.type === 'question.asked') {
+      announce(tr('{{employee}} asks: {{question}}', { employee: askerRef.current.executiveName || tr('Captain'), question: event.questionSet.questions.map((q) => q.question).join(' ') }));
+    } else if (event.type === 'question.closed' && event.questionSet.closedByUserId !== askerRef.current.me) {
+      // One's own answer is read out on the card, which gets the focus.
+      announce(questionOutcome(tr, event.questionSet, askerRef.current.me));
     } else if (event.type === 'proposal.changed' && String(event.proposal.status).toLowerCase() === 'pending') {
       announce(tr('An action needs your approval: {{summary}}', { summary: event.proposal.summaryText || event.proposal.toolName }));
     } else if (event.type === 'conversation.work' && event.snapshot) {
@@ -328,6 +340,15 @@ export function useAskConversation({ conversationId, onCreated, schedule = (fn, 
     dispatch({ type: 'cliPermission', request });
   }, []);
 
+  const questionsChanged = useCallback((set: ConversationQuestionSet, result?: ConversationQuestionAnswerResult) => {
+    dispatch({ type: 'questionSet', questionSet: set });
+    if (convRef.current.conversationId !== set.conversationId) return;
+    // The answer is a message of the person, which starts a turn or waits for the one under way.
+    if (result) dispatch({ type: 'confirmUser', localId: '', messageId: result.messageId, turnId: result.turnId ?? null, queued: !!result.queuePosition });
+    void refreshLatest(set.conversationId);
+    void refreshDetail(set.conversationId);
+  }, [refreshLatest, refreshDetail]);
+
   const applyThread = useCallback((thread: Conversation) => {
     dispatch({ type: 'thread', thread });
   }, []);
@@ -353,5 +374,5 @@ export function useAskConversation({ conversationId, onCreated, schedule = (fn, 
     if (id) void loadConversation(id);
   }, [loadConversation]);
 
-  return { conv, loading, error, loadingOlder, actionBusy, stopping, waitingText, reload, send, stop, runQuickAction, proposalDecided, cliDecided, applyThread, loadOlder };
+  return { conv, loading, error, loadingOlder, actionBusy, stopping, waitingText, reload, send, stop, runQuickAction, proposalDecided, cliDecided, questionsChanged, applyThread, loadOlder };
 }

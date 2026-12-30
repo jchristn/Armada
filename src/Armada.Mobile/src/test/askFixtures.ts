@@ -21,6 +21,7 @@ export function askClientMockFactory(): Record<string, unknown> {
     'enumerateConversationTurnToolCalls', 'listCliPermissionRequests',
     'getInboxItem', 'answerInboxItem', 'snoozeInboxItem', 'enumerateFreezes', 'getEmployee', 'getVessel', 'listUsers', 'getMission', 'getDeployment',
     'getConversationFolder', 'createConversationFolder', 'updateConversationFolder', 'deleteConversationFolder', 'moveConversations',
+    'answerConversationQuestions', 'dismissConversationQuestions',
     'getHireRequest', 'previewRetune', 'getExecutiveReadiness', 'getSnoozedInbox',
   ];
   const mocks: Record<string, unknown> = {};

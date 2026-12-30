@@ -16,7 +16,7 @@ export function newApprovalItems(previous: ReadonlySet<string> | null, items: In
   if (!previous) return [];
   return items.filter((item) => {
     if (!isApprovalKind(item.kind) || previous.has(approvalKey(item))) return false;
-    if (openAskConversationId && (item.kind === INBOX_KINDS.askProposal || item.kind === INBOX_KINDS.cliPermission)) {
+    if (openAskConversationId && (item.kind === INBOX_KINDS.askProposal || item.kind === INBOX_KINDS.cliPermission || item.kind === INBOX_KINDS.question)) {
       if (conversationIdOf(item.href) === openAskConversationId || item.cliPermission?.conversationId === openAskConversationId) return false;
     }
     return true;

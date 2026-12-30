@@ -154,7 +154,16 @@ namespace Armada.Core.Services
         /// tool for what the operator asked -- rather than hallucinating tool access -- and how to answer from a
         /// mission's black box (<see cref="Armada.Core.Services.Ask.AskBlackBoxGuidance.Section"/>).
         /// </summary>
-        internal static readonly string ExecutiveSystemDefault = AskSystemLastDefault.Replace(_AskSystemOpening, _ExecutiveSystemOpening, StringComparison.Ordinal);
+        internal static readonly string ExecutiveSystemDefault = AskSystemLastDefault.Replace(_AskSystemOpening, _ExecutiveSystemOpening, StringComparison.Ordinal)
+            .Replace(_AskOneQuestion, _AskWithTool, StringComparison.Ordinal);
+
+        // The default before ask_user. The older texts below keep their wording too: seeding knows an untouched template by it.
+        internal static readonly string ExecutiveSystemBeforeQuestions = AskSystemLastDefault.Replace(_AskSystemOpening, _ExecutiveSystemOpening, StringComparison.Ordinal);
+
+        private const string _AskOneQuestion = " Then ask one short question and offer your recommended answer.\n";
+        private const string _AskWithTool =
+            "\n- Whenever you offer the person choices, need a yes or no or a decision before you go on, or they ask for multiple choice, call ask_user: do not write the options as text. " +
+            "Decide first which one you would take, mark it as recommended, then end your turn. Without ask_user in this session, write a numbered list.\n";
 
         private const string _AskSystemOpening = "You are an AI captain in Armada's \"Ask Armada\" chat.\n";
         private const string _ExecutiveSystemOpening =
@@ -705,7 +714,8 @@ namespace Armada.Core.Services
                 && !String.Equals(existing.Content, _AskSystemBlackBoxDefault, StringComparison.Ordinal)
                 && !String.Equals(existing.Content, _AskSystemOwnershipDefault, StringComparison.Ordinal)
                 && !String.Equals(existing.Content, _AskSystemSplitDefault, StringComparison.Ordinal)
-                && !String.Equals(existing.Content, AskSystemLastDefault, StringComparison.Ordinal)) return;
+                && !String.Equals(existing.Content, AskSystemLastDefault, StringComparison.Ordinal)
+                && !String.Equals(existing.Content, ExecutiveSystemBeforeQuestions, StringComparison.Ordinal)) return;
 
             existing.Content = ExecutiveSystemDefault;
             existing.LastUpdateUtc = DateTime.UtcNow;

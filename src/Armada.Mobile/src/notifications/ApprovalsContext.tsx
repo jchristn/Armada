@@ -10,6 +10,8 @@ import {
 import type { InboxItem } from 'armada-ai-client/types/models';
 import { inboxItemTitle } from '@dashboard/lib/deploymentApprovalLabel';
 import { isFeedbackKind } from '@dashboard/lib/feedbackWords';
+import { inboxItemHref } from '@dashboard/lib/conversationQuestions';
+import { INBOX_KINDS } from '@dashboard/lib/inboxKinds';
 import { getOpenAskThread } from '../ask/openThread';
 import { approvalKey, newApprovalItems } from '../approvals/approvalToasts';
 import { useDecisionLedger, type DecisionLedger } from '../approvals/useDecisionLedger';
@@ -75,8 +77,9 @@ export function ApprovalsProvider({ children, enabled }: { children: ReactNode; 
       const before = seenRef.current;
       for (const item of newApprovalItems(before ? new Set(before.keys()) : null, list, getOpenAskThread())) {
         const title = inboxItemTitle(tRef.current, item);
-        const asks = isFeedbackKind(item.kind);
-        pushToastRef.current(item.severity === 'Critical' ? 'error' : 'warning', asks ? title : tRef.current('Approval needed: {{title}}', { title }), asks && item.id ? `/inbox?item=${encodeURIComponent(item.id)}` : '/inbox');
+        const question = item.kind === INBOX_KINDS.question;
+        const asks = question || isFeedbackKind(item.kind);
+        pushToastRef.current(item.severity === 'Critical' ? 'error' : 'warning', asks ? title : tRef.current('Approval needed: {{title}}', { title }), question ? inboxItemHref(item) : asks && item.id ? `/inbox?item=${encodeURIComponent(item.id)}` : '/inbox');
       }
       seenRef.current = new Map(list.map((item) => [approvalKey(item), item]));
       const now = seenRef.current;

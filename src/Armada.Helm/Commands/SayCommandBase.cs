@@ -108,7 +108,25 @@ namespace Armada.Helm.Commands
                     // The reply is there from the start of the turn, empty until it is written.
                     if (message.Kind == ConversationMessageKindEnum.Text && message.Proposal == null && String.IsNullOrWhiteSpace(message.ContentText)) continue;
                     followed.Add(message);
-                    if (printFor != null) Write(message, printFor);
+                    if (message.QuestionSet is ConversationQuestionSet set)
+                    {
+                        if (printFor != null) QuestionPrompt.Write(set, AnsiConsole.Console.Profile.Out.Writer);
+                        if (printFor == null || Console.IsInputRedirected || !AnsiConsole.Profile.Capabilities.Interactive || set.State != ConversationQuestionStateEnum.Open) continue;
+                        List<ConversationQuestionAnswer>? answers = await QuestionPrompt.ReadAsync(set, Console.In, AnsiConsole.Console.Profile.Out.Writer, async () =>
+                        {
+                            ConversationQuestionSet? dismissed = await PostAsync<ConversationQuestionSet>(PathOf(conversationId) + "/questions/" + Uri.EscapeDataString(set.Id) + "/dismiss", new object()).ConfigureAwait(false);
+                            if (dismissed == null) throw new InvalidOperationException("No dismissal was returned.");
+                            message.QuestionSet = dismissed;
+                        }, token).ConfigureAwait(false);
+                        if (answers != null)
+                        {
+                            ConversationQuestionAnswerResponse? answered = await PostAsync<ConversationQuestionAnswerResponse>(PathOf(conversationId) + "/questions/" + Uri.EscapeDataString(set.Id) + "/answer", new ConversationQuestionAnswerRequest { Answers = answers }).ConfigureAwait(false);
+                            if (answered == null) throw new InvalidOperationException("No answer was returned.");
+                            message.QuestionSet = answered.QuestionSet;
+                            quiet = 0;
+                        }
+                    }
+                    else if (printFor != null) Write(message, printFor);
                 }
             }
 

@@ -191,6 +191,10 @@ namespace Armada.Server
             new ConversationRoutes(_Components.CaptainChat, ArmadaServer.JsonOptions, _Components.Conversations, _Components.AskTurns, _Components.AskActions)
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
 
+            // The questions employees ask in conversations
+            new ConversationQuestionRoutes(new Armada.Server.Ask.QuestionAnswerService(_Components.Database, _Components.Conversations, _Components.AskTurns), ArmadaServer.JsonOptions)
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
             // Needs-you inbox
             // A person's delivery preferences (AG-5.12), before /inbox/{id} so the fixed path wins.
             new DeliveryPreferenceRoutes(_Components.DeliveryPreferences, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);

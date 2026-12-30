@@ -106,6 +106,11 @@ namespace Armada.Core.Services.Ask
         /// </summary>
         public AskWorkSnapshotBuilder Snapshots => _Snapshots;
 
+        /// <summary>
+        /// The questions employees ask in conversations.
+        /// </summary>
+        public ConversationQuestionService Questions { get; }
+
         #endregion
 
         #region Private-Members
@@ -140,6 +145,7 @@ namespace Armada.Core.Services.Ask
             _Snapshots = new AskWorkSnapshotBuilder(database);
             _Offices = offices ?? new OfficeService(database);
             _Offices.OnOfficeChanged += ForgetReaders;
+            Questions = new ConversationQuestionService(database, this, logging);
         }
 
         #endregion
@@ -275,6 +281,7 @@ namespace Armada.Core.Services.Ask
             detail.PendingProposalCount = await _Database.Proposals.CountByConversationAsync(conversation.TenantId!, conversation.Id, ProposalStatusEnum.Pending, token).ConfigureAwait(false);
             EnumerationResult<CliPermissionRequest> cli = await _Database.CliPermissionRequests.EnumeratePageAsync(new CliPermissionRequestQuery { TenantId = conversation.TenantId, ConversationId = conversation.Id, Status = CliPermissionRequestStatusEnum.Pending, MaxResults = 1 }, token).ConfigureAwait(false);
             detail.PendingCliPermissionCount = cli.TotalRecords;
+            detail.OpenQuestions = await Questions.ReadOpenAsync(conversation, token).ConfigureAwait(false);
 
             conversation.ActiveWorkCount = (int)await _Database.TrackedWork.CountByConversationAsync(conversation.TenantId!, conversation.Id, TrackedWorkStateEnum.Active, token).ConfigureAwait(false);
             conversation.ActiveTurnId = ActiveTurnResolver?.Invoke(conversation.Id);
@@ -515,7 +522,10 @@ namespace Armada.Core.Services.Ask
                 if (existing?.DockId != null) await ReadingDocks.ReleaseAsync(existing, "deleted", token).ConfigureAwait(false);
             }
 
-            return await _Database.Conversations.DeleteAsync(auth.TenantId!, auth.UserId!, conversationId, token).ConfigureAwait(false);
+            ConversationQuestionSet? open = await _Database.ConversationQuestions.ReadOpenAsync(auth.TenantId!, conversationId, token).ConfigureAwait(false);
+            bool deleted = await _Database.Conversations.DeleteAsync(auth.TenantId!, auth.UserId!, conversationId, token).ConfigureAwait(false);
+            if (deleted && open != null) Questions.Forget(open);
+            return deleted;
         }
 
         /// <summary>
@@ -1289,11 +1299,14 @@ namespace Armada.Core.Services.Ask
             Dictionary<string, TrackedWork?> works = new Dictionary<string, TrackedWork?>(StringComparer.Ordinal);
             List<CliPermissionRequest>? cliRequests = null;
             await ChatSources.FillAsync(_Database, messages, token).ConfigureAwait(false);
+            List<string> asked = messages.Where(m => m.Kind == ConversationMessageKindEnum.Question).Select(m => m.Id).ToList();
+            Dictionary<string, ConversationQuestionSet>? questions = asked.Count == 0 ? null : await _Database.ConversationQuestions.ReadByMessagesAsync(conversation.TenantId!, asked, token).ConfigureAwait(false);
 
             await NameWritersAsync(conversation, messages, token).ConfigureAwait(false);
             foreach (ConversationMessage message in messages)
             {
                 message.ToolCallCount = callCounts.TryGetValue(message.Id, out int callCount) ? callCount : 0;
+                message.QuestionSet = questions?.GetValueOrDefault(message.Id);
 
                 if (!String.IsNullOrEmpty(message.ProposalId))
                 {

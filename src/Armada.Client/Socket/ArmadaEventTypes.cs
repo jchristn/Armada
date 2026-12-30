@@ -135,6 +135,12 @@ namespace Armada.Client.Socket
         /// <summary>conversation.folders.changed: the caller's folders for an executive changed (<see cref="ConversationFoldersChangedEvent"/>).</summary>
         public const string ConversationFoldersChanged = "conversation.folders.changed";
 
+        /// <summary>question.asked: an employee asked the person in a conversation (<see cref="ConversationQuestionEvent"/>).</summary>
+        public const string QuestionAsked = "question.asked";
+
+        /// <summary>question.closed: questions were answered, dismissed or superseded by a message (<see cref="ConversationQuestionEvent"/>).</summary>
+        public const string QuestionClosed = "question.closed";
+
         /// <summary>mission.status_changed: a mission's status changed, with typed <c>status</c> and <c>previousStatus</c> (<see cref="MissionStatusChangedEvent"/>).</summary>
         public const string MissionStatusChanged = "mission.status_changed";
 
@@ -201,6 +207,8 @@ namespace Armada.Client.Socket
             map[ConversationWork] = typeof(TrackedWorkEvent);
             map[ConversationChanged] = typeof(ConversationChangedEvent);
             map[ConversationFoldersChanged] = typeof(ConversationFoldersChangedEvent);
+            map[QuestionAsked] = typeof(ConversationQuestionEvent);
+            map[QuestionClosed] = typeof(ConversationQuestionEvent);
             map[EmployeeInboxChanged] = typeof(EmployeeInboxEvent);
             map[StatusSnapshot] = typeof(Armada.Core.Models.ArmadaStatus);
             map[MissionStatusChanged] = typeof(MissionStatusChangedEvent);

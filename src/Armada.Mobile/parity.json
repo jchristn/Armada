@@ -1377,6 +1377,14 @@
     },
     {
       "kind": "api",
+      "key": "answerConversationQuestions",
+      "status": "implemented",
+      "mobile": "src/components/ask/QuestionCard.tsx",
+      "workstream": "W1.1",
+      "notes": "The question card of a conversation (ask_user)"
+    },
+    {
+      "kind": "api",
       "key": "answerEscalation",
       "status": "not-applicable",
       "mobile": "",
@@ -2654,6 +2662,14 @@
       "mobile": "src/screens/vessels/import",
       "workstream": "W3.1",
       "notes": "Vessel Import"
+    },
+    {
+      "kind": "api",
+      "key": "dismissConversationQuestions",
+      "status": "implemented",
+      "mobile": "src/components/ask/QuestionCard.tsx",
+      "workstream": "W1.1",
+      "notes": "The question card of a conversation (ask_user)"
     },
     {
       "kind": "api",

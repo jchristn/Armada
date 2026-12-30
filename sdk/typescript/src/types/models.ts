@@ -2695,6 +2695,8 @@ export interface InboxItem {
   executiveId?: string | null;
   /** cli_permission items: the pending CLI permission request (with the caller's canDecide / canRemember). */
   cliPermission?: CliPermissionRequest | null;
+  /** question items: the questions, which are answered in their conversation. */
+  questionSet?: ConversationQuestionSet | null;
   /** proposal items: the kind of authority the employee lacks, or null when none would let it act without asking. */
   missingKind?: AuthorityKind | null;
   /** cli_permission items: when the pending request expires (UTC). */
@@ -5512,7 +5514,11 @@ export interface ExecutiveSettingsData {
 // ---------------------------------------------------------------------------
 
 export type ConversationMessageRole = 'User' | 'Assistant' | 'System';
-export type ConversationMessageKind = 'Text' | 'ActionProposal' | 'ActionResult' | 'WorkUpdate' | 'Summary' | 'Error' | 'CliPermission' | 'WorkReport';
+export type ConversationMessageKind = 'Text' | 'ActionProposal' | 'ActionResult' | 'WorkUpdate' | 'Summary' | 'Error' | 'CliPermission' | 'WorkReport' | 'Question';
+/** Wire values of ConversationQuestionKindEnum. Every kind also takes free text. */
+export type ConversationQuestionKind = 'SingleChoice' | 'MultiChoice' | 'YesNo' | 'OpenText';
+/** Wire values of ConversationQuestionStateEnum: Superseded means that the person wrote a message instead. */
+export type ConversationQuestionState = 'Open' | 'Answered' | 'Dismissed' | 'Superseded';
 export type ProposalStatus = 'Pending' | 'Approved' | 'Rejected' | 'Expired' | 'Executed' | 'Failed' | 'Stale';
 export type ProposalSource = 'Captain' | 'QuickAction';
 export type TrackedEntityType = 'Voyage' | 'Mission' | 'FleetActionRun' | 'Job' | 'VesselImportBatch' | 'BlackBox';
@@ -5756,6 +5762,7 @@ export interface InboxItemDetail {
   kind: string;
   options: InboxOption[];
   proposal?: Proposal | null;
+  questionSet?: ConversationQuestionSet | null;
   escalation?: Escalation | null;
   dispute?: Dispute | null;
   /** Name of the peer whose task waits for this answer, or null when no peer does. */
@@ -6011,10 +6018,67 @@ export interface ConversationMessage {
   trackedWork?: TrackedWork | null;
   /** CliPermission cards: the linked CLI permission request. */
   cliPermissionRequest?: CliPermissionRequest | null;
+  /** Question messages: the questions with their state and answers. */
+  questionSet?: ConversationQuestionSet | null;
   /** Where a person wrote it when that was in Slack or Teams, or null. */
   chatSource?: ChatMessageSource | null;
   /** Client-only: true for an optimistic user message not yet persisted by the server. Never sent by the server. */
   isLocal?: boolean;
+}
+
+export interface ConversationQuestionOption {
+  label: string;
+  /** What choosing it means. */
+  detail?: string | null;
+}
+
+export interface ConversationQuestion {
+  question: string;
+  kind: ConversationQuestionKind | string;
+  /** Its subject in a few words. */
+  header?: string | null;
+  /** Numbered from 1 in this order; empty for YesNo (1 is yes, 2 is no) and OpenText. */
+  options: ConversationQuestionOption[];
+  /** Number of the option the employee recommends, from 1. */
+  recommendation?: number | null;
+}
+
+/** The answer to one question: options, text or both. */
+export interface ConversationQuestionAnswer {
+  /** Number of the question, from 1. */
+  question: number;
+  /** Option numbers from 1; more than one only for MultiChoice. */
+  choices?: number[];
+  text?: string | null;
+}
+
+/** The questions of one ask_user call (docs/REST_API.md). A conversation has one open set at most. */
+export interface ConversationQuestionSet {
+  id: string;
+  conversationId: string;
+  /** The Question message that shows it. */
+  messageId: string;
+  turnId?: string | null;
+  employeeId?: string | null;
+  state: ConversationQuestionState | string;
+  questions: ConversationQuestion[];
+  /** In the order of the questions; empty unless it was answered. */
+  answers: ConversationQuestionAnswer[];
+  /** The person's message that closed it; null when dismissed. */
+  answerMessageId?: string | null;
+  closedByUserId?: string | null;
+  createdUtc: string;
+  closedUtc?: string | null;
+}
+
+export interface ConversationQuestionAnswerResult {
+  questionSet: ConversationQuestionSet;
+  /** The person's message with the answer as text. */
+  messageId: string;
+  /** The turn that was started for it, or null when it waits. */
+  turnId?: string | null;
+  /** Its place in the queue from 1 while a turn is under way. */
+  queuePosition?: number | null;
 }
 
 /** What the captain turn still running in a conversation has streamed so far (the reply is persisted only when it ends). */
@@ -6041,6 +6105,8 @@ export interface ConversationDetail {
   trackedWorkCount?: number;
   pendingProposalCount?: number;
   pendingCliPermissionCount?: number;
+  /** The questions that wait for a person, or null. */
+  openQuestions?: ConversationQuestionSet | null;
   /** The running turn's streamed reply, thinking, and tool call count so far; null or absent when no turn is running. */
   activeTurn?: ConversationTurnProgress | null;
   /** Messages that wait for the next answer, oldest first. */

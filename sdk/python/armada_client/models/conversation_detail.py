@@ -11,6 +11,7 @@ from ..wire import camel_names
 
 if TYPE_CHECKING:
     from ..models.conversation import Conversation
+    from ..models.conversation_question_set import ConversationQuestionSet
     from ..models.conversation_turn_progress import ConversationTurnProgress
     from ..models.queued_message import QueuedMessage
 
@@ -23,6 +24,7 @@ _WIRE_NAMES = camel_names(
     "PendingProposalCount",
     "PendingCliPermissionCount",
     "Queue",
+    "OpenQuestions",
     "ActiveTurn",
 )
 
@@ -36,6 +38,7 @@ class ConversationDetail:
         pending_proposal_count (int):
         pending_cli_permission_count (int):
         queue (list[QueuedMessage]):
+        open_questions (ConversationQuestionSet | None | Unset):
         active_turn (ConversationTurnProgress | None | Unset):
     """
 
@@ -44,10 +47,12 @@ class ConversationDetail:
     pending_proposal_count: int
     pending_cli_permission_count: int
     queue: list[QueuedMessage]
+    open_questions: ConversationQuestionSet | None | Unset = UNSET
     active_turn: ConversationTurnProgress | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        from ..models.conversation_question_set import ConversationQuestionSet  # noqa: PLC0415
         from ..models.conversation_turn_progress import ConversationTurnProgress  # noqa: PLC0415
 
         conversation = self.conversation.to_dict()
@@ -62,6 +67,14 @@ class ConversationDetail:
         for queue_item_data in self.queue:
             queue_item = queue_item_data.to_dict()
             queue.append(queue_item)
+
+        open_questions: dict[str, Any] | None | Unset
+        if isinstance(self.open_questions, Unset):
+            open_questions = UNSET
+        elif isinstance(self.open_questions, ConversationQuestionSet):
+            open_questions = self.open_questions.to_dict()
+        else:
+            open_questions = self.open_questions
 
         active_turn: dict[str, Any] | None | Unset
         if isinstance(self.active_turn, Unset):
@@ -82,6 +95,8 @@ class ConversationDetail:
                 "Queue": queue,
             }
         )
+        if open_questions is not UNSET:
+            field_dict["OpenQuestions"] = open_questions
         if active_turn is not UNSET:
             field_dict["ActiveTurn"] = active_turn
 
@@ -90,6 +105,7 @@ class ConversationDetail:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.conversation import Conversation  # noqa: PLC0415
+        from ..models.conversation_question_set import ConversationQuestionSet  # noqa: PLC0415
         from ..models.conversation_turn_progress import ConversationTurnProgress  # noqa: PLC0415
         from ..models.queued_message import QueuedMessage  # noqa: PLC0415
 
@@ -108,6 +124,23 @@ class ConversationDetail:
             queue_item = QueuedMessage.from_dict(queue_item_data)
 
             queue.append(queue_item)
+
+        def _parse_open_questions(data: object) -> ConversationQuestionSet | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                open_questions_type_0 = ConversationQuestionSet.from_dict(data)
+
+                return open_questions_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(ConversationQuestionSet | None | Unset, data)
+
+        open_questions = _parse_open_questions(d.pop("OpenQuestions", UNSET))
 
         def _parse_active_turn(data: object) -> ConversationTurnProgress | None | Unset:
             if data is None:
@@ -132,6 +165,7 @@ class ConversationDetail:
             pending_proposal_count=pending_proposal_count,
             pending_cli_permission_count=pending_cli_permission_count,
             queue=queue,
+            open_questions=open_questions,
             active_turn=active_turn,
         )
 

@@ -69,6 +69,11 @@ namespace Armada.Core.Enums
         /// <summary>
         /// An alert of an organization (oal_). It waits to be read and takes no answer.
         /// </summary>
-        OrgAlert
+        OrgAlert,
+
+        /// <summary>
+        /// The questions an employee asked in a conversation.
+        /// </summary>
+        Question
     }
 }

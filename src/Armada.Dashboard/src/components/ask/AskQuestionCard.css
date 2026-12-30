@@ -1,0 +1,17 @@
+/* The card with an executive's questions. Its choices are those of an escalation (components/feedback/Feedback.css). */
+.ask-confirm-card.is-answered { border-inline-start-color: var(--green); }
+.ask-question-form { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+.ask-question-form .choice-list { margin: 0; }
+.ask-question-form .form-group { margin: 0; }
+.ask-question-form textarea { width: 100%; resize: vertical; }
+.ask-question-header { display: block; margin-bottom: 0.15rem; font-size: 0.75rem; font-weight: 600; color: var(--text-dim); }
+.ask-question-text { display: block; font-size: 0.95rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ask-question-hint { display: block; margin-top: 0.15rem; font-size: 0.8rem; font-weight: 400; color: var(--text-dim); }
+.ask-question-form .choice-list legend { width: 100%; }
+.ask-question-clear { align-self: flex-start; }
+.ask-question-outcome { margin: 0; font-size: 0.85rem; font-weight: 600; }
+.ask-question-answers { margin: 0; display: flex; flex-direction: column; gap: 0.75rem; }
+.ask-question-answers dd { margin: 0.2rem 0 0; overflow-wrap: anywhere; }
+.ask-question-answers ul { margin: 0; padding-inline-start: 1.2rem; }
+.ask-question-said { margin: 0.2rem 0 0; white-space: pre-wrap; }
+[dir="rtl"] :is(.ask-question-text, .ask-question-header, .ask-question-said) { unicode-bidi: plaintext; }

@@ -197,6 +197,7 @@ namespace Armada.Helm
             HelpHeading("Questions, findings and messages");
             HelpRow("finding list | show | dispose | verify", "What employees found wrong with each other's work");
             HelpRow("dispute list", "Findings two employees disagree about; a person or a manager decides");
+            HelpRow("question answer | dismiss <id>", "Answer a conversation card (--option, --text, --conversation)");
             HelpRow("escalation list | answer <id>", "Questions employees could not settle");
             HelpRow("consult list", "Questions employees asked each other");
             HelpRow("message", "Messages between you and employees");
@@ -1069,6 +1070,12 @@ namespace Armada.Helm
                     .WithExample("budget", "set", "subtree", "emp_abc123", "--tokens", "5000000", "--period", "week", "--action", "freeze");
                 budget.AddCommand<BudgetClearCommand>("clear")
                     .WithDescription("Remove a budget");
+            });
+            config.AddBranch("question", question =>
+            {
+                question.SetDescription("Answer or dismiss questions in a conversation");
+                question.AddCommand<QuestionAnswerCommand>("answer").WithDescription("Answer a question set by ID");
+                question.AddCommand<QuestionDismissCommand>("dismiss").WithDescription("Dismiss a question set by ID");
             });
             config.AddBranch("escalation", escalation =>
             {

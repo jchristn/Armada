@@ -199,6 +199,12 @@ namespace Armada.Core.Services
                     attention.EmployeeId = escalation.EmployeeId;
                     attention.MissionId = escalation.MissionId;
                     return true;
+                case AttentionItemKindEnum.Question:
+                    ConversationQuestionSet? questions = await _Database.ConversationQuestions.ReadAsync(tenantId, attention.ItemId, token).ConfigureAwait(false);
+                    if (questions == null || questions.State != ConversationQuestionStateEnum.Open) return false;
+                    Waited(attention, questions.CreatedUtc);
+                    attention.EmployeeId = questions.EmployeeId;
+                    return true;
                 case AttentionItemKindEnum.Dispute:
                     Dispute? dispute = await _Database.Disputes.ReadAsync(attention.ItemId, token).ConfigureAwait(false);
                     if (dispute == null || dispute.State != DisputeStateEnum.Open) return false;

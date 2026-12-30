@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { answerInboxItem, getInboxItem, getMission, isApiStatus, settlePropagation } from 'armada-ai-client';
 import type { CliPermissionRequest, InboxItem, InboxItemDetail, InboxSeverity, ModelAlertSuggestedAction, Proposal } from 'armada-ai-client/types/models';
+import { inboxItemHref } from '@dashboard/lib/conversationQuestions';
 import { inboxItemDetail, inboxItemTitle } from '@dashboard/lib/deploymentApprovalLabel';
 import { CLI_PERMISSION_KIND, inboxActionLabel, INBOX_KINDS } from '@dashboard/lib/inboxKinds';
 import { inboxAnswers } from '@dashboard/lib/inboxAnswers';
@@ -44,7 +45,7 @@ interface ApprovalCardProps {
 
 /** The item's page in the app (the inbox href is a dashboard path). */
 function itemPath(item: InboxItem): string | null {
-  return appPathFromLink(item.href);
+  return appPathFromLink(inboxItemHref(item));
 }
 
 /** Header shared by every inbox card: title, detail, severity, and the link to the item's page. */
@@ -242,6 +243,22 @@ function ReleaseItem({ item, approvalId, onChanged }: { item: InboxItem; approva
   );
 }
 
+/** Questions of an executive: they are answered on their card in the conversation, where the executive goes on. */
+function QuestionItem({ item }: { item: InboxItem }) {
+  const { t } = useLocale();
+  const router = useRouter();
+  const path = itemPath(item);
+  return (
+    <View style={styles.inner}>
+      <ItemHeader item={item} />
+      <View style={styles.actions}>
+        <ItemSnooze item={item} disabled={false} />
+        {path ? <Button label={inboxActionLabel(t, item)} onPress={() => router.push(path as Href)} testID={`question-open-${item.entityId}`} style={styles.noMargin} /> : null}
+      </View>
+    </View>
+  );
+}
+
 /** One item that waits on a decision, with its decision controls inline. */
 export function ApprovalCard({ item, onChanged }: ApprovalCardProps) {
   const { t } = useLocale();
@@ -249,6 +266,7 @@ export function ApprovalCard({ item, onChanged }: ApprovalCardProps) {
   const target = approvalTargetFromInboxItem(item);
   let body;
   if (item.kind === CLI_PERMISSION_KIND) body = <CliApproval item={item} onChanged={onChanged} />;
+  else if (item.kind === INBOX_KINDS.question) body = <QuestionItem item={item} />;
   else if (target?.kind === 'proposal') body = <ProposalApproval item={item} target={target} onChanged={onChanged} />;
   else if (target?.kind === 'review') body = <ReviewApproval item={item} target={target} onChanged={onChanged} />;
   else if (target?.kind === 'deployment_approval') body = <DeploymentApproval item={item} target={target} onChanged={onChanged} />;

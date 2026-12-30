@@ -37,6 +37,7 @@ namespace Test.Shared.Suites.Services
                 Case("direct_messages_are_private", "Direct messages are one private conversation, which another person of the same chat never gets", TestTags.Positive, DirectAsync),
                 Case("somebody_elses_thread", "Who may not read the conversation of a thread is told so, and the conversation stays with the thread", TestTags.Negative, OthersThreadAsync),
                 Case("deleted_conversation", "A thread whose conversation was deleted begins a new one", TestTags.Positive, DeletedAsync),
+                Case("questions_in_a_thread", "Questions are posted with numbered options in the thread they belong to, and a plain reply is the answer", TestTags.Positive, QuestionsAsync),
                 Case("answers_stay_where_asked", "A message written in Armada is answered in Armada only, and a failed turn says so in the thread without its reason", TestTags.Negative, AnswersAsync),
                 Case("answered_once", "An answer that nobody saw is posted later, and only once", TestTags.Positive, CatchUpAsync),
                 Case("files_and_empty_messages", "A message with files says that they were not read, and one without text starts no turn", TestTags.Negative, FilesAsync),
@@ -279,6 +280,30 @@ namespace Test.Shared.Suites.Services
             AssertNull((await wakes.ReadAsync(byPerson)).ConversationId, "a person's order keeps the employee's own thread");
         }
 
+        private static async Task QuestionsAsync(Office office)
+        {
+            ChatConnection connection = await office.OpenAsync();
+            string? setId = null;
+            office.Runner.BeforeGate = _ =>
+            {
+                if (setId != null) return;
+                setId = office.AskAsync().GetAwaiter().GetResult().Id;
+            };
+            await office.SayAsync(connection, ChatRig.Says("1", "Set up the database"));
+            await office.AnswersAsync(connection, 1);
+            List<ChatPost> posts = await office.Rig.Db.ChatPosts.EnumerateByStateAsync(connection.Id, ChatPostStateEnum.Waiting, 100);
+            ChatPost card = posts.Single(p => p.SourceKey!.StartsWith("question:" + setId, StringComparison.Ordinal));
+            AssertEqual("1", card.ThreadId);
+            AssertContains("Which database?\n\n1. SQLite\n2. PostgreSQL (recommended)", card.Text);
+            AssertContains(ChatAnswers.QuestionWaits, card.Text);
+
+            await office.SayAsync(connection, ChatRig.Says("2", "2", thread: "1"));
+            await office.AnswersAsync(connection, 2);
+            AssertContains("Your questions (" + setId + ") were open", office.Runner.Calls[1].Prompt, "the reply is read as the answer");
+            posts = await office.Rig.Db.ChatPosts.EnumerateByStateAsync(connection.Id, ChatPostStateEnum.Waiting, 100);
+            AssertEqual(1, posts.Count(p => p.SourceKey!.StartsWith("question:", StringComparison.Ordinal)), "posted once");
+        }
+
         private static ChatIncoming Direct(string id, string text, string account)
         {
             ChatIncoming incoming = ChatRig.Says(id, text, account, "D1");
@@ -343,6 +368,18 @@ namespace Test.Shared.Suites.Services
                 await Rig.OfficeAsync(connection, channel).ConfigureAwait(false);
                 await Rig.LinkPersonAsync(connection, Rig.Fx.Admin, "U1").ConfigureAwait(false);
                 return connection;
+            }
+
+            internal async Task<ConversationQuestionSet> AskAsync()
+            {
+                Turn turn = (await Rig.Db.Turns.EnumerateByStateAsync(TurnStateEnum.Running, 10).ConfigureAwait(false)).Single();
+                AuthContext run = Rig.Fx.RunOf(Rig.Fx.Vp);
+                run.ConversationId = turn.ConversationId;
+                run.TurnId = turn.Id;
+                ConversationQuestion question = new ConversationQuestion { Kind = ConversationQuestionKindEnum.SingleChoice, Question = "Which database?", Recommendation = 2 };
+                question.Options.Add(new ConversationQuestionOption { Label = "SQLite" });
+                question.Options.Add(new ConversationQuestionOption { Label = "PostgreSQL" });
+                return await _Conversations.Questions.AskAsync(run, new List<ConversationQuestion?> { question }).ConfigureAwait(false);
             }
 
             // An executive without an owner talks to everybody in the tenant.

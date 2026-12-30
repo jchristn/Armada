@@ -10,6 +10,7 @@ namespace Armada.Core.Services
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Ask;
     using Armada.Core.Services.Authority;
     using Armada.Core.Services.Localization;
     using Armada.Core.Services.Releases;
@@ -266,6 +267,9 @@ namespace Armada.Core.Services
                         break;
                     case InboxItemKinds.WakeAttention:
                         sections.Add(MemorySection(snoozed, kind, t => WakeAttentionItemsAsync(auth, t)));
+                        break;
+                    case InboxItemKinds.Question:
+                        sections.Add(MemorySection(snoozed, kind, t => QuestionItemsAsync(auth, t)));
                         break;
                     case InboxItemKinds.Escalation:
                         sections.Add(EscalationSection(auth, snoozed));
@@ -1068,6 +1072,35 @@ namespace Armada.Core.Services
                 ExecutiveId = request.ExecutiveId,
                 ExpiresUtc = request.ExpiresUtc
             }.Say(new ServerMessage(ServerMessages.InboxPermission, "tool", request.ToolName, "summary", Clip(request.SummaryText, 120)), CliPermissionDetail(request));
+        }
+
+        // A conversation has one open set at most, so there are few.
+        private async Task<List<InboxItem>> QuestionItemsAsync(AuthContext auth, CancellationToken token)
+        {
+            List<InboxItem> items = new List<InboxItem>();
+            if (CallerKinds.IsRun(auth)) return items;
+            foreach (ConversationQuestions asked in await ConversationQuestionService.WaitingForAsync(_Database, auth, 1000, token).ConfigureAwait(false))
+            {
+                ConversationQuestionSet set = asked.Set;
+                string employee = await EmployeeNameAsync(set.EmployeeId, token).ConfigureAwait(false);
+                items.Add(new InboxItem
+                {
+                    WaitingSinceUtc = set.CreatedUtc,
+                    Kind = InboxItemKinds.Question,
+                    Severity = InboxSeverityEnum.Warning,
+                    EntityName = asked.Conversation.Title,
+                    EntityType = "conversation_question_set",
+                    EntityId = set.Id,
+                    EmployeeId = set.EmployeeId,
+                    AskedBy = employee,
+                    ExecutiveId = set.EmployeeId,
+                    WaitsKey = ServerMessages.InboxWaitsConversation,
+                    QuestionSet = set,
+                    Href = "/conversations/" + set.ConversationId
+                }.Say(new ServerMessage(ServerMessages.InboxEscalation, "employee", employee, "question", Clip(set.Questions[0].Question, 200)), new ServerMessage(ServerMessages.InboxQuestionDetail, "employee", employee)));
+            }
+
+            return items;
         }
 
         // One item for each order a wake holds, for those who may answer it. Held orders are configuration a tenant has few of,
