@@ -50,6 +50,9 @@ namespace Test.Shared.Suites.Services
                 Case("back_off_resets", "A message of the person, the answer to a proposal and every outcome but Quiet start the count again; a cancelled wake does not", TestTags.Positive, BackOffResetsAsync),
                 Case("back_off_leaves_others", "A person's wake, another conversation and a longer delay are not moved", TestTags.Negative, BackOffOthersAsync),
                 Case("back_off_counts_its_own", "A wake that never reported starts the count again, and a person's wake in between neither counts nor resets", TestTags.Negative, BackOffCountsAsync),
+                Case("back_off_waits_for_an_outcome", "Two Quiet outcomes and a running wake do not establish three consecutive Quiet outcomes", TestTags.Negative, BackOffPendingOutcomeAsync),
+                Case("back_off_history_survives_other_conversations", "Newer cancelled wakes in another conversation do not erase the Quiet streak", TestTags.Negative, BackOffHistoryAsync),
+                Case("back_off_remembers_older_person_message", "Assistant messages cannot erase a person's reset of the Quiet streak", TestTags.Negative, BackOffMessageHistoryAsync),
                 Case("prompt_says_when_to_stay_silent", "The prompt of its own wake explains Quiet, the backoff and that nobody polls for a person's answer; a person's wake is always answered", TestTags.Positive, PromptAsync)
             };
             return new TestSuiteDescriptor(SuiteId, "One-time wakes", cases);
@@ -498,6 +501,62 @@ namespace Test.Shared.Suites.Services
             AssertEqual(WakeOutcomeEnum.Unreported, (await WakeAsync(rig, silent)).Outcome);
             await QuietAsync(rig, run, 2);
             AssertEqual(rig.Now.AddMinutes(10), (await CancelledAsync(rig, run)).DueUtc, "after Unreported");
+        }
+
+        private static async Task BackOffPendingOutcomeAsync(WakeRig rig)
+        {
+            AuthContext run = await ConversationRunAsync(rig);
+            await QuietAsync(rig, run, 2);
+            Wake third = await AskAsync(rig, run, "check outside work", 10);
+            rig.Clock.Advance(TimeSpan.FromMinutes(11));
+            AssertEqual(1, (await rig.Scheduler.TickAsync()).Started);
+            Wake fourth = await AskAsync(rig, run, "check outside work again", 10);
+            await rig.ReportAsync(await WakeAsync(rig, third), rig.Fx.Vp, WakeOutcomeEnum.Acted);
+            OneTimeWakeService restarted = new StandingOrderService(rig.Db, rig.Settings, rig.Logging, rig.Scheduler, rig.Clock).Once;
+            Wake afterReset = await restarted.ScheduleAsync(run, new ScheduleWakeRequest { Note = "another check", AfterMinutes = 10 });
+            AssertEqual(rig.Now.AddMinutes(10), afterReset.DueUtc, "the Acted outcome resets later scheduling");
+            AssertEqual(fourth.AskedUtc!.Value.AddMinutes(10), (await WakeAsync(rig, fourth)).DueUtc,
+                "the earlier request never had three Quiet outcomes and must not remain delayed");
+        }
+
+        private static async Task BackOffHistoryAsync(WakeRig rig)
+        {
+            AuthContext run = await ConversationRunAsync(rig);
+            await QuietAsync(rig, run, 3);
+            AssertEqual(rig.Now.AddMinutes(20), (await CancelledAsync(rig, run)).DueUtc);
+            AuthContext elsewhere = await ConversationRunAsync(rig);
+            for (int i = 0; i < 200; i++)
+            {
+                rig.Clock.Advance(TimeSpan.FromSeconds(1));
+                await CancelledAsync(rig, elsewhere);
+            }
+
+            OneTimeWakeService restarted = new StandingOrderService(rig.Db, rig.Settings, rig.Logging, rig.Scheduler, rig.Clock).Once;
+            Wake next = await restarted.ScheduleAsync(run, new ScheduleWakeRequest { Note = "approved?", AfterMinutes = 10 });
+            AssertEqual(rig.Now.AddMinutes(20), next.DueUtc, "other conversations and cancelled wakes are not reset events");
+        }
+
+        private static async Task BackOffMessageHistoryAsync(WakeRig rig)
+        {
+            AuthContext run = await ConversationRunAsync(rig);
+            await QuietAsync(rig, run, 3);
+            rig.Clock.Advance(DateTime.UtcNow - rig.Now);
+            await rig.Db.ConversationMessages.CreateAsync(new ConversationMessage
+            {
+                TenantId = rig.Fx.Admin.TenantId!, UserId = rig.Fx.Admin.UserId,
+                ConversationId = run.ConversationId!, Role = ConversationMessageRoleEnum.User, ContentText = "Please continue."
+            }, false);
+            AssertEqual(rig.Now.AddMinutes(10), (await CancelledAsync(rig, run)).DueUtc, "the person's message resets the streak");
+            for (int i = 0; i < 200; i++)
+            {
+                await rig.Db.ConversationMessages.CreateAsync(new ConversationMessage
+                {
+                    TenantId = rig.Fx.Admin.TenantId!, UserId = rig.Fx.Admin.UserId,
+                    ConversationId = run.ConversationId!, Role = ConversationMessageRoleEnum.Assistant, ContentText = "Work update " + i
+                }, false);
+            }
+
+            AssertEqual(rig.Now.AddMinutes(10), (await CancelledAsync(rig, run)).DueUtc, "assistant messages do not undo the reset");
         }
 
         private static async Task PromptAsync(WakeRig rig)
