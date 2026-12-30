@@ -48,11 +48,23 @@ namespace Test.Shared.Suites.E2E
                 cases.Add(Case(id + "_resume_wins", mode + ": a run that resumes while git is asked keeps its state", TestTags.Negative, ct => ResumeWinsAsync(mode, ct)));
                 cases.Add(Case(id + "_held_not_completed", mode + ": held, frozen and review-gated work is not completed", TestTags.Negative, ct => HeldAsync(mode, ct)));
                 cases.Add(Case(id + "_normal_landing_unchanged", mode + ": work with a diff lands as before", TestTags.Positive, ct => NormalAsync(mode, ct)));
+                cases.Add(Case(id + "_target_moves_during_verification_kept", mode + ": a target that moves while the landing is verified is read again", TestTags.Negative, ct => TargetMovesDuringVerificationAsync(mode, ct)));
+                cases.Add(Case(id + "_branch_beyond_dock_kept", mode + ": a branch that holds more than the dock is not completed, and not deleted", TestTags.Negative, ct => BranchBeyondDockAsync(mode, ct)));
+                cases.Add(Case(id + "_timeout_kept", mode + ": a git command that timed out proves nothing, also when it printed a tree", TestTags.Negative, ct => TimeoutAsync(mode, ct)));
+                cases.Add(Case(id + "_reclaimed_dock_retry_completes", mode + ": retry_landing recreates a reclaimed dock and completes the mission", TestTags.Positive, ct => ReclaimedDockAsync(mode, ct)));
+                cases.Add(Case(id + "_stale_completion_kept", mode + ": a completion that does not know the stored diff does not complete unlanded work", TestTags.Negative, ct => StaleCompletionAsync(mode, ct)));
+                cases.Add(Case(id + "_blank_diff_completes", mode + ": an empty and a blank diff count as no diff", TestTags.Positive, ct => BlankDiffAsync(mode, ct)));
                 cases.Add(Case(id + "_harbor_dock_completes", mode + ": the Harbor that owns the dock is asked, not the Admiral", TestTags.Positive, ct => HarborAsync(mode, ct)));
             }
 
             cases.Add(Case("unreachable_remote_kept", "A remote that cannot be fetched proves nothing", TestTags.Negative, UnreachableAsync));
             cases.Add(Case("stale_checkout_kept", "LocalMerge compares with the branch of the checkout, not with origin", TestTags.Negative, StaleCheckoutAsync));
+            cases.Add(Case("remote_lost_during_verification_kept", "MergeAndPush: a second fetch that fails proves nothing, and the reason holds no password", TestTags.Negative, RemoteLostAsync));
+            cases.Add(Case("hidden_submodule_change_kept", "A submodule change that git hides from diffs is not on the target", TestTags.Negative, HiddenSubmoduleAsync));
+            cases.Add(Case("retry_without_dock_kept", "LocalMerge: a retry without a dock compares nothing with itself", TestTags.Negative, WithoutDockAsync));
+            cases.Add(Case("refused_retries_add_no_commits", "Every refused attempt leaves a black box entry and no new commit", TestTags.Negative, RefusedRetriesAsync));
+            cases.Add(Case("branch_cleanup_applies", "The mission branch is cleaned up as after any landing, and origin main stays", TestTags.Positive, CleanupAsync));
+            cases.Add(Case("other_modes_unchanged", "None, PullRequest and MergeQueue do not complete a mission without a diff", TestTags.Negative, OtherModesAsync));
             cases.Add(Case("dependent_in_another_voyage_is_released", "retry_landing completes the voyage, and the mission of another voyage that waited is assigned", TestTags.Positive, DependentAsync));
             cases.Add(Case("completion_releases_captain_and_dock", "A run that ends without a change completes and frees its captain and dock", TestTags.Positive, CompletionAsync));
             return new TestSuiteDescriptor(SuiteId, "Landings without a diff", cases);
@@ -409,6 +421,264 @@ namespace Test.Shared.Suites.E2E
             AssertEqual(CaptainStateEnum.Idle, released.State, "the captain is free");
             AssertFalse(released.ActiveMissionIds.Contains(mission.Id), "and holds the mission no longer");
             AssertFalse((await s.Database.Docks.ReadAsync(s.Docks[0].Id, token).ConfigureAwait(false))?.Active ?? false, "the dock is released");
+        }
+
+        private static async Task TargetMovesDuringVerificationAsync(LandingModeEnum mode, CancellationToken token)
+        {
+            using LandingScenario s = await LandingScenario.CreateAsync(mode, token: token).ConfigureAwait(false);
+            await EmptyAsync(s, token).ConfigureAwait(false);
+            string moved = "";
+            Func<int> checks = await VerifyWithAsync(s, async ct =>
+            {
+                await s.Git.PushToOriginAsync("main", "late.txt", "late\n", ct).ConfigureAwait(false);
+                if (mode == LandingModeEnum.LocalMerge) await SharedCloneGitFixture.RunGitAsync(s.WorkingDirectory!, ct, "pull", "-q", "--ff-only").ConfigureAwait(false);
+                moved = await PublishedAsync(s, ct).ConfigureAwait(false);
+            }, token).ConfigureAwait(false);
+
+            Mission kept = await LandAsync(s, token).ConfigureAwait(false);
+
+            AssertEqual(1, checks(), "the target moved during the check");
+            await AssertKeptAsync(s, kept, moved, token).ConfigureAwait(false);
+            AssertContains("differs from", kept.FailureReason!);
+            AssertContains(await TargetTipAsync(s, mode, token).ConfigureAwait(false), kept.FailureReason!, "the reason names the target that was read last");
+            AssertTrue(await Retry(s).RetryLandingAsync(kept.Id, null, token).ConfigureAwait(false), "the next attempt integrates it and completes");
+            await AssertCompletedAsync(s, await ReadAsync(s, token).ConfigureAwait(false), await TargetTipAsync(s, mode, token).ConfigureAwait(false), token).ConfigureAwait(false);
+        }
+
+        private static async Task BranchBeyondDockAsync(LandingModeEnum mode, CancellationToken token)
+        {
+            using LandingScenario s = await LandingScenario.CreateAsync(mode, token: token).ConfigureAwait(false);
+            s.VesselList[0].BranchCleanupPolicy = BranchCleanupPolicyEnum.LocalOnly;
+            await s.Database.Vessels.UpdateAsync(s.VesselList[0], token).ConfigureAwait(false);
+            string work = s.Missions[0].CommitHash!;
+            string dock = s.Docks[0].WorktreePath!;
+            // The work commit stays on the branch, and the dock stands detached on the commit before it.
+            await SharedCloneGitFixture.RunGitAsync(dock, token, "checkout", "-q", "--detach", "HEAD~1").ConfigureAwait(false);
+            await RecordHeadAsync(s, token).ConfigureAwait(false);
+            string before = await PublishedAsync(s, token).ConfigureAwait(false);
+            string branch = await BranchTipAsync(s, token).ConfigureAwait(false);
+
+            Mission kept = await LandAsync(s, token).ConfigureAwait(false);
+
+            await AssertKeptAsync(s, kept, before, token).ConfigureAwait(false);
+            AssertContains(s.Docks[0].BranchName!, kept.FailureReason!, "the branch is named");
+            AssertEqual(branch, await BranchTipAsync(s, token).ConfigureAwait(false), "the work is still on the branch");
+            AssertTrue(work != kept.CommitHash, "the dock did not hold the work commit");
+        }
+
+        private static async Task TimeoutAsync(LandingModeEnum mode, CancellationToken token)
+        {
+            using LandingScenario s = await LandingScenario.CreateAsync(mode, token: token).ConfigureAwait(false);
+            await EmptyAsync(s, token).ConfigureAwait(false);
+            string before = await PublishedAsync(s, token).ConfigureAwait(false);
+            int answered = 0;
+            LocalHostCommandExecutor real = new LocalHostCommandExecutor();
+            s.Landing.LocalVerificationCommands = new HookedHostCommands(async (request, ct) =>
+            {
+                HostCommandResult result = await real.RunAsync(request, ct).ConfigureAwait(false);
+                AssertTrue(result.Success && result.StandardOutput.Trim().Length > 0, "git answered before the timeout is reported");
+                answered++;
+                result.TimedOut = true;
+                return result;
+            });
+            CountingCapture capture = new CountingCapture();
+            s.Landing.BlackBox = capture;
+
+            Mission kept = await LandAsync(s, token).ConfigureAwait(false);
+
+            AssertTrue(answered > 0, "the comparison ran");
+            await AssertKeptAsync(s, kept, before, token).ConfigureAwait(false);
+            AssertEqual(1, capture.Failures, "a black box entry");
+            s.Landing.LocalVerificationCommands = null;
+            AssertTrue(await Retry(s).RetryLandingAsync(kept.Id, null, token).ConfigureAwait(false), "it completes when git answers in time");
+        }
+
+        private static async Task ReclaimedDockAsync(LandingModeEnum mode, CancellationToken token)
+        {
+            using LandingScenario s = await LandingScenario.CreateAsync(mode, token: token).ConfigureAwait(false);
+            await EmptyAsync(s, token).ConfigureAwait(false);
+            await MoveTargetAsync(s, mode, token).ConfigureAwait(false);
+            await StrandAsync(s, MissionStatusEnum.LandingFailed, token).ConfigureAwait(false);
+            string path = s.Docks[0].WorktreePath!;
+            await SharedCloneGitFixture.RunGitAsync(s.Git.ClonePath, token, "worktree", "remove", "--force", path).ConfigureAwait(false);
+            s.Docks[0].Active = false;
+            await s.Database.Docks.UpdateAsync(s.Docks[0], token).ConfigureAwait(false);
+            AssertFalse(Directory.Exists(path), "the dock is gone");
+            string before = await PublishedAsync(s, token).ConfigureAwait(false);
+            LandingService retry = Retry(s);
+            retry.Docks = new DockService(LocalLogging.Create(), s.Database, s.Settings, s.GitService);
+
+            AssertTrue(await retry.RetryLandingAsync(s.Missions[0].Id, null, token).ConfigureAwait(false), "the retry reports a landing");
+
+            await AssertCompletedAsync(s, await ReadAsync(s, token).ConfigureAwait(false), await TargetTipAsync(s, mode, token).ConfigureAwait(false), token).ConfigureAwait(false);
+            AssertEqual(before, await PublishedAsync(s, token).ConfigureAwait(false), "nothing was pushed or merged");
+        }
+
+        private static async Task StaleCompletionAsync(LandingModeEnum mode, CancellationToken token)
+        {
+            using LandingScenario s = await LandingScenario.CreateAsync(mode, token: token).ConfigureAwait(false);
+            string work = await RecordHeadAsync(s, token).ConfigureAwait(false);
+            Mission stale = await ReadAsync(s, token).ConfigureAwait(false);
+            Mission stored = await ReadAsync(s, token).ConfigureAwait(false);
+            stored.DiffSnapshot = s.Missions[0].DiffSnapshot;
+            await s.Database.Missions.UpdateAsync(stored, token).ConfigureAwait(false);
+            AssertFalse(String.IsNullOrWhiteSpace((await ReadAsync(s, token).ConfigureAwait(false)).DiffSnapshot), "a diff is stored");
+            AssertTrue(String.IsNullOrWhiteSpace(stale.DiffSnapshot), "the completion does not know it");
+            string before = await PublishedAsync(s, token).ConfigureAwait(false);
+
+            await s.Landing.HandleMissionCompleteAsync(stale, s.Docks[0]).ConfigureAwait(false);
+
+            await AssertKeptAsync(s, await ReadAsync(s, token).ConfigureAwait(false), before, token).ConfigureAwait(false);
+            AssertEqual(work, await BranchTipAsync(s, token).ConfigureAwait(false), "the work is still on the branch");
+        }
+
+        private static async Task BlankDiffAsync(LandingModeEnum mode, CancellationToken token)
+        {
+            await Task.WhenAll(new[] { "", " \n\t" }.Select(async diff =>
+            {
+                using LandingScenario s = await LandingScenario.CreateAsync(mode, token: token).ConfigureAwait(false);
+                string target = await EmptyAsync(s, token).ConfigureAwait(false);
+                Mission mission = await ReadAsync(s, token).ConfigureAwait(false);
+                mission.DiffSnapshot = diff;
+                await s.Database.Missions.UpdateAsync(mission, token).ConfigureAwait(false);
+                string before = await PublishedAsync(s, token).ConfigureAwait(false);
+
+                Mission landed = await LandAsync(s, token).ConfigureAwait(false);
+
+                await AssertCompletedAsync(s, landed, target, token).ConfigureAwait(false);
+                AssertEqual(before, await PublishedAsync(s, token).ConfigureAwait(false), "nothing was pushed or merged");
+            })).ConfigureAwait(false);
+        }
+
+        private static async Task RemoteLostAsync(CancellationToken token)
+        {
+            using LandingScenario s = await LandingScenario.CreateAsync(LandingModeEnum.MergeAndPush, token: token).ConfigureAwait(false);
+            await EmptyAsync(s, token).ConfigureAwait(false);
+            string before = await PublishedAsync(s, token).ConfigureAwait(false);
+            const string Password = "hunter2-landing-canary";
+            Func<int> checks = await VerifyWithAsync(s, ct => SharedCloneGitFixture.RunGitAsync(s.Git.ClonePath, ct, "remote", "set-url", "origin",
+                "https://robot:" + Password + "@127.0.0.1:1/app.git"), token).ConfigureAwait(false);
+
+            Mission kept = await LandAsync(s, token).ConfigureAwait(false);
+
+            AssertEqual(1, checks(), "the remote was lost after the first fetch");
+            await AssertKeptAsync(s, kept, before, token).ConfigureAwait(false);
+            AssertEqual(MissionStatusEnum.WorkProduced, kept.Status, "the comparison refused it, not an earlier step");
+            AssertContains("git failed", kept.FailureReason!);
+            AssertFalse(kept.FailureReason!.Contains(Password, StringComparison.Ordinal), "the reason holds no password");
+            foreach (ArmadaEvent one in await s.Database.Events.EnumerateByMissionAsync(kept.Id, 100, token).ConfigureAwait(false))
+                AssertFalse(((one.Message ?? "") + one.Payload).Contains(Password, StringComparison.Ordinal), one.EventType + " holds no password");
+        }
+
+        private static async Task HiddenSubmoduleAsync(CancellationToken token)
+        {
+            using LandingScenario s = await LandingScenario.CreateAsync(LandingModeEnum.MergeAndPush, token: token).ConfigureAwait(false);
+            string dock = s.Docks[0].WorktreePath!;
+            await EmptyAsync(s, token).ConfigureAwait(false);
+            string start = await PublishedAsync(s, token).ConfigureAwait(false);
+            await SharedCloneGitFixture.RunGitAsync(s.Git.ClonePath, token, "config", "diff.ignoreSubmodules", "all").ConfigureAwait(false);
+            await SharedCloneGitFixture.RunGitAsync(dock, token, "update-index", "--add", "--cacheinfo", "160000," + new string('a', 40) + ",library").ConfigureAwait(false);
+            await SharedCloneGitFixture.RunGitAsync(dock, token, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false",
+                "commit", "-q", "--allow-empty", "-m", "move the library").ConfigureAwait(false);
+            Directory.CreateDirectory(Path.Combine(dock, "library"));
+            string work = await RecordHeadAsync(s, token).ConfigureAwait(false);
+            AssertEqual("", await SharedCloneGitFixture.RunGitAsync(dock, token, "diff", "HEAD~1", "HEAD").ConfigureAwait(false), "git hides the change from a diff");
+
+            Mission kept = await LandAsync(s, token).ConfigureAwait(false);
+
+            await AssertKeptAsync(s, kept, start, token).ConfigureAwait(false);
+            AssertContains("differs from", kept.FailureReason!);
+            AssertEqual(work, kept.CommitHash, "the work commit stays recorded");
+        }
+
+        private static async Task WithoutDockAsync(CancellationToken token)
+        {
+            using LandingScenario s = await LandingScenario.CreateAsync(LandingModeEnum.LocalMerge, token: token).ConfigureAwait(false);
+            await EmptyAsync(s, token).ConfigureAwait(false);
+            await StrandAsync(s, MissionStatusEnum.LandingFailed, token).ConfigureAwait(false);
+            Mission mission = await ReadAsync(s, token).ConfigureAwait(false);
+            mission.DockId = null;
+            await s.Database.Missions.UpdateAsync(mission, token).ConfigureAwait(false);
+            string before = await PublishedAsync(s, token).ConfigureAwait(false);
+
+            AssertFalse(await Retry(s).RetryLandingAsync(mission.Id, null, token).ConfigureAwait(false), "the retry reports no landing");
+
+            await AssertKeptAsync(s, await ReadAsync(s, token).ConfigureAwait(false), before, token).ConfigureAwait(false);
+            AssertContains("no dock of its own", (await ReadAsync(s, token).ConfigureAwait(false)).FailureReason!, "it is refused before the checkout is compared with itself");
+        }
+
+        private static async Task RefusedRetriesAsync(CancellationToken token)
+        {
+            using LandingScenario s = await LandingScenario.CreateAsync(LandingModeEnum.MergeAndPush, token: token).ConfigureAwait(false);
+            string work = await RecordHeadAsync(s, token).ConfigureAwait(false);
+            string before = await PublishedAsync(s, token).ConfigureAwait(false);
+            CountingCapture capture = new CountingCapture();
+            s.Landing.BlackBox = capture;
+
+            for (int attempt = 1; attempt <= 3; attempt++)
+            {
+                AssertFalse(await Retry(s).RetryLandingAsync(s.Missions[0].Id, null, token).ConfigureAwait(false), "attempt " + attempt);
+                await AssertKeptAsync(s, await ReadAsync(s, token).ConfigureAwait(false), before, token).ConfigureAwait(false);
+                AssertEqual(work, await BranchTipAsync(s, token).ConfigureAwait(false), "no commit was added to the branch");
+                AssertEqual(attempt, capture.Failures, "one black box entry for each attempt");
+            }
+        }
+
+        private static async Task CleanupAsync(CancellationToken token)
+        {
+            using LandingScenario s = await LandingScenario.CreateAsync(LandingModeEnum.MergeAndPush, token: token).ConfigureAwait(false);
+            string target = await EmptyAsync(s, token).ConfigureAwait(false);
+            s.VesselList[0].BranchCleanupPolicy = BranchCleanupPolicyEnum.LocalAndRemote;
+            await s.Database.Vessels.UpdateAsync(s.VesselList[0], token).ConfigureAwait(false);
+            string before = await PublishedAsync(s, token).ConfigureAwait(false);
+            AssertEqual(target, await BranchTipAsync(s, token).ConfigureAwait(false), "the branch exists");
+
+            Mission landed = await LandAsync(s, token).ConfigureAwait(false);
+
+            await AssertCompletedAsync(s, landed, target, token).ConfigureAwait(false);
+            AssertEqual("", await BranchTipAsync(s, token).ConfigureAwait(false), "the branch is deleted");
+            AssertEqual(before, await PublishedAsync(s, token).ConfigureAwait(false), "origin is as before");
+        }
+
+        private static async Task OtherModesAsync(CancellationToken token)
+        {
+            await Task.WhenAll(new[] { LandingModeEnum.None, LandingModeEnum.PullRequest, LandingModeEnum.MergeQueue }.Select(async mode =>
+            {
+                using LandingScenario s = await LandingScenario.CreateAsync(mode, token: token).ConfigureAwait(false);
+                string head = await EmptyAsync(s, token).ConfigureAwait(false);
+                string target = await TargetTipAsync(s, mode, token).ConfigureAwait(false);
+
+                Mission after = await LandAsync(s, token).ConfigureAwait(false);
+
+                AssertEqual(mode == LandingModeEnum.PullRequest ? MissionStatusEnum.PullRequestOpen : MissionStatusEnum.WorkProduced, after.Status, mode + ": " + after.FailureReason);
+                AssertNull(after.CompletedUtc, mode + ": not completed");
+                AssertNull(after.FailureReason, mode + ": no reason");
+                AssertEqual(head, after.CommitHash, mode + ": the recorded commit");
+                AssertEqual(target, await TargetTipAsync(s, mode, token).ConfigureAwait(false), mode + ": the target");
+                AssertEqual(0, (await CompletedEventsAsync(s, token).ConfigureAwait(false)).Count, mode + ": no completion event");
+                List<MergeEntry> entries = (await s.Database.MergeEntries.EnumerateAsync(token).ConfigureAwait(false)).Where(e => e.MissionId == after.Id).ToList();
+                AssertEqual(mode == LandingModeEnum.MergeQueue ? 1 : 0, entries.Count, mode + ": merge entries");
+            })).ConfigureAwait(false);
+        }
+
+        // Give the vessel one landing check. While it runs, something else happens; the git commands of the comparison are real.
+        private static async Task<Func<int>> VerifyWithAsync(LandingScenario s, Func<CancellationToken, Task> meanwhile, CancellationToken token)
+        {
+            await s.Database.WorkflowProfiles.CreateAsync(new WorkflowProfile { TenantId = s.VesselList[0].TenantId ?? Constants.DefaultTenantId, Name = "check", BuildCommand = "check", IsDefault = true }, token).ConfigureAwait(false);
+            int checks = 0;
+            LocalHostCommandExecutor real = new LocalHostCommandExecutor();
+            s.Landing.LocalVerificationCommands = new HookedHostCommands(async (request, ct) =>
+            {
+                if (request.Executable == "git") return await real.RunAsync(request, ct).ConfigureAwait(false);
+                if (Interlocked.Increment(ref checks) == 1) await meanwhile(ct).ConfigureAwait(false);
+                return new HostCommandResult { ExitCode = 0 };
+            });
+            return () => checks;
+        }
+
+        private static async Task<string> BranchTipAsync(LandingScenario s, CancellationToken token)
+        {
+            return (await SharedCloneGitFixture.RunGitAsync(s.Git.ClonePath, token, "for-each-ref", "--format=%(objectname)", "refs/heads/" + s.Docks[0].BranchName).ConfigureAwait(false)).Trim();
         }
 
         // The run left no commit: its branch is at the target of its start, and no diff was recorded.
