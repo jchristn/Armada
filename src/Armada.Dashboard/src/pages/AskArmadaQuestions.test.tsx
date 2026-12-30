@@ -35,8 +35,11 @@ const theirs = questionSet([DATABASE], { state: 'Answered', answers: [{ question
 const emit = (type: string, data: unknown) => act(() => { handlers.forEach((handler) => handler({ type, data })); });
 const card = () => document.getElementById('ask-question-cqs_1');
 
-function show(path = '/conversations/ath_1') {
-  return render(<MemoryRouter initialEntries={[path]}><Routes><Route path="/conversations/:conversationId" element={<AskArmada executiveId="emp_1" executiveName="Mira" onExecutive={() => undefined} />} /></Routes></MemoryRouter>);
+function tree(path = '/conversations/ath_1') {
+  return <MemoryRouter initialEntries={[path]}><Routes><Route path="/conversations/:conversationId" element={<AskArmada executiveId="emp_1" executiveName="Mira" onExecutive={() => undefined} />} /></Routes></MemoryRouter>;
+}
+function show(path?: string) {
+  return render(tree(path));
 }
 function serve(messages: ConversationMessage[], openQuestions = messages.find((m) => m.questionSet?.state === 'Open')?.questionSet ?? null) {
   vi.mocked(getConversation).mockResolvedValue({ conversation: { id: 'ath_1', title: 'Release', employeeId: 'emp_1', captainId: null, pinned: false, archived: false }, openQuestions } as never);
@@ -110,6 +113,69 @@ describe('questions in the open conversation', () => {
     serve([questionMessage(theirs)]);
     fireEvent.click(screen.getByRole('button', { name: 'Send the answer' }));
     await waitFor(() => expect(card()).toHaveTextContent('Nothing was sent, because the questions were already closed. Somebody else answered these questions.'));
+  });
+});
+
+describe('questions beside the rest of the page', () => {
+  it('are read as text by a page that got the message without its questions', async () => {
+    serve([questionMessage(open, { questionSet: null })], null);
+    show();
+    expect(await screen.findByText(/Which database\?/)).toBeInTheDocument();
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+  });
+
+  it('are asked and closed in other conversations without a change here', async () => {
+    serve([questionMessage(open)]);
+    show();
+    await screen.findByRole('radio', { name: /PostgreSQL/ });
+    const elsewhere = { ...theirs, id: 'cqs_2', conversationId: 'ath_2', messageId: 'amg_90' };
+    emit('question.asked', { questionSetId: 'cqs_2', conversationId: 'ath_2', messageId: 'amg_90', state: 'Open', questionSet: { ...elsewhere, state: 'Open' } });
+    emit('question.closed', { questionSetId: 'cqs_2', conversationId: 'ath_2', messageId: 'amg_90', state: 'Answered', questionSet: elsewhere });
+    expect(screen.queryByText(/Mira asks:/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Somebody else answered these questions.')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('radio')).toHaveLength(2);
+  });
+
+  it('are read out when somebody else closes them, and only on the card when the person does', async () => {
+    serve([questionMessage(open)]);
+    show();
+    await screen.findByRole('radio', { name: /PostgreSQL/ });
+    const closed = (by: string) => ({ questionSetId: 'cqs_1', conversationId: 'ath_1', messageId: 'amg_9', state: 'Answered', questionSet: { ...theirs, closedByUserId: by } });
+    const live = document.querySelector('.sr-only[aria-live="polite"]')!;
+    emit('question.closed', closed('usr_1'));
+    expect(live).not.toHaveTextContent('answered these questions');
+    emit('question.closed', closed('usr_2'));
+    expect(live).toHaveTextContent('Somebody else answered these questions.');
+  });
+
+  it('are brought up to date after the socket was away', async () => {
+    serve([questionMessage(open)]);
+    const page = show();
+    await screen.findByRole('radio', { name: /PostgreSQL/ });
+    serve([questionMessage(theirs), text(10, 'Then SQLite.')]);
+    socket.reconnectCount = 1;
+    try {
+      page.rerender(tree());
+      await waitFor(() => expect(card()).toHaveTextContent('Somebody else answered these questions.'));
+      expect(screen.getByText('Then SQLite.')).toBeInTheDocument();
+      expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+    } finally { socket.reconnectCount = 0; }
+  });
+
+  it('hold the page still while they are filled in, and let it follow new messages again after that', async () => {
+    serve([questionMessage(open)]);
+    show();
+    const box = await screen.findByRole('textbox', { name: /^Other:/ });
+    const list = document.querySelector('.ask-transcript') as HTMLElement;
+    Object.defineProperty(list, 'scrollHeight', { configurable: true, value: 900 });
+    list.scrollTop = 0;
+    act(() => box.focus());
+    emit('conversation.message', { conversationId: 'ath_1', message: text(10, 'One more thing.') });
+    await screen.findByText('One more thing.');
+    expect(list.scrollTop).toBe(0);
+    act(() => box.blur());
+    emit('conversation.message', { conversationId: 'ath_1', message: text(11, 'And another.') });
+    await waitFor(() => expect(list.scrollTop).toBe(900));
   });
 });
 

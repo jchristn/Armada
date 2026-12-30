@@ -247,3 +247,94 @@ describe('closed without this answer', () => {
     expect(answerConversationQuestions).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('when a request does not work out', () => {
+  it.each([
+    ['the server fails', new ApiError('The database is busy.', 500, null), 'The database is busy.'],
+    ['the network is gone', new TypeError('Failed to fetch'), 'The questions could not be dismissed. Try again.'],
+  ])('a dismissal keeps the card and the input when %s, and can be repeated', async (_name, failure, words) => {
+    vi.mocked(dismissConversationQuestions).mockRejectedValueOnce(failure).mockResolvedValueOnce(questionSet([DATABASE], { state: 'Dismissed' }));
+    render(<Host set={questionSet()} />);
+    fireEvent.change(other(group(/Which database\?/)), { target: { value: 'half' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(words);
+    expect(other(group(/Which database\?/))).toHaveValue('half');
+    expect(changed).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+    expect(await screen.findByText('These questions were dismissed without an answer.')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('a dismissal that comes after an answer shows that answer', async () => {
+    vi.mocked(dismissConversationQuestions).mockRejectedValue(closedError());
+    // Answered by the same person on another device: the dismissal did not happen, so the card says so.
+    vi.mocked(enumerateConversationMessages).mockResolvedValue({ messages: [questionMessage(answered(questionSet(), [{ question: 1, choices: [1] }]))], hasMore: false });
+    render(<Host set={questionSet()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+    expect(await screen.findByText('Nothing was sent, because the questions were already closed. You answered these questions.')).toHaveFocus();
+    expect(screen.getByRole('listitem')).toHaveTextContent('SQLite');
+  });
+
+  it('an answer that failed is sent again with the same input, and the draft stays until then', async () => {
+    const mine = answered(questionSet(), [{ question: 1, choices: [2] }]);
+    vi.mocked(answerConversationQuestions).mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValueOnce({ questionSet: mine, messageId: 'amg_10' });
+    render(<Host set={questionSet()} />);
+    fireEvent.click(screen.getByRole('radio', { name: /PostgreSQL/ }));
+    fireEvent.click(send());
+    expect(await screen.findByRole('alert')).toHaveTextContent('The answer was not saved. Try again.');
+    expect(sessionStorage).toHaveLength(1);
+    fireEvent.click(send());
+    expect(await screen.findByText('You answered these questions.')).toBeInTheDocument();
+    expect(vi.mocked(answerConversationQuestions).mock.calls[1]).toEqual(vi.mocked(answerConversationQuestions).mock.calls[0]);
+    expect(sessionStorage).toHaveLength(0);
+  });
+
+  it('says that nothing was sent when the event of the first answer overtakes the 409', async () => {
+    let refuse: (reason: unknown) => void = () => undefined;
+    const theirs = answered(questionSet(), [{ question: 1, choices: [1] }], 'usr_2');
+    vi.mocked(answerConversationQuestions).mockReturnValue(new Promise((_resolve, reject) => { refuse = reject; }));
+    vi.mocked(enumerateConversationMessages).mockResolvedValue({ messages: [questionMessage(theirs)], hasMore: false });
+    render(<Host set={questionSet()} />);
+    fireEvent.click(screen.getByRole('radio', { name: /PostgreSQL/ }));
+    fireEvent.click(send());
+    close(theirs);
+    expect(screen.getByText('Somebody else answered these questions.')).toBeInTheDocument();
+    await act(async () => refuse(closedError()));
+    expect(await screen.findByText('Nothing was sent, because the questions were already closed. Somebody else answered these questions.')).toBeInTheDocument();
+    expect(screen.getByRole('listitem')).toHaveTextContent('SQLite');
+  });
+
+  it('works without browser storage', async () => {
+    const get = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('denied'); });
+    const set = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('denied'); });
+    try {
+      render(<Host set={questionSet()} />);
+      fireEvent.click(screen.getByRole('radio', { name: /SQLite/ }));
+      expect(set).toHaveBeenCalled();
+      expect(screen.getByRole('radio', { name: /SQLite/ })).toBeChecked();
+      expect(send()).toBeEnabled();
+    } finally { get.mockRestore(); set.mockRestore(); }
+  });
+});
+
+describe('what each question belongs to', () => {
+  it('keeps the choices of two single choices apart, and two cards too', () => {
+    const second = questionSet([DATABASE], { id: 'cqs_2', messageId: 'amg_11' });
+    render(<><Host set={questionSet([DATABASE, { ...DATABASE, question: 'Which one next year?' }])} /><AskQuestionCard message={questionMessage(second)} set={second} onChanged={changed} /></>);
+    const radios = screen.getAllByRole('radio');
+    expect(radios).toHaveLength(6);
+    [0, 3, 4].forEach((index) => fireEvent.click(radios[index]));
+    expect(radios.map((radio) => (radio as HTMLInputElement).checked)).toEqual([true, false, false, true, true, false]);
+    expect(new Set(radios.map((radio) => (radio as HTMLInputElement).name)).size).toBe(3);
+    expect(JSON.parse(sessionStorage.getItem('armada_ask_questions:cqs_2')!)).toEqual([{ choices: [1], text: '' }]);
+  });
+
+  it('shows markup in questions and answers as text', () => {
+    const hostile = questionSet([{ question: '<img src=x onerror=alert(1)>', kind: 'SingleChoice', options: [{ label: '<b>one</b>', detail: '<script>x</script>' }, { label: 'two' }] }]);
+    const { container } = render(<Host set={hostile} />);
+    expect(screen.getByText('<b>one</b>')).toBeInTheDocument();
+    close(answered(hostile, [{ question: 1, choices: [1], text: '<i>mine</i>' }]));
+    expect(screen.getByText('<i>mine</i>')).toBeInTheDocument();
+    expect(container.querySelector('img, b, script, i')).toBeNull();
+  });
+});
