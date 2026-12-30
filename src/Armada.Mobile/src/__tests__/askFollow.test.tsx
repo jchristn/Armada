@@ -199,6 +199,19 @@ describe('TranscriptFollow', () => {
     expect(follow.following).toBe(false);
   });
 
+  it('follows again after the keyboard opened and the app scrolled down to the field of the card', () => {
+    const { follow } = follower();
+    follow.scrolled({ offset: 700, contentHeight: 1000, viewportHeight: 300 });
+    follow.held();
+    // The keyboard takes 200 of the viewport; the field below it is scrolled into view, still short of the end.
+    expect(follow.layoutChanged(100)).toBeNull();
+    expect(follow.scrolled({ offset: 700, contentHeight: 1000, viewportHeight: 100 })).toBeNull();
+    expect(follow.scrolled({ offset: 740, contentHeight: 1000, viewportHeight: 100 })).toBeNull();
+    expect(follow.following).toBe(false);
+    expect(follow.released()).toEqual({ offset: 900, animated: false });
+    expect(follow.layoutChanged(300)).toEqual({ offset: 700, animated: false });
+  });
+
   it('a reader who scrolls away while a card holds the transcript stays there when it closes', () => {
     const dragged = follower().follow;
     dragged.held();
