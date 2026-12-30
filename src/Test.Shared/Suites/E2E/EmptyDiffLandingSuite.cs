@@ -47,8 +47,10 @@ namespace Test.Shared.Suites.E2E
                 cases.Add(Case(id + "_agent_owns_it_kept", mode + ": a mission with a live agent process does not complete", TestTags.Negative, ct => AgentOwnsAsync(mode, ct)));
                 cases.Add(Case(id + "_resume_wins", mode + ": a run that resumes while git is asked keeps its state", TestTags.Negative, ct => ResumeWinsAsync(mode, ct)));
                 cases.Add(Case(id + "_held_not_completed", mode + ": held, frozen and review-gated work is not completed", TestTags.Negative, ct => HeldAsync(mode, ct)));
-                cases.Add(Case(id + "_hold_during_verification_kept", mode + ": a landing hold applied during verification prevents completion", TestTags.Negative, ct => HeldDuringVerificationAsync(mode, false, ct)));
-                cases.Add(Case(id + "_freeze_during_verification_kept", mode + ": a freeze applied during verification prevents completion", TestTags.Negative, ct => HeldDuringVerificationAsync(mode, true, ct)));
+                cases.Add(Case(id + "_hold_during_verification_kept", mode + ": a landing hold applied during verification prevents completion", TestTags.Negative, ct => HeldMeanwhileAsync(mode, false, false, ct)));
+                cases.Add(Case(id + "_hold_during_comparison_kept", mode + ": a landing hold applied while git compares the trees prevents completion", TestTags.Negative, ct => HeldMeanwhileAsync(mode, false, true, ct)));
+                cases.Add(Case(id + "_freeze_during_verification_kept", mode + ": a freeze applied during verification prevents completion", TestTags.Negative, ct => HeldMeanwhileAsync(mode, true, false, ct)));
+                cases.Add(Case(id + "_freeze_during_comparison_kept", mode + ": a freeze applied while git compares the trees prevents completion", TestTags.Negative, ct => HeldMeanwhileAsync(mode, true, true, ct)));
                 cases.Add(Case(id + "_normal_landing_unchanged", mode + ": work with a diff lands as before", TestTags.Positive, ct => NormalAsync(mode, ct)));
                 cases.Add(Case(id + "_target_moves_during_verification_kept", mode + ": a target that moves while the landing is verified is read again", TestTags.Negative, ct => TargetMovesDuringVerificationAsync(mode, ct)));
                 cases.Add(Case(id + "_branch_beyond_dock_kept", mode + ": a branch that holds more than the dock is not completed, and not deleted", TestTags.Negative, ct => BranchBeyondDockAsync(mode, ct)));
@@ -56,7 +58,8 @@ namespace Test.Shared.Suites.E2E
                 cases.Add(Case(id + "_reclaimed_dock_retry_completes", mode + ": retry_landing recreates a reclaimed dock and completes the mission", TestTags.Positive, ct => ReclaimedDockAsync(mode, ct)));
                 cases.Add(Case(id + "_stale_completion_kept", mode + ": a completion that does not know the stored diff does not complete unlanded work", TestTags.Negative, ct => StaleCompletionAsync(mode, ct)));
                 cases.Add(Case(id + "_blank_diff_completes", mode + ": an empty and a blank diff count as no diff", TestTags.Positive, ct => BlankDiffAsync(mode, ct)));
-                cases.Add(Case(id + "_harbor_dock_completes", mode + ": the Harbor that owns the dock is asked, not the Admiral", TestTags.Positive, ct => HarborAsync(mode, ct)));
+                cases.Add(Case(id + "_harbor_dock_completes", mode + ": the Harbor that owns the dock is asked, not the Admiral", TestTags.Positive, ct => HarborAsync(mode, false, ct)));
+                cases.Add(Case(id + "_harbor_dock_different_trees_kept", mode + ": the Harbor that owns the dock names the files that differ", TestTags.Negative, ct => HarborAsync(mode, true, ct)));
             }
 
             cases.Add(Case("unreachable_remote_kept", "A remote that cannot be fetched proves nothing", TestTags.Negative, UnreachableAsync));
@@ -283,22 +286,36 @@ namespace Test.Shared.Suites.E2E
             })).ConfigureAwait(false);
         }
 
-        private static async Task HeldDuringVerificationAsync(LandingModeEnum mode, bool freeze, CancellationToken token)
+        private static async Task HeldMeanwhileAsync(LandingModeEnum mode, bool freeze, bool comparing, CancellationToken token)
         {
             using LandingScenario s = await LandingScenario.CreateAsync(mode, token: token).ConfigureAwait(false);
             await EmptyAsync(s, token).ConfigureAwait(false);
             string before = await PublishedAsync(s, token).ConfigureAwait(false);
-            Func<int> checks = await VerifyWithAsync(s, async ct =>
+            Freeze? stop = null;
+            async Task HoldAsync(CancellationToken ct)
             {
                 if (freeze)
-                    await s.Database.Freezes.CreateAsync(new Freeze { Scope = FreezeScopeEnum.Server, Reason = "stop during verification" }, ct).ConfigureAwait(false);
+                    stop = await s.Database.Freezes.CreateAsync(new Freeze { Scope = FreezeScopeEnum.Server, Reason = "stop during the landing" }, ct).ConfigureAwait(false);
                 else
                     await s.Database.DispatchTerms.ApplyToMissionAsync(s.Missions[0].Id, new DispatchTerms { LandingHeld = true }, ct).ConfigureAwait(false);
-            }, token).ConfigureAwait(false);
+            }
+
+            int compared = 0;
+            Func<int> checks = () => compared;
+            if (comparing)
+            {
+                LocalHostCommandExecutor real = new LocalHostCommandExecutor();
+                s.Landing.LocalVerificationCommands = new HookedHostCommands(async (request, ct) =>
+                {
+                    if (Interlocked.Increment(ref compared) == 1) await HoldAsync(ct).ConfigureAwait(false);
+                    return await real.RunAsync(request, ct).ConfigureAwait(false);
+                });
+            }
+            else checks = await VerifyWithAsync(s, HoldAsync, token).ConfigureAwait(false);
 
             Mission kept = await LandAsync(s, token).ConfigureAwait(false);
 
-            AssertEqual(1, checks(), "the hold arrived during the active verification path");
+            AssertEqual(comparing ? 2 : 1, checks(), "the hold arrived during the landing");
             if (freeze)
                 AssertNotNull(await new LandingHolds(s.Database, LocalLogging.Create()).FindAsync(kept, token).ConfigureAwait(false), "the stored freeze applies");
             else
@@ -306,6 +323,23 @@ namespace Test.Shared.Suites.E2E
             AssertEqual(before, await PublishedAsync(s, token).ConfigureAwait(false), "nothing was published");
             AssertEqual(MissionStatusEnum.WorkProduced, kept.Status, "a held landing must wait");
             AssertEqual(0, (await CompletedEventsAsync(s, token).ConfigureAwait(false)).Count, "no completed event while held");
+            AssertNull(kept.CompletedUtc, "not completed");
+            AssertTrue(Directory.Exists(s.Docks[0].WorktreePath!), "the dock is kept");
+            AssertFalse(await Retry(s).RetryLandingAsync(kept.Id, null, token).ConfigureAwait(false), "a retry does not complete it while it is held");
+
+            if (freeze)
+            {
+                AssertTrue((await new LandingHolds(s.Database, LocalLogging.Create()).EnumerateAsync(token).ConfigureAwait(false)).Contains(kept.Id), "the landing is stored to run after the release");
+                AssertTrue(await s.Database.Freezes.ReleaseAsync(stop!.Id, null, null, "go on", DateTime.UtcNow, token).ConfigureAwait(false), "the freeze is released");
+            }
+            else
+            {
+                AssertNotNull(kept.LandingProposedUtc, "the approvers were asked");
+                AssertTrue(await s.Database.DispatchTerms.ReleaseLandingAsync(kept.Id, null, DateTime.UtcNow, token).ConfigureAwait(false), "the hold is released");
+            }
+
+            AssertTrue(await Retry(s).RetryLandingAsync(kept.Id, null, token).ConfigureAwait(false), "it completes after the release");
+            await AssertCompletedAsync(s, await ReadAsync(s, token).ConfigureAwait(false), await TargetTipAsync(s, mode, token).ConfigureAwait(false), token).ConfigureAwait(false);
         }
 
         private static async Task NormalAsync(LandingModeEnum mode, CancellationToken token)
@@ -323,7 +357,7 @@ namespace Test.Shared.Suites.E2E
             AssertEqual("Mission completed: " + landed.Title, (await CompletedEventsAsync(s, token).ConfigureAwait(false)).Single().Message);
         }
 
-        private static async Task HarborAsync(LandingModeEnum mode, CancellationToken token)
+        private static async Task HarborAsync(LandingModeEnum mode, bool different, CancellationToken token)
         {
             using HarborDockGitFixture git = await HarborDockGitFixture.CreateAsync().ConfigureAwait(false);
             using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
@@ -352,6 +386,14 @@ namespace Test.Shared.Suites.E2E
             mission.DockId = dock.Id;
             mission.Status = MissionStatusEnum.WorkProduced;
             mission.CommitHash = target;
+            if (different)
+            {
+                await File.WriteAllTextAsync(Path.Combine(dock.WorktreePath!, "harbor-only.txt"), "not landed\n", token).ConfigureAwait(false);
+                await HarborDockGitFixture.GitAsync(dock.WorktreePath!, "add", "harbor-only.txt").ConfigureAwait(false);
+                await HarborDockGitFixture.GitAsync(dock.WorktreePath!, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "not landed").ConfigureAwait(false);
+                mission.CommitHash = await HarborDockGitFixture.GitAsync(dock.WorktreePath!, "rev-parse", "HEAD").ConfigureAwait(false);
+            }
+
             mission = await db.Driver.Missions.UpdateAsync(mission, token).ConfigureAwait(false);
 
             int onAdmiral = 0;
@@ -367,8 +409,9 @@ namespace Test.Shared.Suites.E2E
             await landing.HandleMissionCompleteAsync(mission, dock).ConfigureAwait(false);
 
             Mission landed = (await db.Driver.Missions.ReadAsync(mission.Id, token).ConfigureAwait(false))!;
-            AssertEqual(MissionStatusEnum.Complete, landed.Status, landed.FailureReason);
-            AssertEqual(target, landed.CommitHash);
+            AssertEqual(different ? MissionStatusEnum.WorkProduced : MissionStatusEnum.Complete, landed.Status, landed.FailureReason);
+            if (different) AssertContains(" in harbor-only.txt.", landed.FailureReason!, "the file that differs");
+            else AssertEqual(target, landed.CommitHash);
             AssertEqual(0, onAdmiral, "no command ran on the Admiral");
             AssertEqual(target, await HarborDockGitFixture.GitAsync(git.Origin, "rev-parse", "refs/heads/main").ConfigureAwait(false), "nothing was pushed");
         }
@@ -616,6 +659,7 @@ namespace Test.Shared.Suites.E2E
 
             await AssertKeptAsync(s, kept, start, token).ConfigureAwait(false);
             AssertContains("differs from", kept.FailureReason!);
+            AssertContains(" in library.", kept.FailureReason!, "the submodule is named");
             AssertEqual(work, kept.CommitHash, "the work commit stays recorded");
         }
 

@@ -152,7 +152,8 @@ target tip as its commit, because the branch head can be an empty integration me
 In every other case the branch and dock are kept, the black box gets an entry, and the reason names what is missing or which files
 differ. The voyage still completes when the mission stays `WorkProduced`. Correct what the reason names, then retry the
 landing. A `LocalMerge` checkout that is behind origin is one such case: update it first. Holds, freezes and review gates are
-checked before any of this.
+checked before any of this. Holds and freezes are checked again before the mission moves to `Complete`: one that arrived
+meanwhile keeps the mission at `WorkProduced` until it is released.
 
 ### Protected branches
 

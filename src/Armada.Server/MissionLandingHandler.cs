@@ -792,6 +792,15 @@ namespace Armada.Server
             if (latest == null || latest.Status != MissionStatusEnum.WorkProduced || latest.StartedUtc != mission.StartedUtc || latest.LastUpdateUtc != landingVersion)
                 return;
 
+            // The hold and the freeze were checked before the landing was verified, which can take long. Neither changes the
+            // version of the mission, so they are read again: nothing was published, and the work can still wait.
+            if (nothingLeftToLand != null
+                && (await HeldLandings.HoldAsync(latest).ConfigureAwait(false) || await _LandingHolds.HoldAsync(latest).ConfigureAwait(false)))
+            {
+                _Logging.Info(_Header + "mission " + mission.Id + " has nothing left to land, but its landing was held meanwhile; it waits");
+                return;
+            }
+
             // Transition mission status based on landing result
             if (landingAttempted)
             {
@@ -1253,7 +1262,7 @@ namespace Armada.Server
                 string? targetTree = await ReadTreeAsync(commands, targetRepository, targetTip).ConfigureAwait(false);
                 if (missionTree == null || targetTree == null) return "git could not read the trees to compare.";
                 if (String.Equals(missionTree, targetTree, StringComparison.Ordinal)) return null;
-                return "the content of " + head + " differs from " + targetRef + " at " + targetTip + await DescribeDifferenceAsync(git, worktree, targetTip).ConfigureAwait(false) + ".";
+                return "the content of " + head + " differs from " + targetRef + " at " + targetTip + await DescribeDifferenceAsync(commands, worktree, head, targetCheckout, targetRef, targetTip).ConfigureAwait(false) + ".";
             }
             catch (Exception ex)
             {
@@ -1265,29 +1274,45 @@ namespace Armada.Server
         // The object id of a commit's tree, or null. A diff would not do: git's configuration can hide submodule changes from it.
         private static async Task<string?> ReadTreeAsync(IHostCommandExecutor commands, string repository, string commit)
         {
-            HostCommandResult result = await commands.RunAsync(new HostCommandRequest
-            {
-                Executable = "git",
-                WorkingDirectory = repository,
-                Arguments = new List<string> { "rev-parse", "--verify", "--quiet", commit + "^{tree}" },
-                Label = "Landing: git rev-parse"
-            }).ConfigureAwait(false);
+            HostCommandResult result = await RunGitAsync(commands, repository, "rev-parse", "--verify", "--quiet", commit + "^{tree}").ConfigureAwait(false);
             string tree = result.StandardOutput.Trim();
             return result.Success && GitRevisionNames.IsFullCommitId(tree) ? tree : null;
         }
 
-        private async Task<string> DescribeDifferenceAsync(IGitService git, string worktree, string targetTip)
+        private static Task<HostCommandResult> RunGitAsync(IHostCommandExecutor commands, string repository, params string[] arguments)
         {
+            return commands.RunAsync(new HostCommandRequest
+            {
+                Executable = "git",
+                WorkingDirectory = repository,
+                Arguments = arguments.ToList(),
+                Label = "Landing: git " + arguments[0]
+            });
+        }
+
+        // The files that differ between the two commits themselves. A comparison from their merge base would leave out what only
+        // the target changed.
+        private async Task<string> DescribeDifferenceAsync(IHostCommandExecutor commands, string worktree, string head, string? targetCheckout, string targetRef, string targetTip)
+        {
+            const string Unlisted = " (git could not list the files that differ)";
             try
             {
-                IReadOnlyList<GitChangedFile> changes = await git.GetBranchChangesAsync(worktree, targetTip).ConfigureAwait(false);
-                if (changes.Count == 0) return "";
-                return " in " + String.Join(", ", changes.Take(10).Select(c => c.Path)) + (changes.Count > 10 ? " and " + (changes.Count - 10) + " more" : "");
+                if (targetCheckout != null)
+                {
+                    // The checkout is another repository, so the dock may not have its commit yet. This copies objects and writes no ref.
+                    HostCommandResult fetched = await RunGitAsync(commands, worktree, "fetch", "--quiet", "--no-tags", "--no-write-fetch-head", "--no-recurse-submodules", targetCheckout, targetRef).ConfigureAwait(false);
+                    if (!fetched.Success) _Logging.Debug(_Header + "could not fetch " + targetRef + " from the target checkout: " + fetched.StandardError.Trim());
+                }
+
+                HostCommandResult result = await RunGitAsync(commands, worktree, "diff-tree", "-r", "-z", "--name-only", "--ignore-submodules=none", head, targetTip).ConfigureAwait(false);
+                string[] files = result.StandardOutput.Split('\0', StringSplitOptions.RemoveEmptyEntries);
+                if (!result.Success || files.Length == 0) return Unlisted;
+                return " in " + String.Join(", ", files.Take(10)) + (files.Length > 10 ? " and " + (files.Length - 10) + " more" : "");
             }
             catch (Exception ex)
             {
                 _Logging.Debug(_Header + "could not list the files that differ from " + targetTip + ": " + ex.Message);
-                return "";
+                return Unlisted;
             }
         }
 
