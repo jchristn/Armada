@@ -1210,11 +1210,15 @@ function focusKey(box) {
 }
 // Whether the reader is at the end. Only their scrolling changes it: what arrives while a card holds the page does not.
 let atEnd = true;
+// The conversation on the page. Another one, or one that is read again, starts at its newest message.
+let shownId = null;
 $('messages').addEventListener('scroll', () => { const box = $('messages'); atEnd = box.scrollTop + box.clientHeight >= box.scrollHeight - 30; });
 function render() {
   if (!view) return;
   $('title').textContent = view.title;
   const box = $('messages');
+  if (view.conversationId !== shownId || !view.messages.length) atEnd = true;
+  shownId = view.conversationId;
   const pieces = [];
   const add = (key, html) => pieces.push({ key, html });
   let progress = '';

@@ -341,6 +341,81 @@ describe('the questions of an executive in the chat', () => {
     assert.strictEqual(box.scrollTop, 50);
   });
 
+  /** Serves a second conversation, ath_2, whose messages arrive only when released. */
+  const second = (chat: Chat, messages: Body[]): (() => void) => {
+    let release: () => void = () => undefined;
+    const arrived = new Promise<void>((resolve) => { release = resolve; });
+    const other = new MockFetch().otherwise((req) => {
+      if (/\/messages(\/enumerate)?$/.test(req.path)) return { json: { Messages: messages, HasMore: false } };
+      if (req.path === '/api/v1/conversations/ath_2') return { json: { Conversation: { Id: 'ath_2', Title: 'Next', EmployeeId: 'emp_1', UserId: 'usr_1' }, OpenQuestions: null } };
+      if (req.path.endsWith('/readiness')) return { json: { State: 'Ready' } };
+      return { json: listPage([]) };
+    });
+    useMock(other);
+    const answer = globalThis.fetch;
+    globalThis.fetch = async (input, init) => {
+      if (/\/messages(\/enumerate)?(\?|$)/.test(String(input))) await arrived;
+      return answer(input, init);
+    };
+    return release;
+  };
+  const inSecond = (extra: Body = {}): Body => ({ Id: 'amg_21', ConversationId: 'ath_2', Sequence: 1, Role: 'Assistant', Kind: 'Text', ContentText: 'The second one', ...extra });
+
+  for (const slow of [true, false]) {
+    it(`opens another conversation at its newest message for a reader at the top of the last one (${slow ? 'slow' : 'quick'} to load)`, async () => {
+      const chat = await open([messageOf(setOf([NAME], { State: 'Dismissed', ClosedByUserId: 'usr_1' }))]);
+      const { box, grow, scroll } = measured(chat, 500);
+      scroll(0);
+      const release = second(chat, [inSecond()]);
+      if (!slow) release();
+      const opened = chat.chat.openConversation('ath_2');
+      if (slow) {
+        await until(() => !chat.document.querySelector('.msg'), 'the page is empty meanwhile');
+        assert.strictEqual(box.scrollTop, 0);
+      }
+      grow(900);
+      release();
+      await opened;
+      await until(() => (chat.document.body.textContent ?? '').includes('The second one'), 'the second conversation shows');
+      assert.strictEqual(box.scrollTop, 900);
+    });
+  }
+
+  it('opens the next conversation at its newest message after a link that opened a card', async () => {
+    const chat = await open([messageOf(setOf([DATABASE]))], { reveal: 'cqs_1' });
+    await until(() => chat.document.activeElement === chat.card(), 'the card is reached');
+    const box = chat.document.getElementById('messages') as HTMLElement;
+    const release = second(chat, [inSecond()]);
+    const opened = chat.chat.openConversation('ath_2');
+    await until(() => !chat.document.querySelector('.msg'), 'the page is empty meanwhile');
+    // Too short to scroll before: no scroll event ever came.
+    Object.defineProperty(box, 'scrollHeight', { configurable: true, value: 900 });
+    release();
+    await opened;
+    await until(() => (chat.document.body.textContent ?? '').includes('The second one'), 'the second conversation shows');
+    assert.strictEqual(box.scrollTop, 900);
+  });
+
+  it('opens another conversation at the card of a link, and stays there as messages arrive', async () => {
+    const chat = await open([messageOf(setOf([NAME], { State: 'Dismissed', ClosedByUserId: 'usr_1' }))]);
+    const { box, grow, scroll } = measured(chat, 500);
+    scroll(0);
+    const set = setOf([DATABASE], { Id: 'cqs_2', ConversationId: 'ath_2', MessageId: 'amg_21' });
+    const release = second(chat, [inSecond({ Kind: 'Question', QuestionSet: set })]);
+    const opened = chat.chat.openConversation('ath_2', 'cqs_2');
+    grow(900);
+    release();
+    await opened;
+    const card = (): HTMLElement | null => chat.document.querySelector('[data-questions="cqs_2"]');
+    await until(() => card()?.dataset.reached === 'yes', 'the card is reached');
+    (chat.document.getElementById('input') as HTMLElement).focus();
+    const at = box.scrollTop;
+    grow(1200);
+    chat.emit('conversation.message', { conversationId: 'ath_2', message: { id: 'amg_22', conversationId: 'ath_2', sequence: 2, role: 'Assistant', kind: 'WorkUpdate', contentText: 'A mission landed' } });
+    await until(() => (chat.document.body.textContent ?? '').includes('A mission landed'), 'the message shows');
+    assert.strictEqual(box.scrollTop, at);
+  });
+
   for (const state of ['Open', 'Dismissed']) {
     it(`keeps a card (${state}) that a link opened in place while a reply streams, until the focus moves on`, async () => {
       const chat = await open([messageOf(setOf([DATABASE], state === 'Open' ? {} : { State: state, ClosedByUserId: 'usr_2' }))], { reveal: 'cqs_1' });

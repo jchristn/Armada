@@ -4,6 +4,7 @@ import type { Proposal, ConversationMessage, TrackedWork, TrackedWorkSnapshot, C
 import { cliRequestForMessage, proposalForMessage, questionSetForMessage, showsTurnError, workCardHosts, type StreamingTurn } from '@dashboard/lib/askConversation';
 import { permissionDeniedExplanation } from '@dashboard/lib/cliPermissions';
 import { messageWriter } from '@dashboard/lib/askThreads';
+import { isOpenSet } from '@dashboard/lib/conversationQuestions';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useTheme } from '../../theme/ThemeContext';
 import { radius, spacing } from '../../theme/typography';
@@ -186,11 +187,23 @@ export const MessageList = forwardRef<MessageListHandle, MessageListProps>(funct
       });
     });
   }, []);
-  const onQuestionsEdit = useCallback((field: QuestionTextField | null) => {
-    follow.jumped();
+  const editedSetRef = useRef<string | null>(null);
+  const onQuestionsEdit = useCallback((field: QuestionTextField | null, setId: string) => {
+    follow.held();
+    editedSetRef.current = setId;
     fieldRef.current = field;
     revealField();
   }, [follow, revealField]);
+  // However the card closed (dismissed, or answered elsewhere first), the transcript goes on as before it was filled in.
+  useLayoutEffect(() => {
+    const edited = editedSetRef.current;
+    if (!edited) return;
+    const set = messages.map((m) => questionSetForMessage({ questionSets: questionSets ?? {} }, m)).find((s) => s?.id === edited);
+    if (!set || isOpenSet(set)) return;
+    editedSetRef.current = null;
+    fieldRef.current = null;
+    scrollTo(follow.released());
+  }, [messages, questionSets, follow, scrollTo]);
 
   const scrollToBottom = useCallback(() => scrollTo(follow.toBottom(animated)), [animated, follow, scrollTo]);
 

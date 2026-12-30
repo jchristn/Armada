@@ -29,8 +29,8 @@ export interface QuestionCardProps {
   highlighted?: boolean;
   /** The set changed here. `result` says what the answer started. */
   onChanged?: (set: ConversationQuestionSet, result?: ConversationQuestionAnswerResult) => void;
-  /** The person fills in the card: in this text field, or with a tap (null). */
-  onEdit?: (field: QuestionTextField | null) => void;
+  /** The person fills in the card of this set: in this text field, or with a tap (null). */
+  onEdit?: (field: QuestionTextField | null, setId: string) => void;
 }
 
 // What is filled in is kept until the questions close, because the list drops cards that are far off the screen.
@@ -66,7 +66,7 @@ export function QuestionCard({ message, set, askedBy, me, highlighted, onChanged
 
   function edit(field: QuestionTextField | null) {
     filledInRef.current = true;
-    onEdit?.(field);
+    onEdit?.(field, set.id);
   }
 
   return (

@@ -298,6 +298,58 @@ describe('the question card in a conversation', () => {
     expect(scroll).toHaveBeenCalledWith(expect.objectContaining({ offset: 1500 }));
     scroll.mockRestore();
   });
+
+  const closings: [string, () => Promise<void>][] = [
+    ['a dismissal', async () => {
+      api.dismissConversationQuestions.mockResolvedValue(setOf([NAME], { state: 'Dismissed' }) as never);
+      await press(`questions-dismiss-${id}`);
+    }],
+    ['a dismissal that came too late (409)', async () => {
+      serve([messageOf(setOf([NAME], { state: 'Answered', closedByUserId: 'usr_2', answers: [{ question: 1, choices: [], text: 'Quay' }] }))]);
+      api.dismissConversationQuestions.mockRejectedValue(refusal({ code: 'QuestionClosed' }));
+      await press(`questions-dismiss-${id}`);
+    }],
+    ['an answer that came too late (409)', async () => {
+      serve([messageOf(setOf([NAME], { state: 'Answered', closedByUserId: 'usr_2', answers: [{ question: 1, choices: [], text: 'Quay' }] }))]);
+      api.answerConversationQuestions.mockRejectedValue(refusal({ code: 'QuestionClosed' }));
+      await press(`questions-send-${id}`);
+    }],
+    ['somebody else closing them meanwhile', async () => {
+      const closed = setOf([NAME], { state: 'Superseded' });
+      serve([messageOf(closed)]);
+      await emit('question.closed', { conversationId: 'ath_1', questionSet: closed });
+    }],
+  ];
+  for (const [what, close] of closings) {
+    for (const scrolledUp of [false, true]) {
+      it(`after ${what}, the transcript ${scrolledUp ? 'stays where the reader scrolled to' : 'follows its end again'}`, async () => {
+        const set = setOf([NAME]);
+        serve([messageOf(set)], set);
+        await show();
+        await card();
+        const scroll = jest.spyOn(FlatList.prototype, 'scrollToOffset').mockImplementation(() => undefined);
+        const transcript = screen.getByTestId('ask-transcript');
+        await act(async () => { await fireEvent(transcript, 'contentSizeChange', 300, 900); });
+        await act(async () => { await fireEvent(screen.getByTestId(`question-${id}-1-text`), 'focus', {}); });
+        await write(1, 'Harbor');
+        if (scrolledUp) {
+          const at = { nativeEvent: { contentOffset: { x: 0, y: 100 }, contentSize: { width: 300, height: 900 }, layoutMeasurement: { width: 300, height: 300 } } };
+          await act(async () => { await fireEvent(transcript, 'scrollBeginDrag', at); });
+          await act(async () => { await fireEvent(transcript, 'scrollEndDrag', at); });
+        }
+        scroll.mockClear();
+        await act(async () => { await fireEvent(transcript, 'contentSizeChange', 300, 1200); });
+        expect(scroll).not.toHaveBeenCalledWith(expect.objectContaining({ offset: 1200 }));
+        await close();
+        await screen.findByTestId(`questions-outcome-${id}`);
+        scroll.mockClear();
+        await act(async () => { await fireEvent(transcript, 'contentSizeChange', 300, 1500); });
+        if (scrolledUp) expect(scroll).not.toHaveBeenCalled();
+        else expect(scroll).toHaveBeenCalledWith(expect.objectContaining({ offset: 1500 }));
+        scroll.mockRestore();
+      });
+    }
+  }
 });
 
 describe('the way to the card', () => {
