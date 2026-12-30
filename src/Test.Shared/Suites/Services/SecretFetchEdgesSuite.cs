@@ -51,6 +51,7 @@ namespace Test.Shared.Suites.Services
                 Case("hosted", "A hosted Admiral gives a conversation no value that it keeps itself", TestTags.Negative, HostedAsync),
                 Case("other_tenant", "A secret of another tenant is answered exactly like one that does not exist", TestTags.Negative, OtherTenantAsync),
                 Case("mission_rules", "A mission of a shadow run, and brokered, registry, expired and other-duty grants of a mission, give nothing", TestTags.Negative, MissionRulesAsync),
+                Case("mission_advice", "A mission that is refused is told what to change, once for each reason, and one grant that covers it is enough", TestTags.Negative, MissionAdviceAsync),
                 Case("mission_harbor", "A mission on a Harbor gets a value of the Admiral only when the grant names that Harbor", TestTags.Positive, MissionHarborAsync),
                 Case("push_check", "A commit that holds a fetched value is found before a push, for the mission that fetched it and for one that the conversation started", TestTags.Positive, PushCheckAsync),
                 Case("stored_after_fetch", "After a fetch, a permission prompt, an event and the arguments of a tool call hold the mark and not the value", TestTags.Positive, StoredAsync)
@@ -293,6 +294,41 @@ namespace Test.Shared.Suites.Services
             AuthContext other = fx.Vault.Org.RunOf(fx.Vault.Org.Builder);
             other.MissionId = mission.Id;
             AssertEqual(EmployeeWriteStatusEnum.Forbidden, (await fx.Fetch.GetAsync(other, "deploy").ConfigureAwait(false)).Status, "another employee than the mission's");
+        }
+
+        private static async Task MissionAdviceAsync()
+        {
+            using SecretFetchFixture fx = await SecretFetchFixture.CreateAsync().ConfigureAwait(false);
+            Mission mission = await MissionAsync(fx).ConfigureAwait(false);
+
+            // Two grants of one secret that fail for one reason, and then a third that fails for another.
+            string value = SecretGrantFixture.Canary();
+            Secret shared = await fx.Vault.SecretAsync("shared", SecretKindEnum.Token, value).ConfigureAwait(false);
+            await StoreAsync(fx, shared, g => { g.Scopes[0].Value = fx.Vault.Org.Vessel2.Id; g.VariableName = "FIRST_KEY"; }).ConfigureAwait(false);
+            await StoreAsync(fx, shared, g => { g.Scopes[0].Value = fx.Vault.Org.Vessel2.Id; g.VariableName = "SECOND_KEY"; }).ConfigureAwait(false);
+            string vessel = "The grant does not cover this vessel. An admin can grant it for this vessel in the vault.";
+            AssertEqual("The secret shared is not available here. " + vessel, (await fx.Fetch.GetAsync(MissionCaller(fx, mission), "shared").ConfigureAwait(false)).Message, "one reason is given once");
+            await StoreAsync(fx, shared, g => { g.ExpiresUtc = DateTime.UtcNow.AddMinutes(-1); g.VariableName = "THIRD_KEY"; }).ConfigureAwait(false);
+            await MissionRefusedAsync(fx, mission, "shared", vessel, "The grant has expired. An admin can grant the secret again in the vault.").ConfigureAwait(false);
+            await StoreAsync(fx, shared, g => g.VariableName = "FOURTH_KEY").ConfigureAwait(false);
+            AssertEqual(value, (await fx.Fetch.GetAsync(MissionCaller(fx, mission), "shared").ConfigureAwait(false)).Value?.Value, "one grant that covers the mission is enough");
+
+            await fx.GiveAsync("brokered", SecretGrantFixture.Canary(), r => { r.DeliveryMode = SecretDeliveryModeEnum.Brokered; r.VariableName = null; }).ConfigureAwait(false);
+            await MissionRefusedAsync(fx, mission, "brokered", "An admin can grant it as a variable or a file in the vault.").ConfigureAwait(false);
+
+            SecretGrant aged = await fx.GiveAsync("aged", SecretGrantFixture.Canary()).ConfigureAwait(false);
+            Secret secret = (await fx.Vault.Vault.ReadAsync(SecretGrantFixture.Tenant, aged.SecretId).ConfigureAwait(false))!;
+            secret.ExpiresUtc = DateTime.UtcNow.AddMinutes(-1);
+            await fx.Vault.Org.Db.VaultSecrets.UpdateAsync(secret, null).ConfigureAwait(false);
+            await MissionRefusedAsync(fx, mission, "aged", "The secret expired at", "An admin can renew it in the vault.").ConfigureAwait(false);
+
+            fx.Employee.Status = EmployeeStatusEnum.Frozen;
+            await fx.Vault.Org.Db.Employees.UpdateAsync(fx.Employee).ConfigureAwait(false);
+            await MissionRefusedAsync(fx, mission, "shared", "is frozen", "An admin can make the employee active again.").ConfigureAwait(false);
+            fx.Employee.Status = EmployeeStatusEnum.Active;
+            fx.Employee.RuntimeKind = EmployeeRuntimeKindEnum.Remote;
+            await fx.Vault.Org.Db.Employees.UpdateAsync(fx.Employee).ConfigureAwait(false);
+            await MissionRefusedAsync(fx, mission, "shared", "A remote employee never receives a secret", "Give this work to an employee that runs in Armada.").ConfigureAwait(false);
         }
 
         private static async Task MissionHarborAsync()

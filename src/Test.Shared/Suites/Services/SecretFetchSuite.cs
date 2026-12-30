@@ -142,7 +142,7 @@ namespace Test.Shared.Suites.Services
             SecretGrant revoked = await fx.GiveAsync("revoked", SecretGrantFixture.Canary()).ConfigureAwait(false);
             AssertEqual(EmployeeWriteStatusEnum.Ok, (await fx.AskAsync(turn, "revoked").ConfigureAwait(false)).Status, "before");
             AssertEqual(EmployeeWriteStatusEnum.Ok, (await fx.Vault.Grants.RevokeAsync(fx.Vault.Org.Grantor, revoked.Id).ConfigureAwait(false)).Status);
-            await fx.RefusedAsync(turn, "revoked", "revoked").ConfigureAwait(false);
+            await fx.RefusedAsync(turn, "revoked", "You hold no grant of a secret named revoked. An admin grants it to you in the vault, for every vessel (*)").ConfigureAwait(false);
 
             SecretGrant kept = await fx.GiveAsync("old-secret", SecretGrantFixture.Canary()).ConfigureAwait(false);
             Secret secret = (await fx.Vault.Vault.ReadAsync(SecretGrantFixture.Tenant, kept.SecretId).ConfigureAwait(false))!;
