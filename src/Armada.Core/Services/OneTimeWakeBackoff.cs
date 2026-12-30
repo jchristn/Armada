@@ -51,7 +51,11 @@ namespace Armada.Core.Services
             if (said == null) return null;
             Turn? turn = String.IsNullOrEmpty(caller.TurnId) ? null : await _Database.Turns.ReadAsync(caller.TurnId, token).ConfigureAwait(false);
             DateTime before = turn == null ? wake.AskedUtc!.Value : turn.StartedUtc ?? turn.CreatedUtc;
-            return await _Database.Wakes.WasAskedBetweenAsync(wake.EmployeeId, caller.ConversationId!, ownThread, said.CreatedUtc, before, token).ConfigureAwait(false) ? null : said;
+            // A turn that already ran when the person wrote has not read the message, so the wakes it set do not answer it.
+            Turn? reader = await ReaderAsync(said, token).ConfigureAwait(false);
+            if (reader != null && String.Equals(reader.Id, caller.TurnId, StringComparison.Ordinal)) return said;
+            DateTime from = reader?.StartedUtc ?? said.CreatedUtc;
+            return await _Database.Wakes.WasAskedBetweenAsync(wake.EmployeeId, caller.ConversationId!, ownThread, from, before, token).ConfigureAwait(false) ? null : said;
         }
 
         /// <summary>
@@ -114,6 +118,14 @@ namespace Armada.Core.Services
         #endregion
 
         #region Private-Methods
+
+        // The turn that read a message: the one it was delivered to last, or, when that is no longer known, the first to start after it.
+        private async Task<Turn?> ReaderAsync(ConversationMessage said, CancellationToken token)
+        {
+            EmployeeInboxItem? item = await _Database.EmployeeInbox.ReadByMessageAsync(said.ConversationId, said.Id, token).ConfigureAwait(false);
+            Turn? reader = String.IsNullOrEmpty(item?.TurnId) ? null : await _Database.Turns.ReadAsync(item.TurnId, token).ConfigureAwait(false);
+            return reader?.StartedUtc != null ? reader : await _Database.Turns.ReadFirstStartedSinceAsync(said.TenantId, said.ConversationId, said.CreatedUtc, token).ConfigureAwait(false);
+        }
 
         // The latest Quiet wakes since anything else happened, newest first: as many as decide, not all there are.
         private async Task<List<Wake>> QuietInARowAsync(Wake wake, string conversationId, bool ownThread, CancellationToken token)

@@ -153,8 +153,9 @@ through `Claimed`, `Running` and `Ended` like every other wake, and it runs once
   outcome of the turn that writes the reply counts: a turn that runs again after a failure and reports nothing is posted.
 - **When a person asked for it.** A person who writes "look again in ten minutes and tell me" gets an answer also when nothing
   changed. The employee sets that wake with `forPerson` true, and the wake is stored with the person as its `SourceReference`
-  instead of the employee. `forPerson` false says that it is the employee's own idea. Left out, every wake that its first turn
-  after a message of a person sets is that person's, and the later ones are its own.
+  instead of the employee. `forPerson` false says that it is the employee's own idea. Left out, every wake that the turn
+  which reads a message of a person sets is that person's, and the later ones are its own. A turn that already ran when the
+  person wrote has not read the message, so the wakes it sets change nothing for the next turn.
 - **Not for a person's answer.** Approving or denying a proposal and answering an `ask_user` question start the employee's turn
   at once, so employees are told not to set wakes for that. Dismissing a question and a proposal that lapses start no turn.
 - **Backoff.** The first three wakes in a row that an employee sets for itself in a conversation and that end `Quiet` keep the time
