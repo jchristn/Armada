@@ -117,25 +117,26 @@ namespace Armada.Core.Services
             ArgumentNullException.ThrowIfNull(wake);
             // The employee's own note is its own words. A person's is shown as what they say, as a manual wake's is.
             bool own = OneTimeWakeService.IsOwn(wake);
+            bool ownNote = own || OneTimeWakeService.IsForPerson(wake);
             StringBuilder text = new StringBuilder();
-            text.Append("Wake ").Append(wake.Id).Append(", asked for once on ").Append(Stamp(wake.AskedUtc ?? wake.CreatedUtc)).Append(" by ").Append(own ? "yourself" : "a person")
+            text.Append("Wake ").Append(wake.Id).Append(", asked for once on ").Append(Stamp(wake.AskedUtc ?? wake.CreatedUtc)).Append(" by ").Append(own ? "yourself" : ownNote ? "yourself, for a person in this conversation" : "a person")
                 .Append(", due ").Append(Stamp(wake.DueUtc)).Append('.');
             if (!String.IsNullOrEmpty(wake.MissionId)) text.Append(" You asked for it in mission ").Append(wake.MissionId).Append('.');
-            text.Append("\n\n").Append(own ? "Your note to yourself:\n" : "The person who asked for it says:\n")
-                .Append(own ? UntrustedContent.KeepBoundaries(wake.Note ?? "") : UntrustedContent.Wrap(UntrustedSourceEnum.CommandOutput, wake.Note ?? "", wake.SourceReference)).Append('\n');
+            text.Append("\n\n").Append(ownNote ? "Your note to yourself:\n" : "The person who asked for it says:\n")
+                .Append(ownNote ? UntrustedContent.KeepBoundaries(wake.Note ?? "") : UntrustedContent.Wrap(UntrustedSourceEnum.CommandOutput, wake.Note ?? "", wake.SourceReference)).Append('\n');
             text.Append("\nDo what it says now. Act only within your authority; what it does not cover becomes a proposal. ")
                 .Append(!String.IsNullOrEmpty(wake.ConversationId)
                     ? "Your reply goes to the conversation you asked from" + (inChat ? " and is posted in the chat thread it came from" : "") + ", so tell the person there what you found and did" + (inChat ? ", and do not post it again with post_to_chat" : "") + ". "
                     : "Nobody reads your reply as you write it, so report what a person has to know with file_report or the outcome Attention. ")
                 .Append("\n\nThen call armada_submit_wake_outcome once, with wakeId \"").Append(wake.Id).Append("\", an outcome and a short summary:\n")
                 .Append(own
-                    ? "- Quiet: nothing changed, and nobody has to read your reply. It is not posted anywhere; the summary stays in the wake history. When a person asked you for this check, they wait for the answer: use Acted, also when you found nothing.\n"
+                    ? "- Quiet: nothing changed, and nobody has to read your reply. It is not posted anywhere; the summary stays in the wake history.\n"
                         + "- Acted: you did what the note asked, or found something the person should read. Your reply is posted.\n"
-                    : "- Quiet: there was nothing to do. The person who asked can still read your reply.\n- Acted: you did what the note asked.\n")
+                    : "- Quiet: there was nothing to do. Your reply still goes to the person who asked, so say that you looked.\n- Acted: you did what the note asked.\n")
                 .Append("- Attention: a person needs to look. Give the condition; the person this is for is told.\n")
                 .Append("- Escalated: you raised it with your manager. Give the condition.\n")
                 .Append("- Failed: you could not do it.\n")
-                .Append("\nTo look again later, call ").Append(OneTimeWakeService.ScheduleTool).Append(" after you reported: this wake does not come back by itself. After ").Append(WakeBackoff.OnceQuietBeforeDelay)
+                .Append("\nTo look again later, call ").Append(OneTimeWakeService.ScheduleTool).Append(" after you reported: this wake does not come back by itself. Set forPerson to true only when a person asked for that check too. After ").Append(WakeBackoff.OnceQuietBeforeDelay)
                 .Append(" Quiet wakes in a row the next ones come later than you ask, so name only the time in the result. ").Append(OneTimeWakeService.NoPollingRule);
             return text.ToString();
         }

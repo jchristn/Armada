@@ -43,7 +43,7 @@ namespace Armada.Core.Models
 
         /// <summary>
         /// What fired it: the trigger, the person who woke it by hand, or the item that arrived. For a one-time wake, the
-        /// employee or the person who asked for it.
+        /// person who asked for it, by hand or in the conversation, or the employee when it was its own idea.
         /// </summary>
         public string? SourceReference { get; set; } = null;
 

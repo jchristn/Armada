@@ -263,7 +263,7 @@ namespace Test.Shared.Suites.Services
             wakes.Scheduler.Turns = new ManagementTurns(rig.Db, office.Turns);
             AuthContext run = rig.Fx.RunOf(rig.Fx.Vp);
             run.ConversationId = said.ConversationId;
-            Wake asked = await wakes.Orders.Once.ScheduleAsync(run, new ScheduleWakeRequest { Note = "Approved?", AfterMinutes = 5 });
+            Wake asked = await wakes.Orders.Once.ScheduleAsync(run, new ScheduleWakeRequest { Note = "Approved?", AfterMinutes = 5, ForPerson = false });
             office.Runner.Reply = "Still waiting.";
             office.Runner.BeforeGate = _ =>
             {

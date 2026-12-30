@@ -171,7 +171,8 @@ namespace Test.Shared.Suites.Database
             StandingApprovalsSchema.Definition,
             StandingOrderConversationSchema.Definition,
             ConversationFoldersSchema.Definition,
-            ConversationQuestionsSchema.Definition
+            ConversationQuestionsSchema.Definition,
+            MessageOriginSchema.Definition
         };
 
         /// <summary>

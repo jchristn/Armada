@@ -27350,6 +27350,11 @@
           "required": false
         },
         {
+          "name": "forPerson",
+          "type": "boolean",
+          "required": false
+        },
+        {
           "name": "idempotencyKey",
           "type": "string",
           "required": false
@@ -27360,7 +27365,7 @@
           "required": true
         }
       ],
-      "description": "Be woken once, 1 minute to 30 days from now, to check or do something. Not for a person's answer: approving, denying or answering ask_user starts your turn. After three Quiet in a row it comes later: dueUtc tells when. List yours with enumerate: wakes, status Waiting.",
+      "description": "Be woken once, 1 minute to 30 days from now. Not for a person's answer: approving, denying or answering ask_user starts your turn. After three Quiet in a row it comes later: dueUtc tells when. List yours with enumerate: wakes, status Waiting.",
       "experimental": false
     },
     {

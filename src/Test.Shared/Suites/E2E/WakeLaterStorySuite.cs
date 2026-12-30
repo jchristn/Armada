@@ -129,13 +129,13 @@ namespace Test.Shared.Suites.E2E
             organization.Play(captain.Name, run => run.Prompt.Contains("Your note to yourself:", StringComparison.Ordinal)
                 ? new ScriptedCaptainScript()
                     .Call("armada_submit_wake_outcome", new { outcome = "Quiet", summary = "Not approved yet" })
-                    .Call("schedule_wake", new { afterMinutes = 10, note = "Look whether it was approved." })
+                    .Call("schedule_wake", new { afterMinutes = 10, note = "Look whether it was approved.", forPerson = false })
                     .Say("Still waiting for your approval.")
                 : run.Prompt.Contains("The user approved", StringComparison.Ordinal)
                     ? new ScriptedCaptainScript().Say("Approved, and it is done.")
                     : new ScriptedCaptainScript()
                         .Call("create_standing_order", new { employeeId = "Relia", objective = "Look at the release each day" })
-                        .Call("schedule_wake", new { afterMinutes = 10, note = "Look whether it was approved." })
+                        .Call("schedule_wake", new { afterMinutes = 10, note = "Look whether it was approved.", forPerson = false })
                         .Say("I proposed a daily look. It waits for your approval."));
 
             Employee executive = (await client.Executives.CreateAsync(new ExecutiveCreateRequest { Name = "Relia", Template = "SiteReliability" }).ConfigureAwait(false))!;
@@ -204,7 +204,7 @@ namespace Test.Shared.Suites.E2E
                         .Say("I proposed a daily look.")
                     : run.Prompt.Contains("was denied", StringComparison.Ordinal)
                         ? new ScriptedCaptainScript().Say("I go on without it.")
-                        : new ScriptedCaptainScript().Call("schedule_wake", new { afterMinutes = 10, note = "Only look." }).Say("I keep an eye on it."));
+                        : new ScriptedCaptainScript().Call("schedule_wake", new { afterMinutes = 10, note = "Only look.", forPerson = false }).Say("I keep an eye on it."));
 
             Employee executive = (await client.Executives.CreateAsync(new ExecutiveCreateRequest { Name = "Relia", Template = "SiteReliability" }).ConfigureAwait(false))!;
             Conversation thread = (await client.Conversations.CreateAsync(new ConversationCreateRequest { Title = "Eye on it", EmployeeId = executive.Id, CaptainId = captain.Id }).ConfigureAwait(false))!;

@@ -1603,7 +1603,8 @@ caused, the freeze that holds it and its guard events.
 `armada_submit_wake_outcome` is for the turn of a wake only: `outcome` (`Quiet`, `Acted`, `Attention`, `Escalated`,
 `Failed`), `summary`, `condition` (Attention and Escalated), and optionally `wakeId`, `nextWakeMinutes` or `nextWakeUtc`.
 `schedule_wake` has the calling employee woken once, 1 minute to 30 days from now, with a `note` to itself and either
-`afterMinutes` or `atUtc`; `cancel_wake` cancels one of its own that still waits. After three `Quiet` ones in a row in a
+`afterMinutes` or `atUtc`; `forPerson` says whether a person asked for the check, and so always gets the
+reply, or it is the employee's own idea. `cancel_wake` cancels one of its own that still waits. After three `Quiet` ones in a row in a
 conversation the time is moved later: `dueUtc` in the answer is the actual time, and `summary` says so
 ([backoff](STANDING_ORDERS.md#one-time-wakes)). `enumerate` of `wakes` with the status
 `Waiting` lists them.
@@ -8519,7 +8520,7 @@ reads with `tools/list`, and in the page of its feature. Who may call one also d
 | `run_fleet_action` | Start a fleet action run over vessels. | `actionId`, `applicabilityCommand`, `applicabilityCommandWindows`, `approvalOptions`, `commandText`, `commandWindows`, `concurrency`, `fromRunId`, `fromTargetStatuses`, `idempotencyKey`, `inputValues`, `inputs`, `kind`, `missionMode`, `name`, `outputParser`, `pipelineId`, `promptTemplate`, `requiredTools`, `requiresCleanWorkingTree`, `requiresNetwork`, `scanSourceActionKey`, `timeoutSeconds`, `vesselIds` | TenantAdmin |
 | `run_reviewer_battery` | Measure whether the reviewers catch defects: queue one battery run for each verifying employee on each captain it uses. | `captainIds`, `createFixtureVessel`, `employees`, `idempotencyKey`, `packs`, `preview`, `runCount` | Authenticated |
 | `scaffold_vessel` | Start a new project: create a repository and register it as a vessel. | `account`*, `fleetId`*, `name`*, `defaultBranch`, `description`, `idempotencyKey`, `instructions`, `template`, `visibility` | TenantAdmin |
-| `schedule_wake` | Be woken once, 1 minute to 30 days from now, to check or do something. | `note`*, `afterMinutes`, `atUtc`, `employeeId`, `idempotencyKey` | Authenticated |
+| `schedule_wake` | Be woken once, 1 minute to 30 days from now. | `note`*, `afterMinutes`, `atUtc`, `employeeId`, `forPerson`, `idempotencyKey` | Authenticated |
 | `search_blackbox` | Full-text search over the reason, summary and notes of the black box entries visible to the caller (query 1 to 200 characters), with the same filters and paging as list_blackbox_entries. | `query`*, `captainId`, `continuationToken`, `createdAfter`, `createdBefore`, `fingerprint`, `fleetId`, `isCurrent`, `kind`, `maxResults`, `missionId`, `order`, `path`, `phase`, `pinned`, `resilienceScope`, `resolution`, `skip`, `state`, `step`, `subjectType`, `triage`, `vesselId`, `voyageId` | Authenticated |
 | `search_memory` | Search durable memories, most salient and newest first. | `continuationToken`, `employee`, `maxResults`, `memoryScope`, `pinned`, `search`, `skip`, `topic`, `type`, `vesselId` | Authenticated |
 | `send_conversation_message` | Send a message in a conversation; its captain answers in the background. | `content`*, `conversationId`*, `idempotencyKey`, `showThinking`, `waitSeconds` | Authenticated |

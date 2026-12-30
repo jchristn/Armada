@@ -65,6 +65,13 @@ namespace Armada.Core.Models
         public ConversationMessageRoleEnum Role { get; set; } = ConversationMessageRoleEnum.User;
 
         /// <summary>
+        /// Whether a run of an employee wrote a message with the role User, and no person did. It is stored, and not sent to
+        /// clients.
+        /// </summary>
+        [JsonIgnore]
+        public bool FromRun { get; set; } = false;
+
+        /// <summary>
         /// Message kind.
         /// </summary>
         public ConversationMessageKindEnum Kind { get; set; } = ConversationMessageKindEnum.Text;

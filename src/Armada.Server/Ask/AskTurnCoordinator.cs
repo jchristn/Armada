@@ -259,7 +259,7 @@ namespace Armada.Server.Ask
                 Conversation? current = await _Conversations.ReadConversationInternalAsync(conversation.Id).ConfigureAwait(false);
                 if (current != null) conversation.CaptainId = current.CaptainId;
                 conversation = await _Conversations.ApplyAutoTitleAsync(conversation, content, token).ConfigureAwait(false);
-                ConversationMessage message = new ConversationMessage { UserId = auth.UserId, Role = ConversationMessageRoleEnum.User, Kind = ConversationMessageKindEnum.Text, ContentText = content };
+                ConversationMessage message = new ConversationMessage { UserId = auth.UserId, Role = ConversationMessageRoleEnum.User, Kind = ConversationMessageKindEnum.Text, ContentText = content, FromRun = CallerKinds.IsRun(auth) };
                 // A person who writes instead of answering the card has answered: the turn is told what was asked.
                 ConversationQuestionSet? asked = CallerKinds.IsRun(auth) ? null : await _Conversations.Questions.ReadOpenAsync(conversation, token).ConfigureAwait(false);
                 // Recorded first: from the moment the message is stored the set closes, also when the Admiral stops in between.
@@ -866,7 +866,8 @@ namespace Armada.Server.Ask
             try
             {
                 List<Wake> wakes = await _Database.Wakes.EnumerateByInboxItemsAsync(held.Select(i => i.Id).ToList()).ConfigureAwait(false);
-                if (wakes.Count == 0 || wakes.Any(w => w.State != WakeStateEnum.Ended || w.Outcome != WakeOutcomeEnum.Quiet)) return false;
+                // An outcome of an earlier turn, which failed and gave its note back, says nothing about this one.
+                if (wakes.Count == 0 || wakes.Any(w => w.State != WakeStateEnum.Ended || w.Outcome != WakeOutcomeEnum.Quiet || !String.Equals(w.TurnId, handle.TurnId, StringComparison.Ordinal))) return false;
                 Turn turn = await _Database.Turns.ReadAsync(handle.TurnId).ConfigureAwait(false) ?? handle.Turn;
                 if ((await _Database.ConversationQuestions.EnumerateByTurnAsync(turn.TenantId, turn.Id).ConfigureAwait(false)).Count > 0) return false;
                 if ((await _Database.Proposals.EnumerateByConversationAsync(turn.TenantId, handle.ConversationId, null).ConfigureAwait(false)).Any(p => String.Equals(p.TurnId, turn.Id, StringComparison.Ordinal))) return false;

@@ -175,5 +175,50 @@ namespace Armada.Core.Database.Interfaces
         /// <param name="token">Cancellation token.</param>
         /// <returns>One entry for each employee.</returns>
         Task<List<NextWake>> EnumerateNextAsync(string tenantId, string? employeeId = null, CancellationToken token = default);
+
+        /// <summary>
+        /// The latest outcomes that count for the backoff of the one-time wakes an employee sets for itself in a conversation,
+        /// latest end first: its own ended wakes, and those a person asked it for there unless they ended Quiet. Skipped and
+        /// cancelled wakes are left out.
+        /// </summary>
+        /// <param name="employeeId">Employee id.</param>
+        /// <param name="conversationId">The conversation.</param>
+        /// <param name="ownThread">Whether it is the employee's own thread, whose wakes name no conversation.</param>
+        /// <param name="limit">At most this many.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The wakes.</returns>
+        Task<List<Wake>> EnumerateConversationOutcomesAsync(string employeeId, string conversationId, bool ownThread, int limit, CancellationToken token = default);
+
+        /// <summary>
+        /// The one-time wakes that an employee set in a conversation and that wait or run, in the order they were asked for.
+        /// </summary>
+        /// <param name="employeeId">Employee id.</param>
+        /// <param name="conversationId">The conversation.</param>
+        /// <param name="ownThread">Whether it is the employee's own thread, whose wakes name no conversation.</param>
+        /// <param name="limit">At most this many.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The wakes.</returns>
+        Task<List<Wake>> EnumerateConversationOpenAsync(string employeeId, string conversationId, bool ownThread, int limit, CancellationToken token = default);
+
+        /// <summary>
+        /// Whether an employee set a one-time wake in a conversation within a time, whatever became of it.
+        /// </summary>
+        /// <param name="employeeId">Employee id.</param>
+        /// <param name="conversationId">The conversation.</param>
+        /// <param name="ownThread">Whether it is the employee's own thread, whose wakes name no conversation.</param>
+        /// <param name="fromUtc">From this instant on.</param>
+        /// <param name="beforeUtc">Before this instant.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>True when it did.</returns>
+        Task<bool> WasAskedBetweenAsync(string employeeId, string conversationId, bool ownThread, DateTime fromUtc, DateTime beforeUtc, CancellationToken token = default);
+
+        /// <summary>
+        /// Move a one-time wake that waits to another time.
+        /// </summary>
+        /// <param name="wake">The wake, with its new time, summary and last change set.</param>
+        /// <param name="expectedDueUtc">The time the caller read.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>False when it no longer waits for that time.</returns>
+        Task<bool> TryMoveWaitingAsync(Wake wake, DateTime expectedDueUtc, CancellationToken token = default);
     }
 }

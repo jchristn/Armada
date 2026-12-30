@@ -1,9 +1,7 @@
 namespace Armada.Core.Services
 {
     using System;
-    using System.Collections.Generic;
     using System.Globalization;
-    using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Database;
@@ -61,6 +59,7 @@ namespace Armada.Core.Services
         private readonly ArmadaSettings _Settings;
         private readonly StandingOrderService _Orders;
         private readonly TimeProvider _Time;
+        private readonly OneTimeWakeBackoff _Backoff;
 
         #endregion
 
@@ -79,6 +78,7 @@ namespace Armada.Core.Services
             _Settings = settings;
             _Orders = orders;
             _Time = time;
+            _Backoff = new OneTimeWakeBackoff(database);
         }
 
         #endregion
@@ -86,15 +86,28 @@ namespace Armada.Core.Services
         #region Public-Methods
 
         /// <summary>
-        /// Whether an employee asked for the wake itself. One that a person asked for always gets its answer, and is never delayed.
+        /// Whether a wake is its employee's own idea. One that a person asked for, by hand or by telling the employee in a
+        /// conversation, always gets its answer, and is never delayed.
         /// </summary>
         /// <param name="wake">The wake.</param>
-        /// <returns>True for a one-time wake that its own employee asked for.</returns>
+        /// <returns>True for a one-time wake that its employee set for itself and that no person asked for.</returns>
         /// <exception cref="ArgumentNullException">Thrown when wake is null.</exception>
         public static bool IsOwn(Wake wake)
         {
             ArgumentNullException.ThrowIfNull(wake);
             return wake.Source == WakeSourceEnum.Once && String.Equals(wake.SourceReference, wake.EmployeeId, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Whether an employee set the wake because a person asked for it in the conversation. The note is the employee's.
+        /// </summary>
+        /// <param name="wake">The wake.</param>
+        /// <returns>True for a one-time wake that is not its employee's own idea and that it set in a conversation.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when wake is null.</exception>
+        public static bool IsForPerson(Wake wake)
+        {
+            ArgumentNullException.ThrowIfNull(wake);
+            return wake.Source == WakeSourceEnum.Once && !IsOwn(wake) && !String.IsNullOrEmpty(wake.ConversationId);
         }
 
         /// <summary>
@@ -149,7 +162,18 @@ namespace Armada.Core.Services
                 CreatedUtc = now,
                 LastUpdateUtc = now
             };
-            if (itself) await BackOffAsync(caller, wake, now, token).ConfigureAwait(false);
+            if (itself && !String.IsNullOrEmpty(caller.ConversationId))
+            {
+                ConversationMessage? asker = request.ForPerson == false ? null : await _Backoff.UnansweredAsync(caller, wake, wake.ConversationId == null, token).ConfigureAwait(false);
+                if (request.ForPerson == true || asker != null)
+                {
+                    // Stored with the person as the one who asked, it is answered always and never delayed, also after a restart.
+                    wake.SourceReference = asker?.UserId ?? wake.RequestedByUserId;
+                    wake.ConversationId = caller.ConversationId;
+                }
+                else await _Backoff.DelayAsync(wake, caller.ConversationId, token).ConfigureAwait(false);
+            }
+
             int most = _Settings.Wakes.MaxWaitingPerEmployee;
             if (!await _Database.Wakes.TryAddWaitingAsync(wake, most, token).ConfigureAwait(false))
                 throw new StandingOrderRefusedException(StandingOrderRefusedException.WakeLimitReached, employee.Name + " already has " + most + " one-time wakes waiting. Cancel one that is no longer needed, or put two in one.");
@@ -203,43 +227,6 @@ namespace Armada.Core.Services
         #endregion
 
         #region Private-Methods
-
-        // Move a wake that an employee sets for itself to a later time when its last ones in this conversation found nothing. The
-        // count is read from the stored wakes, so it survives a restart.
-        private async Task BackOffAsync(AuthContext caller, Wake wake, DateTime now, CancellationToken token)
-        {
-            if (String.IsNullOrEmpty(caller.ConversationId)) return;
-            EnumerationQuery latest = new EnumerationQuery { MaxResults = 200, Order = EnumerationOrderEnum.CreatedDescending };
-            WakeCriteria criteria = new WakeCriteria { EmployeeId = wake.EmployeeId, Source = WakeSourceEnum.Once };
-            // A cancelled or skipped wake never looked, so it says nothing about what there is to find.
-            List<Wake> before = (await _Database.Wakes.EnumeratePageAsync(latest, ScopedEnumerationFilter.ForTenant(wake.TenantId), criteria, token).ConfigureAwait(false)).Objects
-                .Where(w => IsOwn(w) && String.IsNullOrEmpty(w.MissionId) && String.Equals(w.ConversationId, wake.ConversationId, StringComparison.Ordinal))
-                .Where(w => w.State == WakeStateEnum.Running || w.State == WakeStateEnum.Ended && w.Outcome != WakeOutcomeEnum.Skipped)
-                .OrderByDescending(w => w.EndedUtc ?? DateTime.MaxValue).ToList();
-            if (before.Count < WakeBackoff.OnceQuietBeforeDelay) return;
-
-            DateTime? heard = await LastHeardAsync(wake.TenantId, caller.ConversationId, token).ConfigureAwait(false);
-            // The wake whose turn asks has often not reported yet. It counts as Quiet, or the order of two calls would change the delay.
-            List<Wake> quiet = before.TakeWhile(w => (w.State == WakeStateEnum.Running || w.Outcome == WakeOutcomeEnum.Quiet) && !(heard >= (w.EndedUtc ?? now))).ToList();
-            if (quiet.Count == 0) return;
-            double asked = (wake.DueUtc - now).TotalMinutes;
-            double delay = WakeBackoff.OnceDelay(asked, quiet.Count, (quiet[0].DueUtc - (quiet[0].AskedUtc ?? quiet[0].CreatedUtc)).TotalMinutes);
-            if (delay <= asked) return;
-            DateTime wanted = wake.DueUtc;
-            wake.DueUtc = now.AddMinutes(delay);
-            wake.Summary = "Moved to " + Stamp(wake.DueUtc) + ". You asked for " + Stamp(wanted) + ", but your last wakes in this conversation found nothing new, so the next ones come later. Tell people only the new time."
-                + (quiet[0].State == WakeStateEnum.Running ? " Wake " + quiet[0].Id + " has not reported and counts as Quiet: if it is not, report its outcome, cancel this wake and ask again." : "");
-        }
-
-        // When a person last wrote in the conversation, which is also how questions are answered, or a proposal of it was answered.
-        private async Task<DateTime?> LastHeardAsync(string tenantId, string conversationId, CancellationToken token)
-        {
-            ConversationMessagePage page = await _Database.ConversationMessages.EnumerateAsync(tenantId, conversationId, null, 200, token).ConfigureAwait(false);
-            DateTime? wrote = page.Messages.Where(m => m.Role == ConversationMessageRoleEnum.User).Max(m => (DateTime?)m.CreatedUtc);
-            DateTime? decided = (await _Database.Proposals.EnumerateByConversationAsync(tenantId, conversationId, null, token).ConfigureAwait(false))
-                .Where(p => p.DecidedByUserId != null || p.DecidedByEmployeeId != null).Max(p => p.DecidedUtc);
-            return wrote == null || decided > wrote ? decided : wrote;
-        }
 
         private static string Stamp(DateTime utc)
         {

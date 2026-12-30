@@ -103,6 +103,15 @@ namespace Test.Shared.Suites.Services
             AssertEqual(WakeOutcomeEnum.Quiet, wake.Outcome);
             AssertEqual(1, (await rig.MessagesAsync()).Count(m => m.ContentText == rig.Runner.Reply),
                 "the person requested this check, even though the employee called schedule_wake");
+
+            // Messages are stamped with the real time, so the clock of the wakes goes there first.
+            rig.Wakes.Clock.Advance(DateTime.UtcNow - rig.Wakes.Now);
+            rig.Runner.Reply = "I looked again as you asked.";
+            await rig.RunAsync(turn => rig.ReportAsync(turn, WakeOutcomeEnum.Quiet), forPerson: true);
+            AssertEqual(1, (await rig.MessagesAsync()).Count(m => m.ContentText == rig.Runner.Reply), "so does one it says a person asked for, long after the message");
+            rig.Runner.Reply = "I looked by myself.";
+            await rig.RunAsync(turn => rig.ReportAsync(turn, WakeOutcomeEnum.Quiet));
+            AssertEqual(0, (await rig.MessagesAsync()).Count(m => m.ContentText == rig.Runner.Reply), "and one of its own is silent");
         }
 
         private static async Task OtherOutcomesAsync(Rig rig)
@@ -157,7 +166,8 @@ namespace Test.Shared.Suites.Services
             rig.Runner.Reply = "I retried the check, but did not submit an outcome.";
             rig.Wakes.Clock.Advance(item.RedeliverUtc!.Value - rig.Wakes.Now + TimeSpan.FromSeconds(1));
             rig.Turns.Queue.Time = rig.Wakes.Clock;
-            AssertTrue(await rig.Turns.StartNextAsync(rig.ConversationId), "the returned note starts another turn");
+            // The turn that ends looks for the next one too, and may have started it already. Below there has to be one retry.
+            await rig.Turns.StartNextAsync(rig.ConversationId);
             AssertTrue(await AskTestHarness.WaitUntilAsync(() => Task.FromResult(rig.Runner.Calls.Count == 2
                 && rig.Turns.ActiveTurnId(rig.ConversationId) == null && rig.Ended.Count == 2)), "the retry ended");
             EmployeeInboxItem delivered = (await rig.Wakes.Db.EmployeeInbox.ReadAsync(wake.InboxItemId!))!;
@@ -367,7 +377,7 @@ namespace Test.Shared.Suites.Services
             }
 
             // One wake from the ask to the end of its turn. The captain does what is given while its turn runs.
-            internal async Task<Wake> RunAsync(Func<Turn, Task> during, bool byPerson = false, string note = "Look whether it was approved")
+            internal async Task<Wake> RunAsync(Func<Turn, Task> during, bool byPerson = false, string note = "Look whether it was approved", bool? forPerson = null)
             {
                 Exception? failed = null;
                 Runner.BeforeGate = _ =>
@@ -385,7 +395,7 @@ namespace Test.Shared.Suites.Services
                 AuthContext caller = byPerson ? Wakes.Fx.Admin : Wakes.Fx.RunOf(Wakes.Fx.Vp);
                 if (byPerson) await Wakes.Db.AgentTasks.SetThreadAsync(Wakes.Fx.Vp.Id, Wakes.Fx.Vp.TenantId, ConversationId).ConfigureAwait(false);
                 else caller.ConversationId = ConversationId;
-                Wake asked = await Wakes.Orders.Once.ScheduleAsync(caller, new ScheduleWakeRequest { EmployeeId = Wakes.Fx.Vp.Id, Note = note, AfterMinutes = 10 }).ConfigureAwait(false);
+                Wake asked = await Wakes.Orders.Once.ScheduleAsync(caller, new ScheduleWakeRequest { EmployeeId = Wakes.Fx.Vp.Id, Note = note, AfterMinutes = 10, ForPerson = forPerson }).ConfigureAwait(false);
                 Wakes.Clock.Advance(asked.DueUtc - Wakes.Now + TimeSpan.FromSeconds(1));
                 AssertEqual(1, (await Wakes.Scheduler.TickAsync().ConfigureAwait(false)).Started);
                 Wake wake = asked;
@@ -457,7 +467,7 @@ namespace Test.Shared.Suites.Services
                 run.ConversationId = ConversationId;
                 // Later than whatever the database stamped meanwhile.
                 if (DateTime.UtcNow > Wakes.Now) Wakes.Clock.Advance(DateTime.UtcNow - Wakes.Now);
-                Wake asked = await Wakes.Orders.Once.ScheduleAsync(run, new ScheduleWakeRequest { Note = "Look", AfterMinutes = 10 }).ConfigureAwait(false);
+                Wake asked = await Wakes.Orders.Once.ScheduleAsync(run, new ScheduleWakeRequest { Note = "Look", AfterMinutes = 10, ForPerson = false }).ConfigureAwait(false);
                 await Wakes.Orders.Once.CancelAsync(run, asked.Id).ConfigureAwait(false);
                 return Math.Round((asked.DueUtc - asked.AskedUtc!.Value).TotalMinutes);
             }

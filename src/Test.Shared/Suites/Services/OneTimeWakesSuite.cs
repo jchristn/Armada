@@ -53,6 +53,10 @@ namespace Test.Shared.Suites.Services
                 Case("back_off_waits_for_an_outcome", "Two Quiet outcomes and a running wake do not establish three consecutive Quiet outcomes", TestTags.Negative, BackOffPendingOutcomeAsync),
                 Case("back_off_history_survives_other_conversations", "Newer cancelled wakes in another conversation do not erase the Quiet streak", TestTags.Negative, BackOffHistoryAsync),
                 Case("back_off_remembers_older_person_message", "Assistant messages cannot erase a person's reset of the Quiet streak", TestTags.Negative, BackOffMessageHistoryAsync),
+                Case("person_reminder_is_kept", "A check that a person asked for in the conversation is stored as theirs: never delayed, no part of the count, and read so again after a restart", TestTags.Positive, PersonReminderAsync),
+                Case("whose_idea_it_is", "When the executive does not say, the wakes its first turn after a person's message sets are the person's, all of them, and later ones its own", TestTags.Positive, WhoseIdeaAsync),
+                Case("unreported_end_moves_nothing", "A wake asked for before the running one ended without an outcome, or after the person wrote, keeps its time", TestTags.Negative, UnreportedEndAsync),
+                Case("own_thread_backs_off", "In the employee's own thread, whose wakes name no conversation, the count holds as well", TestTags.Positive, OwnThreadAsync),
                 Case("prompt_says_when_to_stay_silent", "The prompt of its own wake explains Quiet, the backoff and that nobody polls for a person's answer; a person's wake is always answered", TestTags.Positive, PromptAsync)
             };
             return new TestSuiteDescriptor(SuiteId, "One-time wakes", cases);
@@ -429,8 +433,16 @@ namespace Test.Shared.Suites.Services
             rig.Clock.Advance(TimeSpan.FromMinutes(11));
             await rig.Scheduler.TickAsync();
             Wake fourth = await AskAsync(rig, run, "approved?", 10);
-            AssertEqual(rig.Now.AddMinutes(20), fourth.DueUtc);
+            DateTime asked = rig.Now;
+            AssertEqual(asked.AddMinutes(10), fourth.DueUtc, "two Quiet ones and one that runs are not three");
             AssertContains("Wake " + third.Id + " has not reported", fourth.Summary ?? "");
+            AssertContains("moves to " + asked.AddMinutes(20).ToString("yyyy-MM-dd HH:mm") + " UTC", fourth.Summary ?? "", "the time after a Quiet one is known in advance");
+            await rig.ReportAsync(await WakeAsync(rig, third), rig.Fx.Vp, WakeOutcomeEnum.Quiet);
+            fourth = await WakeAsync(rig, fourth);
+            AssertEqual(asked.AddMinutes(20), fourth.DueUtc, "asking before reporting is no way around it");
+            AssertContains("Moved to " + fourth.DueUtc.ToString("yyyy-MM-dd HH:mm") + " UTC", fourth.Summary ?? "");
+            await EndAsync(rig, fourth, WakeOutcomeEnum.Quiet);
+            AssertEqual(rig.Now.AddMinutes(40), (await CancelledAsync(rig, run)).DueUtc, "and it goes on from the time it was moved to");
         }
 
         private static async Task BackOffResetsAsync(WakeRig rig)
@@ -559,6 +571,121 @@ namespace Test.Shared.Suites.Services
             AssertEqual(rig.Now.AddMinutes(10), (await CancelledAsync(rig, run)).DueUtc, "assistant messages do not undo the reset");
         }
 
+        private static async Task PersonReminderAsync(WakeRig rig)
+        {
+            AuthContext run = await ConversationRunAsync(rig);
+            await QuietAsync(rig, run, 3);
+            ScheduleWakeRequest request = new ScheduleWakeRequest { Note = "check the release", AfterMinutes = 10, ForPerson = true };
+            for (int i = 0; i < 2; i++)
+            {
+                OneTimeWakeService once = new StandingOrderService(rig.Db, rig.Settings, rig.Logging, rig.Scheduler, rig.Clock).Once;
+                Wake asked = await once.ScheduleAsync(run, request);
+                AssertEqual(rig.Now.AddMinutes(10), asked.DueUtc, "a person waits for it");
+                AssertNull(asked.Summary);
+                Wake stored = await WakeAsync(rig, asked);
+                AssertFalse(OneTimeWakeService.IsOwn(stored), "stored as a person's");
+                AssertTrue(OneTimeWakeService.IsForPerson(stored));
+                AssertEqual(rig.Fx.Admin.UserId, stored.SourceReference);
+                AssertEqual(run.ConversationId, stored.ConversationId, "it answers there");
+                string prompt = WakePrompt.BuildOnce(stored);
+                AssertContains("Your note to yourself:\ncheck the release\n\nDo what it says now", prompt, "the note is its own");
+                AssertContains("Your reply still goes to the person who asked", prompt);
+                AssertFalse(prompt.Contains("not posted", StringComparison.Ordinal), prompt);
+                await EndAsync(rig, asked, WakeOutcomeEnum.Quiet);
+            }
+
+            AssertEqual(rig.Now.AddMinutes(20), (await CancelledAsync(rig, run)).DueUtc, "a Quiet one of the person neither counts nor resets");
+            await EndAsync(rig, await rig.Orders.Once.ScheduleAsync(run, request), WakeOutcomeEnum.Acted);
+            AssertEqual(rig.Now.AddMinutes(10), (await CancelledAsync(rig, run)).DueUtc, "any other outcome resets");
+
+            AuthContext second = await ConversationRunAsync(rig);
+            for (int i = 0; i < 3; i++) await EndAsync(rig, await rig.Orders.Once.ScheduleAsync(second, request), WakeOutcomeEnum.Quiet);
+            AssertEqual(rig.Now.AddMinutes(10), (await CancelledAsync(rig, second)).DueUtc, "three checks of a person are no polling");
+
+            Wake mission = await rig.Orders.Once.ScheduleAsync(rig.Fx.RunOf(rig.Fx.Vp), request);
+            AssertTrue(OneTimeWakeService.IsOwn(mission), "outside a conversation nobody waits");
+        }
+
+        private static async Task WhoseIdeaAsync(WakeRig rig)
+        {
+            AuthContext run = await ConversationRunAsync(rig);
+            ScheduleWakeRequest request = new ScheduleWakeRequest { Note = "check the release", AfterMinutes = 10 };
+            AssertTrue(OneTimeWakeService.IsOwn(await rig.Orders.Once.ScheduleAsync(run, request)), "nobody wrote");
+
+            rig.Clock.Advance(DateTime.UtcNow - rig.Now);
+            await SayAsync(rig, run, false);
+            rig.Clock.Advance(TimeSpan.FromMinutes(1));
+            run.TurnId = await TurnAsync(rig, run);
+            rig.Clock.Advance(TimeSpan.FromMinutes(1));
+            for (int i = 0; i < 2; i++) AssertTrue(OneTimeWakeService.IsForPerson(await rig.Orders.Once.ScheduleAsync(run, request)), "each one of the turn that answers, " + i);
+            request.ForPerson = false;
+            AssertTrue(OneTimeWakeService.IsOwn(await rig.Orders.Once.ScheduleAsync(run, request)), "unless it says that it is its own idea");
+            request.ForPerson = null;
+
+            rig.Clock.Advance(TimeSpan.FromMinutes(1));
+            run.TurnId = await TurnAsync(rig, run);
+            AssertTrue(OneTimeWakeService.IsOwn(await rig.Orders.Once.ScheduleAsync(run, request)), "a later turn looks again by itself");
+            await SayAsync(rig, run, true);
+            AssertTrue(OneTimeWakeService.IsOwn(await rig.Orders.Once.ScheduleAsync(run, request)), "a message of a run asks for nothing");
+        }
+
+        private static async Task UnreportedEndAsync(WakeRig rig)
+        {
+            AuthContext run = await ConversationRunAsync(rig);
+            await QuietAsync(rig, run, 2);
+            Wake third = await StartAsync(rig, run);
+            Wake next = await AskAsync(rig, run, "approved?", 10);
+            await rig.EndSilentlyAsync(third, true);
+            AssertEqual(next.DueUtc, (await WakeAsync(rig, next)).DueUtc, "Unreported");
+            await rig.Orders.Once.CancelAsync(run, next.Id);
+
+            await QuietAsync(rig, run, 2);
+            third = await StartAsync(rig, run);
+            next = await AskAsync(rig, run, "approved?", 10);
+            rig.Clock.Advance(DateTime.UtcNow - rig.Now);
+            await SayAsync(rig, run, false);
+            await rig.ReportAsync(third, rig.Fx.Vp, WakeOutcomeEnum.Quiet);
+            AssertEqual(next.DueUtc, (await WakeAsync(rig, next)).DueUtc, "the person wrote while it looked");
+        }
+
+        private static async Task OwnThreadAsync(WakeRig rig)
+        {
+            AuthContext run = await ConversationRunAsync(rig);
+            // The recorded management turns open a thread of their own at the first wake there, and none after it.
+            await rig.Db.AgentTasks.SetThreadAsync(rig.Fx.Vp.Id, rig.Fx.Vp.TenantId, run.ConversationId!);
+            await EndAsync(rig, await AskAsync(rig, run, "approved?", 10), WakeOutcomeEnum.Acted);
+            await rig.Db.AgentTasks.SetThreadAsync(rig.Fx.Vp.Id, rig.Fx.Vp.TenantId, run.ConversationId!);
+            await QuietAsync(rig, run, 2);
+            Wake third = await StartAsync(rig, run);
+            AssertNull(third.ConversationId, "its own thread is named nowhere");
+            Wake next = await AskAsync(rig, run, "approved?", 10);
+            DateTime asked = rig.Now;
+            await rig.ReportAsync(third, rig.Fx.Vp, WakeOutcomeEnum.Quiet);
+            AssertEqual(asked.AddMinutes(20), (await WakeAsync(rig, next)).DueUtc);
+            await rig.Orders.Once.CancelAsync(run, next.Id);
+            AssertEqual(rig.Now.AddMinutes(20), (await CancelledAsync(rig, run)).DueUtc);
+        }
+
+        private static async Task<Wake> StartAsync(WakeRig rig, AuthContext run)
+        {
+            Wake asked = await AskAsync(rig, run, "approved?", 10);
+            rig.Clock.Advance(asked.DueUtc - rig.Now + TimeSpan.FromHours(2));
+            AssertEqual(1, (await rig.Scheduler.TickAsync()).Started);
+            return await WakeAsync(rig, asked);
+        }
+
+        private static Task SayAsync(WakeRig rig, AuthContext run, bool byRun)
+        {
+            return rig.Db.ConversationMessages.CreateAsync(new ConversationMessage { TenantId = rig.Fx.Admin.TenantId!, UserId = rig.Fx.Admin.UserId, ConversationId = run.ConversationId!, Role = ConversationMessageRoleEnum.User, ContentText = "Check the release in ten minutes", FromRun = byRun }, false);
+        }
+
+        private static async Task<string> TurnAsync(WakeRig rig, AuthContext run)
+        {
+            Turn turn = new Turn { TenantId = rig.Fx.Admin.TenantId!, EmployeeId = rig.Fx.Vp.Id, ConversationId = run.ConversationId!, CreatedUtc = rig.Now, StartedUtc = rig.Now };
+            await rig.Db.Turns.CreateAsync(turn).ConfigureAwait(false);
+            return turn.Id;
+        }
+
         private static async Task PromptAsync(WakeRig rig)
         {
             AuthContext run = await ConversationRunAsync(rig);
@@ -611,7 +738,7 @@ namespace Test.Shared.Suites.Services
 
         private static Task<Wake> AskAsync(WakeRig rig, AuthContext run, string note, int minutes)
         {
-            return rig.Orders.Once.ScheduleAsync(run, new ScheduleWakeRequest { Note = note, AfterMinutes = minutes });
+            return rig.Orders.Once.ScheduleAsync(run, new ScheduleWakeRequest { Note = note, AfterMinutes = minutes, ForPerson = false });
         }
 
         private static async Task<string> RefusalAsync(Func<Task> action)

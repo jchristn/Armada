@@ -265,6 +265,49 @@ namespace Armada.Core.Database
         }
 
         /// <inheritdoc />
+        public Task<List<Wake>> EnumerateConversationOutcomesAsync(string employeeId, string conversationId, bool ownThread, int limit, CancellationToken token = default)
+        {
+            return QueryAsync(SetIn(ownThread) + " AND state = 'Ended' AND outcome IS NOT NULL AND outcome <> 'Skipped' AND (outcome <> 'Quiet' OR source_reference = employee_id)",
+                cmd => BindSetIn(cmd, employeeId, conversationId), " ORDER BY ended_utc DESC, id DESC", limit, token);
+        }
+
+        /// <inheritdoc />
+        public Task<List<Wake>> EnumerateConversationOpenAsync(string employeeId, string conversationId, bool ownThread, int limit, CancellationToken token = default)
+        {
+            return QueryAsync(SetIn(ownThread) + " AND state IN ('Waiting', 'Running')", cmd => BindSetIn(cmd, employeeId, conversationId), " ORDER BY asked_utc, id", limit, token);
+        }
+
+        /// <inheritdoc />
+        public async Task<bool> WasAskedBetweenAsync(string employeeId, string conversationId, bool ownThread, DateTime fromUtc, DateTime beforeUtc, CancellationToken token = default)
+        {
+            return (await QueryAsync(SetIn(ownThread) + " AND asked_utc >= @from AND asked_utc < @before", cmd =>
+            {
+                BindSetIn(cmd, employeeId, conversationId);
+                _Sql.AddDate(cmd, "@from", fromUtc);
+                _Sql.AddDate(cmd, "@before", beforeUtc);
+            }, "", 1, token).ConfigureAwait(false)).Count > 0;
+        }
+
+        /// <inheritdoc />
+        public async Task<bool> TryMoveWaitingAsync(Wake wake, DateTime expectedDueUtc, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(wake);
+            int changed = 0;
+            await _Sql.WriteAsync(async (DbConnection conn, DbTransaction tx) =>
+            {
+                changed = await _Sql.ExecuteAsync(conn, tx, "UPDATE wakes SET due_utc = @due, summary = @summary, last_update_utc = @updated WHERE id = @id AND source = 'Once' AND due_utc = @expected_due AND " + _Waiting + ";", cmd =>
+                {
+                    _Sql.Add(cmd, "@id", wake.Id);
+                    _Sql.AddDate(cmd, "@due", wake.DueUtc);
+                    _Sql.Add(cmd, "@summary", wake.Summary);
+                    _Sql.AddDate(cmd, "@updated", wake.LastUpdateUtc);
+                    _Sql.AddDate(cmd, "@expected_due", expectedDueUtc);
+                }, token).ConfigureAwait(false);
+            }, token).ConfigureAwait(false);
+            return changed == 1;
+        }
+
+        /// <inheritdoc />
         public async Task<List<NextWake>> EnumerateNextAsync(string tenantId, string? employeeId = null, CancellationToken token = default)
         {
             string one = String.IsNullOrEmpty(employeeId) ? "" : " AND employee_id = @employee";
@@ -328,6 +371,20 @@ namespace Armada.Core.Database
                 return next;
             }, token).ConfigureAwait(false);
             return found.Values.ToList();
+        }
+
+        // The one-time wakes that an employee set in a conversation. One set in its own thread names no conversation, as those of
+        // a person and of a mission do not either, which are not meant.
+        private static string SetIn(bool ownThread)
+        {
+            return "source = 'Once' AND employee_id = @employee AND (conversation_id = @conversation"
+                + (ownThread ? " OR (conversation_id IS NULL AND asked_mission_id IS NULL AND source_reference = employee_id)" : "") + ")";
+        }
+
+        private void BindSetIn(DbCommand cmd, string employeeId, string conversationId)
+        {
+            _Sql.Add(cmd, "@employee", employeeId);
+            _Sql.Add(cmd, "@conversation", conversationId);
         }
 
         private void Bind(DbCommand cmd, Wake wake)
