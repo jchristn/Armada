@@ -155,6 +155,27 @@ describe('AccountLimitsTable', () => {
     await waitFor(() => expect(getUsageLatest).toHaveBeenLastCalledWith(expect.objectContaining({ sortBy: 'resets', sortDirection: 'descending' })));
   });
 
+  it('sorts Limits by the allowance left: ascending asks the server for the most used account first', async () => {
+    vi.mocked(getUsageLatest).mockResolvedValue(page([view()]));
+    renderTable();
+    await screen.findByRole('table');
+    const button = () => screen.getByRole('button', { name: 'Limits' });
+    const header = () => button().closest('th')!;
+    expect(header()).toHaveAttribute('aria-sort', 'none');
+
+    fireEvent.click(button());
+    await waitFor(() => expect(getUsageLatest).toHaveBeenLastCalledWith(expect.objectContaining({ sortBy: 'limits', sortDirection: 'descending' })));
+    expect(header()).toHaveAttribute('aria-sort', 'ascending');
+    expect(header().querySelector('.th-sort-icon')).toHaveTextContent('\u25B2');
+    expect(button()).toHaveAttribute('title', 'Sorts by how much of the tightest limit is left. Ascending shows the account with the least left first. Sorted ascending; click to sort descending.');
+
+    fireEvent.click(button());
+    await waitFor(() => expect(getUsageLatest).toHaveBeenLastCalledWith(expect.objectContaining({ sortBy: 'limits', sortDirection: 'ascending' })));
+    expect(header()).toHaveAttribute('aria-sort', 'descending');
+    expect(header().querySelector('.th-sort-icon')).toHaveTextContent('\u25BC');
+    expect(button()).toHaveAttribute('title', expect.stringContaining('Sorted descending; click to sort ascending.'));
+  });
+
   it('says when no window reports a reset time', async () => {
     vi.mocked(getUsageLatest).mockResolvedValue(page([view()]));
     renderTable();

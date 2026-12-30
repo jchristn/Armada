@@ -6496,6 +6496,7 @@
     "Limits": "الحدود",
     "Limits and tokens": "الحدود والرموز",
     "Limits grouped by account and host": "الحدود مجمعة حسب الحساب والمضيف",
+    "Sorts by how much of the tightest limit is left. Ascending shows the account with the least left first.": "يرتّب حسب المتبقي من الحد الأقرب إلى النفاد. الترتيب التصاعدي يعرض أولًا الحساب الذي بقي له الأقل.",
     "Limits only": "الحدود فقط",
     "Loading usage capture settings...": "جارٍ تحميل إعدادات التقاط الاستخدام...",
     "Loading usage...": "جارٍ تحميل الاستخدام...",

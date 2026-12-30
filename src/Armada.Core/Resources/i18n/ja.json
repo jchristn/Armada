@@ -5942,6 +5942,7 @@
     "Limits": "制限",
     "Limits and tokens": "制限とトークン",
     "Limits grouped by account and host": "アカウントとホスト別の制限",
+    "Sorts by how much of the tightest limit is left. Ascending shows the account with the least left first.": "最も余裕の少ない制限の残量で並べ替えます。昇順では、残りが最も少ないアカウントが最初に表示されます。",
     "Limits only": "制限のみ",
     "Loading usage capture settings...": "使用量キャプチャ設定を読み込み中...",
     "Loading usage...": "使用量を読み込み中...",

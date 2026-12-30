@@ -26,6 +26,15 @@ interface AccountLimitsTableProps {
   hostId?: string;
 }
 
+/**
+ * The direction to ask the server for. The Limits column sorts by the allowance left, and the server's limits field
+ * sorts by the allowance used, so that one field is asked for the other way round.
+ */
+function serverSortDirection(sort: { field: string; dir: 'asc' | 'desc' }): 'ascending' | 'descending' {
+  const ascending = sort.field === 'limits' ? sort.dir === 'desc' : sort.dir === 'asc';
+  return ascending ? 'ascending' : 'descending';
+}
+
 /** Limits grouped by account and host: one row per account observation, member captains beneath it. */
 export default function AccountLimitsTable({ provider, accountKey, captainId, hostId, refreshRevision = 0 }: AccountLimitsTableProps) {
   const { t, formatDateTime, formatRelativeTime } = useLocale();
@@ -55,7 +64,7 @@ export default function AccountLimitsTable({ provider, accountKey, captainId, ho
     const version = ++requestVersion.current;
     setStatus('loading');
     try {
-      const data = await getUsageLatest({ provider: provider || undefined, accountKey: accountKey || undefined, captainId: captainId || undefined, hostId: hostId || undefined, ...pageAt(pageNumber, pageSize), sortBy: sort.field, sortDirection: sort.dir === 'asc' ? 'ascending' : 'descending' });
+      const data = await getUsageLatest({ provider: provider || undefined, accountKey: accountKey || undefined, captainId: captainId || undefined, hostId: hostId || undefined, ...pageAt(pageNumber, pageSize), sortBy: sort.field, sortDirection: serverSortDirection(sort) });
       if (version !== requestVersion.current) return;
       setResult(data);
       const served = servedPageSize(data, pageSize);
@@ -119,6 +128,7 @@ export default function AccountLimitsTable({ provider, accountKey, captainId, ho
     {
       key: 'limits', sortKey: 'limits',
       label: t('Limits'),
+      headerTitle: t('Sorts by how much of the tightest limit is left. Ascending shows the account with the least left first.'),
       className: 'usage-limits-cell',
       render: (view) => {
         const kind = viewKind(view);

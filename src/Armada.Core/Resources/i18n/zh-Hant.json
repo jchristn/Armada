@@ -5958,6 +5958,7 @@
     "Limits": "限額",
     "Limits and tokens": "限額和權杖",
     "Limits grouped by account and host": "按帳戶和主機分組的限額",
+    "Sorts by how much of the tightest limit is left. Ascending shows the account with the least left first.": "按最吃緊的限額的剩餘量排序。遞增時，剩餘最少的帳戶排在最前。",
     "Limits only": "僅限額",
     "Loading usage capture settings...": "正在載入用量擷取設定...",
     "Loading usage...": "正在載入用量...",
