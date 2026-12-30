@@ -74,6 +74,7 @@ namespace Test.Shared.Suites.Services
         {
             using SecurityTestServer fx = await SecurityTestServer.PrepareAsync("127.0.0.1", null).ConfigureAwait(false);
             await fx.StartAsync().ConfigureAwait(false);
+            await fx.WaitForStartupRecoveryAsync().ConfigureAwait(false);
             // Installed before any synthetic PID is stored: no path may treat it as a local process.
             fx.Server.RuntimeFactory.Override(AgentRuntimeEnum.ClaudeCode, () => throw new InvalidOperationException("Synthetic PID fixture forbids local process operations."));
 
@@ -144,6 +145,7 @@ namespace Test.Shared.Suites.Services
         {
             using SecurityTestServer fx = await SecurityTestServer.PrepareAsync("127.0.0.1", null).ConfigureAwait(false);
             await fx.StartAsync().ConfigureAwait(false);
+            await fx.WaitForStartupRecoveryAsync().ConfigureAwait(false);
             fx.Server.RuntimeFactory.Override(AgentRuntimeEnum.ClaudeCode, () => throw new InvalidOperationException("Synthetic PID fixture forbids local process operations."));
 
             LoggingModule quiet = LocalLogging.Create();

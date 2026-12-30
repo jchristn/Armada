@@ -12,7 +12,8 @@ namespace Armada.Server.Mcp.Tools
     using Armada.Core.Services.Secrets;
 
     /// <summary>
-    /// Tools for secret grants (AG-8.4). A first grant is a person's act and has no tool. No tool returns a value.
+    /// Tools for secret grants (AG-8.4), and get_secret, the only tool that returns a value: to the employee it was granted to.
+    /// A first grant is a person's act and has no tool.
     /// </summary>
     public static class McpSecretGrantTools
     {
@@ -23,8 +24,9 @@ namespace Armada.Server.Mcp.Tools
         /// </summary>
         /// <param name="register">Registration delegate.</param>
         /// <param name="grants">Secret grants, or null: the tools then answer unavailable.</param>
+        /// <param name="fetch">Gives a run the secrets it may have, or null: get_secret then answers unavailable.</param>
         /// <exception cref="ArgumentNullException">Thrown when register is null.</exception>
-        public static void Register(RegisterToolDelegate register, SecretGrantService? grants)
+        public static void Register(RegisterToolDelegate register, SecretGrantService? grants, SecretFetchService? fetch = null)
         {
             ArgumentNullException.ThrowIfNull(register);
             object fields = new
@@ -45,6 +47,17 @@ namespace Armada.Server.Mcp.Tools
                 delegable = new { type = "boolean", description = "Whether the employee may pass it down in turn" },
                 sourceGrantId = new { type = "string", description = "Your own grant (sgr_ prefix) to pass down, when you hold more than one" }
             };
+
+            register("get_secret",
+                "Get the value of a vault secret (password, token, API key, credential) that you were granted, when a person asks you to use it or your mission needs it. Needs no approval: the grant is the approval. Use the value for that request only, and never repeat it in a reply, a file or a commit. When it is refused, the answer says what to change.",
+                new { type = "object", properties = new { secret = new { type = "string", description = "The secret, by name or id (sec_ prefix)" }, reason = new { type = "string", description = "What you need it for (optional)" } }, required = new[] { "secret" } },
+                async args =>
+                {
+                    if (fetch == null) return McpToolError.Unavailable("Secrets are not available on this Admiral.");
+                    SecretGetToolArgs asked = args.HasValue ? JsonSerializer.Deserialize<SecretGetToolArgs>(args.Value, _JsonOptions) ?? new SecretGetToolArgs() : new SecretGetToolArgs();
+                    AuthorityResult<FetchedSecret> answer = await fetch.GetAsync(McpToolHelpers.ResolveCallerContext(), asked.Secret, asked.Reason, McpToolHelpers.CallToken).ConfigureAwait(false);
+                    return answer.Value == null ? Result(answer) : answer.Value.ToAnswer();
+                });
 
             register("grant_secret",
                 "Pass a secret you were granted down to an employee below you. Needs a grant of that secret that a person marked as delegable; what you give reaches no further than yours, is used the same way, and ends with it. A first grant is a person's act in the Vault and has no tool. Neither you nor this tool ever sees the value.",

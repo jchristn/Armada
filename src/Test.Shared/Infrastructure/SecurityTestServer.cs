@@ -209,6 +209,32 @@ namespace Test.Shared.Infrastructure
         }
 
         /// <summary>
+        /// Wait until the recovery that the server runs once at its start is over. It runs beside the listeners, takes a
+        /// stored process ID that is not alive for one of a previous run, and gives the mission of that captain back.
+        /// Call this before storing a captain with a synthetic process ID; the next pass is a heartbeat away.
+        /// </summary>
+        /// <returns>Task.</returns>
+        public async Task WaitForStartupRecoveryAsync()
+        {
+            string path = Path.Combine(LogDirectory, "security-test.log");
+            MonotonicDeadline deadline = MonotonicDeadline.After(TimeSpan.FromSeconds(60));
+            while (!deadline.Passed)
+            {
+                if (File.Exists(path))
+                {
+                    using FileStream stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                    using StreamReader reader = new StreamReader(stream);
+                    string log = await reader.ReadToEndAsync().ConfigureAwait(false);
+                    if (log.Contains("startup health check completed") || log.Contains("startup health check error")) return;
+                }
+
+                await Task.Delay(50).ConfigureAwait(false);
+            }
+
+            throw new TimeoutException("the startup recovery of the security test server did not end");
+        }
+
+        /// <summary>
         /// A client for the REST API with optional headers.
         /// </summary>
         /// <param name="admin">Send the local API key.</param>

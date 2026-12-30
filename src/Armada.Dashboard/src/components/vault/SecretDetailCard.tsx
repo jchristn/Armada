@@ -4,6 +4,7 @@ import { apiErrorMessage, enumerateSecretUses, getSecret, listRegistries } from 
 import { listAll } from 'armada-ai-client/paging';
 import type { PackageRegistry, Secret, SecretUse } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
+import { conversationPath } from '../../lib/askNavigation';
 import { keyBadge, keyBlocksText, registryHref } from '../../lib/registries';
 import { releaseHref } from '../../lib/releases';
 import { SECRET_EXPIRY_BADGE, SECRET_KIND_TEXT, secretPlaceText } from '../../lib/secrets';
@@ -24,7 +25,7 @@ interface SecretDetailCardProps {
 }
 
 const USES_SHOWN = 10;
-const RUN_HREF: Record<string, (id: string) => string> = { Mission: (id) => `/missions/${encodeURIComponent(id)}`, CheckRun: (id) => `/checks/${encodeURIComponent(id)}` };
+const RUN_HREF: Record<string, (id: string) => string> = { Mission: (id) => `/missions/${encodeURIComponent(id)}`, CheckRun: (id) => `/checks/${encodeURIComponent(id)}`, Turn: conversationPath };
 
 /** One secret: where its value lives, when it expires and what that stops, who receives it and which runs had it. Never its value. */
 export default function SecretDetailCard({ id, harborName, userName, onClose, onReplace }: SecretDetailCardProps) {

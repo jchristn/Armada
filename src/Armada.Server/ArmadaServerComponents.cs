@@ -563,6 +563,16 @@ namespace Armada.Server
         internal Armada.Core.Services.Secrets.SecretDeliveryService SecretDelivery { get; set; } = null!;
 
         /// <summary>
+        /// Gives a run the value of a granted secret when it asks (get_secret).
+        /// </summary>
+        internal Armada.Core.Services.Secrets.SecretFetchService SecretFetch { get; set; } = null!;
+
+        /// <summary>
+        /// Prepares the turns of conversations for secrets.
+        /// </summary>
+        internal TurnSecretDelivery TurnSecrets { get; set; } = null!;
+
+        /// <summary>
         /// Looks in commits for the values of secrets before they are pushed or merged (AG-11.4).
         /// </summary>
         internal Armada.Core.Services.Secrets.CommitSecretCheck CommitSecrets { get; set; } = null!;

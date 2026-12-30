@@ -30,7 +30,7 @@ export const GRANT_STATE_BADGE: Record<SecretGrantState, { text: string; tone: B
 
 /** Why an open mission would not receive the value. */
 export const WITHHELD_TEXT: Record<SecretWithheld, string> = {
-  Turn: 'Conversations never receive a secret.',
+  Turn: 'No signed-in person started the turn.',
   ShadowRun: 'Shadow runs never receive a secret.',
   NoEmployee: 'It runs for no employee.',
   EmployeeInactive: 'The employee is not active.',
@@ -141,7 +141,16 @@ export function grantEffectText(t: Translate, preview: SecretGrantPreview): stri
   if (preview.grant?.granteeKind === 'WorkflowProfile') return t('Checks that a person starts with this profile receive it, until the grant ends. A check whose command was changed never does.');
   const now = preview.receivingRuns === 0 ? t('No open mission receives it now.')
     : t('{count, plural, one {# open mission receives it now.} other {# open missions receive it now.}}', { count: preview.receivingRuns });
-  return `${now} ${t('Every later mission that matches receives it too, until the grant ends. Conversations never do.')}`;
+  return [now, t('Every later mission that matches receives it too, until the grant ends.'), conversationText(t, preview.grant)].filter(Boolean).join(' ');
+}
+
+/** Whether the employee can get the value in a conversation too. Empty when the grant is never read there. */
+function conversationText(t: Translate, grant: SecretGrantPreview['grant']): string {
+  if (!grant || grant.granteeKind !== 'Employee' || grant.deliveryMode === 'Brokered') return '';
+  const of = (kind: SecretGrantScope['kind']) => grant.scopes.filter((scope) => scope.kind === kind).map((scope) => scope.value);
+  const duties = of('Duty');
+  if (of('Registry').length > 0 || (duties.length > 0 && !duties.includes('Converse'))) return '';
+  return of('Vessel').includes('*') ? t('In a conversation, the employee gets it when a person asks for it.') : t('Conversations do not get it. Only a grant for every vessel covers them.');
 }
 
 /** What to know before confirming. The server sends filled English; with one key and one sentence the template gives the words. */

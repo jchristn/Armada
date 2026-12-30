@@ -1,6 +1,7 @@
 namespace Armada.Core.Services.Secrets
 {
     using System;
+    using System.Collections.Concurrent;
     using System.Collections.Generic;
     using System.Diagnostics;
     using System.Linq;
@@ -8,6 +9,7 @@ namespace Armada.Core.Services.Secrets
     using System.Threading.Tasks;
     using Armada.Core.Database;
     using Armada.Core.Enums;
+    using Armada.Core.Harbor;
     using Armada.Core.Models;
     using Armada.Core.Services.Interfaces;
 
@@ -22,6 +24,16 @@ namespace Armada.Core.Services.Secrets
         private readonly DatabaseDriver _Database;
         private readonly ISecretProvider? _Provider;
         private readonly SecretMaterialBuilder _Builder;
+        private readonly ConcurrentDictionary<string, SecretResolution> _Leases = new ConcurrentDictionary<string, SecretResolution>(StringComparer.Ordinal);
+
+        #endregion
+
+        #region Public-Members
+
+        /// <summary>
+        /// Tells a Harbor which value to keep out of its log before a run there fetches it, or null: such a run then fetches none.
+        /// </summary>
+        public IHarborSecretWatch? HarborWatch { get; set; } = null;
 
         #endregion
 
@@ -73,7 +85,7 @@ namespace Armada.Core.Services.Secrets
                     TenantId = run.TenantId, GrantId = first.GrantId, SecretId = first.Reference.SecretId ?? "", SecretName = first.SecretName, RunKind = run.Kind, RunId = run.RunId,
                     MissionId = run.MissionId, VesselId = run.VesselId, RegistryId = run.RegistryId, HarborId = run.HarborId, DeliveryMode = first.Mode,
                     VariableName = String.Join(", ", grant.Select(d => d.VariableName).Where(v => !String.IsNullOrEmpty(v)).Distinct(StringComparer.Ordinal)), ToolServerId = first.ToolServerId,
-                    EmployeeId = run.EmployeeId
+                    EmployeeId = run.EmployeeId, LineageId = run.LineageId
                 };
                 if (use.VariableName.Length == 0) use.VariableName = null;
                 uses.Add(await _Database.SecretUses.CreateAsync(use, token).ConfigureAwait(false));
@@ -90,21 +102,55 @@ namespace Armada.Core.Services.Secrets
             ArgumentNullException.ThrowIfNull(plan);
             if (String.IsNullOrEmpty(grantId)) throw new ArgumentNullException(nameof(grantId));
             SecretDelivery delivery = plan.Brokered.FirstOrDefault(d => d.GrantId == grantId) ?? throw new ArgumentException("The run may not use grant " + grantId + " through a tool.", nameof(grantId));
-            if (_Provider == null || !_Provider.Handles(delivery.Reference))
-                return SecretResolution.Unavailable(delivery.Reference, SecretResolutionStateEnum.WrongHost, "The Admiral cannot read " + delivery.Reference + ".");
-            SecretResolution resolution = await _Provider.ResolveAsync(delivery.Reference, new SecretResolutionContext { TenantId = plan.Run.TenantId, RunId = plan.Run.RunId }, token).ConfigureAwait(false);
-            if (!resolution.IsAvailable || resolution.Value == null) return resolution;
-            if (resolution.Value.Trim().Length < DeliveredSecretForms.MinLength)
-                return SecretResolution.Unavailable(delivery.Reference, SecretResolutionStateEnum.Invalid, "The value has fewer than " + DeliveredSecretForms.MinLength + " characters.");
-            DeliveredSecrets.Register(plan.Run.RunId, resolution.Value, delivery.Reference.SecretId);
-            await RecordAsync(plan, new List<SecretDelivery> { delivery }, token).ConfigureAwait(false);
+            SecretResolution resolution = await ReadAsync(plan.Run, delivery, token).ConfigureAwait(false);
+            if (resolution.IsAvailable && resolution.Value != null) await RecordAsync(plan, new List<SecretDelivery> { delivery }, token).ConfigureAwait(false);
             return resolution;
+        }
+
+        /// <inheritdoc />
+        public async Task<SecretResolution> FetchAsync(SecretDeliveryPlan plan, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(plan);
+            SecretRun run = plan.Run;
+            SecretDelivery delivery = plan.Deliveries.FirstOrDefault(d => d.FromAdmiral && d.ToolServerId == null) ?? throw new ArgumentException("The plan allows no value that the Admiral holds.", nameof(plan));
+            string lease = run.RunId + "/" + delivery.GrantId;
+            if (!_Leases.TryGetValue(lease, out SecretResolution? resolution))
+            {
+                resolution = await ReadAsync(run, delivery, token).ConfigureAwait(false);
+                if (!resolution.IsAvailable || resolution.Value == null) return resolution;
+                if (delivery.Reference.Source == SecretSourceEnum.Leased) _Leases[lease] = resolution;
+            }
+
+            if (run.HarborId != null)
+            {
+                // The Harbor writes the output of the run to its own log, so it has to know the value before the run does.
+                string? cannot = HarborWatch == null ? "Harbor " + run.HarborId + " cannot be told which value to remove from its log." : await HarborWatch.WatchAsync(run.HarborId, new HarborSecret
+                {
+                    GrantId = delivery.GrantId, TenantId = run.TenantId, RunId = "fetch-" + run.RunId, Name = delivery.SecretName, VariableName = "ARMADA_FETCHED_SECRET", Value = resolution.Value
+                }, token).ConfigureAwait(false);
+                if (cannot != null) return SecretResolution.Unavailable(delivery.Reference, SecretResolutionStateEnum.WrongHost, cannot);
+            }
+
+            // Without a variable: the run asked for the value and was not handed it at its start.
+            SecretDelivery fetched = new SecretDelivery { GrantId = delivery.GrantId, SecretName = delivery.SecretName, Reference = delivery.Reference, Mode = delivery.Mode };
+            await RecordAsync(plan, new List<SecretDelivery> { fetched }, token).ConfigureAwait(false);
+            return resolution;
+        }
+
+        /// <inheritdoc />
+        public async Task<int> WatchAgainAsync(string tenantId, string runId, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(tenantId) || String.IsNullOrEmpty(runId)) return 0;
+            EnumerationResult<SecretUse> uses = await _Database.SecretUses.EnumerateAsync(new SecretUseQuery { TenantId = tenantId, RunId = runId, MaxResults = 1000 }, token).ConfigureAwait(false);
+            int watched = 0;
+            foreach (SecretUse use in uses.Objects.DistinctBy(u => u.SecretId)) if (await RestoreAsync(use, null, token).ConfigureAwait(false)) watched++;
+            return watched;
         }
 
         /// <summary>
         /// Say that a run ended: its uses are closed and its values are watched for a day longer.
         /// </summary>
-        /// <param name="runId">The mission or the check run.</param>
+        /// <param name="runId">The mission, the check run or the conversation.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>Task.</returns>
         public async Task EndRunAsync(string runId, CancellationToken token = default)
@@ -112,6 +158,18 @@ namespace Armada.Core.Services.Secrets
             DateTime now = DateTime.UtcNow;
             await _Database.SecretUses.EndAsync(runId, now, token).ConfigureAwait(false);
             DeliveredSecrets.EndRun(runId, now);
+            foreach (string lease in _Leases.Keys.Where(k => k.StartsWith(runId + "/", StringComparison.Ordinal)).ToList())
+            {
+                if (!_Leases.TryRemove(lease, out SecretResolution? resolution) || _Provider == null) continue;
+                try
+                {
+                    await _Provider.ReleaseAsync(resolution, CancellationToken.None).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (ex is System.IO.IOException || ex is InvalidOperationException || ex is System.Net.Http.HttpRequestException || ex is OperationCanceledException)
+                {
+                    // A lease that cannot be given back ends by itself.
+                }
+            }
         }
 
         /// <summary>
@@ -127,19 +185,38 @@ namespace Armada.Core.Services.Secrets
             int restored = 0;
             DateTime now = DateTime.UtcNow;
             List<SecretUse> uses = await _Database.SecretUses.ListRecentAsync(now - DeliveredSecrets.KeptAfterRun, token).ConfigureAwait(false);
-            foreach (SecretUse use in uses)
-            {
-                Secret? secret = await _Database.VaultSecrets.ReadAsync(use.TenantId, use.SecretId, token).ConfigureAwait(false);
-                SecretReference? reference = secret?.ToReference();
-                if (reference == null || reference.Source == SecretSourceEnum.Leased || !_Provider.Handles(reference)) continue;
-                SecretResolution resolution = await _Provider.ResolveAsync(reference, new SecretResolutionContext { TenantId = use.TenantId, RunId = use.RunId }, token).ConfigureAwait(false);
-                if (!resolution.IsAvailable || resolution.Value == null || resolution.Value.Trim().Length < DeliveredSecretForms.MinLength) continue;
-                DeliveredSecrets.Register(use.RunId, resolution.Value, use.SecretId);
-                DeliveredSecrets.EndRun(use.RunId, use.EndedUtc ?? now);
-                restored++;
-            }
-
+            foreach (SecretUse use in uses) if (await RestoreAsync(use, use.EndedUtc ?? now, token).ConfigureAwait(false)) restored++;
             return restored;
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        // Reads a value the Admiral holds. The redactor knows it before the caller does.
+        private async Task<SecretResolution> ReadAsync(SecretRun run, SecretDelivery delivery, CancellationToken token)
+        {
+            if (_Provider == null || !_Provider.Handles(delivery.Reference))
+                return SecretResolution.Unavailable(delivery.Reference, SecretResolutionStateEnum.WrongHost, "The Admiral cannot read " + delivery.Reference + ".");
+            SecretResolution resolution = await _Provider.ResolveAsync(delivery.Reference, new SecretResolutionContext { TenantId = run.TenantId, RunId = run.RunId }, token).ConfigureAwait(false);
+            if (!resolution.IsAvailable || resolution.Value == null) return resolution;
+            if (resolution.Value.Trim().Length < DeliveredSecretForms.MinLength)
+                return SecretResolution.Unavailable(delivery.Reference, SecretResolutionStateEnum.Invalid, "The value has fewer than " + DeliveredSecretForms.MinLength + " characters, which cannot be removed from output safely.");
+            DeliveredSecrets.Register(run.RunId, resolution.Value, delivery.Reference.SecretId);
+            return resolution;
+        }
+
+        // Watches again for the value of an earlier use, as one that ended then, or null when its run goes on.
+        private async Task<bool> RestoreAsync(SecretUse use, DateTime? endedUtc, CancellationToken token)
+        {
+            Secret? secret = await _Database.VaultSecrets.ReadAsync(use.TenantId, use.SecretId, token).ConfigureAwait(false);
+            SecretReference? reference = secret?.ToReference();
+            if (_Provider == null || reference == null || reference.Source == SecretSourceEnum.Leased || !_Provider.Handles(reference)) return false;
+            SecretResolution resolution = await _Provider.ResolveAsync(reference, new SecretResolutionContext { TenantId = use.TenantId, RunId = use.RunId }, token).ConfigureAwait(false);
+            if (!resolution.IsAvailable || resolution.Value == null || resolution.Value.Trim().Length < DeliveredSecretForms.MinLength) return false;
+            DeliveredSecrets.Register(use.RunId, resolution.Value, use.SecretId);
+            if (endedUtc.HasValue) DeliveredSecrets.EndRun(use.RunId, endedUtc);
+            return true;
         }
 
         #endregion

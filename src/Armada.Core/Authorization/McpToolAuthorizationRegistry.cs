@@ -329,6 +329,8 @@ namespace Armada.Core.Authorization
             // Authority of an employee. A person grants it, outside MCP. A manager passes a delegable item down.
             Add("whoami", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read, ToolAudienceEnum.RunsOnly);
             Add("grant_authority", "Employee", ResourceOperationEnum.Create, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.RunsOnly);
+            // SecretFetchService gives a value to the employee it was granted to, in a mission or in a person's turn. The grant is the approval.
+            Add("get_secret", "Secret", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read, ToolAudienceEnum.RunsOnly);
             Add("grant_secret", "Secret", ResourceOperationEnum.Create, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.RunsOnly);
             Add("preview_secret_grant", "Secret", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
             Add("revoke_secret_grant", "Secret", ResourceOperationEnum.Delete, PermissionLevel.Authenticated, ToolActionClassEnum.Act);

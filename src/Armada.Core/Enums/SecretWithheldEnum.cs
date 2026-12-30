@@ -9,7 +9,7 @@ namespace Armada.Core.Enums
     public enum SecretWithheldEnum
     {
         /// <summary>
-        /// Turns of every kind receive no secrets.
+        /// No signed-in person started the turn: an outside party did, or a wake, or Armada itself.
         /// </summary>
         Turn,
 
