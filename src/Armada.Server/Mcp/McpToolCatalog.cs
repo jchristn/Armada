@@ -219,7 +219,8 @@ namespace Armada.Server.Mcp
 
         /// <summary>
         /// One page of the list a caller is sent. The cursor names the last tool of the page before, so a list that changes
-        /// between two pages repeats nothing.
+        /// between two pages repeats nothing. The tools that search and call the others come first, so a client that reads only the
+        /// first page still reaches every tool.
         /// </summary>
         /// <param name="caller">Caller.</param>
         /// <param name="cursor">Cursor of the previous page, or null for the first.</param>
@@ -229,8 +230,8 @@ namespace Armada.Server.Mcp
         /// <exception cref="ArgumentNullException">Thrown when caller is null.</exception>
         public async Task<McpListToolsResult> PageAsync(AuthContext caller, string? cursor, int pageSize, CancellationToken token = default)
         {
-            List<ToolDefinition> rest = await OfferAsync(caller, token).ConfigureAwait(false);
-            if (!String.IsNullOrEmpty(cursor)) rest = rest.Where(t => String.CompareOrdinal(t.Name, cursor) > 0).ToList();
+            List<ToolDefinition> rest = (await OfferAsync(caller, token).ConfigureAwait(false)).OrderBy(t => ToolOffers.IsReach(t.Name) ? 0 : 1).ThenBy(t => t.Name, StringComparer.Ordinal).ToList();
+            if (!String.IsNullOrEmpty(cursor)) rest = rest.Where(t => IsAfter(t.Name, cursor)).ToList();
             List<ToolDefinition> page = pageSize > 0 ? rest.Take(pageSize).ToList() : rest;
             return new McpListToolsResult { Tools = page, NextCursor = page.Count < rest.Count ? page[page.Count - 1].Name : null };
         }
@@ -297,6 +298,12 @@ namespace Armada.Server.Mcp
         #endregion
 
         #region Private-Methods
+
+        // The order of the pages: the tools that search and call the others, then the rest by name.
+        private static bool IsAfter(string name, string cursor)
+        {
+            return ToolOffers.IsReach(name) == ToolOffers.IsReach(cursor) ? String.CompareOrdinal(name, cursor) > 0 : ToolOffers.IsReach(cursor);
+        }
 
         private static List<ToolDefinition> Sorted(IEnumerable<ToolDefinition> tools)
         {

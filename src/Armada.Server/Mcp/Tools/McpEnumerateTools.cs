@@ -32,7 +32,7 @@ namespace Armada.Server.Mcp.Tools
         public const string EntityTypes = "What to list. Work: voyages, missions, jobs, docks, merge_queue, check_runs, releases, deployments, incidents, objectives, events, artifacts (files that are not commits), scratch_workspaces. "
             + "Places: fleets, vessels, vessel_health, vessel_import_batch. Captains: captains, harbors, runtime_logins, model_endpoints, captain_selection_decision (needs missionId), captain_selection_candidate (needs decisionId). "
             + "Organization: memories, executives, employees, employee_revisions (needs employeeId), employee_templates, employee_template_library, hire_requests, team_connections, peers, trials, standing_orders, wakes, freezes, budgets, reports. "
-            + "Talk: inbox (what needs you, most urgent first), conversations, conversation_folders (yours, as a tree), conversation_messages, conversation_tool_calls and proposals (each needs conversationId), agent_tasks, consults, messages, message_threads, escalations, disputes, findings. "
+            + "Talk: inbox (what needs you, most urgent first), conversations, conversation_folders, conversation_messages, conversation_tool_calls and proposals (each needs conversationId), agent_tasks, consults, messages, message_threads, escalations, disputes, findings. "
             + "History: lineages, guard_events, agent_audit (what runs did), reveals, secret_uses, blackbox (failures). Publishing: registries, publish_intents, propagations, outward_posts. "
             + "Configuration: prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, runbooks, runbook_executions, fleet_action, fleet_action_run, fleet_action_run_target (needs runId), triggers, trigger_fires (needs triggerId), tool_servers, notification_endpoints, cli_permission_rules, cli_permission_requests, secrets (never a value), secret_grants, chat_connections, chat_links, chat_people, chat_posts (Slack and Teams)";
 
@@ -101,7 +101,7 @@ namespace Armada.Server.Mcp.Tools
                         missionId = new { type = "string" },
                         releaseId = new { type = "string", description = "Of publish_intents, propagations, outward_posts" },
                         decisionId = new { type = "string" },
-                        employeeId = new { type = "string", description = "Employee the rows belong to, or the executive of conversations and conversation_folders" },
+                        employeeId = new { type = "string", description = "Employee the rows belong to, or the executive of conversations" },
                         parentEmployeeId = new { type = "string", description = "Only the direct reports of this one" },
                         duty = new { type = "string", @enum = Enum.GetNames<DutyEnum>() },
                         rootKind = new { type = "string", @enum = Enum.GetNames<LineageRootKindEnum>(), description = "What started the lineage" },
@@ -123,18 +123,18 @@ namespace Armada.Server.Mcp.Tools
                         eventType = new { type = "string" },
                         employee = new { type = "string", description = "ID or name: the missions it does" },
                         parentMissionId = new { type = "string", description = "Only the children of this mission" },
-                        maxConcurrency = new { type = "integer", description = "Captains with exactly this many mission slots" },
+                        maxConcurrency = new { type = "integer", description = "Captains with this many mission slots" },
                         loginId = new { type = "string" },
                         runtime = new { type = "string", description = "Runtime of runtime_logins: " + McpToolHelpers.EnumNames<AgentRuntimeEnum>() },
                         harborId = new { type = "string" },
-                        name = new { type = "string", description = "Part of the name of a runtime login" },
-                        active = new { type = "boolean", description = "Runtime logins that are active, or not" },
+                        name = new { type = "string", description = "Part of a runtime login's name" },
+                        active = new { type = "boolean", description = "Of runtime_logins" },
                         includeNotes = new { type = "boolean", description = "Notes of runtime_logins" },
                         includeUsage = new { type = "boolean", description = "Usage of runtime_logins" },
                         sortBy = new { type = "string", @enum = Enum.GetNames<RuntimeLoginSortEnum>(), description = "Order of runtime_logins; Usage is the percent used" },
                         rootsOnly = new { type = "boolean", description = "Only missions without a parent that are not a later stage" },
                         waitingGate = new { type = "string", description = "Pending missions that wait on this gate: " + McpToolHelpers.EnumNames<MissionWaitGateEnum>() },
-                        includeDescription = new { type = "boolean", description = "Descriptions of missions and voyages; otherwise their lengths" },
+                        includeDescription = new { type = "boolean", description = "Descriptions of missions and voyages" },
                         includeContext = new { type = "boolean", description = "ProjectContext and StyleGuide of vessels" },
                         includeTestOutput = new { type = "boolean", description = "TestOutput of merge_queue" },
                         includePayload = new { type = "boolean", description = "Payload of events" },
@@ -143,13 +143,13 @@ namespace Armada.Server.Mcp.Tools
                         conversationId = new { type = "string" },
                         messageId = new { type = "string", description = "Message whose tool calls to list" },
                         turnId = new { type = "string", description = "Running turn whose tool calls to list" },
-                        beforeSequence = new { type = "integer", description = "Conversation messages before this sequence number" },
+                        beforeSequence = new { type = "integer", description = "Conversation messages before this one" },
                         objectiveId = new { type = "string" },
-                        folderId = new { type = "string", description = "Conversations directly in this folder, in its order" },
-                        unfiled = new { type = "boolean", description = "Only conversations outside folders" },
-                        sharedWithMe = new { type = "boolean", description = "Conversations that others shared in your offices, instead of yours" },
+                        folderId = new { type = "string" },
+                        unfiled = new { type = "boolean", description = "Conversations in no folder" },
+                        sharedWithMe = new { type = "boolean", description = "Conversations others shared in your offices, not yours" },
                         includeArchived = new { type = "boolean", description = "Archived conversations too" },
-                        includeOutput = new { type = "boolean", description = "Output texts of fleet_action_run_target; otherwise their lengths" },
+                        includeOutput = new { type = "boolean", description = "Output texts of fleet_action_run_target" },
                         includeInactive = new { type = "boolean", description = "Deleted built-in fleet actions too" }
                     },
                     required = new[] { "entityType" }
