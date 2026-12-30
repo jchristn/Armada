@@ -123,13 +123,14 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// The rescues of a mission that the caller may read and that are not in <paramref name="known"/>, oldest first.
+        /// The rescues of a mission that the caller may read and that are not in <paramref name="known"/>, oldest first: those
+        /// that its incidents name, and those in <paramref name="recorded"/> (the mission rescued, by rescue).
         /// </summary>
-        internal async Task<List<Mission>> FindRescuesAsync(AuthContext caller, string missionId, IReadOnlyCollection<string> known, CancellationToken token)
+        internal async Task<List<Mission>> FindRescuesAsync(AuthContext caller, string missionId, IReadOnlyDictionary<string, string> recorded, IReadOnlyCollection<string> known, CancellationToken token)
         {
             EnumerationResult<Incident> incidents = await _Database.Incidents.EnumerateAsync(new IncidentQuery { MissionId = missionId, MaxResults = 25 }, token).ConfigureAwait(false);
             List<Mission> rescues = new List<Mission>();
-            foreach (string rescueId in incidents.Objects.SelectMany(i => i.RescueMissionIds).Distinct(StringComparer.Ordinal).Take(MissionFlowLimits.MaxRuns))
+            foreach (string rescueId in recorded.Where(r => r.Value == missionId).Select(r => r.Key).Concat(incidents.Objects.SelectMany(i => i.RescueMissionIds)).Distinct(StringComparer.Ordinal).Take(MissionFlowLimits.MaxRuns))
             {
                 if (known.Contains(rescueId)) continue;
                 Mission? rescue = await _Database.Missions.ReadAsync(rescueId, token).ConfigureAwait(false);

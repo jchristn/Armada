@@ -123,6 +123,54 @@ namespace Test.Shared.Suites.E2E
                 AssertContains(hidden, Stages((await GetAsync(fx.AuthClient, voyageId).ConfigureAwait(false)).Missions[0]), "a global admin sees every rescue");
             }));
 
+            cases.Add(CaseAsync("rescue_renamed", "A rescue stays with the mission it rescues after it is renamed and its incident is deleted, also a rescue of that rescue", async (fx, user) =>
+            {
+                DateTime t0 = DateTime.UtcNow.AddHours(-1);
+                E2ETenantUser other = await E2ETenantUser.CreateAsync(fx.AuthClient, "vflow-renamer", false, user.TenantId).ConfigureAwait(false);
+                string voyageId, original, rescue, again, hidden, lone, incident;
+                using (DatabaseDriver db = await OpenDatabaseAsync(fx).ConfigureAwait(false))
+                {
+                    voyageId = (await db.Voyages.CreateAsync(new Voyage { TenantId = user.TenantId, UserId = user.UserId, Title = "Renamed" }).ConfigureAwait(false)).Id;
+                    original = await StageAsync(db, user, voyageId, "Fix the login", DutyEnum.Build, null, t0, m => m.Status = MissionStatusEnum.Failed).ConfigureAwait(false);
+                    lone = await StageAsync(db, user, voyageId, "Fix the menu", DutyEnum.Build, null, t0.AddSeconds(1), null).ConfigureAwait(false);
+                    rescue = await StageAsync(db, user, voyageId, "[Rescue] Fix the login", DutyEnum.Build, null, t0.AddMinutes(10), m => { m.IsRescue = true; m.RescueOfMissionId = original; }).ConfigureAwait(false);
+                    again = await StageAsync(db, user, voyageId, "[Rescue] Second try", DutyEnum.Build, null, t0.AddMinutes(20), m => { m.IsRescue = true; m.RescueOfMissionId = rescue; }).ConfigureAwait(false);
+                    hidden = await StageAsync(db, other, voyageId, "Not yours", DutyEnum.Build, null, t0.AddMinutes(30), m => { m.IsRescue = true; m.RescueOfMissionId = original; }).ConfigureAwait(false);
+                    incident = (await db.Incidents.CreateAsync(new Incident { TenantId = user.TenantId, UserId = user.UserId, Title = "Failed", MissionId = original, VoyageId = voyageId, RescueMissionIds = new List<string> { rescue } }).ConfigureAwait(false)).Id;
+                }
+
+                using HttpClient client = user.CreateClient(fx.BaseUrl);
+                string stages = String.Join(",", original, rescue, again);
+                AssertEqual(stages, Stages((await GetAsync(client, voyageId).ConfigureAwait(false)).Missions[0]), "before");
+
+                Mission renamed = await JsonHelper.DeserializeAsync<Mission>(await client.GetAsync("/api/v1/missions/" + rescue).ConfigureAwait(false)).ConfigureAwait(false);
+                renamed.Title = "Recover the login";
+                AssertStatusCode(HttpStatusCode.OK, await fx.AuthClient.PutAsync("/api/v1/missions/" + rescue, JsonHelper.ToJsonContent(renamed)).ConfigureAwait(false), "rename");
+                AssertStatusCode(HttpStatusCode.NoContent, await fx.AuthClient.DeleteAsync("/api/v1/incidents/" + incident).ConfigureAwait(false), "delete the incident");
+                using (DatabaseDriver db = await OpenDatabaseAsync(fx).ConfigureAwait(false))
+                {
+                    Mission? stored = await db.Missions.ReadAsync(rescue).ConfigureAwait(false);
+                    AssertEqual("Recover the login", stored!.Title, "renamed");
+                    AssertEqual(original, stored.RescueOfMissionId, "the link is kept");
+                    AssertNull(await db.Incidents.ReadAsync(incident).ConfigureAwait(false), "no incident");
+                    Dictionary<string, string> oldest = await db.Missions.EnumerateRescuesByVoyageAsync(voyageId, 2).ConfigureAwait(false);
+                    AssertEqual(rescue + "," + again, String.Join(",", oldest.Keys.OrderBy(id => id == rescue ? 0 : 1)), "bounded, oldest first");
+                }
+
+                VoyageFlow flow = await GetAsync(client, voyageId).ConfigureAwait(false);
+                AssertEqual(2, flow.MissionCount, "the rescues are not missions of their own");
+                AssertEqual(stages, Stages(flow.Missions[0]), "after; another person's rescue is left out");
+                AssertEqual(lone, Stages(flow.Missions[1]), "the other mission alone");
+                AssertContains(hidden, Stages((await GetAsync(fx.AuthClient, voyageId).ConfigureAwait(false)).Missions[0]), "a global admin sees every rescue");
+                foreach (string id in new[] { original, rescue, again })
+                {
+                    HttpResponseMessage response = await client.GetAsync("/api/v1/missions/" + id + "/flow").ConfigureAwait(false);
+                    AssertStatusCode(HttpStatusCode.OK, response, "flow of the mission");
+                    MissionFlow own = await JsonHelper.DeserializeAsync<MissionFlow>(response).ConfigureAwait(false);
+                    AssertEqual(stages, String.Join(",", own.Stages.Select(s => s.MissionId)), "the same stages on the mission's own page, from " + id);
+                }
+            }));
+
             cases.Add(CaseAsync("empty_and_single", "A voyage without missions is empty, not missing; a voyage of one mission shows that mission's brief", async (fx, user) =>
             {
                 string empty, single;

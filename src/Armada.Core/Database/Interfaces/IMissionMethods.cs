@@ -175,6 +175,18 @@ namespace Armada.Core.Database.Interfaces
         Task<List<MissionSummary>> EnumerateSummariesByVoyageAsync(string voyageId, CancellationToken token = default);
 
         /// <summary>
+        /// Enumerate the rescues of a voyage by the recorded link, oldest first: the mission that each one rescues, by the
+        /// identifier of the rescue.
+        /// </summary>
+        /// <param name="voyageId">Voyage of the rescues.</param>
+        /// <param name="limit">Most rescues to return.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Rescued mission identifiers keyed by rescue identifier.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when voyageId is null or empty.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when limit is less than 1.</exception>
+        Task<Dictionary<string, string>> EnumerateRescuesByVoyageAsync(string voyageId, int limit, CancellationToken token = default);
+
+        /// <summary>
         /// Enumerate missions by vessel identifier.
         /// </summary>
         Task<List<Mission>> EnumerateByVesselAsync(string vesselId, CancellationToken token = default);

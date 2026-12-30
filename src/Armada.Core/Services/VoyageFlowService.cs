@@ -18,9 +18,6 @@ namespace Armada.Core.Services
     {
         #region Private-Members
 
-        // How recovery titles its missions. Only a hint to look: the mission itself says what it rescues.
-        private const string _RescueTitle = "[Rescue] ";
-
         private readonly DatabaseDriver _Database;
         private readonly MissionFlowReader _Reader;
         private readonly int _MaxStages;
@@ -156,7 +153,10 @@ namespace Armada.Core.Services
             foreach (VoyageFlowLane lane in lanes)
                 foreach (string id in lane.StageIds) laneOf[id] = lane;
 
-            List<string> candidates = lanes.Where(l => l.Root.Title.StartsWith(_RescueTitle, StringComparison.Ordinal)).Select(l => l.Root.Id).ToList();
+            // The recorded link finds the rescues in the voyage, whatever became of their titles and incidents. Only the
+            // incidents lead to those outside it.
+            Dictionary<string, string> recorded = await _Database.Missions.EnumerateRescuesByVoyageAsync(voyageId, CollectionLimits.MaxLinkedIds, token).ConfigureAwait(false);
+            List<string> candidates = recorded.Keys.ToList();
             candidates.AddRange(await ReadRescueIdsAsync(voyageId, token).ConfigureAwait(false));
 
             Dictionary<string, Mission> rescues = new Dictionary<string, Mission>(StringComparer.Ordinal);
@@ -172,7 +172,7 @@ namespace Armada.Core.Services
             // The incidents of a rescue outside the voyage do not name the voyage.
             while (outside.Count > 0 && rescues.Count < CollectionLimits.MaxLinkedIds)
             {
-                foreach (Mission next in await _Reader.FindRescuesAsync(caller, outside.Dequeue().Id, rescues.Keys, token).ConfigureAwait(false))
+                foreach (Mission next in await _Reader.FindRescuesAsync(caller, outside.Dequeue().Id, recorded, rescues.Keys, token).ConfigureAwait(false))
                 {
                     rescues[next.Id] = next;
                     if (!laneOf.ContainsKey(next.Id)) outside.Enqueue(next);

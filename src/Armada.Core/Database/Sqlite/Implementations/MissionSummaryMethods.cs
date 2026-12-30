@@ -76,6 +76,33 @@ COALESCE(octet_length(agent_output), 0) AS agent_output_length";
         }
 
         /// <inheritdoc />
+        public async Task<Dictionary<string, string>> EnumerateRescuesByVoyageAsync(string voyageId, int limit, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(voyageId)) throw new ArgumentNullException(nameof(voyageId));
+            if (limit < 1) throw new ArgumentOutOfRangeException(nameof(limit));
+            Dictionary<string, string> results = new Dictionary<string, string>(StringComparer.Ordinal);
+
+            using (SqliteConnection conn = new SqliteProviderConnection(_Driver.ConnectionString))
+            {
+                await conn.OpenAsync(token).ConfigureAwait(false);
+                using (SqliteCommand cmd = conn.CreateCommand())
+                {
+                    cmd.CommandText = "SELECT id, rescue_of_mission_id FROM missions WHERE voyage_id = @voyage_id"
+                        + " AND rescue_of_mission_id IS NOT NULL AND rescue_of_mission_id <> '' ORDER BY created_utc, id LIMIT @limit;";
+                    cmd.Parameters.AddWithValue("@voyage_id", voyageId);
+                    cmd.Parameters.AddWithValue("@limit", limit);
+                    using (SqliteDataReader reader = await cmd.ExecuteReaderAsync(token).ConfigureAwait(false))
+                    {
+                        while (await reader.ReadAsync(token).ConfigureAwait(false))
+                            results[reader.GetString(0)] = reader.GetString(1);
+                    }
+                }
+            }
+
+            return results;
+        }
+
+        /// <inheritdoc />
         public async Task<List<MissionSummary>> EnumerateSummariesByVesselAsync(string vesselId, CancellationToken token = default)
         {
             if (String.IsNullOrEmpty(vesselId)) throw new ArgumentNullException(nameof(vesselId));

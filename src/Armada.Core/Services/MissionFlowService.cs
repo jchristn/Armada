@@ -62,7 +62,7 @@ namespace Armada.Core.Services
             List<MissionTreeNode> tree = MissionTreeBuilder.Build(known);
             MissionTreeNode? journey = MissionTreeBuilder.Flatten(tree).FirstOrDefault(n => n.Mission.Id == entry.Id || n.Stages.Any(s => s.Id == entry.Id));
             List<string> path = FindPath(known, journey, entry.Id);
-            await AddRescuesAsync(caller, path, token).ConfigureAwait(false);
+            await AddRescuesAsync(caller, entry.VoyageId, path, token).ConfigureAwait(false);
             // A rescue whose incident is gone is still the mission that was asked for.
             if (!path.Contains(opened.Id)) path.Add(opened.Id);
 
@@ -152,11 +152,16 @@ namespace Armada.Core.Services
             return path;
         }
 
-        private async Task AddRescuesAsync(AuthContext caller, List<string> path, CancellationToken token)
+        private async Task AddRescuesAsync(AuthContext caller, string? voyageId, List<string> path, CancellationToken token)
         {
-            foreach (string id in path.Take(MissionFlowLimits.MaxStages).ToList())
+            // A rescue stays in the voyage of what it rescues, and its link outlives the incident.
+            Dictionary<string, string> recorded = String.IsNullOrEmpty(voyageId)
+                ? new Dictionary<string, string>(StringComparer.Ordinal)
+                : await _Database.Missions.EnumerateRescuesByVoyageAsync(voyageId!, CollectionLimits.MaxLinkedIds, token).ConfigureAwait(false);
+            // The path grows while it is read, so a rescue of a rescue is found too.
+            for (int i = 0; i < path.Count && i < MissionFlowLimits.MaxStages; i++)
             {
-                List<Mission> rescues = await _Reader.FindRescuesAsync(caller, id, path, token).ConfigureAwait(false);
+                List<Mission> rescues = await _Reader.FindRescuesAsync(caller, path[i], recorded, path, token).ConfigureAwait(false);
                 path.AddRange(rescues.Select(r => r.Id));
             }
         }

@@ -159,6 +159,21 @@ describe('VoyageFlowView', () => {
     expect(node('run:build:1')).toBeInTheDocument();
   });
 
+  it('shows the status of every step of a long collapsed mission', async () => {
+    const steps = Array.from({ length: 12 }, (_, index) => stage(`s${index}`, { employeeName: `Step ${index}`, duty: 'Build', status: index === 5 ? 'Failed' : index > 5 ? 'Pending' : 'Complete', dependsOnMissionId: index ? `s${index - 1}` : null }));
+    for (const count of [6, 12]) {
+      api.getVoyageFlow.mockResolvedValue(voyageFlow([mission('s0', steps.slice(0, count), { title: 'Long one' }), mission('b', [stage('b')])]));
+      const view = await show();
+      fireEvent.click(screen.getByRole('button', { name: 'Collapse Long one' }));
+      const shown = [...node('mission:s0').querySelectorAll<HTMLElement>('.mflow-step')];
+      expect(shown).toHaveLength(count);
+      expect(shown.map((one) => one.dataset.tone).slice(0, 6)).toEqual(['done', 'done', 'done', 'done', 'done', 'failed']);
+      expect(shown[5]).toHaveAttribute('title', 'Step 5: Failed');
+      expect(node('mission:s0').querySelector('.mflow-steps')).not.toHaveTextContent('+');
+      view.unmount();
+    }
+  });
+
   it('opens a step of a collapsed mission from the list and returns to its card', async () => {
     await show();
     fireEvent.click(screen.getByRole('button', { name: 'Collapse Write the guide' }));

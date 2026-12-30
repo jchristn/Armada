@@ -17,7 +17,12 @@ export const HEADING_HEIGHT = 62;
 export const HEADING_GAP = 16;
 /** Least width of a heading, and the width of a collapsed mission. */
 export const MISSION_WIDTH = 300;
+/** Height of a collapsed mission with one row of steps. */
 export const COLLAPSED_HEIGHT = 116;
+/** Steps in a row on a collapsed card, wide and narrow, and what each further row adds. The sizes are in MissionFlow.css. */
+export const STEPS_ACROSS = 5;
+export const STEPS_DOWN = 4;
+export const STEP_ROW = 24;
 export const LANE_GAP_X = 104;
 export const LANE_GAP_Y = 36;
 /** Where arrows between missions meet a frame or a card, from its top: the middle of a heading. */
@@ -52,10 +57,17 @@ const moved = (route: FlowRoute, dx: number, dy: number): FlowRoute => ({
   ...route, points: route.points.map((point) => ({ x: point.x + dx, y: point.y + dy })), label: { x: route.label.x + dx, y: route.label.y + dy },
 });
 
-function blockOf(lane: VoyageLane, collapsed: boolean, direction: FlowDirection): Block {
+/** A collapsed card grows with its steps, so that every one of them shows its status. */
+function collapsedHeight(steps: number, direction: FlowDirection): number {
+  const rows = Math.ceil(steps / (direction === 'across' ? STEPS_ACROSS : STEPS_DOWN));
+  return COLLAPSED_HEIGHT + Math.max(0, rows - 1) * STEP_ROW;
+}
+
+function blockOf(lane: VoyageLane, steps: number | undefined, direction: FlowDirection): Block {
+  const collapsed = steps !== undefined;
   const id = missionNodeId(lane.id);
   const least = direction === 'across' ? MISSION_WIDTH : DOWN.width;
-  if (collapsed) return { id, width: least, height: COLLAPSED_HEIGHT, collapsed, boxes: [], routes: [] };
+  if (collapsed) return { id, width: least, height: collapsedHeight(steps, direction), collapsed, boxes: [], routes: [] };
   const padding = direction === 'across' ? FRAME_PADDING : FRAME_PADDING_DOWN;
   const inner = layoutFlow(lane.graph, direction);
   // A loop can run left of the first step or below the last one, so the lines and their labels count too.
@@ -92,8 +104,8 @@ function place(placed: Placed, block: Block, x: number, y: number, padding: numb
 
 /** Lay the voyage out. The graph is that of buildVoyageGraph for these lanes. */
 export function layoutVoyage(graph: FlowGraph, lanes: readonly VoyageLane[], direction: FlowDirection): FlowLayout {
-  const collapsed = new Set(graph.nodes.filter((node) => node.mission?.collapsed).map((node) => node.id));
-  const blocks = lanes.map((lane) => blockOf(lane, collapsed.has(missionNodeId(lane.id)), direction));
+  const collapsed = new Map(graph.nodes.flatMap((node) => (node.mission?.collapsed ? [[node.id, node.mission.steps.length] as const] : [])));
+  const blocks = lanes.map((lane) => blockOf(lane, collapsed.get(missionNodeId(lane.id)), direction));
   const placed: Placed = { boxes: new Map(), frames: new Map(), routes: new Map() };
   const between = graph.edges.filter((edge) => edge.between);
   const width = direction === 'across' ? placeAcross(placed, blocks, lanes, between) : placeDown(placed, blocks, lanes, between);

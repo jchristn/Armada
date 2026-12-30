@@ -239,8 +239,9 @@ the flow of a mission. It replaces the Mission Tree card.
 - **Details.** Select a step, or an arrow inside a mission, to open the same dialog as on the mission page. The address keeps
   the selected step (`?step=`), so a link opens the same dialog. The heading of a frame opens that mission's own flow, and
   Back to the voyage there returns.
-- **Collapsing.** The button on a frame collapses the mission to one card with a status for each step. Collapse all and
-  Expand all do it for every mission. A voyage with more than eight missions, or two on a phone, starts collapsed.
+- **Collapsing.** The button on a frame collapses the mission to one card with a status for each step, however many.
+  Collapse all and Expand all do it for every mission. A voyage with more than eight missions, or two on a phone, starts
+  collapsed.
 - **Moving.** Pan, zoom, fit, the arrow keys, Enter and Escape work as in the flow of a mission. Missions and steps as a list
   has the same content as text.
 

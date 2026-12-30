@@ -197,7 +197,7 @@ const crosses = (from: FlowPoint, to: FlowPoint, rect: Rect) =>
 
 const VOYAGES: Record<string, VoyageFlow> = {
   oneMission: oneMission(), parallel: parallel(), chain: chain(), withRework: withRework(3), withRescue: withRescue(), withFailure: withFailure(), notStarted: notStarted(), withIntegration: withIntegration(),
-  planAndSlices: planAndSlices(), parentCycle: parentCycle(), onlyIntegration: onlyIntegration(), twoIntegrations: twoIntegrations(), large: large(60), empty: voyageFlow([]),
+  planAndSlices: planAndSlices(), parentCycle: parentCycle(), onlyIntegration: onlyIntegration(), twoIntegrations: twoIntegrations(), large: large(60), manySteps: withRework(6), empty: voyageFlow([]),
   withoutStages: voyageFlow([mission('a', []), mission('b', buildAndReview('b'))]),
 };
 const DIRECTIONS: FlowDirection[] = ['across', 'down'];
@@ -261,6 +261,17 @@ describe('layoutVoyage', () => {
     const { layout } = laidOut(parallel(), 'across', 'collapsed');
     const box = layout.boxes.find((one) => one.id === 'mission:a');
     expect(layout.frames?.[0]).toEqual({ id: 'mission:a', x: box?.x, y: box?.y, width: 300, height: 116 });
+  });
+
+  it('makes a collapsed mission as tall as its rows of steps', () => {
+    const heights = (count: number) => DIRECTIONS.map((direction) => {
+      const steps = Array.from({ length: count }, (_, index) => stage(`s${index}`, { status: 'Complete', dependsOnMissionId: index ? `s${index - 1}` : null }));
+      return laidOut(voyageFlow([mission('s0', steps), mission('b', buildAndReview('b'))]), direction, 'collapsed').layout.frames?.[0].height;
+    });
+    expect(heights(4)).toEqual([116, 116]);
+    expect(heights(5)).toEqual([116, 140]);
+    expect(heights(6)).toEqual([140, 140]);
+    expect(heights(11)).toEqual([164, 164]);
   });
 
   it('fits a phone', () => {

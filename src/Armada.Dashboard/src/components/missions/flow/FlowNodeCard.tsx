@@ -7,9 +7,6 @@ import { avatarHue, initials } from '../../../lib/orgChartLayout';
 import FlowIcon from './FlowIcon';
 import type { FlowWords } from './useFlowWords';
 
-/** Steps shown on the card of a collapsed mission; the rest are counted. */
-const STEPS_SHOWN = 5;
-
 /** What a word beside a mission's status means. */
 const FLOW_BRANCH_HINT: Record<string, string> = {
   integration: 'Starts after every other mission in the voyage has settled.',
@@ -68,12 +65,11 @@ export default function FlowNodeCard({ flow, node, box, outcome, words, viewed, 
         </span>
         {mission.collapsed && (
           <span className="mflow-steps">
-            {mission.steps.slice(0, STEPS_SHOWN).map((step) => (
+            {mission.steps.map((step) => (
               <span key={step.id} className={`mflow-step tone-${step.tone}`} data-tone={step.tone} title={t('{{name}}: {{status}}', { name: words.title(step, flow), status: t(step.status) })}>
                 <FlowIcon tone={step.tone} /><span data-i18n-skip="true">{initials(words.title(step, flow))}</span>
               </span>
             ))}
-            {mission.steps.length > STEPS_SHOWN && <span className="mflow-attempt">+{mission.steps.length - STEPS_SHOWN}</span>}
           </span>
         )}
       </Link>

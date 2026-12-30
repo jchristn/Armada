@@ -1154,6 +1154,10 @@ namespace Armada.Core.Database.Postgresql.Implementations
             => _Summaries.EnumerateSummariesByVoyageAsync(voyageId, token);
 
         /// <inheritdoc />
+        public Task<Dictionary<string, string>> EnumerateRescuesByVoyageAsync(string voyageId, int limit, CancellationToken token = default)
+            => _Summaries.EnumerateRescuesByVoyageAsync(voyageId, limit, token);
+
+        /// <inheritdoc />
         public Task<List<MissionSummary>> EnumerateSummariesByVesselAsync(string vesselId, CancellationToken token = default)
             => _Summaries.EnumerateSummariesByVesselAsync(vesselId, token);
 
