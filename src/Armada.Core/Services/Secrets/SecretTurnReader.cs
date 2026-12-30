@@ -57,7 +57,7 @@ namespace Armada.Core.Services.Secrets
                 List<EmployeeInboxItem> held = await ReadHeldAsync(database, asked, token).ConfigureAwait(false);
                 string? outside = await FindOutsiderAsync(database, held, token).ConfigureAwait(false);
                 if (outside != null) return "This turn " + outside + ", and a request from outside Armada receives no secrets." + _AskAgain;
-                if (asked.Kind == TurnKindEnum.Message) return await FindPersonAsync(database, asked, held, token).ConfigureAwait(false) ? null : "No signed-in person of this tenant started this turn, so it receives no secrets." + _AskAgain;
+                if (asked.Kind == TurnKindEnum.Message) return await HasActiveSenderAsync(database, asked, held, token).ConfigureAwait(false) ? null : "No signed-in person of this tenant started this turn, so it receives no secrets." + _AskAgain;
                 if (asked.Kind != TurnKindEnum.FollowUp) break;
                 asked = await ReadAskingTurnAsync(database, asked, held, token).ConfigureAwait(false);
             }
@@ -79,7 +79,7 @@ namespace Armada.Core.Services.Secrets
             return item.Kind == InboxItemKindEnum.Message && item.MessageId != null && item.SenderEmployeeId == null;
         }
 
-        private static async Task<bool> FindPersonAsync(DatabaseDriver database, Turn turn, List<EmployeeInboxItem> held, CancellationToken token)
+        private static async Task<bool> HasActiveSenderAsync(DatabaseDriver database, Turn turn, List<EmployeeInboxItem> held, CancellationToken token)
         {
             foreach (string sender in held.Where(IsMessage).Select(i => i.SenderUserId ?? turn.UserId).Where(u => !String.IsNullOrEmpty(u)).Distinct(StringComparer.Ordinal))
                 if ((await database.Users.ReadAsync(turn.TenantId, sender, token).ConfigureAwait(false))?.Active == true) return true;

@@ -272,7 +272,7 @@ namespace Test.Shared.Suites.Services
             string value = SecretGrantFixture.Canary();
             await fx.GiveAsync("deploy", value).ConfigureAwait(false);
             Voyage shadow = await fx.Vault.Org.Db.Voyages.CreateAsync(new Voyage(ShadowRuns.TitlePrefix + "one") { TenantId = SecretGrantFixture.Tenant, UserId = fx.Vault.Org.Admin.UserId, IsEvaluation = true }).ConfigureAwait(false);
-            await MissionRefusedAsync(fx, await MissionAsync(fx, m => m.VoyageId = shadow.Id).ConfigureAwait(false), "deploy", "A shadow run only reads").ConfigureAwait(false);
+            await MissionRefusedAsync(fx, await MissionAsync(fx, m => m.VoyageId = shadow.Id).ConfigureAwait(false), "deploy", "A shadow run only reads", "Do this work in a normal mission").ConfigureAwait(false);
 
             Mission mission = await MissionAsync(fx).ConfigureAwait(false);
             AssertEqual(value, (await fx.Fetch.GetAsync(MissionCaller(fx, mission), "deploy").ConfigureAwait(false)).Value?.Value, "a grant for every vessel covers a mission");

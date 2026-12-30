@@ -117,6 +117,8 @@ namespace Test.Shared.Suites.Services
             await fx.GiveAsync("talks", talk, r => r.Scopes.Add(new SecretGrantScope(SecretGrantScopeKindEnum.Duty, "Converse"))).ConfigureAwait(false);
             Turn turn = await fx.TurnAsync().ConfigureAwait(false);
             await fx.RefusedAsync(turn, "one-vessel", "one-vessel", "a conversation has none", "every vessel (*)", "An admin").ConfigureAwait(false);
+            AssertEqual("The secret one-vessel is not available here. The grant covers named vessels only, and a conversation has none. An admin can grant the secret for every vessel (*) in the vault.",
+                (await fx.AskAsync(turn, "one-vessel").ConfigureAwait(false)).Message, "the advice is given once");
             await fx.RefusedAsync(turn, "builds", "covers the duties Build and not Converse", "An admin").ConfigureAwait(false);
             AssertEqual(talk, (await fx.AskAsync(turn, "talks").ConfigureAwait(false)).Value!.Value, "a grant for conversations");
 
@@ -151,11 +153,11 @@ namespace Test.Shared.Suites.Services
             await fx.GiveAsync("deploy", SecretGrantFixture.Canary()).ConfigureAwait(false);
             fx.Employee.Status = EmployeeStatusEnum.Frozen;
             await fx.Vault.Org.Db.Employees.UpdateAsync(fx.Employee).ConfigureAwait(false);
-            await fx.RefusedAsync(turn, "deploy", "is frozen").ConfigureAwait(false);
+            await fx.RefusedAsync(turn, "deploy", "is frozen", "An admin can make the employee active again").ConfigureAwait(false);
             fx.Employee.Status = EmployeeStatusEnum.Active;
             fx.Employee.RuntimeKind = EmployeeRuntimeKindEnum.Remote;
             await fx.Vault.Org.Db.Employees.UpdateAsync(fx.Employee).ConfigureAwait(false);
-            await fx.RefusedAsync(turn, "deploy", "A remote employee never receives a secret").ConfigureAwait(false);
+            await fx.RefusedAsync(turn, "deploy", "A remote employee never receives a secret", "Give this work to an employee that runs in Armada").ConfigureAwait(false);
         }
 
         private static async Task OthersAsync()
@@ -163,7 +165,7 @@ namespace Test.Shared.Suites.Services
             using SecretFetchFixture fx = await SecretFetchFixture.CreateAsync().ConfigureAwait(false);
             Turn turn = await fx.TurnAsync().ConfigureAwait(false);
             await fx.GiveAsync("brokered", SecretGrantFixture.Canary(), r => { r.DeliveryMode = SecretDeliveryModeEnum.Brokered; r.VariableName = null; }).ConfigureAwait(false);
-            await fx.RefusedAsync(turn, "brokered", "The value stays with Armada").ConfigureAwait(false);
+            await fx.RefusedAsync(turn, "brokered", "The value stays with Armada", "An admin can grant it as a variable or a file").ConfigureAwait(false);
 
             Secret key = await fx.Vault.SecretAsync("registry", SecretKindEnum.RegistryKey).ConfigureAwait(false);
             await fx.Vault.Org.Db.SecretGrants.CreateAsync(new SecretGrant
@@ -362,7 +364,7 @@ namespace Test.Shared.Suites.Services
 
             Mission elsewhere = await MissionAsync(fx, fx.Vault.Org.Vessel2.Id, null).ConfigureAwait(false);
             answer = await fx.Fetch.GetAsync(MissionCaller(fx, elsewhere), "deploy").ConfigureAwait(false);
-            AssertContains("does not cover this vessel", answer.Message);
+            AssertContains("The grant does not cover this vessel. An admin can grant it for this vessel in the vault.", answer.Message);
             Mission remote = await MissionAsync(fx, fx.Vault.Org.Vessel1.Id, "hbr_elsewhere").ConfigureAwait(false);
             answer = await fx.Fetch.GetAsync(MissionCaller(fx, remote), "deploy").ConfigureAwait(false);
             AssertContains("does not let it be sent to Harbor hbr_elsewhere", answer.Message, "the Harbor the mission was given to");

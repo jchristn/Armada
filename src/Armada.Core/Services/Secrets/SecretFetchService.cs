@@ -88,7 +88,7 @@ namespace Armada.Core.Services.Secrets
             if (delivery == null)
             {
                 foreach (SecretWithheld withheld in plan.Withheld) SecretDeliveryTelemetry.RecordWithheld(withheld.Reason, run.Kind);
-                List<string> why = plan.Withheld.Select(Explain).Distinct(StringComparer.Ordinal).ToList();
+                List<string> why = plan.Withheld.Select(w => Explain(w, run.Kind)).Distinct(StringComparer.Ordinal).ToList();
                 return Refuse(EmployeeWriteStatusEnum.Forbidden, "The secret " + found.Name + " is not available here. " + (why.Count > 0 ? String.Join(" ", why) : NotGranted(found.Name, run, held)));
             }
 
@@ -145,15 +145,20 @@ namespace Armada.Core.Services.Secrets
             });
         }
 
-        private static string Explain(SecretWithheld withheld)
+        private static string Explain(SecretWithheld withheld, SecretRunKindEnum kind)
         {
             switch (withheld.Reason)
             {
                 case SecretWithheldEnum.GrantEnded: return withheld.Message + " An admin can grant the secret again in the vault.";
                 case SecretWithheldEnum.SecretExpired: return withheld.Message + " An admin can renew it in the vault.";
-                case SecretWithheldEnum.WrongVessel: return withheld.Message.Contains("An admin", StringComparison.Ordinal) ? withheld.Message : withheld.Message + " An admin can grant it for this vessel in the vault.";
+                // The planner already says what to change for a conversation.
+                case SecretWithheldEnum.WrongVessel: return kind == SecretRunKindEnum.Turn ? withheld.Message : withheld.Message + " An admin can grant it for this vessel in the vault.";
                 case SecretWithheldEnum.WrongDuty: return withheld.Message + " An admin can widen the grant in the vault.";
                 case SecretWithheldEnum.WrongHost: return withheld.Message + " Run this work on the right host, or let an admin name this Harbor in the grant.";
+                case SecretWithheldEnum.ShadowRun: return withheld.Message + " Do this work in a normal mission.";
+                case SecretWithheldEnum.EmployeeInactive: return withheld.Message + " An admin can make the employee active again.";
+                case SecretWithheldEnum.RemoteEmployee: return withheld.Message + " Give this work to an employee that runs in Armada.";
+                case SecretWithheldEnum.Brokered: return withheld.Message + " An admin can grant it as a variable or a file in the vault.";
                 default: return withheld.Message;
             }
         }
