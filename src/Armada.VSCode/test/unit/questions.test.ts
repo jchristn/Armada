@@ -8,7 +8,9 @@ import * as vscode from 'vscode';
 import { ConnectionManager } from '../../src/connection/connectionManager';
 import { useCatalog } from '../../src/i18n';
 import { AskViewProvider } from '../../src/surfaces/ask/askView';
+import { ConversationsChat, registerConversations } from '../../src/surfaces/ask/conversationsTree';
 import { hostHandledRoute } from '../../src/surfaces/dashboard/protocol';
+import { OpsCommandDeps, registerOpsCommands } from '../../src/surfaces/ops/opsCommands';
 import { domainsForEvent } from '../../src/surfaces/ops/opsStore';
 import { ArmadaEventBus } from '../../src/transport/eventBus';
 import { MockFetch, MockResponse, page as listPage, useMock } from '../fakes/fetch';
@@ -50,6 +52,10 @@ interface Chat {
   /** What the page keeps through a reload. */
   state: () => unknown;
   emit: (type: string, data: unknown) => void;
+  /** What the page's script threw. */
+  errors: string[];
+  /** The connection is back after events were missed. */
+  poll: () => void;
   card: () => HTMLElement;
   button: (name: string) => HTMLButtonElement;
   pick: (label: string) => void;
@@ -82,6 +88,7 @@ async function open(messages: Body[], answers: { answer?: MockResponse; dismiss?
   let host: (message: unknown) => void = () => undefined;
   let window: JsdomWindow | undefined;
   let state = answers.pageState;
+  const errors: string[] = [];
   const webview = {
     options: {}, cspSource: '', html: '',
     postMessage: async (data: unknown) => { window?.dispatchEvent(new window.MessageEvent('message', { data: structuredClone(data) })); return true; },
@@ -90,7 +97,8 @@ async function open(messages: Body[], answers: { answer?: MockResponse; dismiss?
   const original = vscode.window.createWebviewPanel;
   (vscode.window as unknown as { createWebviewPanel: unknown }).createWebviewPanel = () => ({ webview, title: '', reveal: () => undefined, onDidDispose: () => nothing, dispose: () => undefined });
   let emit: (event: unknown) => void = () => undefined;
-  const bus = { subscribe: (listener: (event: unknown) => void) => { emit = listener; return nothing; }, onPoll: () => nothing } as unknown as ArmadaEventBus;
+  let poll: () => void = () => undefined;
+  const bus = { subscribe: (listener: (event: unknown) => void) => { emit = listener; return nothing; }, onPoll: (listener: () => void) => { poll = listener; return nothing; } } as unknown as ArmadaEventBus;
   const connection = { active: { baseUrl: 'http://armada.test:7890', dashboardUrl: '' }, state: { phase: 'connected', identity: { userId: 'usr_1' } }, connected: true, onDidChange: () => nothing } as unknown as ConnectionManager;
   const chat = new AskViewProvider({ extensionUri: vscode.Uri.file('/ext'), connection, bus, globalState: new FakeMemento() as unknown as vscode.Memento });
   chat.openInEditor();
@@ -98,6 +106,7 @@ async function open(messages: Body[], answers: { answer?: MockResponse; dismiss?
     runScripts: 'dangerously',
     beforeParse: (w) => {
       window = w;
+      w.addEventListener('error', (event) => errors.push(event.message));
       (w as unknown as { Element: { prototype: Element } }).Element.prototype.scrollIntoView = function reached(this: Element) { this.setAttribute('data-reached', 'yes'); };
       w.acquireVsCodeApi = () => ({ postMessage: (message: unknown) => host(structuredClone(message)), getState: () => state, setState: (next: unknown) => { state = structuredClone(next); } });
     },
@@ -108,9 +117,10 @@ async function open(messages: Body[], answers: { answer?: MockResponse; dismiss?
   await until(() => !!document.querySelector('.msg'), 'the conversation shows');
   const card = (): HTMLElement => document.querySelector('[data-questions="cqs_1"]') as HTMLElement;
   return {
-    document, chat, mock, card,
+    document, chat, mock, card, errors,
     state: () => state,
     emit: (type, data) => emit({ type, data }),
+    poll: () => poll(),
     button: (name) => {
       const found = Array.from(card().querySelectorAll('button')).find((b) => b.textContent === name && !b.hidden);
       assert.ok(found, `no button ${name}`);
@@ -285,5 +295,154 @@ describe('the questions of an executive in the chat', () => {
     useCatalog(catalog, 'de');
     chat.chat.relabel();
     await until(() => chat.document.documentElement.dir === 'ltr', 'the direction follows the language');
+  });
+});
+
+describe('the questions of an executive in the chat when things go wrong', () => {
+  afterEach(() => {
+    cleanups.splice(0).forEach((clean) => clean());
+    useCatalog(null, 'en');
+    fake.reset();
+    useMock(new MockFetch());
+  });
+  const ANSWER = '/api/v1/conversations/ath_1/questions/cqs_1/answer';
+  const DISMISS = '/api/v1/conversations/ath_1/questions/cqs_1/dismiss';
+  const outcome = (chat: Chat): string => chat.card().querySelector('.outcome')?.textContent ?? '';
+  const failed = (chat: Chat): Promise<void> => until(() => !!chat.card().querySelector('.error') && !(chat.card().querySelector('.error') as HTMLElement).hidden, 'the reason is said');
+  const later = (sequence: number): Body => ({ Id: `amg_${sequence}`, ConversationId: 'ath_1', Sequence: sequence, Role: 'Assistant', Kind: 'Text', ContentText: `later ${sequence}` });
+
+  it('the own answer arrived although its response was lost: says so without "Nothing was sent"', async () => {
+    const messages = [messageOf(setOf([DATABASE]))];
+    const chat = await open(messages, { answer: CLOSED });
+    chat.pick('SQLite');
+    messages[0] = messageOf(setOf([DATABASE], { State: 'Answered', ClosedByUserId: 'usr_1', Answers: [{ Question: 1, Choices: [1] }] }));
+    chat.button('Send the answer').click();
+    await until(() => chat.card().classList.contains('closed'), 'the card closes');
+    assert.strictEqual(outcome(chat), 'You answered these questions.');
+  });
+
+  it('closed, but what became of it cannot be read: the reason shows, the input stays, and Send works again', async () => {
+    const answers: { answer: MockResponse } = { answer: CLOSED };
+    const messages = [messageOf(setOf([DATABASE]))];
+    const chat = await open(messages, answers);
+    chat.pick('SQLite');
+    chat.write(0, 'for now');
+    const read = globalThis.fetch;
+    globalThis.fetch = (async (input: string, init?: RequestInit) => { if (/\/messages(\/|\?|$)/.test(input)) throw new Error('offline'); return read(input, init); }) as typeof fetch;
+    chat.button('Send the answer').click();
+    await failed(chat);
+    globalThis.fetch = read;
+    assert.ok(!chat.card().classList.contains('closed'));
+    assert.strictEqual(chat.card().querySelector<HTMLInputElement>('input')?.checked, true);
+    assert.strictEqual(chat.card().querySelector('textarea')?.value, 'for now');
+    assert.ok(JSON.stringify(chat.state()).includes('for now'), 'the draft is kept');
+    const given = [{ Question: 1, Choices: [1], Text: 'for now' }];
+    answers.answer = answered([DATABASE], given);
+    messages[0] = messageOf(setOf([DATABASE], { State: 'Answered', ClosedByUserId: 'usr_1', Answers: given }));
+    chat.button('Send the answer').click();
+    await until(() => chat.card().classList.contains('closed'), 'the second try closes the card');
+    assert.deepStrictEqual(chat.mock.calls('POST', ANSWER).map((call) => call.body), [{ Answers: given }, { Answers: given }]);
+  });
+
+  it('a dismissal that comes after an answer shows that answer', async () => {
+    const messages = [messageOf(setOf([DATABASE]))];
+    const chat = await open(messages, { dismiss: CLOSED });
+    messages[0] = messageOf(setOf([DATABASE], { State: 'Answered', ClosedByUserId: 'usr_2', Answers: [{ Question: 1, Choices: [2] }] }));
+    chat.button('Dismiss').click();
+    await until(() => chat.card().classList.contains('closed'), 'the card closes');
+    assert.strictEqual(outcome(chat), 'Nothing was sent, because the questions were already closed. Somebody else answered these questions.');
+    assert.deepStrictEqual(Array.from(chat.card().querySelectorAll('li')).map((l) => l.textContent), ['PostgreSQL']);
+  });
+
+  it('sends once: while the answer is on its way nothing on the card can be used, and an event that overtakes the 409 is explained', async () => {
+    const messages = [messageOf(setOf([DATABASE]))];
+    const chat = await open(messages, { answer: CLOSED });
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    const send = globalThis.fetch;
+    globalThis.fetch = (async (input: string, init?: RequestInit) => { const response = await send(input, init); if (input.endsWith(ANSWER)) await held; return response; }) as typeof fetch;
+    chat.pick('SQLite');
+    const button = chat.button('Send the answer');
+    button.click();
+    button.click();
+    await until(() => button.textContent === 'Sending...', 'the card says that it sends');
+    assert.deepStrictEqual([button.disabled, chat.button('Dismiss').disabled, chat.card().querySelector('fieldset')?.disabled], [true, true, true]);
+    button.click();
+    chat.button('Dismiss').click();
+    messages[0] = messageOf(setOf([DATABASE], { State: 'Answered', ClosedByUserId: 'usr_2', Answers: [{ Question: 1, Choices: [2] }] }));
+    chat.emit('question.closed', { conversationId: 'ath_1', questionSet: { id: 'cqs_1', conversationId: 'ath_1', messageId: 'amg_9', employeeId: 'emp_1', state: 'Answered', closedByUserId: 'usr_2', questions: [{ question: 'Which database?', kind: 'SingleChoice', options: [{ label: 'SQLite' }, { label: 'PostgreSQL' }] }], answers: [{ question: 1, choices: [2] }] } });
+    await until(() => outcome(chat) === 'Somebody else answered these questions.', 'the event closes the card');
+    release();
+    await until(() => outcome(chat) === 'Nothing was sent, because the questions were already closed. Somebody else answered these questions.', 'the refusal is explained');
+    assert.strictEqual(chat.mock.calls('POST', ANSWER).length, 1);
+    assert.strictEqual(chat.mock.calls('POST', DISMISS).length, 0);
+  });
+
+  it('blanks are no answer, nor are several choices that were all taken back', async () => {
+    const chat = await open([messageOf(setOf([PLATFORMS, NAME]))]);
+    chat.pick('Linux');
+    chat.write(1, 'Harbor');
+    assert.strictEqual(chat.button('Send the answer').disabled, false);
+    chat.write(1, ' \n ');
+    assert.strictEqual(chat.button('Send the answer').disabled, true);
+    chat.write(1, 'Harbor');
+    chat.pick('Linux');
+    assert.strictEqual(chat.button('Send the answer').disabled, true);
+    assert.strictEqual(chat.card().querySelector('[role="status"]')?.textContent, '1 of 2 questions answered');
+  });
+
+  it('an answered card reads each kind of answer back, and only what was chosen', async () => {
+    const chat = await open([messageOf(setOf([DATABASE, PLATFORMS, SHIP, NAME], { State: 'Answered', ClosedByUserId: 'usr_1', Answers: [
+      { Question: 4, Choices: [], Text: 'Harbor' }, { Question: 1, Choices: [], Text: 'Whatever you run' }, { Question: 2, Choices: [1, 3], Text: 'Linux first' }, { Question: 3, Choices: [2] },
+    ] }))]);
+    assert.deepStrictEqual(Array.from(chat.card().querySelectorAll('dd')).map((d) => [Array.from(d.querySelectorAll('li')).map((l) => l.textContent), d.querySelector('.said')?.textContent ?? '']), [
+      [[], 'Whatever you run'], [['Linux', 'Windows'], 'Linux first'], [['No'], ''], [[], 'Harbor'],
+    ]);
+  });
+
+  it('questions closed while the connection was down are closed when it is back', async () => {
+    const messages = [messageOf(setOf([NAME]))];
+    const chat = await open(messages);
+    chat.write(0, 'half an ans');
+    messages[0] = messageOf(setOf([NAME], { State: 'Superseded', ClosedByUserId: 'usr_2' }));
+    chat.poll();
+    await until(() => chat.card().classList.contains('closed'), 'the card closes');
+    assert.strictEqual(outcome(chat), 'A message was written instead, so these questions are closed.');
+    assert.ok(!JSON.stringify(chat.state()).includes('half an ans'), 'the draft is gone');
+  });
+
+  it('keeps the message a page of the version before had saved', async () => {
+    const chat = await open([messageOf(setOf([NAME]))], { pageState: { draft: 'a message' } });
+    assert.strictEqual((chat.document.getElementById('input') as HTMLTextAreaElement).value, 'a message');
+    chat.write(0, 'Harbor');
+    assert.deepStrictEqual(chat.state(), { draft: 'a message', questions: { cqs_1: [{ choices: [], text: 'Harbor' }] } });
+    assert.deepStrictEqual(chat.errors, []);
+  });
+
+  it('a link to questions that are gone opens the conversation and does not page through its history', async () => {
+    const pagedBack = (chat: Chat): number => chat.mock.requests.filter((r) => /\/messages(\/enumerate)?$/.test(r.path) && (r.query.get('beforeSequence') ?? r.body?.BeforeSequence)).length;
+    const gone = await open([later(20)], { older: [later(3)], reveal: 'cqs_other' });
+    assert.match(gone.document.body.textContent ?? '', /later 20/);
+    assert.strictEqual(pagedBack(gone), 0);
+    // The same setup does page back for questions that wait, so the count above can see it.
+    const waiting = await open([later(20)], { older: [messageOf(setOf([NAME]))], reveal: 'cqs_1' });
+    assert.ok(pagedBack(waiting) > 0);
+  });
+
+  it('the Needs You item opens the conversation at the card, and asks nothing itself', async () => {
+    const opened: unknown[][] = [];
+    const chat = { conversationId: null, onDidChangeThread: () => nothing, openConversation: async (...args: unknown[]) => { opened.push(args); } } as unknown as ConversationsChat;
+    const mock = useMock(new MockFetch().otherwise(() => ({ json: listPage([]) })));
+    const event = (): vscode.Disposable => nothing;
+    const registered = [
+      ...registerConversations(chat, () => true, event as never, event, event),
+      ...registerOpsCommands({ store: { inbox: [], refresh: async () => undefined } } as unknown as OpsCommandDeps),
+    ];
+    cleanups.push(() => registered.forEach((one) => one.dispose()));
+    fake.executeHandlers.set('armada.conversations.open', (...args: unknown[]) => fake.registered.get('armada.conversations.open')?.(...args));
+    const item = { id: 'cqs_1', kind: 'question', entityType: 'conversation_question_set', entityId: 'cqs_1', title: 'Ada asks: Which database?', href: '/conversations/ath_1', questionSet: { id: 'cqs_1', conversationId: 'ath_1', questions: [], state: 'Open' } };
+    await fake.registered.get('armada.inbox.open')?.(item);
+    assert.deepStrictEqual(opened, [['ath_1', 'cqs_1']]);
+    assert.strictEqual(mock.requests.filter((r) => /answer|dismiss/.test(r.path)).length, 0);
   });
 });

@@ -287,6 +287,16 @@ describe('notification taps and actions', () => {
     expect(native.clearLastResponse).toHaveBeenCalled();
   });
 
+  it('a tap on a question opens its conversation at the card, and nothing is answered', async () => {
+    await mountApp();
+    await signIn();
+    const deviceId = await registeredDeviceId();
+    await act(async () => { native.respond({ data: { url: '/conversations/ath_1', kind: 'question', entityId: 'cqs_1', conversationId: 'ath_1', category: 'Proposal', deviceId }, actionIdentifier: null }); });
+    await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/conversations/ath_1?question=cqs_1'));
+    expect(api.answerInboxItem).not.toHaveBeenCalled();
+    expect(api.answerConversationQuestions).not.toHaveBeenCalled();
+  });
+
   it('a tap with an unsafe link opens nothing', async () => {
     await mountApp();
     await signIn();
