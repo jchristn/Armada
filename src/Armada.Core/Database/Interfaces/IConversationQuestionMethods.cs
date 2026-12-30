@@ -83,6 +83,27 @@ namespace Armada.Core.Database.Interfaces
         Task<bool> TryCloseAsync(ConversationQuestionSet set, CancellationToken token = default);
 
         /// <summary>
+        /// Record on an open set which message a person is writing instead of using the card. Call it before the message is
+        /// stored: once it is, the set is replied to and must close as Superseded, also after a stop in between.
+        /// </summary>
+        /// <param name="id">Set id.</param>
+        /// <param name="messageId">Id of the message.</param>
+        /// <param name="userId">The person who writes it.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        Task SetReplyAsync(string id, string messageId, string? userId, CancellationToken token = default);
+
+        /// <summary>
+        /// List the sets that are still open although the message recorded with <see cref="SetReplyAsync"/> is stored, oldest
+        /// first. Their AnswerMessageId and ClosedByUserId name that message and its writer.
+        /// </summary>
+        /// <param name="conversationId">Conversation, or null for all.</param>
+        /// <param name="limit">Most sets.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The sets.</returns>
+        Task<List<ConversationQuestionSet>> EnumerateRepliedAsync(string? conversationId, int limit, CancellationToken token = default);
+
+        /// <summary>
         /// List the answered sets whose answer is not in the conversation and its queue yet, oldest first.
         /// </summary>
         /// <param name="limit">Most sets.</param>

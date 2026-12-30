@@ -206,6 +206,21 @@ namespace Armada.Core.Services.Ask
             return true;
         }
 
+        /// <summary>
+        /// Close the sets whose person wrote a message instead, where that message is stored and the close was cut off. Hold the
+        /// queue of the conversation, and call it before a turn reads the message.
+        /// </summary>
+        /// <param name="conversation">Conversation.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when conversation is null.</exception>
+        public async Task FinishSupersededAsync(Conversation conversation, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(conversation);
+            foreach (ConversationQuestionSet set in await _Database.ConversationQuestions.EnumerateRepliedAsync(conversation.Id, 1, token).ConfigureAwait(false))
+                await CloseAsync(conversation, set, ConversationQuestionStateEnum.Superseded, set.ClosedByUserId, set.AnswerMessageId, token).ConfigureAwait(false);
+        }
+
         // Its conversation was deleted, and the set with it.
         internal void Forget(ConversationQuestionSet set)
         {

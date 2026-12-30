@@ -136,6 +136,28 @@ namespace Armada.Core.Database
         }
 
         /// <inheritdoc />
+        public Task SetReplyAsync(string id, string messageId, string? userId, CancellationToken token = default)
+        {
+            return _Sql.WriteAsync((DbConnection conn, DbTransaction tx) => _Sql.ExecuteAsync(conn, tx, "UPDATE conversation_question_sets SET answer_message_id = @message, closed_by_user_id = @user WHERE id = @id AND state = 'Open';", cmd =>
+            {
+                _Sql.Add(cmd, "@message", messageId);
+                _Sql.Add(cmd, "@user", userId);
+                _Sql.Add(cmd, "@id", id);
+            }, token), token);
+        }
+
+        /// <inheritdoc />
+        public Task<List<ConversationQuestionSet>> EnumerateRepliedAsync(string? conversationId, int limit, CancellationToken token = default)
+        {
+            string where = conversationId == null ? "state = 'Open'" : "open_conversation_id = @conversation";
+            return _Sql.QueryAsync("SELECT " + _Columns + " FROM conversation_question_sets WHERE " + where
+                + " AND EXISTS (SELECT 1 FROM conversation_messages m WHERE m.id = conversation_question_sets.answer_message_id) ORDER BY created_utc, id " + _Sql.Page(0, limit) + ";", cmd =>
+                {
+                    if (conversationId != null) _Sql.Add(cmd, "@conversation", conversationId);
+                }, MapStored, token);
+        }
+
+        /// <inheritdoc />
         public Task<List<ConversationQuestionSet>> EnumerateUnfiledAnswersAsync(int limit, CancellationToken token = default)
         {
             return QueryAsync("state = 'Answered' AND answer_filed = 0", null, " ORDER BY closed_utc, id", limit, token);
@@ -180,7 +202,17 @@ namespace Armada.Core.Database
             return String.IsNullOrEmpty(text) ? new List<T>() : JsonSerializer.Deserialize<List<T>>(text) ?? new List<T>();
         }
 
+        // An open set shows no answer: a message recorded on it may never have been stored.
         private ConversationQuestionSet Map(DbDataReader reader)
+        {
+            ConversationQuestionSet set = MapStored(reader);
+            if (set.State != ConversationQuestionStateEnum.Open) return set;
+            set.AnswerMessageId = null;
+            set.ClosedByUserId = null;
+            return set;
+        }
+
+        private ConversationQuestionSet MapStored(DbDataReader reader)
         {
             return new ConversationQuestionSet
             {

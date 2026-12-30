@@ -256,8 +256,10 @@ namespace Armada.Server.Ask
                 ConversationMessage message = new ConversationMessage { UserId = auth.UserId, Role = ConversationMessageRoleEnum.User, Kind = ConversationMessageKindEnum.Text, ContentText = content };
                 // A person who writes instead of answering the card has answered: the turn is told what was asked.
                 ConversationQuestionSet? asked = CallerKinds.IsRun(auth) ? null : await _Conversations.Questions.ReadOpenAsync(conversation, token).ConfigureAwait(false);
+                // Recorded first: from the moment the message is stored the set closes, also when the Admiral stops in between.
+                if (asked != null) await _Database.ConversationQuestions.SetReplyAsync(asked.Id, message.Id, auth.UserId, token).ConfigureAwait(false);
                 EmployeeInboxItem item = await _Queue.FileMessageAsync(conversation, message, request?.ShowThinking == true, token, asked == null ? null : ConversationQuestionText.SupersededNote(asked)).ConfigureAwait(false);
-                if (asked != null) await _Conversations.Questions.CloseAsync(conversation, asked, ConversationQuestionStateEnum.Superseded, auth.UserId, message.Id, token).ConfigureAwait(false);
+                if (asked != null) await _Conversations.Questions.CloseAsync(conversation, asked, ConversationQuestionStateEnum.Superseded, auth.UserId, message.Id, CancellationToken.None).ConfigureAwait(false);
                 response.MessageId = message.Id;
                 AskTurnHandle? handle = await TryStartAsync(conversation, TurnKindEnum.Message, item).ConfigureAwait(false);
                 if (handle != null) response.TurnId = handle.TurnId;

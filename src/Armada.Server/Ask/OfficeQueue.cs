@@ -252,6 +252,7 @@ namespace Armada.Server.Ask
         public async Task<List<EmployeeInboxItem>> DeliverAsync(Conversation conversation, Turn turn, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(turn);
+            await FinishSupersededAsync(conversation, token).ConfigureAwait(false);
             List<EmployeeInboxItem> held = new List<EmployeeInboxItem>();
             List<EmployeeInboxItem> waiting = InboxSection.Order(await WaitingAsync(conversation, token).ConfigureAwait(false));
             InboxTelemetry.Depth(waiting.Count);
@@ -398,10 +399,33 @@ namespace Armada.Server.Ask
 
         #region Private-Methods
 
-        // What a stop left half done: an answer that is stored and not yet a message, and questions nobody ever saw.
+        // A message that was typed instead of an answer tells its turn that the questions are closed, so they are by then.
+        private async Task FinishSupersededAsync(Conversation conversation, CancellationToken token)
+        {
+            try
+            {
+                await _Conversations.Questions.FinishSupersededAsync(conversation, token).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
+            {
+                _Logging.Warn(_Header + "the questions of conversation " + conversation.Id + " that were replied to could not be closed: " + ex.Message);
+            }
+        }
+
+        // What a stop left half done: questions nobody ever saw, questions still open although a message was typed instead, and
+        // an answer that is stored and not yet a message.
         private async Task FinishQuestionsAsync(CancellationToken token)
         {
             await _Database.ConversationQuestions.DeleteUnshownAsync(token).ConfigureAwait(false);
+            foreach (ConversationQuestionSet set in await _Database.ConversationQuestions.EnumerateRepliedAsync(null, 1000, token).ConfigureAwait(false))
+            {
+                using (await LockAsync(set.ConversationId, token).ConfigureAwait(false))
+                {
+                    Conversation? conversation = await _Conversations.ReadConversationInternalAsync(set.ConversationId, token).ConfigureAwait(false);
+                    if (conversation != null) await FinishSupersededAsync(conversation, token).ConfigureAwait(false);
+                }
+            }
+
             foreach (ConversationQuestionSet set in await _Database.ConversationQuestions.EnumerateUnfiledAnswersAsync(1000, token).ConfigureAwait(false))
             {
                 try

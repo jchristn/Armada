@@ -14,6 +14,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Server.Ask;
     using Armada.Server.Mcp.Tools;
     using Test.Shared.Infrastructure;
+    using Test.Shared.Infrastructure.CrashPoints;
     using Touchstone.Core;
     using static Test.Shared.Infrastructure.Asserts;
 
@@ -45,6 +46,9 @@ namespace Test.Shared.Suites.Services
                 Case("answer_during_a_turn", "An answer that arrives while a turn runs waits and starts the next one", TestTags.Positive, DuringTurnAsync),
                 Case("answer_after_restart", "A set survives a restart, and its answer starts a turn", TestTags.Reliability, AfterRestartAsync),
                 Case("stopped_while_answering", "An answer that closed the set before the Admiral stopped is delivered once at the start", TestTags.Reliability, StoppedWhileAnsweringAsync),
+                Case("stopped_while_typing", "A typed message that was stored before the Admiral stopped closes the set at the start, before its turn runs once", TestTags.Reliability, StoppedWhileTypingAsync),
+                Case("stopped_before_the_message", "A typed message that never arrived leaves the set open, and it can still be answered or replied to", TestTags.Reliability, StoppedBeforeMessageAsync),
+                Case("close_cut_off", "A set that a stored message replied to closes before the next turn reads that message, without a restart", TestTags.Reliability, CloseCutOffAsync),
                 Case("needs_you", "The open set waits in Needs You with a link to its conversation and leaves when it closes", TestTags.Positive, NeedsYouAsync),
                 Case("conversation_deleted", "Deleting the conversation takes its questions along and clears what announced them", TestTags.Positive, DeletedAsync)
             });
@@ -387,6 +391,95 @@ namespace Test.Shared.Suites.Services
             AssertContains("> Which database?\n\nPostgreSQL", h.Runner.Calls[0].Prompt);
             ConversationMessage said = (await MessagesAsync(h, thread).ConfigureAwait(false)).Single(m => m.Role == ConversationMessageRoleEnum.User);
             AssertEqual(set.AnswerMessageId, said.Id);
+        }
+
+        private static async Task StoppedWhileTypingAsync(AskTestHarness h)
+        {
+            AuthContext owner = Person(Constants.DefaultUserId);
+            string[] kind = new[] { InboxItemKinds.Question };
+            InboxService inbox = new InboxService(h.Db.Driver, h.Logging, h.Settings);
+            Conversation thread = await ThreadAsync(h, owner).ConfigureAwait(false);
+            Conversation other = await ThreadAsync(h, owner).ConfigureAwait(false);
+            ConversationQuestionSet set = await AskAsync(h, thread).ConfigureAwait(false);
+            ConversationQuestionSet untouched = await AskAsync(h, other).ConfigureAwait(false);
+            AssertEqual(CrashRunOutcomeEnum.Crashed, await CrashRun.RunAsync(CrashPointNames.InboxMessageStored, () => SendAsync(h, owner, thread, "No, wait for tomorrow.")).ConfigureAwait(false));
+            ConversationQuestionSet left = await StoredAsync(h, set).ConfigureAwait(false);
+            AssertEqual(ConversationQuestionStateEnum.Open, left.State, "as far as it got");
+            AssertNull(left.AnswerMessageId, "an open set shows no answer");
+            AssertNull(left.ClosedByUserId);
+            AssertEqual(2L, await inbox.CountAsync(owner, kind).ConfigureAwait(false));
+
+            List<string> closed = new List<string>();
+            ConversationQuestionStateEnum? whenRun = null;
+            h.Runner.BeforeGate = options => whenRun = StoredAsync(h, set).GetAwaiter().GetResult().State;
+            for (int start = 0; start < 2; start++)
+            {
+                ConversationService threads = new ConversationService(h.Db.Driver, h.Settings, h.Logging);
+                threads.Questions.OnClosed = gone => closed.Add(gone.Id + " " + gone.State);
+                AskTurnCoordinator turns = Restarted(h, threads);
+                await turns.RecoverAsync().ConfigureAwait(false);
+                await turns.ResumeAsync().ConfigureAwait(false);
+                await UntilCallsAsync(h, 1).ConfigureAwait(false);
+                AssertTrue(await AskTestHarness.WaitUntilAsync(async () => turns.ActiveTurnId(thread.Id) == null && await h.PendingAsync(thread.Id).ConfigureAwait(false) == 0, 30000).ConfigureAwait(false));
+            }
+
+            AssertEqual(1, h.Runner.Calls.Count, "the reply runs once");
+            AssertContains("No, wait for tomorrow.", h.Runner.Calls[0].Prompt);
+            AssertContains("Your questions (" + set.Id + ") were open", h.Runner.Calls[0].Prompt);
+            AssertEqual(ConversationQuestionStateEnum.Superseded, whenRun, "closed before the reply is read");
+            AssertEqual(set.Id + " Superseded", String.Join(",", closed), "told once, for this set only");
+            ConversationQuestionSet stored = await StoredAsync(h, set).ConfigureAwait(false);
+            ConversationMessage said = (await MessagesAsync(h, thread).ConfigureAwait(false)).Single(m => m.Role == ConversationMessageRoleEnum.User);
+            AssertEqual(said.Id, stored.AnswerMessageId);
+            AssertEqual(owner.UserId, stored.ClosedByUserId);
+            AssertNotNull(stored.ClosedUtc);
+            AssertEqual(untouched.Id, (await inbox.EnumerateAsync(owner, new EnumerationQuery { MaxResults = 100 }, kind).ConfigureAwait(false)).Objects.Single().Id, "only the other conversation still waits");
+            AssertEqual(ConversationQuestionStateEnum.Open, (await AskAsync(h, thread).ConfigureAwait(false)).State, "the next questions can be asked");
+        }
+
+        private static async Task StoppedBeforeMessageAsync(AskTestHarness h)
+        {
+            AuthContext owner = Person(Constants.DefaultUserId);
+            foreach (bool type in new[] { false, true })
+            {
+                Conversation thread = await ThreadAsync(h, owner).ConfigureAwait(false);
+                ConversationQuestionSet set = await AskAsync(h, thread).ConfigureAwait(false);
+                int calls = h.Runner.Calls.Count;
+                AssertEqual(CrashRunOutcomeEnum.Crashed, await CrashRun.RunAsync(CrashPointNames.InboxItemFiled, () => SendAsync(h, owner, thread, "lost words")).ConfigureAwait(false));
+                ConversationService threads = new ConversationService(h.Db.Driver, h.Settings, h.Logging);
+                AskTurnCoordinator turns = Restarted(h, threads);
+                await turns.ResumeAsync().ConfigureAwait(false);
+                AssertEqual(ConversationQuestionStateEnum.Open, (await StoredAsync(h, set).ConfigureAwait(false)).State, "nobody replied");
+                AssertEqual(0, await h.PendingAsync(thread.Id).ConfigureAwait(false), "the item without a message is dropped");
+                AssertEqual(calls, h.Runner.Calls.Count, "no turn");
+
+                if (type) AssertEqual(202, (await turns.SendMessageAsync(owner, thread.Id, new ConversationMessageSendRequest { Content = "said again" }).ConfigureAwait(false)).StatusCode);
+                else await new QuestionAnswerService(h.Db.Driver, threads, turns).AnswerAsync(owner, thread.Id, set.Id, Request(Answer(1, null, 1))).ConfigureAwait(false);
+                await UntilCallsAsync(h, calls + 1).ConfigureAwait(false);
+                AssertTrue(await AskTestHarness.WaitUntilAsync(() => Task.FromResult(turns.ActiveTurnId(thread.Id) == null), 30000).ConfigureAwait(false));
+                ConversationQuestionSet stored = await StoredAsync(h, set).ConfigureAwait(false);
+                AssertEqual(type ? ConversationQuestionStateEnum.Superseded : ConversationQuestionStateEnum.Answered, stored.State);
+                AssertEqual((await MessagesAsync(h, thread).ConfigureAwait(false)).Single(m => m.Role == ConversationMessageRoleEnum.User).Id, stored.AnswerMessageId, "the message that did arrive");
+                AssertFalse(h.Runner.Calls[calls].Prompt.Contains("lost words", StringComparison.Ordinal));
+            }
+        }
+
+        private static async Task CloseCutOffAsync(AskTestHarness h)
+        {
+            AuthContext owner = Person(Constants.DefaultUserId);
+            Conversation thread = await ThreadAsync(h, owner).ConfigureAwait(false);
+            ConversationQuestionSet set = await AskAsync(h, thread).ConfigureAwait(false);
+            // As far as a typed message got when closing the set failed: recorded, stored and queued.
+            ConversationMessage reply = new ConversationMessage { UserId = owner.UserId, Role = ConversationMessageRoleEnum.User, ContentText = "neither" };
+            await h.Db.Driver.ConversationQuestions.SetReplyAsync(set.Id, reply.Id, owner.UserId).ConfigureAwait(false);
+            await h.Turns.Queue.FileMessageAsync(thread, reply, false, default, ConversationQuestionText.SupersededNote(set)).ConfigureAwait(false);
+            AssertTrue(await h.Turns.StartNextAsync(thread.Id).ConfigureAwait(false));
+            await UntilCallsAsync(h, 1).ConfigureAwait(false);
+            await UntilIdleAsync(h, thread).ConfigureAwait(false);
+            ConversationQuestionSet stored = await StoredAsync(h, set).ConfigureAwait(false);
+            AssertEqual(ConversationQuestionStateEnum.Superseded, stored.State);
+            AssertEqual(reply.Id, stored.AnswerMessageId);
+            AssertEqual(1, h.EventsFor(owner.UserId!, ConversationQuestionService.ClosedEvent).Count);
         }
 
         private static async Task NeedsYouAsync(AskTestHarness h)

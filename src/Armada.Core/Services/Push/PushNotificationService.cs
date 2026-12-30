@@ -1,6 +1,7 @@
 namespace Armada.Core.Services.Push
 {
     using System;
+    using System.Collections.Concurrent;
     using System.Collections.Generic;
     using System.Globalization;
     using System.Linq;
@@ -109,6 +110,8 @@ namespace Armada.Core.Services.Push
         private readonly Dictionary<string, Queue<DateTime>> _RateWindows = new Dictionary<string, Queue<DateTime>>(StringComparer.Ordinal);
         private readonly Dictionary<string, PushPendingReceipt> _PendingReceipts = new Dictionary<string, PushPendingReceipt>(StringComparer.Ordinal);
         private readonly PushedEntities _Pushed = new PushedEntities();
+        // The questions being pushed now. Their withdrawal waits for the push, or a phone could be told to clear it first.
+        private readonly ConcurrentDictionary<string, TaskCompletionSource> _QuestionsInFlight = new ConcurrentDictionary<string, TaskCompletionSource>(StringComparer.Ordinal);
         private readonly object _IdleLock = new object();
         private int _InFlight = 0;
         private TaskCompletionSource<bool> _Idle = NewCompletedIdle();
@@ -504,6 +507,7 @@ namespace Armada.Core.Services.Push
             }
 
             if (messages.Count == 0) return 0;
+            if (occurrence.Kind == PushNotificationKinds.Question) return await SendQuestionAsync(occurrence, messages, targets, token).ConfigureAwait(false);
             _Pushed.Record(occurrence.EntityId, targets);
             return await SendAllAsync(messages, targets, token).ConfigureAwait(false);
         }
@@ -520,6 +524,7 @@ namespace Armada.Core.Services.Push
             if (String.IsNullOrEmpty(entityId) || !_Settings.Push.Enabled) return 0;
             List<PushDevice> shown = _Pushed.Take(entityId);
             if (shown.Count == 0) return 0;
+            if (_QuestionsInFlight.TryGetValue(entityId, out TaskCompletionSource? sending)) await sending.Task.WaitAsync(token).ConfigureAwait(false);
             List<PushMessage> messages = shown.Select(d => PushedEntities.Withdrawal(d, entityId)).ToList();
             return await SendAllAsync(messages, shown, token).ConfigureAwait(false);
         }
@@ -1374,6 +1379,28 @@ namespace Armada.Core.Services.Push
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested)
             {
+            }
+        }
+
+        // The phones are recorded before the set is read. One that closes after the read finds them for its withdrawal, and one
+        // that closed before it, while this push waited in the queue, is not pushed.
+        private async Task<int> SendQuestionAsync(PushOccurrence occurrence, List<PushMessage> messages, List<PushDevice> targets, CancellationToken token)
+        {
+            string id = occurrence.EntityId ?? String.Empty;
+            TaskCompletionSource sending = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            _QuestionsInFlight[id] = sending;
+            try
+            {
+                _Pushed.Record(id, targets);
+                ConversationQuestionSet? set = await _Database.ConversationQuestions.ReadAsync(occurrence.TenantId!, id, token).ConfigureAwait(false);
+                if (set?.State == ConversationQuestionStateEnum.Open) return await SendAllAsync(messages, targets, token).ConfigureAwait(false);
+                _Pushed.Take(id);
+                return 0;
+            }
+            finally
+            {
+                _QuestionsInFlight.TryRemove(id, out _);
+                sending.TrySetResult();
             }
         }
 
