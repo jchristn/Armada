@@ -511,6 +511,47 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(CaseAsync("dispatch_conflict_guidance_and_upgrade", "executive.system tells the executive to review active work and declare files before it dispatches; every earlier shipped default is upgraded, and operator edits are kept", TestTags.Positive, async () =>
+            {
+                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
+                {
+                    PromptTemplateService templates = new PromptTemplateService(testDb.Driver, LocalLogging.Create(true));
+                    await templates.SeedDefaultsAsync().ConfigureAwait(false);
+                    PromptTemplate row = (await testDb.Driver.PromptTemplates.ReadByNameAsync("executive.system").ConfigureAwait(false))!;
+                    AssertEqual(1, CountOf(row.Content, Armada.Core.Services.Ask.DispatchConflictGuidance.Section), "new installs get the section once");
+                    foreach (string term in new[] { "enumerate", "vesselId", "every person and conversation", "LandingFailed", "pending proposals", "mission_status", "Files expected to change", "ownedPaths", "shared docs", "CHANGELOG", "schedule around conflicts", "startFromMissionId", "in parallel only when", "overlapWarnings", "no proof", "Tell the person", "Never cancel" })
+                        AssertContains(term, Armada.Core.Services.Ask.DispatchConflictGuidance.Section);
+                    AssertTrue(Armada.Core.Services.Ask.DispatchConflictGuidance.Section.All(c => c < 128), "plain ASCII");
+
+                    string[] earlier =
+                    {
+                        PromptTemplateService._AskSystemPreviousDefault, PromptTemplateService._AskSystemScopeDefault, PromptTemplateService._AskSystemDecisionsDefault,
+                        PromptTemplateService._AskSystemDispatchDefault, PromptTemplateService._AskSystemRecapDefault, PromptTemplateService._AskSystemBlackBoxDefault,
+                        PromptTemplateService._AskSystemOwnershipDefault, PromptTemplateService._AskSystemSplitDefault, PromptTemplateService.AskSystemLastDefault,
+                        PromptTemplateService.ExecutiveSystemBeforeQuestions, PromptTemplateService.ExecutiveSystemBeforeConflicts
+                    };
+                    AssertEqual(earlier.Length, earlier.Distinct(StringComparer.Ordinal).Count());
+                    // The text that shipped before the section. An untouched template is known by it, so it never changes.
+                    AssertEqual("01E8CA6B2B405D7CFDB2BA38C0C23555CBA86CD8D5F81FACFA0EE9DA0EAB77FE", Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(PromptTemplateService.ExecutiveSystemBeforeConflicts))));
+                    foreach (string old in earlier)
+                    {
+                        AssertFalse(Armada.Core.Services.Ask.DispatchConflictGuidance.IsPresent(old), "a shipped text is a fingerprint and never changes");
+                        row.Content = old;
+                        await testDb.Driver.PromptTemplates.UpdateAsync(row).ConfigureAwait(false);
+                        await templates.SeedDefaultsAsync().ConfigureAwait(false);
+                        row = (await testDb.Driver.PromptTemplates.ReadByNameAsync("executive.system").ConfigureAwait(false))!;
+                        AssertEqual(PromptTemplateService.ExecutiveSystemDefault, row.Content, "untouched earlier built-in upgraded");
+                        AssertContains(Armada.Core.Services.Ask.DispatchConflictGuidance.Section, row.Content);
+
+                        row.Content = old + "- Operator note\n";
+                        await testDb.Driver.PromptTemplates.UpdateAsync(row).ConfigureAwait(false);
+                        await templates.SeedDefaultsAsync().ConfigureAwait(false);
+                        row = (await testDb.Driver.PromptTemplates.ReadByNameAsync("executive.system").ConfigureAwait(false))!;
+                        AssertEqual(old + "- Operator note\n", row.Content, "operator edit kept");
+                    }
+                }
+            }));
+
             cases.Add(CaseAsync("ask_system_completion_recap_and_upgrade", "executive.system tells the captain to recap what finished and what remains when work completes; an untouched dispatch-era built-in is upgraded", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))

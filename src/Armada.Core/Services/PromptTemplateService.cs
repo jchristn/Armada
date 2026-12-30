@@ -148,14 +148,18 @@ namespace Armada.Core.Services
             "- You cannot ask the operator questions during a mission and nobody will answer them: when a choice has a sensible default (for example the newest target framework of a multi-targeted .NET project whose SDK is installed; `dotnet --list-sdks` shows them), make it, say what you chose in your result, and continue\n" +
             "- Stop and report instead of choosing only when the choice is risky or hard to undo, or the mission could mean materially different things\n";
 
+        // The default before the dispatch conflict section. It stands above the current default, which is built from it.
+        internal static readonly string ExecutiveSystemBeforeConflicts = AskSystemLastDefault.Replace(_AskSystemOpening, _ExecutiveSystemOpening, StringComparison.Ordinal)
+            .Replace(_AskOneQuestion, _AskWithTool, StringComparison.Ordinal);
+
         /// <summary>
         /// Current default content for the Ask Armada system prompt. Instructs the model to use only the
         /// tools actually provided, and to say so honestly (and point to the right surface) when it has no
         /// tool for what the operator asked -- rather than hallucinating tool access -- and how to answer from a
-        /// mission's black box (<see cref="Armada.Core.Services.Ask.AskBlackBoxGuidance.Section"/>).
+        /// mission's black box (<see cref="Armada.Core.Services.Ask.AskBlackBoxGuidance.Section"/>), and how to keep new work
+        /// clear of work already under way (<see cref="Armada.Core.Services.Ask.DispatchConflictGuidance.Section"/>).
         /// </summary>
-        internal static readonly string ExecutiveSystemDefault = AskSystemLastDefault.Replace(_AskSystemOpening, _ExecutiveSystemOpening, StringComparison.Ordinal)
-            .Replace(_AskOneQuestion, _AskWithTool, StringComparison.Ordinal);
+        internal static readonly string ExecutiveSystemDefault = ExecutiveSystemBeforeConflicts + "\n" + Armada.Core.Services.Ask.DispatchConflictGuidance.Section;
 
         // The default before ask_user. The older texts below keep their wording too: seeding knows an untouched template by it.
         internal static readonly string ExecutiveSystemBeforeQuestions = AskSystemLastDefault.Replace(_AskSystemOpening, _ExecutiveSystemOpening, StringComparison.Ordinal);
@@ -175,16 +179,16 @@ namespace Armada.Core.Services
         internal const string AskSystemLastDefault = _AskSystemOwnershipDefault + "\n" + UntrustedContent.AskSection;
 
         // The 2.0.0 development default before the untrusted content section.
-        private const string _AskSystemOwnershipDefault = _AskSystemOwnershipRecap + "\n" + Armada.Core.Services.Ask.AskBlackBoxGuidance.Section;
+        internal const string _AskSystemOwnershipDefault = _AskSystemOwnershipRecap + "\n" + Armada.Core.Services.Ask.AskBlackBoxGuidance.Section;
 
         /// <summary>The Ask Armada system prompt before the v1.3 mission-splitting guidance. Upgraded in place when untouched.</summary>
-        private const string _AskSystemSplitDefault = _AskSystemRecapDefault + "\n" + Armada.Core.Services.Ask.AskBlackBoxGuidance.Section;
+        internal const string _AskSystemSplitDefault = _AskSystemRecapDefault + "\n" + Armada.Core.Services.Ask.AskBlackBoxGuidance.Section;
 
         /// <summary>
         /// The Ask Armada system prompt with the black box guidance as it shipped before the resilience bias. Used to
         /// upgrade an untouched built-in template in place.
         /// </summary>
-        private const string _AskSystemBlackBoxDefault = _AskSystemRecapDefault + "\n" + Armada.Core.Services.Ask.AskBlackBoxGuidance.PreviousSection;
+        internal const string _AskSystemBlackBoxDefault = _AskSystemRecapDefault + "\n" + Armada.Core.Services.Ask.AskBlackBoxGuidance.PreviousSection;
 
         /// <summary>
         /// The Ask Armada system prompt before the black box guidance was added. Used to upgrade an untouched built-in
@@ -715,7 +719,8 @@ namespace Armada.Core.Services
                 && !String.Equals(existing.Content, _AskSystemOwnershipDefault, StringComparison.Ordinal)
                 && !String.Equals(existing.Content, _AskSystemSplitDefault, StringComparison.Ordinal)
                 && !String.Equals(existing.Content, AskSystemLastDefault, StringComparison.Ordinal)
-                && !String.Equals(existing.Content, ExecutiveSystemBeforeQuestions, StringComparison.Ordinal)) return;
+                && !String.Equals(existing.Content, ExecutiveSystemBeforeQuestions, StringComparison.Ordinal)
+                && !String.Equals(existing.Content, ExecutiveSystemBeforeConflicts, StringComparison.Ordinal)) return;
 
             existing.Content = ExecutiveSystemDefault;
             existing.LastUpdateUtc = DateTime.UtcNow;

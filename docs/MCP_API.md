@@ -532,7 +532,7 @@ at 3.2 characters per token:
 |---|---|---|
 | A person's token | 90,000 tokens, the employees offered as tools included | Everything that fits; destructive tools come first, and tools that diagnose and measure models are left out first |
 | A turn or a wake of an executive | 15,100 of the 20,000 tokens its tools and prompt may take together | The tools an executive needs, and those of the authority it holds |
-| A turn of another employee | 7,600 of 12,200 | The tools a manager needs, and those of the authority it holds |
+| A turn of another employee | 7,600 of 12,800 | The tools a manager needs, and those of the authority it holds |
 | A mission, or a turn that answers a consult | 6,000 | The tools of its duty; for a consult, reads |
 
 When something is left out, three more tools reach it. A list holds the ones it needs:
@@ -4039,7 +4039,7 @@ Optional `approvalOptions` has `approveAll` (default false), `timeoutSeconds` (1
 | `description` | string | No | Voyage description |
 | `vesselId` | string | Yes, unless a draft | Target vessel ID (prefix `vsl_`) |
 | `draft` | boolean | No | `true` to create the voyage empty and add its missions later with `create_mission` and `voyageId`; it then takes no `missions`. Default `false` |
-| `missions` | array | Yes, unless a draft | At least one. Array of mission objects with `title` and optional `description`, `requestedCaptainId` (runs this mission, the first stage in a pipeline, overriding employee priorities), `tier` (minimum captain tier for every stage), `employee` (when every mission names one and no pipeline is given, each runs as one stage with its employee; a single-stage pipeline takes it; a multi-stage pipeline ignores it), `mode` (`Implementation` by default, or the read-only report modes `Audit` and `Research`), and `startFromMissionId` (a finished mission whose work has not landed: start from its branch). |
+| `missions` | array | Yes, unless a draft | At least one. Array of mission objects with `title` and optional `description`, `requestedCaptainId` (runs this mission, the first stage in a pipeline, overriding employee priorities), `tier` (minimum captain tier for every stage), `employee` (when every mission names one and no pipeline is given, each runs as one stage with its employee; a single-stage pipeline takes it; a multi-stage pipeline ignores it), `mode` (`Implementation` by default, or the read-only report modes `Audit` and `Research`), `startFromMissionId` (a finished mission whose work has not landed: start from its branch), and `ownedPaths` (the files or directories it may change, shared docs included: give it for every mission that changes files, because the overlap check uses it). List the unfinished missions of the vessel first. |
 | `pipelineId` | string | No | Pipeline ID to use for this voyage (overrides vessel/fleet default) |
 | `pipeline` | string | No | Pipeline name to use (convenience alias for `pipelineId`, resolved by name; a bad name is rejected) |
 | `objectiveId` | string | No | Objective (prefix `obj_`) to link this voyage to; must exist |

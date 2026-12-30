@@ -59,7 +59,7 @@ namespace Armada.Server.Mcp.Tools
                         missions = new
                         {
                             type = "array",
-                            description = "Missions to dispatch, at most 1000",
+                            description = "Missions to dispatch, at most 1000. First list the unfinished missions of the vessel, from everyone",
                             items = new
                             {
                                 type = "object",
@@ -78,7 +78,7 @@ namespace Armada.Server.Mcp.Tools
                                     parentKey = new { type = "string", description = "Key of an earlier mission this one waits for and builds on. Only when it needs that code; other missions run in parallel" },
                                     startFromMissionId = new { type = "string", description = "Finished mission (msn_ prefix) of any voyage whose work has not landed: start from its branch, not the default branch. A branch named in the text is not used" },
                                     branchStrategy = new { type = "string", description = "New, ContinueParent (default for the first child) or ForkFromParent (default for the others)" },
-                                    ownedPaths = new { type = "array", items = new { type = "string" }, description = "Files or directories (with a trailing /) it may change; missions that run together should not share them" },
+                                    ownedPaths = new { type = "array", items = new { type = "string" }, description = "Files or directories (with a trailing /) it may change, shared docs included. Give it for every mission that changes files: the overlap check uses it. Missions that run together should not share them" },
                                     duty = new { type = "string", @enum = Enum.GetNames<DutyEnum>(), description = "Default: the employee's first, else Build" },
                                     estimate = new { type = "object", description = "Size of the work. An estimate or a verifier makes the dispatch pass the fit check of preview_fit first (PlanDoesNotFit)", properties = new { files = new { type = "integer" }, steps = new { type = "integer" }, contextTokens = new { type = "integer" } } },
                                     verifier = new { type = "string", description = "Employee that verifies it; never its builder" }

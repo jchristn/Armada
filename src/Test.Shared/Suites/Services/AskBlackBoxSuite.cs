@@ -86,6 +86,58 @@ namespace Test.Shared.Suites.Services
                 AssertEquals("Show me the pertinent details from the black box for mission msn_x and give me your opinion on why it failed and what could have been done differently", AskBlackBoxGuidance.CanonicalPrompt("msn_x"));
             }));
 
+            cases.Add(Case("dispatch_conflict_section_in_every_turn", "A turn holds the dispatch conflict section exactly once: with the default template, a customized one, none, for an employee with instructions of its own, and in a wake", TestTags.Positive, async () =>
+            {
+                using AskTestHarness h = await AskTestHarness.CreateAsync().ConfigureAwait(false);
+                Armada.Core.Services.PromptTemplateService templates = new Armada.Core.Services.PromptTemplateService(h.Db.Driver, h.Logging);
+                await templates.SeedDefaultsAsync().ConfigureAwait(false);
+                Conversation thread = await h.Threads.CreateConversationAsync(AskTestHarness.User("usr_prompt"), null).ConfigureAwait(false);
+                ExecutiveTurnBuilder builder = new ExecutiveTurnBuilder(h.Db.Driver, templates, h.Logging);
+                Captain captain = new Captain("prompt-captain");
+                Turn turn = new Turn { TenantId = thread.TenantId!, UserId = "usr_prompt" };
+                Employee manager = await h.Db.Driver.Employees.CreateAsync(new Employee("Conflict Manager", "employee.conflict_manager") { TenantId = thread.TenantId }).ConfigureAwait(false);
+                await h.Db.Driver.PromptTemplates.CreateAsync(new PromptTemplate("employee.conflict_manager", "I manage releases.") { TenantId = thread.TenantId }).ConfigureAwait(false);
+                Turn managed = new Turn { TenantId = thread.TenantId!, UserId = "usr_prompt", EmployeeId = manager.Id };
+
+                async Task OnceAsync(string because)
+                {
+                    foreach (string? note in new string?[] { null, "Wake wak_1 of your standing order" })
+                    {
+                        string prompt = await builder.BuildAsync(turn, thread, captain, new List<ConversationMessage>(), note).ConfigureAwait(false);
+                        AssertEqual(1, Count(prompt, DispatchConflictGuidance.Section.TrimEnd()), because);
+                        AssertEqual(1, Count(prompt, DispatchConflictGuidance.Heading), because + ", heading");
+                        prompt = await builder.BuildAsync(managed, thread, captain, new List<ConversationMessage>(), note).ConfigureAwait(false);
+                        AssertContains("I manage releases.", prompt);
+                        AssertEqual(1, Count(prompt, DispatchConflictGuidance.Heading), because + ", a manager");
+                    }
+                }
+
+                await OnceAsync("the default template").ConfigureAwait(false);
+                PromptTemplate row = (await h.Db.Driver.PromptTemplates.ReadByNameAsync("executive.system").ConfigureAwait(false))!;
+                row.Content = "My own Ask prompt.";
+                await h.Db.Driver.PromptTemplates.UpdateAsync(row).ConfigureAwait(false);
+                await OnceAsync("a customized template").ConfigureAwait(false);
+                AssertEqual(1, Count(ExecutiveTurnBuilder.BuildPrompt(thread, captain, new List<ConversationMessage>(), null, null), DispatchConflictGuidance.Heading), "no template");
+            }));
+
+            cases.Add(Case("dispatch_tools_ask_for_the_files", "dispatch and create_mission say to list the active missions first and to declare files, shared docs included", TestTags.Positive, async () =>
+            {
+                using AskTestHarness h = await AskTestHarness.CreateAsync().ConfigureAwait(false);
+                Dictionary<string, string> schemas = new Dictionary<string, string>(StringComparer.Ordinal);
+                Armada.Server.Mcp.RegisterToolDelegate register = (name, description, schema, handler) => schemas[name] = System.Text.Json.JsonSerializer.Serialize(schema);
+                StubGitService git = new StubGitService();
+                Armada.Core.Services.DockService docks = new Armada.Core.Services.DockService(h.Logging, h.Db.Driver, h.Settings, git);
+                Armada.Core.Services.CaptainService captains = new Armada.Core.Services.CaptainService(h.Logging, h.Db.Driver, h.Settings, git, docks);
+                Armada.Core.Services.MissionService missions = new Armada.Core.Services.MissionService(h.Logging, h.Db.Driver, h.Settings, docks, captains);
+                Armada.Core.Services.AdmiralService admiral = new Armada.Core.Services.AdmiralService(h.Logging, h.Db.Driver, h.Settings, captains, missions, new Armada.Core.Services.VoyageService(h.Logging, h.Db.Driver), docks);
+                McpVoyageTools.Register(register, h.Db.Driver, admiral);
+                McpMissionTools.Register(register, h.Db.Driver, admiral, h.Settings, null);
+                foreach (string tool in new[] { "dispatch", "create_mission" })
+                    foreach (string term in new[] { "irst list the unfinished missions of the vessel, from everyone", "ownedPaths", "shared docs included", "overlap check uses" })
+                        AssertContains(term, schemas[tool], tool);
+                AssertFalse(schemas["create_mission"].Contains("\"ownedPaths\":", StringComparison.Ordinal), "create_mission takes no ownedPaths, as the guidance says");
+            }));
+
             cases.Add(Case("scripted_answer_is_shaped_and_grounded", "A scripted captain answering the canonical question gets the black box section in its prompt; its answer has What happened, Why, My opinion (labeled), What could have been done differently and Next steps, and names only files, commits and missions in the entry; the mentioned mission links its card", TestTags.Positive, async () =>
             {
                 using AskBlackBoxFixture s = await AskBlackBoxFixture.CreateAsync().ConfigureAwait(false);

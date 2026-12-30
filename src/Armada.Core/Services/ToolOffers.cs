@@ -49,7 +49,7 @@ namespace Armada.Core.Services
         /// <summary>
         /// Budget of the turn of any other employee that directs work: its tools and its prompt.
         /// </summary>
-        public const long ManagerTokens = 12200;
+        public const long ManagerTokens = 12800;
 
         /// <summary>
         /// The part of <see cref="ManagerTokens"/> its tools may take.

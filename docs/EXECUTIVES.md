@@ -241,6 +241,23 @@ Shell commands and file writes that the captain makes with its own tools are not
 policy of the conversation, the executive and the captain, and an executive's turns default to asking in Armada
 (`permissions.turnDefaultPolicy`, `ApproveInArmada`). See [CAPTAINS.md](CAPTAINS.md#cli-tool-permissions).
 
+### Before it dispatches
+
+Every executive and manager is told to plan around the work already under way, so that missions do not collide when they land:
+
+1. It lists the unfinished missions of the vessel, whoever started them, including work that waits to land or failed to land.
+2. It names the files the new work will change, shared ones such as the changelog and the API docs included, in the brief under
+   "Files expected to change" and as `ownedPaths` of each mission.
+3. It compares both. Missions that share files run one after the other; only missions with separate files run in parallel.
+4. It tells you in one line what it found and how it ordered the work.
+
+Armada's own overlap check (`overlapWarnings`) sees declared `ownedPaths` best. Without them it reads every path in the brief, also
+one in "do not edit X", and only when it knows the vessel's tracked files. It does not look at missions in `LandingFailed`. So an
+empty result is no proof when files were not declared. `ownedPaths` belongs to `dispatch`; `create_mission` does not take it.
+
+The text is part of the built-in template `executive.system`. A template you edited is kept, and the section is added to the prompt.
+A conversation whose captain session is already open gets it when its next session starts.
+
 ## Following the work
 
 Work a conversation starts is tracked in it. A voyage, a mission, a fleet action run, a health evaluation or an import shows

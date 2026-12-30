@@ -52,6 +52,13 @@ All notable changes to Armada are documented in this file.
 - For integrations: `POST /api/v1/conversations/{id}/questions/{questionSetId}/answer` and `.../dismiss`, the events `question.asked` and
   `question.closed`, and the message kind `Question`, whose `ContentText` works in clients that do not know it.
 
+### Fewer landing conflicts
+
+- Executives and managers are told to look before they dispatch: list the vessel's unfinished missions from everyone, name the files
+  the new work will change, shared docs included, and schedule around conflicts. An unchanged built-in prompt is updated at the
+  first start; a customized one is kept, and every new session still gets the section. See
+  [EXECUTIVES.md](docs/EXECUTIVES.md#before-it-dispatches).
+
 ### Dashboard
 
 - **The flow of a voyage.** A voyage page starts with a flowchart: who asked, every mission with all of its steps, and the result.
