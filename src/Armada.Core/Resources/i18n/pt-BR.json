@@ -6496,6 +6496,7 @@
     "Limits": "Limites",
     "Limits and tokens": "Limites e tokens",
     "Limits grouped by account and host": "Limites agrupados por conta e host",
+    "Sorts by how much of the tightest limit is left. Ascending shows the account with the least left first.": "Ordena por quanto resta do limite mais apertado. A ordem crescente mostra primeiro a conta com menos restante.",
     "Limits only": "Somente limites",
     "Loading usage capture settings...": "Carregando configurações de captura de uso...",
     "Loading usage...": "Carregando o uso...",

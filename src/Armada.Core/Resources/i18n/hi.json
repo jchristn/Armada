@@ -6496,6 +6496,7 @@
     "Limits": "सीमाएँ",
     "Limits and tokens": "सीमाएँ और टोकन",
     "Limits grouped by account and host": "खाते और होस्ट के अनुसार समूहित सीमाएँ",
+    "Sorts by how much of the tightest limit is left. Ascending shows the account with the least left first.": "सबसे कम बची सीमा में कितना बाकी है, उसके अनुसार क्रमित करता है। आरोही क्रम में सबसे कम बचे वाला खाता पहले दिखता है।",
     "Limits only": "केवल सीमाएँ",
     "Loading usage capture settings...": "उपयोग कैप्चर सेटिंग्स लोड हो रही हैं...",
     "Loading usage...": "उपयोग लोड हो रहा है...",

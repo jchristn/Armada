@@ -5933,6 +5933,7 @@
     "Limits": "Limites",
     "Limits and tokens": "Limites et jetons",
     "Limits grouped by account and host": "Limites regroupées par compte et par hôte",
+    "Sorts by how much of the tightest limit is left. Ascending shows the account with the least left first.": "Trie selon ce qu'il reste de la limite la plus serrée. L'ordre croissant affiche en premier le compte auquel il reste le moins.",
     "Limits only": "Limites uniquement",
     "Loading usage capture settings...": "Chargement des paramètres de capture de l'utilisation...",
     "Loading usage...": "Chargement de l'utilisation...",

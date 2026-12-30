@@ -5995,6 +5995,7 @@
     "Limits": "限额",
     "Limits and tokens": "限额和令牌",
     "Limits grouped by account and host": "按账户和主机分组的限额",
+    "Sorts by how much of the tightest limit is left. Ascending shows the account with the least left first.": "按最紧张的限额的剩余量排序。升序时，剩余最少的账户排在最前。",
     "Limits only": "仅限额",
     "Loading usage capture settings...": "正在加载用量采集设置...",
     "Loading usage...": "正在加载用量...",

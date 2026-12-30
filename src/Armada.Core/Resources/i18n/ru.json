@@ -6496,6 +6496,7 @@
     "Limits": "Лимиты",
     "Limits and tokens": "Лимиты и токены",
     "Limits grouped by account and host": "Лимиты по аккаунтам и хостам",
+    "Sorts by how much of the tightest limit is left. Ascending shows the account with the least left first.": "Сортирует по остатку самого исчерпанного лимита. По возрастанию первым идёт аккаунт с наименьшим остатком.",
     "Limits only": "Только лимиты",
     "Loading usage capture settings...": "Загрузка настроек сбора данных об использовании...",
     "Loading usage...": "Загрузка данных об использовании...",
