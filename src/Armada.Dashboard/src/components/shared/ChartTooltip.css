@@ -1,0 +1,35 @@
+/* The tooltip that the dashboard charts share (ChartTooltip.tsx). */
+.chart-tooltip {
+    position: fixed;
+    z-index: 1500;
+    pointer-events: none;
+    width: max-content;
+    min-width: min(11rem, calc(100vw - 16px));
+    max-width: min(20rem, calc(100vw - 16px));
+    padding: 0.6rem 0.75rem;
+    border: 1px solid color-mix(in srgb, var(--text) 16%, var(--bg-card));
+    border-radius: var(--radius);
+    background: var(--bg-card);
+    color: var(--text);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+    font-size: 0.8rem;
+    line-height: 1.4;
+    text-align: start;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.chart-tooltip-title { color: var(--text-dim); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+.chart-tooltip-headline { margin-top: 0.15rem; font-size: 1.2rem; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.chart-tooltip-series { display: flex; align-items: baseline; gap: 0.45rem; margin-top: 0.25rem; font-weight: 500; }
+.chart-tooltip-rows, .chart-tooltip-note { margin-top: 0.35rem; }
+.chart-tooltip-details { margin-top: 0.45rem; padding-top: 0.4rem; border-top: 1px solid color-mix(in srgb, var(--text) 12%, var(--bg-card)); font-size: 0.75rem; }
+.chart-tooltip-row { display: flex; align-items: baseline; gap: 0.45rem; }
+.chart-tooltip-row + .chart-tooltip-row { margin-top: 0.15rem; }
+.chart-tooltip-row .chart-tooltip-label { flex: 1 1 auto; color: var(--text-dim); }
+/* A long name wraps, and is cut after three lines. */
+.chart-tooltip-label { display: -webkit-box; min-width: 0; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.chart-tooltip-value { flex: 0 0 auto; max-width: 70%; margin-inline-start: auto; padding-inline-start: 0.5rem; font-weight: 600; text-align: end; font-variant-numeric: tabular-nums; }
+.chart-tooltip-swatch { flex: 0 0 auto; width: 0.65rem; height: 0.65rem; border-radius: 2px; forced-color-adjust: none; }
+.chart-tooltip-mark { flex: 0 0 auto; line-height: 0; }
+.chart-tooltip-flags { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.45rem; }
+.chart-tooltip-flag { padding: 0.05rem 0.45rem; border-radius: 999px; background: var(--tag-review-bg); color: var(--tag-review-fg); font-size: 0.7rem; font-weight: 600; }

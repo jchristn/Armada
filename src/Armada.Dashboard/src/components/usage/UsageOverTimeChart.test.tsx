@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import UsageOverTimeChart, { limitSegments } from './UsageOverTimeChart';
+import { formatChartTime } from '../../lib/chartTime';
 import type { UsageSeries, UsageSeriesPoint } from 'armada-ai-client/types/models';
 
 vi.mock('../../context/LocaleContext', async () => {
@@ -176,9 +177,13 @@ describe('UsageOverTimeChart', () => {
     const { container, rerender } = render(<UsageOverTimeChart limits={[limitSeries('acct_hover', 'host_a', [point(0, 42)])]} tokens={[]} fromUtc={FROM} toUtc={TO} onSelectBucket={vi.fn()} />);
     const mark = container.querySelector('[data-mark="limits-0-0"]')!;
     fireEvent.mouseMove(mark, { clientX: 200, clientY: 120 });
-    expect(screen.getByRole('tooltip')).toHaveTextContent('acct_hover on host_a');
-    expect(screen.getByRole('tooltip')).toHaveTextContent('42%');
-    expect(screen.getByRole('tooltip')).toHaveTextContent(hour(0));
+    const tooltip = screen.getByRole('tooltip');
+    expect(tooltip.querySelector('.chart-tooltip-title')?.textContent).toBe(formatChartTime('en', hour(0), hour(1)));
+    expect(tooltip.querySelector('.chart-tooltip-headline')?.textContent).toBe('42%');
+    expect(tooltip.querySelector('.chart-tooltip-series')?.textContent).toBe('anthropic');
+    expect(Array.from(tooltip.querySelectorAll('.chart-tooltip-details .chart-tooltip-row')).map((row) => [row.querySelector('.chart-tooltip-label')?.textContent, row.querySelector('.chart-tooltip-value')?.textContent]))
+      .toEqual([['Account', 'acct_hover'], ['Host', 'host_a'], ['Window', '5-hour limit']]);
+    expect(tooltip.querySelector('.chart-tooltip-flags')).toBeNull();
     expect(mark).toHaveAttribute('aria-describedby', screen.getByRole('tooltip').id);
     fireEvent.mouseLeave(mark);
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
@@ -210,4 +215,64 @@ describe('UsageOverTimeChart', () => {
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
   });
 
+  it('shows the facts of a token bar in elements of their own on hover and on focus, without a native title', () => {
+    const series = tokenSeries('openai', [1234567, 0]);
+    series.points[0].estimated = true;
+    const { container } = render(<UsageOverTimeChart limits={[]} tokens={[tokenSeries('anthropic', [5, 5]), series]} fromUtc={FROM} toUtc={TO} onSelectBucket={vi.fn()} />);
+    const bar = container.querySelector('[data-mark="tokens-1-0"]')!;
+    expect(container.querySelector('title')).toBeNull();
+    expect(bar).not.toHaveAttribute('title');
+    // The accessible name keeps every fact.
+    const count = new Intl.NumberFormat().format(1234567);
+    expect(bar).toHaveAttribute('aria-label', `openai, ${hour(0)} to ${hour(1)}: ${count} tokens Estimated`);
+
+    const check = () => {
+      const tooltip = screen.getByRole('tooltip');
+      expect(tooltip.querySelector('.chart-tooltip-title')?.textContent).toBe(formatChartTime('en', hour(0), hour(1)));
+      expect(tooltip.querySelector('.chart-tooltip-headline')?.textContent).toBe(`${count} tokens`);
+      expect(tooltip.querySelector('.chart-tooltip-series')?.textContent).toBe('openai');
+      expect((tooltip.querySelector('.chart-tooltip-swatch') as HTMLElement).style.background).toBe(bar.getAttribute('fill'));
+      expect(Array.from(tooltip.querySelectorAll('.chart-tooltip-flag')).map((flag) => flag.textContent)).toEqual(['Estimated']);
+      expect(bar).toHaveAttribute('aria-describedby', tooltip.id);
+    };
+    const gone = () => {
+      expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+      expect(bar).not.toHaveAttribute('aria-describedby');
+    };
+    fireEvent.mouseMove(bar, { clientX: 200, clientY: 120 });
+    check();
+    fireEvent.mouseLeave(bar);
+    gone();
+    fireEvent.mouseMove(bar, { clientX: 200, clientY: 120 });
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    gone();
+    fireEvent.focus(bar);
+    check();
+    fireEvent.keyDown(bar, { key: 'Escape' });
+    gone();
+    fireEvent.focus(bar);
+    fireEvent.blur(bar);
+    gone();
+  });
+
+  it('keeps the tooltip of a focused bar when the browser scrolls it into view, and moves it with the arrow keys', () => {
+    const { container } = render(<UsageOverTimeChart limits={[]} tokens={[tokenSeries('openai', [10, 20])]} fromUtc={FROM} toUtc={TO} onSelectBucket={vi.fn()} />);
+    const bar = container.querySelector('[data-mark="tokens-0-0"]') as SVGElement;
+    act(() => bar.focus());
+    fireEvent.scroll(window);
+    expect(screen.getByRole('tooltip').querySelector('.chart-tooltip-headline')).toHaveTextContent('10 tokens');
+    fireEvent.keyDown(bar, { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(container.querySelector('[data-mark="tokens-0-1"]'));
+    expect(screen.getAllByRole('tooltip')).toHaveLength(1);
+    expect(screen.getByRole('tooltip').querySelector('.chart-tooltip-headline')).toHaveTextContent('20 tokens');
+  });
+
+  it('shows a reset as a flag and a missing sample as the value', () => {
+    const points = [point(0, 90, { lastResetUtc: hour(1) }), point(1, 5, { lastResetUtc: hour(6) }), point(2, null)];
+    const { container } = render(<UsageOverTimeChart limits={[limitSeries('acct_reset', 'host_a', points)]} tokens={[]} fromUtc={FROM} toUtc={TO} onSelectBucket={vi.fn()} />);
+    fireEvent.mouseMove(container.querySelector('[data-mark="limits-0-1"]')!, { clientX: 10, clientY: 10 });
+    expect(screen.getByRole('tooltip').querySelector('.chart-tooltip-flag')).toHaveTextContent('Reset');
+    fireEvent.mouseMove(container.querySelector('[data-mark="limits-0-2"]')!, { clientX: 10, clientY: 10 });
+    expect(screen.getByRole('tooltip').querySelector('.chart-tooltip-headline')).toHaveTextContent('No sample');
+  });
 });

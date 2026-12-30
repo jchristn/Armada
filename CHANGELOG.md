@@ -38,6 +38,9 @@ All notable changes to Armada are documented in this file.
   `GET /api/v1/voyages/{id}/flow`.
 - **Captain Usage.** In Activity > Captain Usage, Limits now sorts by allowance left, so the Up arrow shows the account with the
   least left first.
+- **Chart tooltips.** The usage, wake interval, request, mission, Harbor, Insights and lineage charts share one formatted tooltip:
+  the time range, the value, the series with its color, and flags such as Estimated or Reset. On the token, limit and wake
+  charts it also opens with keyboard focus, and Escape closes it.
 
 ### Also new since the 2.0.0 installers
 

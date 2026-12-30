@@ -15,7 +15,7 @@ import TokenActivityHeatmap from './TokenActivityHeatmap';
  * when the signed-in user cannot read request history.
  */
 export default function OverviewActivityCharts() {
-  const { t, formatDateTime } = useLocale();
+  const { t } = useLocale();
   const usageRevision = useUsageRevision();
   const [range, setRange] = useState<ActivityRangeId>('lastDay');
   const [summary, setSummary] = useState<RequestHistorySummaryResult | null>(null);
@@ -70,7 +70,7 @@ export default function OverviewActivityCharts() {
           <div className="request-card-body">
             {loading && !summary
               ? <div className="request-history-empty"><LoadingIndicator compact label={t('Loading summary...')} /></div>
-              : <RequestHistoryChart summary={summary} rangeId={range} t={t} formatDateTime={formatDateTime} />}
+              : <RequestHistoryChart summary={summary} rangeId={range} t={t} />}
           </div>
         </div>
       )}

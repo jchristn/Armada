@@ -2,7 +2,8 @@ import type { InsightTable, InsightValue } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { axisLabel, axisTicks, labelEvery } from '../../lib/insightCharts';
 import { insightText, NOTHING_TIMED } from '../../lib/insights';
-import { ChartLegend, useBucketLabel, useChartWidth, usePatterns, useTip, type LegendItem } from './chartParts';
+import { ChartLegend, useBucketLabel, useChartWidth, usePatterns, type LegendItem } from './chartParts';
+import { useChartTooltip } from '../shared/ChartTooltip';
 
 export interface TrendPanel {
   measure: string;
@@ -30,7 +31,7 @@ const GAP = 14;
 export default function TrendPanels({ table, panels, label, panelHeight = 84 }: TrendPanelsProps) {
   const { t, locale } = useLocale();
   const { ref, width } = useChartWidth();
-  const { tip, show, hide } = useTip();
+  const { tooltip, showAtPointer, hide } = useChartTooltip();
   const { defs, noData } = usePatterns();
   const bucketLabel = useBucketLabel();
   const rows = table.rows;
@@ -93,18 +94,16 @@ export default function TrendPanels({ table, panels, label, panelHeight = 84 }: 
             {at % every === 0 && <text x={LEFT + step * (at + 0.5)} y={height - 4} textAnchor="middle" fontSize="11" fill="var(--text-dim)">{bucketLabel(row.bucket ?? row.key)}</text>}
             <rect
               className="insight-hit" x={LEFT + step * at} y={HEAD} width={step} height={height - HEAD - 16} onPointerLeave={hide}
-              onPointerMove={(event) => show(event, (
-                <>
-                  <div className="token-usage-tooltip-title">{bucketLabel(row.bucket ?? row.key)}</div>
-                  {panels.map((panel) => <div key={panel.measure} className="insight-tip-row"><span>{panel.label}</span><strong>{insightText(t, row.values[panel.measure])}</strong></div>)}
-                </>
-              ))}
+              onPointerMove={(event) => showAtPointer(event, {
+                title: bucketLabel(row.bucket ?? row.key),
+                rows: panels.map((panel) => ({ key: panel.measure, label: panel.label, value: insightText(t, row.values[panel.measure]) })),
+              })}
             />
           </g>
         ))}
       </svg>
       {legend.length > 0 && <ChartLegend items={legend} noData={noData} />}
-      {tip}
+      {tooltip}
     </div>
   );
 }

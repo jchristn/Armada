@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useId, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useLocale } from '../../context/LocaleContext';
 
-/** What the Insights charts share: their width, colors, tooltip and legend. */
+/** What the Insights charts share: their width, colors and legend. */
 
 /** The width a chart has, measured, so that its text keeps its size on a phone. */
 export function useChartWidth(initial = 640): { ref: (element: HTMLElement | null) => void; width: number } {
@@ -17,20 +17,6 @@ export function useChartWidth(initial = 640): { ref: (element: HTMLElement | nul
   }, []);
   useEffect(() => () => observer.current?.disconnect(), []);
   return { ref, width };
-}
-
-export interface TipState { x: number; y: number; content: ReactNode }
-
-/** A tooltip that follows the pointer. A tap shows it too. */
-export function useTip(): { tip: ReactNode; show: (event: PointerEvent, content: ReactNode) => void; hide: () => void } {
-  const [state, setState] = useState<TipState | null>(null);
-  const show = useCallback((event: PointerEvent, content: ReactNode) => setState({ x: event.clientX, y: event.clientY, content }), []);
-  const hide = useCallback(() => setState(null), []);
-  const left = state && state.x > window.innerWidth / 2;
-  const tip = state && (
-    <div className="token-usage-tooltip insight-tip" role="tooltip" style={{ top: Math.min(state.y + 14, window.innerHeight - 160), ...(left ? { right: Math.max(8, window.innerWidth - state.x + 12) } : { left: state.x + 12 }) }}>{state.content}</div>
-  );
-  return { tip, show, hide };
 }
 
 export const seriesColor = (slot: number) => (slot === 0 ? 'var(--insight-other)' : `var(--insight-${slot})`);

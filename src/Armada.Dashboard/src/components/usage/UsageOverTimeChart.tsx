@@ -1,9 +1,10 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
-import { createPortal } from 'react-dom';
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { useLocale } from '../../context/LocaleContext';
+import { formatChartTime } from '../../lib/chartTime';
 import { usageWindowLabel } from '../../lib/usageWindowLabel';
 import type { UsageSeries, UsageSeriesPoint } from 'armada-ai-client/types/models';
 import { accountAlias } from '../../lib/usage';
+import { useChartTooltip, type ChartTooltipContent } from '../shared/ChartTooltip';
 
 /** One chart selection: exactly the bucket time range and the provider/account/host of the selected series. */
 export interface UsageBucketSelection {
@@ -98,32 +99,12 @@ function sameSelection(a: UsageBucketSelection | null | undefined, series: Usage
 
 /** Two aligned panels on one time scale: limit utilization lines and token bars recorded at completion. */
 export default function UsageOverTimeChart({ limits, tokens, fromUtc, toUtc, selected, onSelectBucket, show = 'both' }: UsageOverTimeChartProps) {
-  const { t, formatDateTime } = useLocale();
+  const { t, locale, formatDateTime } = useLocale();
   const [cursor, setCursor] = useState<Record<PanelKind, { s: number; b: number }>>({ limits: { s: 0, b: 0 }, tokens: { s: 0, b: 0 } });
   const [showTable, setShowTable] = useState(false);
-  const [tooltip, setTooltip] = useState<{ x: number; y: number; label: string } | null>(null);
-  const tooltipId = useId();
   const helpId = useId();
-  const tooltipRef = useRef<HTMLDivElement | null>(null);
-  const [tooltipPosition, setTooltipPosition] = useState({ left: 0, top: 0 });
-  useLayoutEffect(() => {
-    if (!tooltip || !tooltipRef.current) return;
-    const bounds = tooltipRef.current.getBoundingClientRect();
-    setTooltipPosition({
-      left: Math.max(8, Math.min(tooltip.x + 14, window.innerWidth - bounds.width - 8)),
-      top: Math.max(8, Math.min(tooltip.y + 14, window.innerHeight - bounds.height - 8)),
-    });
-  }, [tooltip]);
-  useEffect(() => { setTooltip(null); }, [limits, fromUtc, toUtc, show]);
-  useEffect(() => {
-    const dismiss = () => setTooltip(null);
-    window.addEventListener('scroll', dismiss, true);
-    window.addEventListener('resize', dismiss);
-    return () => {
-      window.removeEventListener('scroll', dismiss, true);
-      window.removeEventListener('resize', dismiss);
-    };
-  }, []);
+  const { tooltip, showAtPointer, showAtElement, hide, describedBy } = useChartTooltip();
+  useEffect(() => { hide(); }, [hide, limits, tokens, fromUtc, toUtc, show]);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const pendingFocus = useRef<string | null>(null);
 
@@ -141,15 +122,16 @@ export default function UsageOverTimeChart({ limits, tokens, fromUtc, toUtc, sel
     el?.focus();
   }, [cursor]);
 
-  const seriesName = (series: UsageSeries, kind: PanelKind): string => {
-    if (kind === 'tokens') return series.provider ?? t('Unknown provider');
-    return t('{{provider}} account {{account}} on {{host}}, {{window}}', {
-      provider: series.provider ?? t('Unknown provider'),
-      account: series.accountEmail || series.loginName || accountAlias(series.accountKey),
-      host: series.hostId ?? '-',
-      window: series.window ? usageWindowLabel({ name: series.window, model: series.model }, t) : t('all windows'),
-    });
-  };
+  const seriesParts = (series: UsageSeries) => ({
+    provider: series.provider ?? t('Unknown provider'),
+    account: series.accountEmail || series.loginName || accountAlias(series.accountKey),
+    host: series.hostId ?? '-',
+    window: series.window ? usageWindowLabel({ name: series.window, model: series.model }, t) : t('all windows'),
+  });
+
+  const seriesName = (series: UsageSeries, kind: PanelKind): string => (
+    kind === 'tokens' ? seriesParts(series).provider : t('{{provider}} account {{account}} on {{host}}, {{window}}', seriesParts(series))
+  );
 
   // Keep legend text compact. Number account/host pairs only when a provider has
   // multiple sources; sort the identities so window and series ordering cannot renumber them.
@@ -180,12 +162,14 @@ export default function UsageOverTimeChart({ limits, tokens, fromUtc, toUtc, sel
     return percentKnown(point) ? `${percentFormat.format(point.lastPercent as number)}%` : t('No sample');
   };
 
-  const flagText = (series: UsageSeries, index: number, kind: PanelKind, resets: Set<number>): string => {
+  const flagsOf = (series: UsageSeries, index: number, kind: PanelKind, resets: Set<number>): string[] => {
     const flags: string[] = [];
     if (kind === 'limits' && resets.has(index)) flags.push(t('Reset|noun'));
     if (series.points[index].estimated) flags.push(t('Estimated'));
-    return flags.join(', ');
+    return flags;
   };
+
+  const flagText = (series: UsageSeries, index: number, kind: PanelKind, resets: Set<number>): string => flagsOf(series, index, kind, resets).join(', ');
 
   const selectionFor = (series: UsageSeries, point: UsageSeriesPoint, kind: PanelKind): UsageBucketSelection | null => {
     if (!series.provider) return null;
@@ -214,8 +198,20 @@ export default function UsageOverTimeChart({ limits, tokens, fromUtc, toUtc, sel
     }).trim();
   };
 
+  /** The facts of markLabel, each in its own place. */
+  const tooltipContent = (series: UsageSeries, index: number, kind: PanelKind, color: string, resets: Set<number>): ChartTooltipContent => {
+    const point = series.points[index];
+    const { provider, account, host, window } = seriesParts(series);
+    return {
+      title: formatChartTime(locale, point.bucketStartUtc, point.bucketEndUtc),
+      headline: { value: valueText(point, kind), label: provider, swatch: color },
+      details: kind === 'limits' ? [{ label: t('Account'), value: account }, { label: t('Host'), value: host }, { label: t('Window'), value: window }] : undefined,
+      flags: flagsOf(series, index, kind, resets),
+    };
+  };
+
   const onKeyDown = (kind: PanelKind, list: UsageSeries[]) => (event: KeyboardEvent<SVGGElement>) => {
-    if (event.key === 'Escape') { setTooltip(null); return; }
+    if (event.key === 'Escape') { hide(); return; }
     if (list.length === 0) return;
     const current = cursor[kind];
     const series = list[Math.min(current.s, list.length - 1)];
@@ -325,8 +321,11 @@ export default function UsageOverTimeChart({ limits, tokens, fromUtc, toUtc, sel
                       stroke={color}
                       fill="none"
                       strokeDasharray={estimated ? '5 4' : undefined}
-                      onMouseMove={(event) => setTooltip({ x: event.clientX, y: event.clientY, label: markLabel(series, nearestPoint(event, series, segment), 'limits', new Set(resets)) })}
-                      onMouseLeave={() => setTooltip(null)}
+                      onMouseMove={(event) => {
+                        const index = nearestPoint(event, series, segment);
+                        showAtPointer(event, tooltipContent(series, index, 'limits', color, new Set(resets)), `limits-${s}-${index}`);
+                      }}
+                      onMouseLeave={hide}
                       onClick={(event) => choose(series, series.points[nearestPoint(event, series, segment)], 'limits')}
                     />
                   ))}
@@ -350,23 +349,23 @@ export default function UsageOverTimeChart({ limits, tokens, fromUtc, toUtc, sel
                   const cx = (x(point.bucketStartUtc) + x(point.bucketEndUtc)) / 2;
                   const cy = known ? y(point.lastPercent as number) : LIMITS_HEIGHT - PAD_BOTTOM;
                   const label = markLabel(series, b, 'limits', resets);
+                  const mark = `limits-${s}-${b}`;
                   return (
                     <g
                       key={`${s}-${b}`}
-                      data-mark={`limits-${s}-${b}`}
+                      data-mark={mark}
                       className={`usage-chart-hit${known ? '' : ' usage-chart-hit-gap'}${point.estimated ? ' usage-chart-hit-estimated' : ''}`}
                       role="button"
                       tabIndex={tabIndexFor('limits', s, b, limits)}
                       aria-label={label}
                       aria-pressed={sameSelection(selected, series, point, 'limits')}
-                      aria-describedby={tooltip?.label === label ? tooltipId : undefined}
-                      onMouseMove={(event) => setTooltip({ x: event.clientX, y: event.clientY, label })}
-                      onMouseLeave={() => setTooltip(null)}
-                      onBlur={() => setTooltip(null)}
+                      aria-describedby={describedBy(mark)}
+                      onMouseMove={(event) => showAtPointer(event, tooltipContent(series, b, 'limits', color, resets), mark)}
+                      onMouseLeave={hide}
+                      onBlur={hide}
                       onFocus={(event) => {
                         setCursor((prev) => (prev.limits.s === s && prev.limits.b === b ? prev : { ...prev, limits: { s, b } }));
-                        const bounds = event.currentTarget.getBoundingClientRect();
-                        setTooltip({ x: bounds.left + bounds.width / 2, y: bounds.bottom, label });
+                        showAtElement(event.currentTarget, tooltipContent(series, b, 'limits', color, resets), mark);
                       }}
                       onClick={() => choose(series, point, 'limits')}
                     >
@@ -435,10 +434,11 @@ export default function UsageOverTimeChart({ limits, tokens, fromUtc, toUtc, sel
                   const bw = Math.max(1, x(point.bucketEndUtc) - bx - 1);
                   const by = PAD_TOP + plotHeight - ((below + point.totalTokens) / max) * plotHeight;
                   const label = markLabel(series, b, 'tokens', none);
+                  const mark = `tokens-${s}-${b}`;
                   return (
                     <rect
                       key={`${s}-${b}`}
-                      data-mark={`tokens-${s}-${b}`}
+                      data-mark={mark}
                       className={`usage-chart-bar${point.totalTokens === 0 ? ' usage-chart-bar-zero' : ''}${point.estimated ? ' usage-chart-bar-estimated' : ''}`}
                       x={bx}
                       y={point.totalTokens === 0 ? PAD_TOP + plotHeight - 3 : by}
@@ -449,11 +449,16 @@ export default function UsageOverTimeChart({ limits, tokens, fromUtc, toUtc, sel
                       tabIndex={tabIndexFor('tokens', s, b, tokens)}
                       aria-label={label}
                       aria-pressed={sameSelection(selected, series, point, 'tokens')}
-                      onFocus={() => setCursor((prev) => (prev.tokens.s === s && prev.tokens.b === b ? prev : { ...prev, tokens: { s, b } }))}
+                      aria-describedby={describedBy(mark)}
+                      onMouseMove={(event) => showAtPointer(event, tooltipContent(series, b, 'tokens', color, none), mark)}
+                      onMouseLeave={hide}
+                      onBlur={hide}
+                      onFocus={(event) => {
+                        setCursor((prev) => (prev.tokens.s === s && prev.tokens.b === b ? prev : { ...prev, tokens: { s, b } }));
+                        showAtElement(event.currentTarget, tooltipContent(series, b, 'tokens', color, none), mark);
+                      }}
                       onClick={() => choose(series, point, 'tokens')}
-                    >
-                      <title>{label}</title>
-                    </rect>
+                    />
                   );
                 });
               })}
@@ -486,10 +491,7 @@ export default function UsageOverTimeChart({ limits, tokens, fromUtc, toUtc, sel
   return (
     <div className="usage-chart" ref={rootRef}>
       <p id={helpId} className="sr-only">{t('Select a point, a bar or a row in the data table to list the missions completed in that bucket. Use the arrow keys to move between buckets and Enter to select.')}</p>
-      {tooltip && createPortal(
-        <div ref={tooltipRef} id={tooltipId} role="tooltip" className="usage-chart-tooltip" style={tooltipPosition}>{tooltip.label}</div>,
-        document.body,
-      )}
+      {tooltip}
       {show !== 'tokens' && limitsPanel()}
       {show !== 'limits' && tokensPanel()}
       <button type="button" className="btn btn-sm usage-chart-table-toggle" aria-expanded={showTable} onClick={() => setShowTable((v) => !v)} title={t('Show every bucket of the chart as a table.')}>

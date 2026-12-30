@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { getMissionHistory } from 'armada-ai-client';
 import type { MissionHistorySummaryResult, Vessel, Fleet } from 'armada-ai-client/types/models';
 import { useLocale } from '../context/LocaleContext';
+import { useChartTooltip, type ChartTooltipContent } from './shared/ChartTooltip';
 import LoadingIndicator from './shared/LoadingIndicator';
 import LoadingValue from './shared/LoadingValue';
 import {
@@ -14,6 +15,7 @@ import {
   type MissionHistoryBucketView as Bucket,
   type MissionHistoryRangeValue as TimeRangeValue,
 } from '../lib/missionHistory';
+import { atMost } from '../lib/numbers';
 
 interface MissionHistoryChartProps {
   vessels: Vessel[];
@@ -29,6 +31,7 @@ export default function MissionHistoryChart({ vessels, fleets, onRefresh, refres
   const [fleetId, setFleetId] = useState('');
   const [vesselId, setVesselId] = useState('');
   const [hoveredBar, setHoveredBar] = useState<number | null>(null);
+  const { tooltip, showAtPointer, hide } = useChartTooltip();
   const [history, setHistory] = useState<MissionHistorySummaryResult | null>(null);
   const [loading, setLoading] = useState(true);
   const historyRef = useRef<MissionHistorySummaryResult | null>(history);
@@ -79,6 +82,16 @@ export default function MissionHistoryChart({ vessels, fleets, onRefresh, refres
   const padTop = 20, padBot = 40, padLeft = 50, padRight = 16;
   const barAreaHeight = chartHeight - padTop - padBot;
   const barAreaWidth = 800 - padLeft - padRight;
+
+  const tooltipContent = (bucket: Bucket): ChartTooltipContent => ({
+    title: formatTooltipTime(bucket.timestampMs),
+    rows: [
+      { label: t('Complete'), value: atMost(bucket.complete, 0), swatch: 'var(--green)' },
+      { label: t('Failed'), value: atMost(bucket.failed, 0), swatch: 'var(--red)' },
+      ...(bucket.other > 0 ? [{ label: t('Other'), value: atMost(bucket.other, 0), swatch: 'var(--text-dim)' }] : []),
+    ],
+    details: [{ label: t('Total'), value: atMost(bucket.complete + bucket.failed + bucket.other, 0) }],
+  });
 
   const refresh = () => {
     onRefresh?.();
@@ -167,7 +180,13 @@ export default function MissionHistoryChart({ vessels, fleets, onRefresh, refres
                 const isHovered = hoveredBar === i;
 
                 return (
-                  <g key={i} onMouseEnter={() => setHoveredBar(i)} onMouseLeave={() => setHoveredBar(null)} style={{ cursor: 'default' }}>
+                  <g
+                    key={i}
+                    onMouseEnter={() => setHoveredBar(i)}
+                    onMouseMove={(event) => showAtPointer(event, tooltipContent(bucket))}
+                    onMouseLeave={() => { setHoveredBar(null); hide(); }}
+                    style={{ cursor: 'default' }}
+                  >
                     <rect x={padLeft + i * barGroupWidth} y={padTop} width={barGroupWidth} height={barAreaHeight + padBot} fill="transparent" />
                     {bucket.complete > 0 && <rect x={x} y={completeY} width={barWidth} height={completeH} rx={2} fill="var(--green)" opacity={isHovered ? 1 : 0.85} />}
                     {bucket.failed > 0 && <rect x={x} y={failedY} width={barWidth} height={failedH} rx={2} fill="var(--red)" opacity={isHovered ? 1 : 0.85} />}
@@ -182,15 +201,7 @@ export default function MissionHistoryChart({ vessels, fleets, onRefresh, refres
               });
             })()}
           </svg>
-          {hoveredBar !== null && buckets[hoveredBar] && (
-            <div className="mission-history-tooltip" style={{ left: `${((hoveredBar + 0.5) / buckets.length) * 100}%` }}>
-              <div style={{ fontWeight: 600, marginBottom: 4 }}>{formatTooltipTime(buckets[hoveredBar].timestampMs)}</div>
-              <div><span style={{ color: 'var(--green)' }}>{t('Complete')}:</span> {buckets[hoveredBar].complete}</div>
-              <div><span style={{ color: 'var(--red)' }}>{t('Failed')}:</span> {buckets[hoveredBar].failed}</div>
-              {buckets[hoveredBar].other > 0 && <div><span style={{ color: 'var(--text-dim)' }}>{t('Other')}:</span> {buckets[hoveredBar].other}</div>}
-              <div>{t('Total')}: {buckets[hoveredBar].complete + buckets[hoveredBar].failed + buckets[hoveredBar].other}</div>
-            </div>
-          )}
+          {tooltip}
         </div>
       )}
 

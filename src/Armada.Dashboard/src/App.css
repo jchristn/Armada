@@ -911,7 +911,6 @@ h3 { font-size: 1.1rem; margin-bottom: 0.5rem; font-weight: 600; margin-top: 1re
 .mission-history-stats { display: flex; gap: 1.5rem; margin-bottom: 0.5rem; font-size: 0.85rem; }
 .mission-history-stat-value { font-weight: 600; margin-inline-end: 0.25rem; }
 .mission-history-chart-container { position: relative; }
-.mission-history-tooltip { position: absolute; top: -10px; transform: translateX(-50%); background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.5rem 0.75rem; font-size: 0.8rem; box-shadow: 0 4px 12px rgba(0,0,0,0.15); pointer-events: none; z-index: 10; white-space: nowrap; }
 .mission-history-legend { display: flex; gap: 1rem; margin-top: 0.5rem; font-size: 0.8rem; color: var(--text-dim); }
 .mission-history-legend-color { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-inline-end: 0.25rem; vertical-align: middle; }
 .mission-history-empty { text-align: center; padding: 2rem; color: var(--text-dim); font-size: 0.85rem; }
@@ -2895,22 +2894,6 @@ table.table-dense td { padding-inline-start: 0.45rem; padding-inline-end: 0.45re
 
 .request-chart-label-end {
     transform: translateX(-100%);
-}
-
-.request-chart-tooltip {
-    position: fixed;
-    z-index: 1500;
-    min-width: 220px;
-    display: flex;
-    flex-direction: column;
-    gap: 0.18rem;
-    padding: 0.75rem 0.85rem;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    background: var(--bg-card);
-    box-shadow: 0 18px 36px rgba(15, 23, 42, 0.18);
-    pointer-events: none;
-    font-size: 0.78rem;
 }
 
 .request-filter-grid,
@@ -9425,7 +9408,6 @@ a.usage-cell:hover { text-decoration: none; box-shadow: inset 0 0 0 1px currentC
 .usage-chart-hit { cursor: pointer; stroke-width: 0.75; }
 .usage-chart-point { vector-effect: non-scaling-stroke; pointer-events: none; }
 .usage-chart-point-target { pointer-events: all; }
-.usage-chart-tooltip { position: fixed; z-index: 1000; pointer-events: none; width: max-content; max-width: min(360px, calc(100vw - 16px)); padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-card); color: var(--text); box-shadow: 0 4px 12px rgba(0,0,0,0.15); font-size: 0.8rem; overflow-wrap: anywhere; }
 .usage-chart-hit-gap { stroke: var(--text-dim); stroke-dasharray: 2 2; }
 .usage-chart-hit:focus, .usage-chart-bar:focus { outline: none; }
 .usage-chart-hit:focus-visible, .usage-chart-bar:focus-visible { stroke: var(--accent); stroke-width: 3; outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -9883,9 +9865,6 @@ tr.is-wanted-row > td { background: color-mix(in srgb, var(--accent) 12%, transp
 .insight-hit:hover { fill: color-mix(in srgb, var(--text) 6%, transparent); }
 .insight-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; margin: 0 0 0.5rem; padding: 0; font-size: 0.78rem; }
 .insight-legend li { display: inline-flex; align-items: center; gap: 0.35rem; }
-.insight-tip { white-space: normal; }
-.insight-tip-row { display: flex; align-items: center; gap: 0.4rem; }
-.insight-tip-row strong { margin-inline-start: auto; padding-inline-start: 0.75rem; text-align: end; }
 .insight-whisker { margin-bottom: 0.3rem; }
 .insight-whisker-text { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 0.75rem; font-size: 0.82rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .insight-bars { display: grid; gap: 0.6rem; }
@@ -10099,6 +10078,9 @@ a.wake-mark:hover { border-color: var(--accent); }
 .interval-chart-bound { stroke: var(--border); stroke-width: 1; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
 .interval-chart-line { stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; }
 .interval-chart-point { stroke: var(--accent); stroke-width: 7; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.interval-chart-target { stroke: transparent; stroke-width: 16; stroke-linecap: round; pointer-events: stroke; vector-effect: non-scaling-stroke; }
+.interval-chart-mark:focus { outline: none; }
+.interval-chart-mark:focus-visible .interval-chart-target { stroke: color-mix(in srgb, var(--accent) 45%, transparent); }
 .interval-chart-point.wake-acted { stroke: var(--green); }
 .interval-chart-point.wake-attention, .interval-chart-point.wake-escalated, .interval-chart-point.wake-unreported { stroke: var(--yellow); }
 .interval-chart-point.wake-failed { stroke: var(--red); }

@@ -2,7 +2,8 @@ import type { InsightTable } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { shade } from '../../lib/insightCharts';
 import { insightText } from '../../lib/insights';
-import { shadeColor, useChartWidth, useTip } from './chartParts';
+import { shadeColor, useChartWidth } from './chartParts';
+import { useChartTooltip } from '../shared/ChartTooltip';
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const LEFT = 40;
@@ -11,7 +12,7 @@ const LEFT = 40;
 export default function AttentionHeatmap({ table, label }: { table: InsightTable; label: string }) {
   const { t, locale } = useLocale();
   const { ref, width } = useChartWidth();
-  const { tip, show, hide } = useTip();
+  const { tooltip, showAtPointer, hide } = useChartTooltip();
   const step = Math.max((width - LEFT) / 24, 6);
   const high = Math.min(26, Math.max(step, 18));
   // 2024-01-01 was a Monday.
@@ -30,7 +31,7 @@ export default function AttentionHeatmap({ table, label }: { table: InsightTable
           return (
             <rect
               key={`${row.group}-${row.key}`} x={x} y={y} width={step - 2} height={high - 2} rx="3" fill={amount > 0 ? shadeColor(shade(amount / most)) : 'var(--insight-track)'} onPointerLeave={hide}
-              onPointerMove={(event) => show(event, <><div className="token-usage-tooltip-title">{dayName(row.group, 'long')}, {hourName(row.key)}</div>{insightText(t, row.values.attentionActs)}</>)}
+              onPointerMove={(event) => showAtPointer(event, { title: `${dayName(row.group, 'long')}, ${hourName(row.key)}`, rows: [{ label: t('Acts'), value: insightText(t, row.values.attentionActs) }] })}
             />
           );
         })}
@@ -40,7 +41,7 @@ export default function AttentionHeatmap({ table, label }: { table: InsightTable
         <span className="insight-ramp" aria-hidden="true">{t('Few')} {[1, 2, 3, 4, 5].map((item) => <svg key={item} width="14" height="14"><rect width="14" height="14" rx="3" fill={shadeColor(item)} /></svg>)} {t('Many')}</span>
         {busiest && <> {t('Most acts: {{day}}, {{hour}}, with {{count}}.', { day: dayName(busiest.group, 'long'), hour: hourName(busiest.key), count: insightText(t, busiest.values.attentionActs) })}</>}
       </p>
-      {tip}
+      {tooltip}
     </div>
   );
 }

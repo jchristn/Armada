@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { computeYTicks, formatBucketLabel, formatTooltipTime } from '../../lib/missionHistory';
+import { useChartTooltip, type ChartTooltipContent } from '../shared/ChartTooltip';
 
 export interface BucketChartSeries {
   key: string;
@@ -44,6 +45,7 @@ const PAD_RIGHT = 16;
  */
 export default function HarborBucketChart({ title, times, rows, series, mode, stepMinutes, hours, reference, formatValue, ariaLabel, description }: HarborBucketChartProps) {
   const [hovered, setHovered] = useState<number | null>(null);
+  const { tooltip, showAtPointer, hide } = useChartTooltip();
   // Draw at the container's real pixel width, so text and strokes keep the same size whether the chart spans the
   // page or half of it.
   const containerRef = useRef<HTMLDivElement>(null);
@@ -73,6 +75,11 @@ export default function HarborBucketChart({ title, times, rows, series, mode, st
   const labelInterval = Math.max(1, Math.ceil(times.length / Math.max(1, Math.floor(plotW / (hours > 48 ? 110 : 70)))));
   const yOf = (value: number) => PAD_TOP + plotH - (value / yMax) * plotH;
   const xMid = (i: number) => PAD_LEFT + i * groupW + groupW / 2;
+
+  const tooltipContent = (index: number): ChartTooltipContent => ({
+    title: formatTooltipTime(times[index]),
+    rows: series.map((s, si) => ({ key: s.key, label: s.label, value: rows[index][si] === null ? '-' : fmt(rows[index][si] as number), swatch: s.color })),
+  });
 
   return (
     <div className="mission-history-chart-container harbor-metrics-chart" ref={containerRef}>
@@ -125,7 +132,12 @@ export default function HarborBucketChart({ title, times, rows, series, mode, st
           </g>
         )}
         {times.map((ts, i) => (
-          <g key={`hit-${i}`} onMouseEnter={() => setHovered(i)} onMouseLeave={() => setHovered(null)}>
+          <g
+            key={`hit-${i}`}
+            onMouseEnter={() => setHovered(i)}
+            onMouseMove={(event) => showAtPointer(event, tooltipContent(i))}
+            onMouseLeave={() => { setHovered(null); hide(); }}
+          >
             <rect x={PAD_LEFT + i * groupW} y={PAD_TOP} width={groupW} height={plotH + PAD_BOTTOM - 6} fill="transparent" />
             {i % labelInterval === 0 && (
               <text x={xMid(i)} y={HEIGHT - 10} textAnchor="middle" fontSize="11" fill="var(--text-dim)">{formatBucketLabel(ts, stepMinutes, hours)}</text>
@@ -133,14 +145,7 @@ export default function HarborBucketChart({ title, times, rows, series, mode, st
           </g>
         ))}
       </svg>
-      {hovered !== null && times[hovered] !== undefined && (
-        <div className="mission-history-tooltip" style={{ left: `${((hovered + 0.5) / times.length) * 100}%` }}>
-          <div style={{ fontWeight: 600, marginBottom: 4 }}>{formatTooltipTime(times[hovered])}</div>
-          {series.map((s, si) => (
-            <div key={s.key}><span style={{ color: s.color }}>{s.label}:</span> {rows[hovered][si] === null ? '-' : fmt(rows[hovered][si] as number)}</div>
-          ))}
-        </div>
-      )}
+      {tooltip}
       <div className="mission-history-legend harbor-metrics-legend">
         {series.map((s) => (
           <span key={s.key}><span className="mission-history-legend-color" style={{ backgroundColor: s.color }} /> {s.label}</span>
