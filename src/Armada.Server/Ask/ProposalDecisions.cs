@@ -645,6 +645,8 @@ namespace Armada.Server.Ask
         {
             if (!await _Database.Proposals.TryAnswerAsync(proposal.TenantId!, proposal.Id, ProposalStatusEnum.Stale, new ProposalAnswer { Reason = reason }, token).ConfigureAwait(false))
                 return await LostAsync(proposal, token).ConfigureAwait(false);
+            // The answer is stored: asking again runs to its end even when the caller goes away, because nothing asks later.
+            token = CancellationToken.None;
             DecisionTelemetry.ProposalStale(proposal.CreatedUtc, DateTime.UtcNow);
             proposal = await AnnounceAsync(proposal, token).ConfigureAwait(false);
             await GoOnAsync(proposal, proposal.Id + " (" + proposal.SummaryText + ") was approved too late and did not run. " + reason + " Look at how things are now, and ask again if it is still needed.", token).ConfigureAwait(false);

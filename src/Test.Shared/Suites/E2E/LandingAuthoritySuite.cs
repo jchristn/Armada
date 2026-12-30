@@ -47,6 +47,8 @@ namespace Test.Shared.Suites.E2E
             cases.Add(Case("concurrent_retries_file_one", "Concurrent retry_landing calls, and Armada asking at the same moment, end with one pending proposal", ConcurrentAsync));
             cases.Add(Case("armada_replaces_an_earlier_request", "When Armada asks after a run did, its proposal with the diff is the one that waits", ReplacedAsync));
             cases.Add(Case("replacement_recovers_after_store", "An interrupted replacement closes the earlier request when filing resumes after reload", ReplacementRecoversAsync));
+            cases.Add(Case("resumed_filing_keeps_a_fresh_request", "Filing again after Armada's proposal lapsed, was answered or asks about another commit leaves the request made since waiting", ResumedKeepsFreshAsync));
+            cases.Add(Case("asking_again_survives_the_caller", "An approver that goes away while Armada asks again about changed work leaves one pending proposal", AskAgainSurvivesAsync));
             cases.Add(Case("unreadable_proposal_is_not_named", "A run that may not read the waiting proposal hears only that the landing waits", UnreadableAsync));
             cases.Add(Case("person_and_land_authority_still_land", "retry_landing of a person, and of an employee that holds Land, lands while a proposal waits", PersonLandsAsync));
             cases.Add(Case("duplicate_is_no_failure", "Approving a duplicate while the work lands or after it landed is not a failure", DuplicateAsync));
@@ -256,6 +258,79 @@ namespace Test.Shared.Suites.E2E
             AssertEqual(1, (await OpenAsync(s, token).ConfigureAwait(false)).Count, "only Armada's replacement may remain pending after recovery");
             early = (await s.Database.Proposals.ReadAsync(early.TenantId!, early.Id, token).ConfigureAwait(false))!;
             AssertEqual(ProposalStatusEnum.Stale, early.Status, "the replaced request is closed durably");
+            AssertNull(early.DecidedByUserId, "nobody answered it");
+            Proposal waits = (await OpenAsync(s, token).ConfigureAwait(false)).Single();
+            AssertNotNull(waits.OriginKey, "the one of Armada waits");
+            AssertEqual(String.Format(AskActionService.LandingWaitsFormat, waits.Id), await caller.RetryAsync(id).ConfigureAwait(false), "and a later call names it");
+            AssertEqual(2, (await AllAsync(s, token).ConfigureAwait(false)).Count, "the retry filed nothing new");
+            AssertEqual(0, (await s.Database.Events.EnumerateByTypeAsync(LandingProposalEvents.ProposedEvent, 10, token).ConfigureAwait(false)).Count, "a proposal filed before announces no new event");
+        }
+
+        private static async Task ResumedKeepsFreshAsync(CancellationToken token)
+        {
+            foreach (string how in new[] { "expired", "denied", "other commit" })
+            {
+                using LandingScenario s = await LandingScenario.CreateAsync(LandingModeEnum.MergeAndPush, token: token).ConfigureAwait(false);
+                RetryLandingCaller caller = await RetryLandingCaller.CreateAsync(s, Wire(s), "owner", token).ConfigureAwait(false);
+                await StartRunAsync(s, token).ConfigureAwait(false);
+                string id = await HoldAsync(s, token, caller.Executive.Id).ConfigureAwait(false);
+                Mission mission = (await s.Database.Missions.ReadAsync(id, token).ConfigureAwait(false))!;
+                if (how == "other commit")
+                {
+                    // Without a start, every run of the mission has the same origin key.
+                    mission.StartedUtc = null;
+                    await s.Database.Missions.UpdateAsync(mission, token).ConfigureAwait(false);
+                }
+
+                AssertTrue(await s.Landing.HeldLandings.HoldAsync(mission, token).ConfigureAwait(false), how);
+                Proposal old = (await OpenAsync(s, token).ConfigureAwait(false)).Single();
+                if (how == "expired") AssertTrue(await s.Database.Proposals.TryExplainAsync(old.TenantId!, old.Id, null, DateTime.UtcNow.AddMinutes(-1), token).ConfigureAwait(false), how);
+                else if (how == "denied") AssertTrue(await s.Database.Proposals.TryTransitionAsync(old.TenantId!, old.Id, ProposalStatusEnum.Pending, ProposalStatusEnum.Rejected, "usr_approver", token).ConfigureAwait(false), how);
+                else
+                {
+                    mission.CommitHash = new string('a', 40);
+                    await s.Database.Missions.UpdateAsync(mission, token).ConfigureAwait(false);
+                }
+
+                Proposal fresh = await NewestAfterAsync(s, caller, id, token).ConfigureAwait(false);
+                mission = (await s.Database.Missions.ReadAsync(id, token).ConfigureAwait(false))!;
+                mission.LandingProposedUtc = null;
+                AssertTrue(await s.Landing.HeldLandings.HoldAsync(mission, token).ConfigureAwait(false), how);
+                AssertNotNull(mission.LandingProposedUtc, how + ": filing ran again");
+                fresh = (await s.Database.Proposals.ReadAsync(fresh.TenantId!, fresh.Id, token).ConfigureAwait(false))!;
+                AssertEqual(ProposalStatusEnum.Pending, fresh.Status, how + ": the fresh request still waits");
+                AssertEqual(2, (await AllAsync(s, token).ConfigureAwait(false)).Count, how + ": nothing else was filed");
+            }
+        }
+
+        private static async Task AskAgainSurvivesAsync(CancellationToken token)
+        {
+            using LandingScenario s = await LandingScenario.CreateAsync(LandingModeEnum.MergeAndPush, token: token).ConfigureAwait(false);
+            AskActionService actions = Wire(s);
+            RetryLandingCaller caller = await RetryLandingCaller.CreateAsync(s, actions, "owner", token).ConfigureAwait(false);
+            await StartRunAsync(s, token).ConfigureAwait(false);
+            string id = await HoldAsync(s, token, caller.Executive.Id).ConfigureAwait(false);
+            await LandAsync(s, id, token).ConfigureAwait(false);
+            Proposal armada = (await OpenAsync(s, token).ConfigureAwait(false)).Single();
+            Mission mission = (await s.Database.Missions.ReadAsync(id, token).ConfigureAwait(false))!;
+            mission.CommitHash = new string('b', 40);
+            await s.Database.Missions.UpdateAsync(mission, token).ConfigureAwait(false);
+            // A duplicate that an Admiral without this check stored.
+            await s.Database.Proposals.CreateAsync(new Proposal
+            {
+                TenantId = armada.TenantId, UserId = caller.Person.UserId, EmployeeId = caller.Executive.Id, ExecutiveId = caller.Executive.Id, ToolName = armada.ToolName, ArgumentsText = armada.ArgumentsText,
+                SummaryText = "Land it", BasisKind = armada.BasisKind, BasisReference = armada.BasisReference, BasisValue = mission.CommitHash
+            }, token).ConfigureAwait(false);
+
+            bool wentAway = false;
+            using CancellationTokenSource gone = CancellationTokenSource.CreateLinkedTokenSource(token);
+            actions.Conversations.OnProposalCreated = _ => { wentAway = true; gone.Cancel(); };
+            AskProposalDecision decision = await actions.Decisions.ApproveAsync(Person(true), null, armada.Id, null, token: gone.Token).ConfigureAwait(false);
+            AssertTrue(wentAway, "the caller went away while Armada asked again");
+            AssertEqual("Stale", decision.Code);
+            Proposal again = (await OpenAsync(s, token).ConfigureAwait(false)).Single();
+            AssertNotNull(again.OriginKey, "the one of Armada");
+            AssertEqual(mission.CommitHash, again.BasisValue, "about the work as it is");
         }
 
         private static async Task UnreadableAsync(CancellationToken token)
