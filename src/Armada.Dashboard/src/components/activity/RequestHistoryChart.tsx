@@ -1,19 +1,15 @@
-import { useMemo, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useMemo } from 'react';
 import type { RequestHistorySummaryBucket, RequestHistorySummaryResult } from 'armada-ai-client/types/models';
+import { useLocale } from '../../context/LocaleContext';
+import { formatChartTime } from '../../lib/chartTime';
 import { normalizeSummaryBuckets, type ActivityRangeId } from '../../lib/requestHistory';
-import { fixed } from '../../lib/numbers';
+import { atMost, fixed } from '../../lib/numbers';
+import { useChartTooltip, type ChartTooltipContent } from '../shared/ChartTooltip';
 
 /*
  * The API request chart: requests per time bucket over a range, split into successes and failures, with a tooltip per
  * bucket. Shown on Request History and on the Overview.
  */
-
-interface HistoryChartTooltipState {
-  bucket: RequestHistorySummaryBucket;
-  clientX: number;
-  clientY: number;
-}
 
 function formatChartLabel(value: string, rangeId: ActivityRangeId) {
   const date = new Date(value);
@@ -26,34 +22,17 @@ function formatChartLabel(value: string, rangeId: ActivityRangeId) {
   return date.toLocaleString([], { month: 'short', day: 'numeric' });
 }
 
-function getTooltipPosition(clientX: number, clientY: number) {
-  const tooltipWidth = 280;
-  const tooltipHeight = 136;
-  const offset = 14;
-  const viewportWidth = window.innerWidth;
-  const viewportHeight = window.innerHeight;
-  let left = clientX + offset;
-  let top = clientY + offset;
-  if (left + tooltipWidth > viewportWidth - 12) left = clientX - tooltipWidth - offset;
-  if (top + tooltipHeight > viewportHeight - 12) top = clientY - tooltipHeight - offset;
-  return {
-    left: Math.max(12, left),
-    top: Math.max(12, top),
-  };
-}
-
 export default function RequestHistoryChart({
   summary,
   rangeId,
   t,
-  formatDateTime,
 }: {
   summary: RequestHistorySummaryResult | null;
   rangeId: ActivityRangeId;
   t: (text: string, params?: Record<string, string | number | null | undefined>) => string;
-  formatDateTime: (utc: string | null | undefined) => string;
 }) {
-  const [tooltip, setTooltip] = useState<HistoryChartTooltipState | null>(null);
+  const { locale } = useLocale();
+  const { tooltip, showAtPointer, hide, describedBy } = useChartTooltip();
   const buckets = normalizeSummaryBuckets(summary, rangeId);
   const windowTotal = buckets.reduce((sum, bucket) => sum + bucket.totalCount, 0);
   const maxCount = Math.max(...buckets.map((bucket) => bucket.totalCount), 1);
@@ -87,6 +66,16 @@ export default function RequestHistoryChart({
     );
   }
 
+  const tooltipContent = (bucket: RequestHistorySummaryBucket): ChartTooltipContent => ({
+    title: formatChartTime(locale, bucket.bucketStartUtc, bucket.bucketEndUtc),
+    rows: [
+      { label: t('Total'), value: atMost(bucket.totalCount, 0) },
+      { label: t('Success'), value: atMost(bucket.successCount, 0), swatch: 'color-mix(in srgb, var(--green) 78%, #ffffff)' },
+      { label: t('Failed'), value: atMost(bucket.failureCount, 0), swatch: 'color-mix(in srgb, var(--red) 76%, #ffffff)' },
+    ],
+    note: t('{{ms}} ms avg', { ms: fixed(bucket.averageDurationMs, 2) }),
+  });
+
   return (
     <>
       <div className="request-chart-shell">
@@ -107,10 +96,10 @@ export default function RequestHistoryChart({
               return (
                 <div
                   key={bucket.bucketStartUtc}
-                  className={`request-chart-column${tooltip?.bucket.bucketStartUtc === bucket.bucketStartUtc ? ' is-hovered' : ''}`}
-                  onMouseEnter={(event) => setTooltip({ bucket, clientX: event.clientX, clientY: event.clientY })}
-                  onMouseMove={(event) => setTooltip({ bucket, clientX: event.clientX, clientY: event.clientY })}
-                  onMouseLeave={() => setTooltip(null)}
+                  className={`request-chart-column${describedBy(bucket.bucketStartUtc) ? ' is-hovered' : ''}`}
+                  onMouseEnter={(event) => showAtPointer(event, tooltipContent(bucket), bucket.bucketStartUtc)}
+                  onMouseMove={(event) => showAtPointer(event, tooltipContent(bucket), bucket.bucketStartUtc)}
+                  onMouseLeave={hide}
                 >
                   <div className="request-chart-track">
                     <div className="request-chart-bar" style={{ height: totalHeight }}>
@@ -135,25 +124,7 @@ export default function RequestHistoryChart({
           </div>
         </div>
       </div>
-      {tooltip &&
-        createPortal(
-          <div
-            className="request-chart-tooltip"
-            style={{
-              left: `${getTooltipPosition(tooltip.clientX, tooltip.clientY).left}px`,
-              top: `${getTooltipPosition(tooltip.clientX, tooltip.clientY).top}px`,
-            }}
-          >
-            <strong>
-              {formatDateTime(tooltip.bucket.bucketStartUtc)} - {formatDateTime(tooltip.bucket.bucketEndUtc)}
-            </strong>
-            <span>{t('{{count}} total', { count: tooltip.bucket.totalCount })}</span>
-            <span>{t('{{count}} success', { count: tooltip.bucket.successCount })}</span>
-            <span>{t('{{count}} failed', { count: tooltip.bucket.failureCount })}</span>
-            <span>{t('{{ms}} ms avg', { ms: fixed(tooltip.bucket.averageDurationMs, 2) })}</span>
-          </div>,
-          document.body,
-        )}
+      {tooltip}
     </>
   );
 }

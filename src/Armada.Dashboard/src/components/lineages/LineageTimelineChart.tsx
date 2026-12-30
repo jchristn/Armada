@@ -10,8 +10,9 @@ import { formatDurationMs } from '../../lib/fleetActionLabels';
 import { LINEAGE_TIMELINE_CHART } from '../../lib/insights';
 import { buildTimeline, PEOPLE_ROW, TIMELINE_KIND_TEXT, timelineHref, timelineLabel, timeTicks } from '../../lib/lineageTimeline';
 import { useLiveRefresh } from '../../lib/useLiveRefresh';
-import { useChartWidth, useTip } from '../insights/chartParts';
+import { useChartWidth } from '../insights/chartParts';
 import ActionMenu from '../shared/ActionMenu';
+import { useChartTooltip, type ChartTooltipContent, type ChartTooltipRow } from '../shared/ChartTooltip';
 import DataTable, { type DataTableColumn } from '../shared/DataTable';
 import { ErrorState } from '../shared/StateBlocks';
 import StatusBadge from '../shared/StatusBadge';
@@ -33,7 +34,7 @@ export default function LineageTimelineChart({ lineageId }: { lineageId: string 
   const { t, locale, formatDateTime } = useLocale();
   const { pushToast } = useNotifications();
   const { ref, width } = useChartWidth();
-  const { tip, show, hide } = useTip();
+  const { tooltip, showAtPointer, hide } = useChartTooltip();
   const picture = useRef<SVGSVGElement>(null);
   const [read, setRead] = useState<{ entries: LineageTimelineEntry[]; total: number; at: number } | null>(null);
   const [error, setError] = useState('');
@@ -66,15 +67,12 @@ export default function LineageTimelineChart({ lineageId }: { lineageId: string 
   for (const row of timeline.rows) { tops.push(height); height += head + row.lanes * LANE + 10; }
   const name = (key: string, own: string | null) => (key === PEOPLE_ROW ? t('People') : own ?? key);
   const took = (entry: LineageTimelineEntry) => (entry.kind !== 'Turn' && entry.kind !== 'Mission' ? '-' : entry.endUtc ? formatDurationMs(t, locale, Date.parse(entry.endUtc) - Date.parse(entry.startUtc)) : t('Still running'));
-  const say = (entry: LineageTimelineEntry) => (
-    <>
-      <div className="token-usage-tooltip-title">{t(TIMELINE_KIND_TEXT[entry.kind])}: {timelineLabel(t, entry)}</div>
-      <div className="insight-tip-row"><span>{t('Employee')}</span><strong>{entry.employeeName ?? '-'}</strong></div>
-      <div className="insight-tip-row"><span>{t('Started')}</span><strong>{formatDateTime(entry.startUtc)}</strong></div>
-      {(entry.kind === 'Turn' || entry.kind === 'Mission') && <div className="insight-tip-row"><span>{t('Time taken')}</span><strong>{took(entry)}</strong></div>}
-      {entry.hop != null && <div className="insight-tip-row"><span>{t('Hands it passed through')}</span><strong>{entry.hop}</strong></div>}
-    </>
-  );
+  const say = (entry: LineageTimelineEntry): ChartTooltipContent => {
+    const rows: ChartTooltipRow[] = [{ label: t('Employee'), value: entry.employeeName ?? '-' }, { label: t('Started'), value: formatDateTime(entry.startUtc) }];
+    if (entry.kind === 'Turn' || entry.kind === 'Mission') rows.push({ label: t('Time taken'), value: took(entry) });
+    if (entry.hop != null) rows.push({ label: t('Hands it passed through'), value: entry.hop });
+    return { title: `${t(TIMELINE_KIND_TEXT[entry.kind])}: ${timelineLabel(t, entry)}`, rows };
+  };
   const kinds = new Set(read?.entries.map((entry) => entry.kind));
   const handed = timeline.rows.some((row) => row.bars.some((bar) => bar.handed != null));
   const columns: DataTableColumn<LineageTimelineEntry>[] = [
@@ -138,20 +136,20 @@ export default function LineageTimelineChart({ lineageId }: { lineageId: string 
                     const y = tops[index] + head + bar.lane * LANE + (LANE - high) / 2;
                     const wide = Math.max(x(bar.end) - x(bar.start), 4);
                     return (
-                      <g key={bar.entry.id} onPointerMove={(event) => show(event, say(bar.entry))} onPointerLeave={hide}>
+                      <g key={bar.entry.id} onPointerMove={(event) => showAtPointer(event, say(bar.entry))} onPointerLeave={hide}>
                         <rect x={x(bar.start)} y={y} width={wide} height={high} rx="3" fill={barColor(bar.entry.kind)} stroke={bar.open ? 'var(--text)' : 'var(--bg-card)'} strokeDasharray={bar.open ? '3 2' : undefined} />
                         {bar.handed != null && <><circle cx={x(bar.start)} cy={y + high / 2} r="7" fill="var(--bg-card)" stroke="var(--text)" /><text x={x(bar.start)} y={y + high / 2 + 3.5} textAnchor="middle" fontSize="10" fontWeight="600" fill="var(--text)">{bar.handed}</text></>}
                       </g>
                     );
                   })}
                   {row.marks.map((mark) => (
-                    <path key={mark.entry.id} d={SHAPE[mark.entry.kind]?.path} transform={`translate(${x(mark.at)} ${middle})`} fill={SHAPE[mark.entry.kind]?.color} stroke="var(--bg-card)" strokeWidth="1.5" onPointerMove={(event) => show(event, say(mark.entry))} onPointerLeave={hide} />
+                    <path key={mark.entry.id} d={SHAPE[mark.entry.kind]?.path} transform={`translate(${x(mark.at)} ${middle})`} fill={SHAPE[mark.entry.kind]?.color} stroke="var(--bg-card)" strokeWidth="1.5" onPointerMove={(event) => showAtPointer(event, say(mark.entry))} onPointerLeave={hide} />
                   ))}
                 </g>
               );
             })}
           </svg>
-          {tip}
+          {tooltip}
         </div>
       )}
       {read && read.total > read.entries.length && <p className="text-dim insight-note">{t('The first {{shown}} of {{total}} are shown.', { shown: read.entries.length.toLocaleString(locale), total: read.total.toLocaleString(locale) })}</p>}

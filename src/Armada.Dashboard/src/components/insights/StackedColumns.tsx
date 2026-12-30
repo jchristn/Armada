@@ -2,7 +2,8 @@ import type { InsightTable } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { axisLabel, axisTicks, labelEvery, OTHER_PART, stackOf } from '../../lib/insightCharts';
 import { insightPart, insightRowName, insightSentence, insightText } from '../../lib/insights';
-import { ChartLegend, useBucketLabel, useChartWidth, usePatterns, useTip } from './chartParts';
+import { ChartLegend, useBucketLabel, useChartWidth, usePatterns } from './chartParts';
+import { useChartTooltip } from '../shared/ChartTooltip';
 
 interface StackedColumnsProps {
   table: InsightTable;
@@ -22,7 +23,7 @@ const TOP = 8;
 export default function StackedColumns({ table, measure, label, columnName, height = 210 }: StackedColumnsProps) {
   const { t, locale } = useLocale();
   const { ref, width } = useChartWidth();
-  const { tip, show, hide } = useTip();
+  const { tooltip, showAtPointer, hide } = useChartTooltip();
   const { defs, fill, noData } = usePatterns();
   const bucketLabel = useBucketLabel();
   const data = stackOf(columnName ? { ...table, rows: table.rows.map((row) => ({ ...row, bucket: row.group, group: row.key, name: null })) } : table, measure);
@@ -69,22 +70,20 @@ export default function StackedColumns({ table, measure, label, columnName, heig
               {index % every === 0 && <text x={LEFT + step * (index + 0.5)} y={height - 8} textAnchor="middle" fontSize="11" fill="var(--text-dim)">{title(point.bucket)}</text>}
               <rect
                 x={LEFT + step * index} y={TOP} width={step} height={inner} fill="transparent" onPointerLeave={hide}
-                onPointerMove={(event) => show(event, (
-                  <>
-                    <div className="token-usage-tooltip-title">{title(point.bucket)}</div>
-                    {point.unavailable !== null ? <div>{t('Not counted')}: {insightSentence(t, point.unavailable)}</div>
-                      : tall.length === 0 ? <div>{t('Nothing')}</div>
-                        : [...data.series].reverse().flatMap((item) => item.parts.filter((part) => (point.parts.get(part)?.value ?? 0) > 0).map((part) => (
-                          <div key={part} className="insight-tip-row"><svg width="10" height="10" aria-hidden="true"><rect width="10" height="10" rx="2" fill={fill(item.color)} /></svg><span>{partName(part)}</span><strong>{insightText(t, point.parts.get(part))}</strong></div>
-                        )))}
-                  </>
-                ))}
+                onPointerMove={(event) => showAtPointer(event, {
+                  title: title(point.bucket),
+                  note: point.unavailable !== null ? `${t('Not counted')}: ${insightSentence(t, point.unavailable)}` : tall.length === 0 ? t('Nothing') : undefined,
+                  rows: point.unavailable !== null ? undefined : [...data.series].reverse().flatMap((item) => item.parts.filter((part) => (point.parts.get(part)?.value ?? 0) > 0).map((part) => ({
+                    key: part, label: partName(part), value: insightText(t, point.parts.get(part)),
+                    swatch: <svg width="10" height="10"><rect width="10" height="10" rx="2" fill={fill(item.color)} /></svg>,
+                  }))),
+                })}
               />
             </g>
           );
         })}
       </svg>
-      {tip}
+      {tooltip}
     </div>
   );
 }

@@ -383,7 +383,7 @@ export default function RequestHistory() {
           {summaryFirstLoad ? (
             <div className="request-history-empty"><LoadingIndicator compact label={t('Loading summary...')} /></div>
           ) : (
-            <RequestHistoryChart summary={summary} rangeId={activityRange} t={t} formatDateTime={formatDateTime} />
+            <RequestHistoryChart summary={summary} rangeId={activityRange} t={t} />
           )}
         </div>
       </div>
