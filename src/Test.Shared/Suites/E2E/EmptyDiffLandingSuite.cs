@@ -47,6 +47,8 @@ namespace Test.Shared.Suites.E2E
                 cases.Add(Case(id + "_agent_owns_it_kept", mode + ": a mission with a live agent process does not complete", TestTags.Negative, ct => AgentOwnsAsync(mode, ct)));
                 cases.Add(Case(id + "_resume_wins", mode + ": a run that resumes while git is asked keeps its state", TestTags.Negative, ct => ResumeWinsAsync(mode, ct)));
                 cases.Add(Case(id + "_held_not_completed", mode + ": held, frozen and review-gated work is not completed", TestTags.Negative, ct => HeldAsync(mode, ct)));
+                cases.Add(Case(id + "_hold_during_verification_kept", mode + ": a landing hold applied during verification prevents completion", TestTags.Negative, ct => HeldDuringVerificationAsync(mode, false, ct)));
+                cases.Add(Case(id + "_freeze_during_verification_kept", mode + ": a freeze applied during verification prevents completion", TestTags.Negative, ct => HeldDuringVerificationAsync(mode, true, ct)));
                 cases.Add(Case(id + "_normal_landing_unchanged", mode + ": work with a diff lands as before", TestTags.Positive, ct => NormalAsync(mode, ct)));
                 cases.Add(Case(id + "_target_moves_during_verification_kept", mode + ": a target that moves while the landing is verified is read again", TestTags.Negative, ct => TargetMovesDuringVerificationAsync(mode, ct)));
                 cases.Add(Case(id + "_branch_beyond_dock_kept", mode + ": a branch that holds more than the dock is not completed, and not deleted", TestTags.Negative, ct => BranchBeyondDockAsync(mode, ct)));
@@ -281,6 +283,31 @@ namespace Test.Shared.Suites.E2E
             })).ConfigureAwait(false);
         }
 
+        private static async Task HeldDuringVerificationAsync(LandingModeEnum mode, bool freeze, CancellationToken token)
+        {
+            using LandingScenario s = await LandingScenario.CreateAsync(mode, token: token).ConfigureAwait(false);
+            await EmptyAsync(s, token).ConfigureAwait(false);
+            string before = await PublishedAsync(s, token).ConfigureAwait(false);
+            Func<int> checks = await VerifyWithAsync(s, async ct =>
+            {
+                if (freeze)
+                    await s.Database.Freezes.CreateAsync(new Freeze { Scope = FreezeScopeEnum.Server, Reason = "stop during verification" }, ct).ConfigureAwait(false);
+                else
+                    await s.Database.DispatchTerms.ApplyToMissionAsync(s.Missions[0].Id, new DispatchTerms { LandingHeld = true }, ct).ConfigureAwait(false);
+            }, token).ConfigureAwait(false);
+
+            Mission kept = await LandAsync(s, token).ConfigureAwait(false);
+
+            AssertEqual(1, checks(), "the hold arrived during the active verification path");
+            if (freeze)
+                AssertNotNull(await new LandingHolds(s.Database, LocalLogging.Create()).FindAsync(kept, token).ConfigureAwait(false), "the stored freeze applies");
+            else
+                AssertTrue(EffectiveLanding.IsHeld(kept), "the reloaded mission is held");
+            AssertEqual(before, await PublishedAsync(s, token).ConfigureAwait(false), "nothing was published");
+            AssertEqual(MissionStatusEnum.WorkProduced, kept.Status, "a held landing must wait");
+            AssertEqual(0, (await CompletedEventsAsync(s, token).ConfigureAwait(false)).Count, "no completed event while held");
+        }
+
         private static async Task NormalAsync(LandingModeEnum mode, CancellationToken token)
         {
             using LandingScenario s = await LandingScenario.CreateAsync(mode, token: token).ConfigureAwait(false);
@@ -441,6 +468,7 @@ namespace Test.Shared.Suites.E2E
             await AssertKeptAsync(s, kept, moved, token).ConfigureAwait(false);
             AssertContains("differs from", kept.FailureReason!);
             AssertContains(await TargetTipAsync(s, mode, token).ConfigureAwait(false), kept.FailureReason!, "the reason names the target that was read last");
+            AssertContains("late.txt", kept.FailureReason!, "requirement 4: the reason names what differs even when only the target changed");
             AssertTrue(await Retry(s).RetryLandingAsync(kept.Id, null, token).ConfigureAwait(false), "the next attempt integrates it and completes");
             await AssertCompletedAsync(s, await ReadAsync(s, token).ConfigureAwait(false), await TargetTipAsync(s, mode, token).ConfigureAwait(false), token).ConfigureAwait(false);
         }
