@@ -23,9 +23,9 @@ namespace Armada.Core.Database.Postgresql.Implementations
         #region Private-Members
 
         private static readonly string _Insert = @"INSERT INTO conversation_messages
-            (id, tenant_id, user_id, conversation_id, sequence, role, kind, content_text, thinking_text, proposal_id, tracked_work_id, captain_id, duration_ms, ttft_ms, first_text_ms, streaming_ms, tokens_per_second, input_tokens, output_tokens, cached_tokens, tokens_estimated, cost_usd, tool_call_count, tool_time_ms, created_utc, last_update_utc)
+            (id, tenant_id, user_id, conversation_id, sequence, role, kind, content_text, thinking_text, proposal_id, tracked_work_id, captain_id, duration_ms, ttft_ms, first_text_ms, streaming_ms, tokens_per_second, input_tokens, output_tokens, cached_tokens, tokens_estimated, cost_usd, tool_call_count, tool_time_ms, from_run, created_utc, last_update_utc)
             VALUES
-            (@id, @tenant_id, @user_id, @conversation_id, @sequence, @role, @kind, @content_text, @thinking_text, @proposal_id, @tracked_work_id, @captain_id, @duration_ms, @ttft_ms, @first_text_ms, @streaming_ms, @tokens_per_second, @input_tokens, @output_tokens, @cached_tokens, @tokens_estimated, @cost_usd, @tool_call_count, @tool_time_ms, @created_utc, @last_update_utc);";
+            (@id, @tenant_id, @user_id, @conversation_id, @sequence, @role, @kind, @content_text, @thinking_text, @proposal_id, @tracked_work_id, @captain_id, @duration_ms, @ttft_ms, @first_text_ms, @streaming_ms, @tokens_per_second, @input_tokens, @output_tokens, @cached_tokens, @tokens_estimated, @cost_usd, @tool_call_count, @tool_time_ms, @from_run, @created_utc, @last_update_utc);";
 
         private readonly string _ConnectionString;
         private readonly SemaphoreSlim? _WriteLock;
@@ -159,6 +159,23 @@ namespace Armada.Core.Database.Postgresql.Implementations
             return page;
         }
 
+        /// <inheritdoc />
+        public async Task<ConversationMessage?> ReadLastHumanAsync(string tenantId, string conversationId, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
+            if (String.IsNullOrEmpty(conversationId)) throw new ArgumentNullException(nameof(conversationId));
+
+            List<ConversationMessage> rows = await PostgresqlCommandHelper.QueryAsync(_ConnectionString,
+                "SELECT * FROM conversation_messages WHERE tenant_id = @tenant_id AND conversation_id = @conversation_id AND role = @role AND from_run = 0 ORDER BY sequence DESC" + PostgresqlCommandHelper.Page(0, 1) + ";",
+                cmd =>
+                {
+                    PostgresqlCommandHelper.Add(cmd, "@tenant_id", tenantId);
+                    PostgresqlCommandHelper.Add(cmd, "@conversation_id", conversationId);
+                    PostgresqlCommandHelper.Add(cmd, "@role", ConversationMessageRoleEnum.User.ToString());
+                }, FromReader, token).ConfigureAwait(false);
+            return rows.FirstOrDefault();
+        }
+
         #endregion
 
         #region Private-Methods
@@ -179,6 +196,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
             PostgresqlCommandHelper.Add(cmd, "@captain_id", message.CaptainId);
             PostgresqlCommandHelper.Add(cmd, "@duration_ms", message.DurationMs);
             BindMetrics(cmd, message);
+            PostgresqlCommandHelper.Add(cmd, "@from_run", message.FromRun ? 1 : 0);
             PostgresqlCommandHelper.AddDate(cmd, "@created_utc", message.CreatedUtc);
             PostgresqlCommandHelper.AddDate(cmd, "@last_update_utc", message.LastUpdateUtc);
         }
@@ -228,6 +246,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
             stored.ToolCallCount = PostgresqlCommandHelper.ReadNullableInt(reader["tool_call_count"]);
             stored.ToolTimeMs = PostgresqlCommandHelper.ReadNullableDouble(reader["tool_time_ms"]);
             message.Metrics = ConversationMessageMetricsColumns.FromColumns(stored, message.DurationMs);
+            message.FromRun = PostgresqlCommandHelper.ReadInt(reader["from_run"], 0) != 0;
             message.CreatedUtc = PostgresqlCommandHelper.ReadDate(reader["created_utc"]);
             message.LastUpdateUtc = PostgresqlCommandHelper.ReadDate(reader["last_update_utc"]);
             return message;

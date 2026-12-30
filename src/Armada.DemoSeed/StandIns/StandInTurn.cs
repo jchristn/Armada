@@ -93,7 +93,7 @@ namespace Armada.DemoSeed.StandIns
         {
             if (_Note.IsMatch(_Prompt))
             {
-                await _Tools.CallAsync("armada_submit_wake_outcome", new { outcome = "Quiet", summary = "Looked again: nobody has started on it, and nothing else changed." }).ConfigureAwait(false);
+                await _Tools.CallAsync("armada_submit_wake_outcome", new { outcome = "Acted", summary = "Looked again: nobody has started on it, and nothing else changed." }).ConfigureAwait(false);
                 _Voice.Say("I looked again, as you asked: nobody has started on it, and nothing else changed. To have the team work on it, say **Fix issue 7 properly.**");
                 return;
             }

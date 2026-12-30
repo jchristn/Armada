@@ -67,6 +67,10 @@ namespace Test.Shared.Suites.Services
             AssertTrue(WakeBackoff.CountsAsFailure(WakeOutcomeEnum.Failed) && WakeBackoff.CountsAsFailure(WakeOutcomeEnum.Unreported), "both count");
             AssertFalse(WakeBackoff.CountsAsFailure(WakeOutcomeEnum.Skipped), "a skip is no failure");
             AssertEqual(3, WakeBackoff.PauseAfter);
+            AssertEqual(10.0, WakeBackoff.OnceDelay(10, 2, 10), "one-time wakes keep their time at first");
+            AssertEqual(20.0, WakeBackoff.OnceDelay(10, 3, 10), "after three Quiet ones the last delay doubles");
+            AssertEqual(240.0, WakeBackoff.OnceDelay(10, 7, 160), "up to four hours");
+            AssertEqual(500.0, WakeBackoff.OnceDelay(500, 7, 160), "a longer delay is kept");
         }
 
         private static void JitterBounds()

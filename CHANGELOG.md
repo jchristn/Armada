@@ -59,6 +59,14 @@ All notable changes to Armada are documented in this file.
   first start; a customized one is kept, and every new session still gets the section. See
   [EXECUTIVES.md](docs/EXECUTIVES.md#before-it-dispatches).
 
+### Fewer repeated messages and requests
+
+- An executive that looks again by itself and finds nothing new no longer posts a message each time. Its wake and summary stay in
+  the wake history, and after three quiet looks in a row the next ones come later, up to four hours apart. Wakes that you set
+  or asked for in the conversation always answer. Executives are also told not to check whether you answered a proposal or a question: your answer wakes them. See
+  [STANDING_ORDERS.md](docs/STANDING_ORDERS.md#one-time-wakes).
+- `retry_landing` points to the approval request that already waits for a mission instead of creating a second one.
+
 ### Dashboard
 
 - **The flow of a voyage.** A voyage page starts with a flowchart: who asked, every mission with all of its steps, and the result.

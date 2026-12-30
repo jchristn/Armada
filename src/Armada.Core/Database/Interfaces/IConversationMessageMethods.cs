@@ -54,5 +54,15 @@ namespace Armada.Core.Database.Interfaces
         /// <param name="token">Cancellation token.</param>
         /// <returns>The page; nested tool calls, proposal, and tracked work are not populated.</returns>
         Task<ConversationMessagePage> EnumerateAsync(string tenantId, string conversationId, int? beforeSequence, int pageSize, CancellationToken token = default);
+
+        /// <summary>
+        /// The last message a person wrote in a conversation. One that a run wrote (<see cref="ConversationMessage.FromRun"/>) is
+        /// not a person's.
+        /// </summary>
+        /// <param name="tenantId">Tenant identifier.</param>
+        /// <param name="conversationId">Conversation identifier.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The message, or null when no person wrote.</returns>
+        Task<ConversationMessage?> ReadLastHumanAsync(string tenantId, string conversationId, CancellationToken token = default);
     }
 }

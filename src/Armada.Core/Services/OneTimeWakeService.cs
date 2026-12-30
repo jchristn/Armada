@@ -1,7 +1,6 @@
 namespace Armada.Core.Services
 {
     using System;
-    using System.Collections.Generic;
     using System.Globalization;
     using System.Threading;
     using System.Threading.Tasks;
@@ -44,6 +43,14 @@ namespace Armada.Core.Services
         /// </summary>
         public const int MaxNoteLength = 4000;
 
+        /// <summary>
+        /// When not to ask for one, as the prompt of a one-time wake tells it. The tool and the instructions of every conversation turn
+        /// say it in short, because both are sent with each turn and have a budget (<see cref="ToolOffers"/>).
+        /// </summary>
+        public const string NoPollingRule =
+            "Never schedule a wake to wait for a person's answer: your turn starts when they approve or deny a proposal or answer ask_user. "
+            + "Do not poll for a dismissed question or lapsed proposal either. Checking outside work as often as the person asked is fine.";
+
         #endregion
 
         #region Private-Members
@@ -52,6 +59,7 @@ namespace Armada.Core.Services
         private readonly ArmadaSettings _Settings;
         private readonly StandingOrderService _Orders;
         private readonly TimeProvider _Time;
+        private readonly OneTimeWakeBackoff _Backoff;
 
         #endregion
 
@@ -70,6 +78,7 @@ namespace Armada.Core.Services
             _Settings = settings;
             _Orders = orders;
             _Time = time;
+            _Backoff = new OneTimeWakeBackoff(database);
         }
 
         #endregion
@@ -77,12 +86,38 @@ namespace Armada.Core.Services
         #region Public-Methods
 
         /// <summary>
+        /// Whether a wake is its employee's own idea. One that a person asked for, by hand or by telling the employee in a
+        /// conversation, always gets its answer, and is never delayed.
+        /// </summary>
+        /// <param name="wake">The wake.</param>
+        /// <returns>True for a one-time wake that its employee set for itself and that no person asked for.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when wake is null.</exception>
+        public static bool IsOwn(Wake wake)
+        {
+            ArgumentNullException.ThrowIfNull(wake);
+            return wake.Source == WakeSourceEnum.Once && String.Equals(wake.SourceReference, wake.EmployeeId, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Whether an employee set the wake because a person asked for it in the conversation. The note is the employee's.
+        /// </summary>
+        /// <param name="wake">The wake.</param>
+        /// <returns>True for a one-time wake that is not its employee's own idea and that it set in a conversation.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when wake is null.</exception>
+        public static bool IsForPerson(Wake wake)
+        {
+            ArgumentNullException.ThrowIfNull(wake);
+            return wake.Source == WakeSourceEnum.Once && !IsOwn(wake) && !String.IsNullOrEmpty(wake.ConversationId);
+        }
+
+        /// <summary>
         /// Called when a one-time wake was asked for or cancelled, for the wake.changed event.
         /// </summary>
         public Action<Wake>? OnChanged { get; set; } = null;
 
         /// <summary>
-        /// Ask for a one-time wake.
+        /// Ask for a one-time wake. One that an employee keeps asking for itself in a conversation, and that keeps ending Quiet,
+        /// is moved to a later time (<see cref="WakeBackoff.OnceDelay"/>); its Summary then says so while it waits.
         /// </summary>
         /// <param name="caller">Caller.</param>
         /// <param name="request">When, and what for.</param>
@@ -127,6 +162,18 @@ namespace Armada.Core.Services
                 CreatedUtc = now,
                 LastUpdateUtc = now
             };
+            if (itself && !String.IsNullOrEmpty(caller.ConversationId))
+            {
+                ConversationMessage? asker = request.ForPerson == false ? null : await _Backoff.UnansweredAsync(caller, wake, wake.ConversationId == null, token).ConfigureAwait(false);
+                if (request.ForPerson == true || asker != null)
+                {
+                    // Stored with the person as the one who asked, it is answered always and never delayed, also after a restart.
+                    wake.SourceReference = asker?.UserId ?? wake.RequestedByUserId;
+                    wake.ConversationId = caller.ConversationId;
+                }
+                else await _Backoff.DelayAsync(wake, caller.ConversationId, token).ConfigureAwait(false);
+            }
+
             int most = _Settings.Wakes.MaxWaitingPerEmployee;
             if (!await _Database.Wakes.TryAddWaitingAsync(wake, most, token).ConfigureAwait(false))
                 throw new StandingOrderRefusedException(StandingOrderRefusedException.WakeLimitReached, employee.Name + " already has " + most + " one-time wakes waiting. Cancel one that is no longer needed, or put two in one.");
@@ -181,14 +228,18 @@ namespace Armada.Core.Services
 
         #region Private-Methods
 
+        private static string Stamp(DateTime utc)
+        {
+            return utc.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + " UTC";
+        }
+
         private static DateTime DueOf(ScheduleWakeRequest request, DateTime now)
         {
             if (request.AtUtc.HasValue == request.AfterMinutes.HasValue) throw new ArgumentException("Give either AtUtc, a time, or AfterMinutes, a delay.", request.AtUtc.HasValue ? "AfterMinutes" : "AtUtc");
             string field = request.AtUtc.HasValue ? "AtUtc" : "AfterMinutes";
             double minutes = request.AfterMinutes ?? (Utc(request.AtUtc!.Value) - now).TotalMinutes;
             if (minutes < MinDelayMinutes || minutes > MaxDelayDays * 24 * 60)
-                throw new StandingOrderRefusedException(StandingOrderRefusedException.WakeTimeOutOfBounds, "A one-time wake is due " + MinDelayMinutes + " minute to " + MaxDelayDays + " days from now. It is now "
-                    + now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + " UTC.", field);
+                throw new StandingOrderRefusedException(StandingOrderRefusedException.WakeTimeOutOfBounds, "A one-time wake is due " + MinDelayMinutes + " minute to " + MaxDelayDays + " days from now. It is now " + Stamp(now) + ".", field);
             return request.AtUtc.HasValue ? Utc(request.AtUtc.Value) : now.AddMinutes(minutes);
         }
 

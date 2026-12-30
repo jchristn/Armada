@@ -13,5 +13,10 @@ namespace Armada.Server.Mcp.Tools
         /// Wake id.
         /// </summary>
         public string? WakeId { get; set; } = null;
+
+        /// <summary>
+        /// Whether a person asked for the check that a one-time wake is for.
+        /// </summary>
+        public bool? ForPerson { get; set; } = null;
     }
 }

@@ -267,6 +267,17 @@ namespace Armada.Core.Database
         }
 
         /// <inheritdoc />
+        public async Task<Turn?> ReadFirstStartedSinceAsync(string tenantId, string conversationId, DateTime sinceUtc, CancellationToken token = default)
+        {
+            return (await _Sql.QueryAsync("SELECT " + Columns + " FROM turns WHERE tenant_id=@tenant AND conversation_id=@conversation AND started_utc IS NOT NULL AND started_utc>=@since ORDER BY started_utc, id " + _Sql.Page(0, 1) + ";", cmd =>
+            {
+                _Sql.Add(cmd, "@tenant", tenantId);
+                _Sql.Add(cmd, "@conversation", conversationId);
+                _Sql.AddDate(cmd, "@since", sinceUtc);
+            }, Map, token).ConfigureAwait(false)).FirstOrDefault();
+        }
+
+        /// <inheritdoc />
         public Task<long> CountForRootAsync(string? tenantId, string rootEmployeeId, DateTime sinceUtc, CancellationToken token = default)
         {
             if (String.IsNullOrEmpty(rootEmployeeId)) throw new ArgumentNullException(nameof(rootEmployeeId));

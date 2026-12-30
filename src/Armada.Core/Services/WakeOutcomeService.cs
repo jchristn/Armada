@@ -51,6 +51,7 @@ namespace Armada.Core.Services
         private readonly ArmadaSettings _Settings;
         private readonly LoggingModule _Logging;
         private readonly TimeProvider _Time;
+        private readonly OneTimeWakeBackoff _Backoff;
         private IWakeDesk _Desk;
 
         #endregion
@@ -71,6 +72,7 @@ namespace Armada.Core.Services
             _Settings = settings ?? throw new ArgumentNullException(nameof(settings));
             _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
             _Time = time ?? TimeProvider.System;
+            _Backoff = new OneTimeWakeBackoff(database);
             _Desk = new WakeDesk(database, logging, time);
         }
 
@@ -121,6 +123,7 @@ namespace Armada.Core.Services
             wake.RequestedNextUtc = RequestedNext(request, order, now);
             if (!await EndAsync(wake, WakeStateEnum.Running, outcome, Clip(request.Summary), token).ConfigureAwait(false))
                 throw new StandingOrderRefusedException(StandingOrderRefusedException.WakeOutcomeRefused, "Wake " + wake.Id + " already has its outcome, or another attempt holds it. A wake reports one outcome.");
+            await MoveNextAsync(wake).ConfigureAwait(false);
             return wake;
         }
 
@@ -344,6 +347,19 @@ namespace Armada.Core.Services
         #endregion
 
         #region Private-Methods
+
+        // The outcome is stored: a next wake that cannot be moved keeps its time.
+        private async Task MoveNextAsync(Wake wake)
+        {
+            try
+            {
+                foreach (Wake moved in await _Backoff.AfterQuietAsync(wake, Now(), CancellationToken.None).ConfigureAwait(false)) Changed(moved, null);
+            }
+            catch (Exception ex)
+            {
+                _Logging.Warn(_Header + "could not move the wakes asked for in wake " + wake.Id + ", so they keep their time: " + ex.Message);
+            }
+        }
 
         // The order after the outcome, in place. Returns the revision of a pause, the one change of definition it makes.
         private async Task<StandingOrderRevision?> ChangeAsync(StandingOrder order, Wake wake, CancellationToken token)

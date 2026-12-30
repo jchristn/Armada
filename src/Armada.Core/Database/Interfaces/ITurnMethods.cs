@@ -184,6 +184,16 @@ namespace Armada.Core.Database.Interfaces
         Task<Turn?> ReadStartedByAsync(string tenantId, string conversationId, DateTime atUtc, CancellationToken token = default);
 
         /// <summary>
+        /// The first turn of a conversation that started at a moment or later.
+        /// </summary>
+        /// <param name="tenantId">Tenant id.</param>
+        /// <param name="conversationId">Conversation id.</param>
+        /// <param name="sinceUtc">The moment, in UTC.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The turn, or null.</returns>
+        Task<Turn?> ReadFirstStartedSinceAsync(string tenantId, string conversationId, DateTime sinceUtc, CancellationToken token = default);
+
+        /// <summary>
         /// Count the turns made since a moment in lineages whose root is one employee. Summaries and narrations are the
         /// Admiral's own housekeeping and are not counted.
         /// </summary>

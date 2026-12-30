@@ -40,7 +40,7 @@ updates the global-tool install and does not touch the `ArmadaAdmiral` startup e
 and Harbors of 2.0.0 keep working with a 2.1.0 Admiral, and clients of 2.1.0 work with a 2.0.0 Admiral, without the folders.
 
 - **Back up first.** Migration 322 adds the table `conversation_folders` and two columns to `conversations`, and migration 323
-  the table `conversation_question_sets`. A SQLite database is backed up by the Admiral itself. On PostgreSQL take a dump and confirm it for the
+  the table `conversation_question_sets`, and migration 324 the column `from_run` to `conversation_messages`. A SQLite database is backed up by the Admiral itself. On PostgreSQL take a dump and confirm it for the
   schema version that the startup message names ([The database upgrade](#the-database-upgrade-to-20)). Going back to 2.0.0 means restoring that backup.
 - Every conversation starts outside folders, in the order it had.
 - With Docker Compose or Kubernetes, use the files of this release, or change the image tags in yours to `v2.1.0`.

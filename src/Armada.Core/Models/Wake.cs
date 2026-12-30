@@ -43,7 +43,7 @@ namespace Armada.Core.Models
 
         /// <summary>
         /// What fired it: the trigger, the person who woke it by hand, or the item that arrived. For a one-time wake, the
-        /// employee or the person who asked for it.
+        /// person who asked for it, by hand or in the conversation, or the employee when it was its own idea.
         /// </summary>
         public string? SourceReference { get; set; } = null;
 
@@ -86,7 +86,8 @@ namespace Armada.Core.Models
         public WakeOutcomeEnum? Outcome { get; set; } = null;
 
         /// <summary>
-        /// What the employee said it did, or why the server recorded the outcome.
+        /// What the employee said it did, or why the server recorded the outcome. While the wake waits: what holds it, or that it was
+        /// moved to a later time.
         /// </summary>
         public string? Summary { get; set; } = null;
 
