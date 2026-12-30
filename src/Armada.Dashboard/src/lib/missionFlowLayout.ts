@@ -53,12 +53,23 @@ export interface FlowRoute {
   labelAbove: boolean;
 }
 
+/** The border around one mission of a voyage. */
+export interface FlowFrame {
+  /** Id of the mission's heading node. */
+  id: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 export interface FlowLayout {
   direction: FlowDirection;
   width: number;
   height: number;
   boxes: FlowBox[];
   routes: FlowRoute[];
+  frames?: FlowFrame[];
 }
 
 interface Cell {

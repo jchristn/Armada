@@ -30,7 +30,8 @@ export function flowWords(t: Translate, locale: string, now: number) {
   };
   const count = (edge: FlowEdge): string | null => {
     const key = edge.cargo ? FLOW_COUNT_TEXT[edge.cargo] : undefined;
-    return key && edge.count !== null ? t(key, { count: edge.count }) : null;
+    // The server leaves out what it has not recorded, so the count can also be undefined.
+    return key && (edge.count ?? null) !== null ? t(key, { count: edge.count }) : null;
   };
   const attempts = (node: FlowNode): string | null => (node.stage && node.run && node.stage.runCount > 1 ? t('Run {{number}} of {{count}}', { number: node.run.attempt, count: node.stage.runCount }) : null);
   const title = (node: FlowNode, flow: MissionFlow): string => {
@@ -38,6 +39,7 @@ export function flowWords(t: Translate, locale: string, now: number) {
     if (node.kind === 'result') return t('Result');
     if (node.kind === 'more') return t('{count, plural, one {# more mission} other {# more missions}}', { count: node.moreCount ?? 0 });
     if (node.link) return baseTitle(node.link.title);
+    if (node.mission) return node.mission.title;
     return node.stage ? employee(node.stage) : flow.title;
   };
   /** All a node says, in one sentence for a screen reader. */
@@ -60,6 +62,8 @@ export function flowWords(t: Translate, locale: string, now: number) {
       }
     } else {
       parts.push(t(node.status));
+      if (node.mission?.branch) parts.push(t(node.mission.branch));
+      if (node.mission?.collapsed) parts.push(...node.mission.steps.map((step) => t('{{name}}: {{status}}', { name: title(step, flow), status: t(step.status) })));
     }
     return parts.join('. ');
   };

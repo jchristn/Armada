@@ -17,6 +17,16 @@ All notable changes to Armada are documented in this file.
   contents instead; they move up one level.
 - Conversations outside folders stay in the order they had: pinned first, then the latest message.
 
+### Dashboard
+
+- **The flow of a voyage.** A voyage page starts with a flowchart: who asked, every mission with all of its steps, and the result.
+  Arrows show which mission starts after which, and reworks, retries, tier-ups and rescues are in the mission they belong to. The
+  totals of the voyage are above it. Select a step to open its details, or a mission's heading to open its own flow; collapse
+  the missions that you do not need. It replaces the Mission Tree card. The data comes from the new read-only route
+  `GET /api/v1/voyages/{id}/flow`.
+- **Captain Usage.** In Activity > Captain Usage, Limits now sorts by allowance left, so the Up arrow shows the account with the
+  least left first.
+
 ### Also new since the 2.0.0 installers
 
 These came to `main` after the 2.0.0 installers and store apps were built, so 2.1.0 is the first release with all of them. The

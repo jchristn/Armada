@@ -212,6 +212,10 @@ namespace Test.Shared.Suites.Client
                 AssertEqual(voyage.Id, blockers?.VoyageId, "voyage blockers");
                 AssertTrue(blockers!.Finished || blockers.Blockers.All(b => b.MissionId == null || b.Reason != VoyageBlockerReasonEnum.WaitingOnDependency), "a one-stage voyage waits on no other stage");
                 await ClientContract.ExpectErrorAsync(() => c.Voyages.GetBlockersAsync("vyg_missing"), "unknown voyage blockers", 404, 404);
+                VoyageFlow flow = (await c.Voyages.GetFlowAsync(voyage.Id))!;
+                AssertEqual("Voyage mission", flow.Missions.Single().Title, "the journey of a voyage of one mission");
+                AssertNotNull(flow.Missions[0].Stages.Single().Runs.Last().EndedUtc, "its run ended");
+                await ClientContract.ExpectErrorAsync(() => c.Voyages.GetFlowAsync("vyg_missing"), "unknown voyage flow", 404, 404);
                 ArmadaRawJson? statusJson = await c.Voyages.GetStatusAsync(voyage.Id);
                 AssertNotNull(statusJson, "status JSON");
                 VoyageProgress statusDetail = JsonHelper.Deserialize<VoyageProgress>(statusJson!.Json);

@@ -167,6 +167,7 @@ namespace Test.Shared.Suites.E2E
             ["GET /api/v1/notification-endpoints/events"] = "Fixed catalog of the events an endpoint subscribes to, defined in code (NotificationEventCatalog)",
             ["GET /api/v1/inbox/preferences"] = "One person's delivery preferences: one entry per tier and at most one per inbox kind",
             ["GET /api/v1/voyages/{id}/tree"] = "One voyage's mission tree, at most 1000 missions with TotalMissions and Truncated; the missions page through POST /api/v1/missions/enumerate",
+            ["GET /api/v1/voyages/{id}/flow"] = "One voyage's journey (VoyageFlow), at most 300 stages in whole missions with MissionCount and Truncated",
             ["GET /api/v1/vessels/{id}/landing-preview"] = "One preview",
             ["GET /api/v1/artifacts/{id}/content"] = "The bytes of one artifact",
             ["GET /api/v1/workspace/scratch/{id}/tree"] = "One page of one directory of one scratch workspace (WorkspaceTreeResult)",

@@ -1740,7 +1740,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 
 <!-- BEGIN GENERATED: commands (scripts/common/generate-api-surface.sh) -->
 
-745 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
+746 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
 
 ### Collections
 
@@ -2029,6 +2029,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `delete_voyages` | `POST /api/v1/voyages/delete/multiple` |  | `DeleteMultipleRequest` | TenantAdmin |
 | `get_voyage_blockers` | `GET /api/v1/voyages/{id}/blockers` | `id` |  | Authenticated |
 | `voyage_tree` | `GET /api/v1/voyages/{id}/tree` | `id` |  | Authenticated |
+| `get_voyage_flow` | `GET /api/v1/voyages/{id}/flow` | `id` |  | Authenticated |
 
 ### Missions
 

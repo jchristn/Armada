@@ -7717,6 +7717,37 @@ export interface MissionFlow {
   generatedUtc: string;
 }
 
+/** One logical mission of a voyage's flow: the mission and its later stages, with every rework and rescue. */
+export interface VoyageFlowMission {
+  /** The first stage, which stands for the whole mission. */
+  missionId: string;
+  title: string;
+  vesselId: string | null;
+  /** Any stage of the mission this one was filed under; it starts after that one's last stage. */
+  parentMissionId: string | null;
+  branchStrategy: 'New' | 'ContinueParent' | 'ForkFromParent';
+  /** An integration mission: it starts after every other mission of the voyage. */
+  waitForVoyageWorkers: boolean;
+  stages: MissionFlowStage[];
+}
+
+/** Every mission of a voyage with every stage and run, as summaries. What was not recorded is null. */
+export interface VoyageFlow {
+  voyageId: string;
+  title: string;
+  status: string;
+  vesselId: string | null;
+  createdUtc: string;
+  completedUtc: string | null;
+  request: MissionFlowRequest;
+  /** Logical missions, oldest first; missionCount is the full count. */
+  missions: VoyageFlowMission[];
+  missionCount: number;
+  /** Stages were left out, because the voyage has more than one answer holds. */
+  truncated: boolean;
+  generatedUtc: string;
+}
+
 /** One stage attempt of a mission (GET /api/v1/missions/{id}/attempts, Armada.Core.Models.MissionAttempt). */
 export interface MissionAttempt {
   outcomeId: string;

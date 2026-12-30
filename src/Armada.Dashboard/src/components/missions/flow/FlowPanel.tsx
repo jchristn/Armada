@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { enumerateArtifacts, getMission, getMissionDiff, getMissionInstructions, getMissionLog, getMissionWaits, listHandoffArtifacts, listMissionSubmissions } from 'armada-ai-client';
 import type { MissionFlow, MissionFlowRun, MissionFlowStage } from 'armada-ai-client/types/models';
-import { upstreamStage, type FlowEdge, type FlowGraph, type FlowNode, type FlowStats } from '../../../lib/missionFlow';
+import { flowOutcome, upstreamStage, type FlowEdge, type FlowGraph, type FlowNode, type FlowStats } from '../../../lib/missionFlow';
 import { summarizeWaits, waitBreakdown } from '../../../lib/missionWaits';
 import { FLOW_CHECK_TEXT, isBlockingFlowFinding, flowRunDetails, type FlowFinding } from '../../../lib/missionFlowDetails';
 import { formatTokens } from '../../../lib/tokenUsage';
@@ -13,6 +13,8 @@ import DialogShell from '../../shared/DialogShell';
 import DiffViewer from '../../shared/DiffViewer';
 import LogViewer from '../../shared/LogViewer';
 import Markdown from '../../shared/Markdown';
+import type { VoyageLane } from '../../../lib/voyageFlow';
+import FlowIcon from './FlowIcon';
 import type { FlowWords } from './useFlowWords';
 
 /** Findings listed in the panel; the mission page has the rest. */
@@ -243,7 +245,61 @@ function RunSections({ flow, stage, run, words, now }: { flow: MissionFlow; stag
   );
 }
 
-function RequestSections({ flow, words }: { flow: MissionFlow; words: FlowWords }) {
+/** The voyage that a request or a result stands for. */
+export interface FlowPanelVoyage {
+  lanes: readonly VoyageLane[];
+  completedUtc: string | null;
+}
+
+/** Every mission of a voyage with how it ended and the way to its own flow. */
+function MissionList({ voyage, words, whole }: { voyage: FlowPanelVoyage; words: FlowWords; whole?: boolean }) {
+  const { t, unknown } = words;
+  if (voyage.lanes.length === 0) return <p>{unknown}</p>;
+  return (
+    <ul className="mflow-missions">
+      {voyage.lanes.map((lane) => {
+        const { commit, prUrl, reason } = flowOutcome(lane.flow);
+        return (
+          <li key={lane.id} className={`tone-${lane.tone}`}>
+            <Link to={`/missions/${encodeURIComponent(lane.id)}#flow`} data-i18n-skip="true">{lane.title}</Link>
+            <span className="mflow-status"><FlowIcon tone={lane.tone} />{t(lane.status)}</span>
+            {whole && commit && <code data-i18n-skip="true">{commit.slice(0, 7)}</code>}
+            {whole && prUrl && <a href={prUrl} target="_blank" rel="noopener noreferrer">{t('Pull request')}</a>}
+            {whole && lane.state === 'failed' && reason && <span className="mflow-panel-error" data-i18n-skip="true">{reason.split('\n', 1)[0]}</span>}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** What became of a voyage: every mission's end, and the numbers of all of them. */
+function VoyageResultSections({ flow, graph, stats, words, voyage }: { flow: MissionFlow; graph: FlowGraph; stats: FlowStats; words: FlowWords; voyage: FlowPanelVoyage }) {
+  const { t, unknown } = words;
+  const { formatDateTime } = useLocale();
+  const node = graph.nodes.find((candidate) => candidate.kind === 'result');
+  const { missions } = graph.outcome;
+  return (
+    <>
+      <Section name="inputs" title={t('Inputs')}><h6>{t('Brief')}</h6><Prose text={flow.request.brief ?? unknown} /></Section>
+      <Section name="output" title={t('Output')}><MissionList voyage={voyage} words={words} whole /></Section>
+      <Section name="telemetry" title={t('Telemetry')}>
+        <dl>
+          <Fact label={t('Asked')}>{formatDateTime(flow.request.createdUtc)}</Fact>
+          <Fact label={t('Ended')}>{voyage.completedUtc ? formatDateTime(voyage.completedUtc) : unknown}</Fact>
+          <Fact label={t('Elapsed')}>{words.duration(stats.elapsedMs)}</Fact>
+          <Fact label={t('Working')}>{words.duration(stats.workingMs)}</Fact>
+        </dl>
+      </Section>
+      <Section name="result" title={t('Result')}>
+        <p><strong>{node ? t(node.status) : unknown}</strong></p>
+        {missions && <p>{t('{{done}} of {{total}} missions done', missions)}</p>}
+      </Section>
+    </>
+  );
+}
+
+function RequestSections({ flow, words, voyage }: { flow: MissionFlow; words: FlowWords; voyage?: FlowPanelVoyage }) {
   const { t, unknown } = words;
   const { formatDateTime } = useLocale();
   const { request } = flow;
@@ -266,7 +322,7 @@ function RequestSections({ flow, words }: { flow: MissionFlow; words: FlowWords 
       <Section name="telemetry" title={t('Telemetry')}>
         <dl><Fact label={t('Asked')}>{formatDateTime(request.createdUtc)}</Fact><Fact label={t('Stages')}>{flow.stages.length}</Fact></dl>
       </Section>
-      <Section name="result" title={t('Result')}><p>{first ? t('Handed to {{name}}', { name: words.employee(first) }) : unknown}</p></Section>
+      <Section name="result" title={t('Result')}>{voyage ? <MissionList voyage={voyage} words={words} /> : <p>{first ? t('Handed to {{name}}', { name: words.employee(first) }) : unknown}</p>}</Section>
     </>
   );
 }
@@ -316,10 +372,12 @@ interface FlowPanelProps {
   words: FlowWords;
   now: number;
   onClose: () => void;
+  /** Set on a voyage page: the request and the result are then those of the voyage. */
+  voyage?: FlowPanelVoyage;
 }
 
 /** What is behind a node or an edge: inputs, output, telemetry and result, in a dialog that takes most of the window. */
-export default function FlowPanel({ flow, graph, stats, node, edge, words, now, onClose }: FlowPanelProps) {
+export default function FlowPanel({ flow, graph, stats, node, edge, words, now, onClose, voyage }: FlowPanelProps) {
   const { t } = words;
   const target = edge ? graph.nodes.find((candidate) => candidate.id === edge.to) : null;
   const count = edge ? words.count(edge) : null;
@@ -331,8 +389,10 @@ export default function FlowPanel({ flow, graph, stats, node, edge, words, now, 
     <DialogShell open title={title} subtitle={subtitle || undefined} onClose={onClose} className="mflow-panel mflow-modal">
       {node.stage && <p className="mflow-modal-link"><Link to={`/missions/${encodeURIComponent(node.stage.missionId)}`}>{t('Open the mission page of this stage')}</Link></p>}
       <div className="mflow-modal-grid">
-        {node.kind === 'request' && <RequestSections flow={flow} words={words} />}
-        {node.kind === 'result' && <ResultSections flow={flow} graph={graph} stats={stats} words={words} />}
+        {node.kind === 'request' && <RequestSections flow={flow} words={words} voyage={voyage} />}
+        {node.kind === 'result' && (voyage
+          ? <VoyageResultSections flow={flow} graph={graph} stats={stats} words={words} voyage={voyage} />
+          : <ResultSections flow={flow} graph={graph} stats={stats} words={words} />)}
         {node.stage && node.run && <RunSections key={node.id} flow={flow} stage={node.stage} run={node.run} words={words} now={now} />}
       </div>
     </DialogShell>

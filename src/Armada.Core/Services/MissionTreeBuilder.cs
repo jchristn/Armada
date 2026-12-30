@@ -88,6 +88,20 @@ namespace Armada.Core.Services
             return max;
         }
 
+        // Every node of a forest, children included, in no particular order.
+        internal static List<MissionTreeNode> Flatten(List<MissionTreeNode> roots)
+        {
+            List<MissionTreeNode> all = new List<MissionTreeNode>();
+            Stack<MissionTreeNode> pending = new Stack<MissionTreeNode>(roots);
+            while (pending.Count > 0)
+            {
+                MissionTreeNode node = pending.Pop();
+                all.Add(node);
+                foreach (MissionTreeNode child in node.Children) pending.Push(child);
+            }
+            return all;
+        }
+
         private static string RootOf(MissionSummary mission, Dictionary<string, MissionSummary> byId, Dictionary<string, int> dependents)
         {
             HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal) { mission.Id };

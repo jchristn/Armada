@@ -5941,6 +5941,27 @@
                     }
                 },
                 {
+                    "name": "Get Voyage Flow",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/voyages/{{voyageId}}/flow",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "voyages",
+                                "{{voyageId}}",
+                                "flow"
+                            ]
+                        },
+                        "description": "The whole journey of the voyage, as summaries: who asked, and every logical mission with its stages, runs, reworks and rescues. Same scope as Get Voyage; 404 otherwise."
+                    }
+                },
+                {
                     "name": "Dispatch Hierarchical Voyage",
                     "request": {
                         "method": "POST",

@@ -224,6 +224,30 @@ that stage has a blue ring. Flow in a row's action menu of the Missions list ope
 It follows the work live. When the journey cannot be read, the page draws the one stage it knows and offers to try again.
 The phone has the same journey as the Flow tab of a mission ([MOBILE.md](MOBILE.md)); a link to `/missions/{id}#flow` opens it there.
 
+## The flow of a voyage
+
+A voyage page (`/voyages/{id}`) starts with Flow, a flowchart of every mission of the voyage and every step in it, drawn like
+the flow of a mission. It replaces the Mission Tree card.
+
+- **Reading it.** From left to right (top to bottom on a phone): who asked, one frame for each mission with its steps as
+  cards, and the result of the voyage. Missions one above another do not wait for each other. An arrow between two frames
+  means that the second mission starts after the first. Reworks, retries, tier-ups and rescues are in the frame of their
+  mission. An integration mission comes last. The heading of a frame says whether the mission continues its parent or forks
+  from it.
+- **The numbers** above it are for the whole voyage: missions done, running, failed and waiting, the elapsed time, tokens and
+  cost. "Not recorded" is never a zero. The upper right has the number of running missions against the limit of the vessel.
+- **Details.** Select a step, or an arrow inside a mission, to open the same dialog as on the mission page. The address keeps
+  the selected step (`?step=`), so a link opens the same dialog. The heading of a frame opens that mission's own flow, and
+  Back to the voyage there returns.
+- **Collapsing.** The button on a frame collapses the mission to one card with a status for each step. Collapse all and
+  Expand all do it for every mission. A voyage with more than eight missions, or two on a phone, starts collapsed.
+- **Moving.** Pan, zoom, fit, the arrow keys, Enter and Escape work as in the flow of a mission. Missions and steps as a list
+  has the same content as text.
+
+It follows the work live, and keeps the selection, the zoom and what is collapsed. It draws at most 300 steps. When some are
+left out, the page says so, and the table below lists every mission. The phone app keeps its Mission Tree section
+([MOBILE.md](MOBILE.md)).
+
 ## Findings, disputes, questions and guards
 
 The Missions hub has a Feedback tab (`/missions?tab=feedback`) with five lists: Findings, Disputes, Escalations,

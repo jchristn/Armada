@@ -7,6 +7,16 @@ import { avatarHue, initials } from '../../../lib/orgChartLayout';
 import FlowIcon from './FlowIcon';
 import type { FlowWords } from './useFlowWords';
 
+/** Steps shown on the card of a collapsed mission; the rest are counted. */
+const STEPS_SHOWN = 5;
+
+/** What a word beside a mission's status means. */
+const FLOW_BRANCH_HINT: Record<string, string> = {
+  integration: 'Starts after every other mission in the voyage has settled.',
+  'continues parent': 'Works on its parent mission\'s branch, after the parent finished.',
+  'forks from parent': 'Starts a new branch from the head of its parent mission\'s branch.',
+};
+
 interface FlowNodeCardProps {
   flow: MissionFlow;
   node: FlowNode;
@@ -47,6 +57,29 @@ export default function FlowNodeCard({ flow, node, box, outcome, words, viewed, 
     );
   }
 
+  if (node.kind === 'mission' && node.mission) {
+    const { mission } = node;
+    return (
+      <Link {...common} className={`${common.className}${mission.collapsed ? ' is-collapsed' : ''}`} to={`/missions/${encodeURIComponent(mission.id)}#flow`} draggable={false} title={`${mission.title}\n${t('Open the flow of this mission.')}`}>
+        <span className="mflow-name" data-i18n-skip="true">{mission.title}</span>
+        <span className="mflow-line">
+          <span className="mflow-status"><FlowIcon tone={node.tone} />{t(node.status)}</span>
+          {mission.branch && <span className="mflow-attempt" title={t(FLOW_BRANCH_HINT[mission.branch] ?? mission.branch)}>{t(mission.branch)}</span>}
+        </span>
+        {mission.collapsed && (
+          <span className="mflow-steps">
+            {mission.steps.slice(0, STEPS_SHOWN).map((step) => (
+              <span key={step.id} className={`mflow-step tone-${step.tone}`} data-tone={step.tone} title={t('{{name}}: {{status}}', { name: words.title(step, flow), status: t(step.status) })}>
+                <FlowIcon tone={step.tone} /><span data-i18n-skip="true">{initials(words.title(step, flow))}</span>
+              </span>
+            ))}
+            {mission.steps.length > STEPS_SHOWN && <span className="mflow-attempt">+{mission.steps.length - STEPS_SHOWN}</span>}
+          </span>
+        )}
+      </Link>
+    );
+  }
+
   const select = (event: MouseEvent) => { event.preventDefault(); onSelect(node.id); };
   if (node.kind === 'request') {
     return (
@@ -65,6 +98,7 @@ export default function FlowNodeCard({ flow, node, box, outcome, words, viewed, 
         {outcome.reason && (outcome.reason === outcome.stage?.failureReason
           ? <span className="mflow-brief" data-i18n-skip="true">{outcome.reason.split('\n', 1)[0]}</span>
           : <span className="mflow-brief">{t(outcome.reason)}</span>)}
+        {outcome.missions && <span className="mflow-brief">{t('{{done}} of {{total}} missions done', outcome.missions)}</span>}
         {outcome.commit && <span className="mflow-fact"><span>{t('Commit')}</span><span className="mono" data-i18n-skip="true">{outcome.commit.slice(0, 7)}</span></span>}
         {outcome.prUrl && <span className="mflow-fact"><span>{t('Pull request')}</span><span className="mono" data-i18n-skip="true">{outcome.prUrl.split('/').pop()}</span></span>}
       </button>

@@ -9,7 +9,7 @@
     .mission-history-chart-container, .request-chart-shell, .concurrency-chart, .harbor-metrics-chart, .insight-chart,
     .interval-chart, .usage-chart-svg, .tok-heat-grid, .vhist-heatmap-scroll, .mflow-canvas-wrap, .org-canvas-wrap
 ) { direction: ltr; }
-[dir="rtl"] :is(.mflow-node, .mflow-label, .org-card) { direction: rtl; }
+[dir="rtl"] :is(.mflow-node, .mflow-label, .mflow-toggle, .org-card) { direction: rtl; }
 
 /* Code, identifiers, paths and logs read from left to right, each as one piece within a sentence. */
 [dir="rtl"] :is(code, kbd, samp, .mono, .org-card-toggle) { direction: ltr; unicode-bidi: isolate; }

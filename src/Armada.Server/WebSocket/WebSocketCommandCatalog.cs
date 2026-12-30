@@ -281,6 +281,7 @@ namespace Armada.Server.WebSocket
             list.Add(Call("Voyages", "delete_voyages", "POST", "/voyages/delete/multiple"));
             list.Add(Call("Voyages", "get_voyage_blockers", "GET", "/voyages/{id}/blockers"));
             list.Add(Call("Voyages", "voyage_tree", "GET", "/voyages/{id}/tree"));
+            list.Add(Call("Voyages", "get_voyage_flow", "GET", "/voyages/{id}/flow"));
 
             // Missions
             list.Add(List("Missions", "list_missions", "/missions/enumerate"));

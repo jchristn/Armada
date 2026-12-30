@@ -16,9 +16,21 @@ export type FlowCargo = 'brief' | 'plan' | 'commit' | 'verdict' | 'findings' | '
 /** Why an edge exists. Everything but forward and link is work that came back or ran again. */
 export type FlowEdgeKind = 'forward' | 'rework' | 'retry' | 'tierUp' | 'rescue' | 'link';
 
+/** One mission of a voyage as its heading, or as its only card when it is collapsed. */
+export interface FlowMission {
+  /** The first stage, which stands for the whole mission. */
+  id: string;
+  title: string;
+  collapsed: boolean;
+  /** Catalog key of how it branches from its parent, or that it is the integration mission. */
+  branch: string | null;
+  /** The latest run of every stage, in order. */
+  steps: FlowNode[];
+}
+
 export interface FlowNode {
   id: string;
-  kind: 'parent' | 'request' | 'run' | 'result' | 'link' | 'more';
+  kind: 'parent' | 'request' | 'run' | 'result' | 'link' | 'more' | 'mission';
   tone: FlowTone;
   /** Catalog key of the status in words. */
   status: string;
@@ -32,6 +44,8 @@ export interface FlowNode {
   /** Linked missions that a "more" node stands for. */
   moreCount?: number;
   moreKind?: MissionFlowLink['kind'];
+  /** Set on a heading in the flow of a voyage. */
+  mission?: FlowMission;
 }
 
 export interface FlowEdge {
@@ -49,6 +63,8 @@ export interface FlowEdge {
   pending: boolean;
   /** For a rework, the run that is done again. */
   again?: string;
+  /** From one mission of a voyage to the next: it shows the order, and nothing opens from it. */
+  between?: boolean;
 }
 
 export interface FlowGraph {
@@ -66,6 +82,8 @@ export interface FlowOutcome {
   commit: string | null;
   prUrl: string | null;
   reason: string | null;
+  /** In the flow of a voyage: how many of its missions are done. */
+  missions?: { done: number; total: number };
 }
 
 /** Linked missions of one kind shown one by one before the rest becomes a single node. */
@@ -92,7 +110,7 @@ export const FLOW_OUTCOME_TEXT: Record<FlowOutcomeState, string> = {
   landed: 'Landed', complete: 'Finished', pullRequest: 'Pull request open', waiting: 'Waiting', failed: 'Failed', cancelled: 'Cancelled', running: 'In progress', pending: 'Not started',
 };
 
-const OUTCOME_TONE: Record<FlowOutcomeState, FlowTone> = {
+export const OUTCOME_TONE: Record<FlowOutcomeState, FlowTone> = {
   landed: 'done', complete: 'done', pullRequest: 'waiting', waiting: 'waiting', failed: 'failed', cancelled: 'cancelled', running: 'pending', pending: 'pending',
 };
 
@@ -121,7 +139,8 @@ function upstreamOf(stage: MissionFlowStage, byId: Map<string, MissionFlowStage>
   return (stage.rescueOfMissionId && byId.get(stage.rescueOfMissionId)) || (stage.dependsOnMissionId ? byId.get(stage.dependsOnMissionId) : undefined);
 }
 
-const ended = (stage: MissionFlowStage | undefined): boolean => !stage || ENDED.has(stage.status);
+/** Whether a stage has ended; one that is not there does not hold anything back. */
+export const stageEnded = (stage: MissionFlowStage | undefined): boolean => !stage || ENDED.has(stage.status);
 
 /** The stage that a rework does again: the nearest earlier build stage before the review that sent it back. */
 function redone(stage: MissionFlowStage, byId: Map<string, MissionFlowStage>): MissionFlowStage | undefined {
@@ -149,7 +168,7 @@ function rounds(stages: readonly MissionFlowStage[], byId: Map<string, MissionFl
 
 function stageLook(stage: MissionFlowStage, upstream: MissionFlowStage | undefined, sentBack: boolean): { tone: FlowTone; status: string } {
   if (sentBack) return { tone: 'returned', status: 'Sent back' };
-  if (stage.status === 'Pending' && !ended(upstream)) return { tone: 'pending', status: 'Not started' };
+  if (stage.status === 'Pending' && !stageEnded(upstream)) return { tone: 'pending', status: 'Not started' };
   if (stage.status === 'Pending') return { tone: 'waiting', status: 'Waiting for a captain' };
   const status = STATUS_WORDS[stage.status] ?? stage.status;
   if (RUNNING.has(stage.status)) return { tone: 'running', status };

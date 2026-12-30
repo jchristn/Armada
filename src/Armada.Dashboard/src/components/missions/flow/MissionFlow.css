@@ -16,8 +16,8 @@
 
 .mflow-stage { display: grid; gap: 0.75rem; min-width: 0; }
 .mflow-canvas-wrap { min-width: 0; }
-.mflow-tools { display: flex; justify-content: flex-end; gap: 0.25rem; margin-bottom: 0.35rem; }
-.mflow-tools .btn { min-width: 2rem; justify-content: center; }
+.mflow-tools { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.25rem; margin-bottom: 0.35rem; }
+.mflow-tools .btn { flex: none; width: auto; white-space: nowrap; min-width: 2rem; justify-content: center; }
 .mflow-zoom { min-width: 3.4rem !important; font-variant-numeric: tabular-nums; }
 .mflow-canvas { overflow: auto; max-height: min(560px, 80dvh); border: 1px solid var(--border); border-radius: var(--radius); cursor: grab; background-color: var(--bg); }
 [data-theme="dark"] .mflow-canvas { color-scheme: dark; }
@@ -150,3 +150,28 @@
 .mflow-text .markdown > :last-child { margin-bottom: 0; }
 .mflow-panel .mflow-text { white-space: normal; }
 .mflow-quote .markdown > * { margin: 0.2rem 0; }
+
+/* The flow of a voyage: a frame per mission around its steps, with a heading that opens the mission's own flow. */
+.mflow-back { font-size: 0.84rem; }
+.mflow-frame { --mflow-tone: var(--text-dim); position: absolute; box-sizing: border-box; border: 1px solid color-mix(in srgb, var(--mflow-tone) 45%, var(--border)); border-radius: calc(var(--radius) + 4px); background: color-mix(in srgb, var(--mflow-tone) 5%, var(--bg)); pointer-events: none; }
+.mflow-frame.tone-done, .mflow-step.tone-done, .mflow-list .tone-done, .mflow-missions .tone-done { --mflow-tone: var(--green); }
+.mflow-frame.tone-running, .mflow-step.tone-running, .mflow-list .tone-running, .mflow-missions .tone-running { --mflow-tone: var(--accent); }
+.mflow-frame.tone-waiting, .mflow-step.tone-waiting, .mflow-list .tone-waiting, .mflow-missions .tone-waiting { --mflow-tone: var(--yellow); }
+.mflow-frame.tone-returned, .mflow-step.tone-returned { --mflow-tone: var(--orange); }
+.mflow-frame.tone-failed, .mflow-step.tone-failed, .mflow-list .tone-failed, .mflow-missions .tone-failed { --mflow-tone: var(--red); }
+.mflow-frame.tone-pending { border-style: dashed; }
+.mflow-edge.is-between .mflow-edge-line { stroke-width: 2.4; }
+.mflow-edge.is-between .mflow-edge-hit { pointer-events: none; }
+.mflow-node.is-mission { padding-inline-end: 40px; background: color-mix(in srgb, var(--mflow-tone) 9%, var(--bg-card)); }
+.mflow-node.is-mission .mflow-name { font-size: 14px; }
+.mflow-node.is-mission .mflow-line { justify-content: flex-start; gap: 10px; }
+/* The steps inside an open frame already show that something runs. */
+.mflow-node.is-mission.tone-running:not(.is-collapsed) { animation: none; }
+.mflow-toggle { position: absolute; z-index: 3; box-sizing: border-box; display: flex; justify-content: flex-end; padding-inline: 6px; pointer-events: none; }
+.mflow-toggle .btn { width: 28px; min-width: 28px; height: 28px; padding: 0; justify-content: center; font-size: 15px; line-height: 1; pointer-events: auto; }
+.mflow-steps { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px; margin-top: auto; }
+.mflow-step { --mflow-tone: var(--text-dim); display: inline-flex; align-items: center; gap: 3px; padding: 2px 5px; border: 1px solid color-mix(in srgb, var(--mflow-tone) 55%, var(--border)); border-radius: 999px; background: var(--bg-card); font-size: 11px; }
+.mflow-step .mflow-icon { width: 11px; height: 11px; color: var(--mflow-tone); }
+.mflow-missions { margin: 0; padding: 0; list-style: none; }
+.mflow-missions li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.6rem; padding: 0.3rem 0; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.mflow-missions li:last-child { border-bottom: 0; }

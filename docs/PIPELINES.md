@@ -750,7 +750,7 @@ A **logical mission** is one unit of work: its first stage and the later pipelin
 - **Branches.** `BranchStrategy` is `New`, `ContinueParent` or `ForkFromParent`. By default the first child continues its parent's branch and later children fork from its head; a second `ContinueParent` is downgraded to a fork with a log line.
 - **Landing.** A child's merge entry waits with `WaitingForParentLanding` until its parent lands. A parent whose branch a child continues lands its recorded handoff commit, not the branch head. In a voyage with landing mode `None`, `enqueue_merge` refuses a branch that holds finished work the named mission does not include and says which mission to name; merging the last one lands everything below it.
 - **Failure.** A failed, cancelled or unlanded parent cancels every Pending descendant with `FailureKind` `ParentFailed`; restarting the parent restores them. A descendant cancelled by hand stays cancelled.
-- **Viewing.** `GET /api/v1/voyages/{id}/tree` (MCP `voyage_tree`) returns the logical missions as a tree; the dashboard, TUI and Mobile show it on the voyage page, and each mission page lists its children. Rescue missions link through `RescueOfMissionId`, not `ParentMissionId`.
+- **Viewing.** `GET /api/v1/voyages/{id}/tree` (MCP `voyage_tree`) returns the logical missions as a tree; the TUI and Mobile show it on the voyage page, where the dashboard draws the [flow of the voyage](DASHBOARD_NAVIGATION.md#the-flow-of-a-voyage), and each mission page lists its children. Rescue missions link through `RescueOfMissionId`, not `ParentMissionId`.
 
 See [SCHEDULING.md](SCHEDULING.md#capacity) for how the hierarchy interacts with slots.
 

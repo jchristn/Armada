@@ -19,19 +19,8 @@ namespace Armada.Core.Services
     {
         #region Private-Members
 
-        private static readonly HashSet<MissionStatusEnum> _Open = new HashSet<MissionStatusEnum>
-        {
-            MissionStatusEnum.Pending, MissionStatusEnum.Assigned, MissionStatusEnum.InProgress, MissionStatusEnum.WaitingForApproval,
-            MissionStatusEnum.AwaitingAnswer, MissionStatusEnum.AwaitingAmendment, MissionStatusEnum.Blocked
-        };
-
-        private static readonly HashSet<StageDispositionEnum> _RunsAgain = new HashSet<StageDispositionEnum>
-        {
-            StageDispositionEnum.Relaunched, StageDispositionEnum.OutputRepair, StageDispositionEnum.TieredUp, StageDispositionEnum.Interrupted
-        };
-
         private readonly DatabaseDriver _Database;
-        private readonly IUsageCostEstimator? _Pricing;
+        private readonly MissionFlowReader _Reader;
 
         #endregion
 
@@ -46,7 +35,7 @@ namespace Armada.Core.Services
         public MissionFlowService(DatabaseDriver database, IUsageCostEstimator? pricing = null)
         {
             _Database = database ?? throw new ArgumentNullException(nameof(database));
-            _Pricing = pricing;
+            _Reader = new MissionFlowReader(database, pricing);
         }
 
         #endregion
@@ -66,12 +55,12 @@ namespace Armada.Core.Services
             if (caller == null) throw new ArgumentNullException(nameof(caller));
             if (String.IsNullOrWhiteSpace(missionId)) return null;
             Mission? opened = await _Database.Missions.ReadAsync(missionId, token).ConfigureAwait(false);
-            if (opened == null || !CanSee(caller, opened.TenantId, opened.UserId)) return null;
+            if (opened == null || !MissionFlowReader.CanSee(caller, opened.TenantId, opened.UserId)) return null;
 
             Mission entry = await FindRescuedAsync(caller, opened, token).ConfigureAwait(false);
             List<MissionSummary> known = await ReadNeighborsAsync(caller, entry, token).ConfigureAwait(false);
             List<MissionTreeNode> tree = MissionTreeBuilder.Build(known);
-            MissionTreeNode? journey = Flatten(tree).FirstOrDefault(n => n.Mission.Id == entry.Id || n.Stages.Any(s => s.Id == entry.Id));
+            MissionTreeNode? journey = MissionTreeBuilder.Flatten(tree).FirstOrDefault(n => n.Mission.Id == entry.Id || n.Stages.Any(s => s.Id == entry.Id));
             List<string> path = FindPath(known, journey, entry.Id);
             await AddRescuesAsync(caller, path, token).ConfigureAwait(false);
             // A rescue whose incident is gone is still the mission that was asked for.
@@ -89,33 +78,25 @@ namespace Armada.Core.Services
             foreach (string id in shown)
             {
                 Mission? mission = await _Database.Missions.ReadAsync(id, token).ConfigureAwait(false);
-                if (mission == null || !CanSee(caller, mission.TenantId, mission.UserId)) continue;
+                if (mission == null || !MissionFlowReader.CanSee(caller, mission.TenantId, mission.UserId)) continue;
                 first ??= mission;
                 if (!String.IsNullOrEmpty(mission.ParentMissionId)) parents[mission.Id] = mission.ParentMissionId!;
-                flow.Stages.Add(await ReadStageAsync(mission, captains, token).ConfigureAwait(false));
+                flow.Stages.Add(await _Reader.ReadStageAsync(mission, captains, token).ConfigureAwait(false));
             }
 
-            List<Artifact> artifacts = await _Database.Artifacts.EnumerateAttachedToMissionsAsync(flow.Stages.Select(s => s.MissionId).ToList(), token).ConfigureAwait(false);
-            foreach (MissionFlowStage stage in flow.Stages) stage.ArtifactCount = artifacts.Count(a => a.MissionId == stage.MissionId);
-
+            await _Reader.CountArtifactsAsync(flow.Stages, token).ConfigureAwait(false);
             flow.Title = MissionTreeBuilder.BaseTitle(journey?.Mission.Title ?? entry.Title);
             if (!String.IsNullOrEmpty(opened.VoyageId))
                 flow.VoyageTitle = (await _Database.Voyages.ReadAsync(opened.VoyageId!, token).ConfigureAwait(false))?.Title;
-            flow.Request = await ReadRequestAsync(first ?? opened, token).ConfigureAwait(false);
-            await AddLinksAsync(caller, flow, parents, Flatten(tree), known, token).ConfigureAwait(false);
+            Mission asked = first ?? opened;
+            flow.Request = await _Reader.ReadRequestAsync(asked.RequestedByEmployeeId, asked.UserId, asked.LineageId, asked.Description, asked.CreatedUtc, token).ConfigureAwait(false);
+            await AddLinksAsync(caller, flow, parents, MissionTreeBuilder.Flatten(tree), known, token).ConfigureAwait(false);
             return flow;
         }
 
         #endregion
 
         #region Private-Methods
-
-        private static bool CanSee(AuthContext caller, string? tenantId, string? userId)
-        {
-            if (caller.IsAdmin) return true;
-            if (String.IsNullOrEmpty(caller.TenantId) || !String.Equals(caller.TenantId, tenantId, StringComparison.Ordinal)) return false;
-            return caller.IsTenantAdmin || (!String.IsNullOrEmpty(caller.UserId) && String.Equals(caller.UserId, userId, StringComparison.Ordinal));
-        }
 
         private async Task<Mission> FindRescuedAsync(AuthContext caller, Mission opened, CancellationToken token)
         {
@@ -124,7 +105,7 @@ namespace Armada.Core.Services
             while (!String.IsNullOrEmpty(current.RescueOfMissionId) && seen.Add(current.RescueOfMissionId!))
             {
                 Mission? original = await _Database.Missions.ReadAsync(current.RescueOfMissionId!, token).ConfigureAwait(false);
-                if (original == null || !CanSee(caller, original.TenantId, original.UserId)) break;
+                if (original == null || !MissionFlowReader.CanSee(caller, original.TenantId, original.UserId)) break;
                 current = original;
             }
             return current;
@@ -136,7 +117,7 @@ namespace Armada.Core.Services
             if (!String.IsNullOrEmpty(entry.VoyageId))
             {
                 List<MissionSummary> voyage = await _Database.Missions.EnumerateSummariesByVoyageAsync(entry.VoyageId!, token).ConfigureAwait(false);
-                return voyage.Where(m => CanSee(caller, m.TenantId, m.UserId)).ToList();
+                return voyage.Where(m => MissionFlowReader.CanSee(caller, m.TenantId, m.UserId)).ToList();
             }
 
             List<MissionSummary> chain = new List<MissionSummary>();
@@ -145,7 +126,7 @@ namespace Armada.Core.Services
             while (!String.IsNullOrEmpty(next) && chain.Count < MissionFlowLimits.MaxStages && seen.Add(next!))
             {
                 MissionSummary? mission = await _Database.Missions.ReadSummaryAsync(next!, token).ConfigureAwait(false);
-                if (mission == null || !CanSee(caller, mission.TenantId, mission.UserId)) break;
+                if (mission == null || !MissionFlowReader.CanSee(caller, mission.TenantId, mission.UserId)) break;
                 chain.Add(mission);
                 next = mission.DependsOnMissionId;
             }
@@ -171,207 +152,13 @@ namespace Armada.Core.Services
             return path;
         }
 
-        private static List<MissionTreeNode> Flatten(List<MissionTreeNode> roots)
-        {
-            List<MissionTreeNode> all = new List<MissionTreeNode>();
-            Stack<MissionTreeNode> pending = new Stack<MissionTreeNode>(roots);
-            while (pending.Count > 0)
-            {
-                MissionTreeNode node = pending.Pop();
-                all.Add(node);
-                foreach (MissionTreeNode child in node.Children) pending.Push(child);
-            }
-            return all;
-        }
-
         private async Task AddRescuesAsync(AuthContext caller, List<string> path, CancellationToken token)
         {
             foreach (string id in path.Take(MissionFlowLimits.MaxStages).ToList())
             {
-                EnumerationResult<Incident> incidents = await _Database.Incidents.EnumerateAsync(new IncidentQuery { MissionId = id, MaxResults = 25 }, token).ConfigureAwait(false);
-                List<Mission> rescues = new List<Mission>();
-                foreach (string rescueId in incidents.Objects.SelectMany(i => i.RescueMissionIds).Distinct(StringComparer.Ordinal).Take(MissionFlowLimits.MaxRuns))
-                {
-                    if (path.Contains(rescueId)) continue;
-                    Mission? rescue = await _Database.Missions.ReadAsync(rescueId, token).ConfigureAwait(false);
-                    if (rescue != null && rescue.RescueOfMissionId == id && CanSee(caller, rescue.TenantId, rescue.UserId)) rescues.Add(rescue);
-                }
-                path.AddRange(rescues.OrderBy(r => r.CreatedUtc).ThenBy(r => r.Id, StringComparer.Ordinal).Select(r => r.Id));
+                List<Mission> rescues = await _Reader.FindRescuesAsync(caller, id, path, token).ConfigureAwait(false);
+                path.AddRange(rescues.Select(r => r.Id));
             }
-        }
-
-        private async Task<MissionFlowStage> ReadStageAsync(Mission mission, Dictionary<string, Captain?> captains, CancellationToken token)
-        {
-            MissionFlowStage stage = new MissionFlowStage
-            {
-                MissionId = mission.Id,
-                Title = mission.Title,
-                Status = mission.Status,
-                EmployeeId = mission.EmployeeId,
-                EmployeeName = mission.EmployeeName,
-                Duty = mission.Duty == null && String.IsNullOrWhiteSpace(mission.EmployeeName) ? null : DutyResolver.Of(mission),
-                DependsOnMissionId = mission.DependsOnMissionId,
-                RescueOfMissionId = mission.RescueOfMissionId,
-                ReworkRound = mission.ReworkRound,
-                ReworkTieredUp = mission.ReworkTieredUp,
-                TierUpCount = mission.TierUpCount,
-                CreatedUtc = mission.CreatedUtc,
-                StartedUtc = mission.StartedUtc,
-                CompletedUtc = mission.CompletedUtc,
-                BranchName = mission.BranchName,
-                CommitHash = mission.CommitHash,
-                PrUrl = mission.PrUrl,
-                LandingHeld = mission.LandingHeld,
-                FailureReason = Cut(mission.FailureReason, MissionFlowLimits.MaxTextChars),
-                FailureKind = mission.FailureKind,
-                BlackBoxEntryId = mission.LastBlackBoxEntryId
-            };
-
-            if (!String.IsNullOrWhiteSpace(mission.DiffSnapshot))
-            {
-                List<DiffStatEntry> files = DiffStatReader.Read(mission.DiffSnapshot);
-                stage.Diff = new MissionFlowDiff { Files = files.Count, Added = files.Sum(f => f.Added), Removed = files.Sum(f => f.Removed) };
-            }
-
-            List<StageSubmission> submissions = await _Database.StageSubmissions.EnumerateByMissionAsync(mission.Id, token).ConfigureAwait(false);
-            ApplySubmission(stage, submissions.OrderByDescending(s => s.CreatedUtc).FirstOrDefault()?.Submission);
-
-            await AddRunsAsync(stage, mission, captains, token).ConfigureAwait(false);
-            stage.Verdict ??= stage.Runs.LastOrDefault(r => r.Disposition != null)?.Verdict;
-            await AddUsageAsync(stage, token).ConfigureAwait(false);
-            return stage;
-        }
-
-        private static void ApplySubmission(MissionFlowStage stage, StageSubmissionEnvelope? submission)
-        {
-            if (submission == null) return;
-            stage.SubmissionKind = submission.Kind;
-            stage.Verdict = Blank(submission.Verdict?.Verdict);
-            stage.FindingCount = submission.Verdict?.Findings.Count ?? submission.Result?.Findings.Count;
-            stage.PlanMissionCount = submission.Plan?.Missions.Count;
-            stage.SubmissionSummary = Cut(submission.Verdict?.Summary ?? submission.Result?.Summary ?? submission.Report?.Summary
-                ?? submission.Triage?.Summary ?? submission.Release?.Summary, MissionFlowLimits.MaxTextChars);
-        }
-
-        private async Task AddRunsAsync(MissionFlowStage stage, Mission mission, Dictionary<string, Captain?> captains, CancellationToken token)
-        {
-            List<StageOutcome> outcomes = new List<StageOutcome>();
-            StageOutcomeQuery query = new StageOutcomeQuery { MissionId = mission.Id, MaxResults = CollectionLimits.MaxPageSize };
-            EnumerationResult<StageOutcome> page = await _Database.StageOutcomes.EnumerateAsync(query, token).ConfigureAwait(false);
-            outcomes.AddRange(page.Objects.OrderBy(o => o.StartedUtc ?? o.EndedUtc).ThenBy(o => o.CreatedUtc).ThenBy(o => o.Id, StringComparer.Ordinal));
-
-            foreach (StageOutcome outcome in outcomes)
-            {
-                stage.Runs.Add(new MissionFlowRun
-                {
-                    Attempt = stage.Runs.Count + 1,
-                    CaptainId = outcome.CaptainId,
-                    CaptainName = outcome.CaptainName,
-                    Runtime = outcome.Runtime,
-                    Model = Blank(outcome.Model),
-                    Disposition = outcome.Disposition,
-                    Verdict = Blank(outcome.JudgeVerdict),
-                    FailureReason = Cut(outcome.FailureReason, MissionFlowLimits.MaxTextChars),
-                    FailureKind = outcome.FailureKind,
-                    StartedUtc = outcome.StartedUtc,
-                    EndedUtc = outcome.EndedUtc
-                });
-            }
-
-            if (HasUnrecordedRun(mission, outcomes)) stage.Runs.Add(await CurrentRunAsync(mission, outcomes, captains, token).ConfigureAwait(false));
-            stage.RunCount = stage.Runs.Count;
-            if (stage.Runs.Count > MissionFlowLimits.MaxRuns) stage.Runs.RemoveRange(0, stage.Runs.Count - MissionFlowLimits.MaxRuns);
-        }
-
-        // An outcome is written when a run ends, so a run that waits or works has none.
-        private static bool HasUnrecordedRun(Mission mission, List<StageOutcome> outcomes)
-        {
-            if (outcomes.Count == 0) return true;
-            if (mission.StartedUtc.HasValue && !outcomes.Any(o => o.EndedUtc >= mission.StartedUtc.Value)) return true;
-            return _Open.Contains(mission.Status) && _RunsAgain.Contains(outcomes[outcomes.Count - 1].Disposition);
-        }
-
-        private async Task<MissionFlowRun> CurrentRunAsync(Mission mission, List<StageOutcome> outcomes, Dictionary<string, Captain?> captains, CancellationToken token)
-        {
-            MissionFlowRun run = new MissionFlowRun { Attempt = outcomes.Count + 1, CaptainId = mission.CaptainId, FailureKind = mission.FailureKind };
-            run.FailureReason = Cut(mission.FailureReason, MissionFlowLimits.MaxTextChars);
-            // A relaunch in the same dock keeps the start of the mission; the process knows when this run started.
-            DateTime? lastEnd = outcomes.Count == 0 ? null : outcomes.Max(o => o.EndedUtc);
-            run.StartedUtc = new[] { mission.StartedUtc, mission.ProcessStartedUtc }.FirstOrDefault(s => s.HasValue && (lastEnd == null || s.Value >= lastEnd.Value));
-            if (!_Open.Contains(mission.Status) && run.StartedUtc.HasValue) run.EndedUtc = mission.CompletedUtc;
-            if (String.IsNullOrEmpty(mission.CaptainId)) return run;
-            if (!captains.TryGetValue(mission.CaptainId!, out Captain? captain))
-            {
-                captain = await _Database.Captains.ReadAsync(mission.CaptainId!, token).ConfigureAwait(false);
-                captains[mission.CaptainId!] = captain;
-            }
-            run.CaptainName = captain?.Name;
-            run.Runtime = captain?.Runtime;
-            run.Model = Blank(captain?.Model);
-            return run;
-        }
-
-        private async Task AddUsageAsync(MissionFlowStage stage, CancellationToken token)
-        {
-            List<TokenUsageRecord> records = await _Database.TokenUsage.EnumerateForSummaryAsync(new TokenUsageQuery { SourceId = stage.MissionId, FromUtc = stage.CreatedUtc }, token).ConfigureAwait(false);
-            if (records.Count == 0) return;
-            if (_Pricing != null && _Pricing.Enabled) await _Pricing.PrepareAsync(records, token).ConfigureAwait(false);
-            stage.Usage = Sum(records);
-
-            if (stage.Runs.Count == 1 && stage.RunCount == 1)
-            {
-                stage.Runs[0].Usage = stage.Usage;
-                return;
-            }
-
-            // Usage is written when a run ends, so a record belongs to the last run that had started by then.
-            for (int i = 0; i < stage.Runs.Count; i++)
-            {
-                DateTime? from = stage.Runs[i].StartedUtc;
-                if (from == null) continue;
-                DateTime? until = stage.Runs.Skip(i + 1).Select(r => r.StartedUtc).FirstOrDefault(s => s.HasValue);
-                List<TokenUsageRecord> own = records.Where(r => r.CreatedUtc >= from.Value && (until == null || r.CreatedUtc < until.Value)).ToList();
-                if (own.Count > 0) stage.Runs[i].Usage = Sum(own);
-            }
-        }
-
-        private MissionFlowUsage Sum(List<TokenUsageRecord> records)
-        {
-            UsageCostAccumulator cost = new UsageCostAccumulator();
-            foreach (TokenUsageRecord record in records)
-                cost.Add(record, _Pricing != null ? _Pricing.Estimate(record) : new RecordCostEstimate());
-            UsageCost total = cost.ToCost();
-            return new MissionFlowUsage
-            {
-                InputTokens = records.Sum(r => r.InputTokens),
-                OutputTokens = records.Sum(r => r.OutputTokens),
-                CachedTokens = records.Sum(r => r.CachedTokens),
-                Estimated = records.Any(r => r.Estimated),
-                Cost = total.Amount.HasValue ? total : null
-            };
-        }
-
-        private async Task<MissionFlowRequest> ReadRequestAsync(Mission mission, CancellationToken token)
-        {
-            MissionFlowRequest request = new MissionFlowRequest
-            {
-                EmployeeId = mission.RequestedByEmployeeId,
-                UserId = mission.UserId,
-                LineageId = mission.LineageId,
-                Brief = Cut(mission.Description, MissionFlowLimits.MaxBriefChars),
-                BriefLength = mission.Description?.Length ?? 0,
-                CreatedUtc = mission.CreatedUtc
-            };
-            if (!String.IsNullOrEmpty(mission.LineageId))
-                request.RootKind = (await _Database.Lineages.ReadAsync(mission.LineageId!, token).ConfigureAwait(false))?.RootKind;
-            if (!String.IsNullOrEmpty(mission.RequestedByEmployeeId))
-                request.EmployeeName = (await _Database.Employees.ReadAsync(mission.RequestedByEmployeeId!, token).ConfigureAwait(false))?.Name;
-            if (!String.IsNullOrEmpty(mission.UserId))
-            {
-                UserMaster? user = await _Database.Users.ReadByIdAsync(mission.UserId!, token).ConfigureAwait(false);
-                request.UserName = Blank(((user?.FirstName ?? "") + " " + (user?.LastName ?? "")).Trim()) ?? user?.Email;
-            }
-            return request;
         }
 
         // Parents first, then children, then the other slices of a plan: a mission is linked once, by its closest relation.
@@ -383,7 +170,7 @@ namespace Armada.Core.Services
             foreach (string stage in stages.Where(parents.ContainsKey))
             {
                 MissionSummary? parent = await _Database.Missions.ReadSummaryAsync(parents[stage], token).ConfigureAwait(false);
-                if (parent != null && CanSee(caller, parent.TenantId, parent.UserId)) AddLink(flow, taken, parent, MissionFlowLinkKindEnum.Parent, stage);
+                if (parent != null && MissionFlowReader.CanSee(caller, parent.TenantId, parent.UserId)) AddLink(flow, taken, parent, MissionFlowLinkKindEnum.Parent, stage);
             }
 
             foreach (string stage in stages)
@@ -416,18 +203,6 @@ namespace Armada.Core.Services
             if (caller.IsAdmin) return _Database.Missions.EnumerateSummariesAsync(query, token);
             if (caller.IsTenantAdmin) return _Database.Missions.EnumerateSummariesAsync(caller.TenantId!, query, token);
             return _Database.Missions.EnumerateSummariesAsync(caller.TenantId!, caller.UserId!, query, token);
-        }
-
-        private static string? Blank(string? value)
-        {
-            return String.IsNullOrWhiteSpace(value) ? null : value;
-        }
-
-        private static string? Cut(string? value, int limit)
-        {
-            if (String.IsNullOrWhiteSpace(value)) return null;
-            string text = value!.Trim();
-            return text.Length <= limit ? text : text.Substring(0, limit).TrimEnd() + "...";
         }
 
         #endregion

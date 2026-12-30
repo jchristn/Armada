@@ -6914,6 +6914,14 @@
    "auth": "Authenticated"
   },
   {
+   "method": "get",
+   "path": "/api/v1/voyages/{id}/flow",
+   "summary": "Get a voyage's journey",
+   "tag": "Voyages",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
    "method": "put",
    "path": "/api/v1/voyages/{id}/landing-mode",
    "summary": "Set voyage landing mode",

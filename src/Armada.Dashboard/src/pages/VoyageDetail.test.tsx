@@ -4,11 +4,14 @@ import VoyageDetail from './VoyageDetail';
 import { cancelVoyage, getMission, getVoyage, getVoyageBlackBoxCascade, getVoyageBlockers, listCaptains, listMissions, listStageOutcomes, listVessels, restartMission, retryMissionLanding } from 'armada-ai-client';
 import { translateTemplate } from '../i18n/runtime';
 import { LIVE_REFRESH_DEBOUNCE_MS } from '../lib/useLiveRefresh';
+import { stage } from '../test/missionFlowFixtures';
+import { mission as flowMission, voyageFlow } from '../test/voyageFlowFixtures';
 import type { Mission, Voyage, WebSocketMessage } from 'armada-ai-client/types/models';
 
 vi.mock('../components/feedback/FindingsCard', () => ({ default: () => null }));
 vi.mock('armada-ai-client', () => ({
   getVoyage: vi.fn(),
+  getVoyageFlow: vi.fn(() => Promise.resolve(voyageFlow([flowMission('msn_1', [stage('msn_1', { employeeName: 'Worker', duty: 'Build', status: 'InProgress' })])]))),
   getVoyageBlockers: vi.fn(() => Promise.reject(new Error('not served'))),
   restartMission: vi.fn(() => Promise.resolve({})),
   retryMissionLanding: vi.fn(() => Promise.resolve({})),
@@ -440,5 +443,19 @@ describe('VoyageDetail blockers (R17-6.4)', () => {
     renderDetail();
     await screen.findByText('1/1 complete, 0 failed');
     expect(screen.queryByTestId('voyage-blocker-banner')).toBeNull();
+  });
+});
+
+describe('VoyageDetail flow', () => {
+  it('starts with the flow of the voyage, before the detail cards, with the running missions against the limit of the vessel', async () => {
+    serve(voyage('InProgress'), [mission('InProgress')]);
+    vi.mocked(listVessels).mockResolvedValue({ success: true, totalRecords: 1, totalMs: 1, objects: [{ id: 'vsl_1', name: 'Gateway', maxParallelMissionsPerVoyage: 3 }] } as never);
+    render(<MemoryRouter initialEntries={['/voyages/vyg_1']}><Routes><Route path="/voyages/:id" element={<VoyageDetail />} /></Routes></MemoryRouter>);
+    const flow = await screen.findByTestId('voyage-flow');
+    expect(await within(flow).findByText('1 / 3 running')).toBeInTheDocument();
+    expect(flow.querySelector('[data-flow-node="run:msn_1:1"]')).toHaveTextContent('Worker');
+    expect(flow.compareDocumentPosition(screen.getByRole('heading', { name: 'Details' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByText('Mission Tree')).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Missions' })).toBeInTheDocument();
   });
 });

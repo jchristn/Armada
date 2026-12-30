@@ -1,4 +1,5 @@
 import { buildFlowGraph, flowOfMission, flowStats, flowTimeline, joinSpans, MAX_LINK_NODES, viewedNodeId, type FlowGraph } from './missionFlow';
+import { flowWords } from './missionFlowWords';
 import { flowKeyTarget, layoutFlow, placeNodes, roundedPath, type FlowDirection } from './missionFlowLayout';
 import { eightStages, flow, link, minute, missionOf, reworkLoop, run, singleStage, stage, START, tierUpAndRescue, usage } from '../test/missionFlowFixtures';
 
@@ -6,6 +7,18 @@ const NOW = START + 100 * 60000;
 const MIN = 60000;
 const kinds = (graph: FlowGraph) => graph.nodes.map((node) => node.kind);
 const edgeOf = (graph: FlowGraph, from: string, to: string) => graph.edges.find((edge) => edge.from === from && edge.to === to);
+
+describe('flowWords', () => {
+  it('says nothing about a count that the server left out, instead of zero', () => {
+    const words = flowWords((text) => text, 'en', NOW);
+    const journey = reworkLoop();
+    // The server leaves a null out of its answer.
+    delete (journey.stages[1] as { findingCount?: number | null }).findingCount;
+    const edge = buildFlowGraph(journey).edges.find((candidate) => candidate.kind === 'rework')!;
+    expect(words.count(edge)).toBeNull();
+    expect(words.count({ ...edge, count: 0 })).toBe('{count, plural, one {# finding} other {# findings}}');
+  });
+});
 
 describe('buildFlowGraph', () => {
   it('draws one stage as request, run and result', () => {

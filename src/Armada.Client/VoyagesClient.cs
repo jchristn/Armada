@@ -99,6 +99,19 @@ namespace Armada.Client
         }
 
         /// <summary>
+        /// Dashboard <c>getVoyageFlow</c>: GET `/api/v1/voyages/${encodeURIComponent(id)}/flow`.
+        /// </summary>
+        /// <param name="id">Voyage ID.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The journey of the voyage: every logical mission with its stages, runs, reworks and rescues.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("getVoyageFlow")]
+        public Task<VoyageFlow?> GetFlowAsync(string id, CancellationToken token = default)
+        {
+            return _Transport.GetAsync<VoyageFlow>($"/api/v1/voyages/{ArmadaQueryString.Escape(id)}/flow", null, token);
+        }
+
+        /// <summary>
         /// Dashboard <c>enumerateVoyageProgress</c>: POST '/api/v1/voyages/progress/enumerate'. One page of voyages with
         /// their mission counts; with no status filter, the active voyages (InProgress, then Open).
         /// </summary>

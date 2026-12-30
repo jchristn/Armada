@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import type { MissionFlow } from 'armada-ai-client/types/models';
 import type { FlowGraph } from '../../../lib/missionFlow';
-import { flowKeyTarget, layoutFlow, roundedPath, type FlowDirection } from '../../../lib/missionFlowLayout';
+import { flowKeyTarget, layoutFlow, roundedPath, type FlowDirection, type FlowLayout } from '../../../lib/missionFlowLayout';
 import { clampZoom, fitZoom, MAX_ZOOM, MIN_ZOOM, stepZoom } from '../../../lib/orgChartLayout';
 import FlowNodeCard from './FlowNodeCard';
 import type { FlowWords } from './useFlowWords';
@@ -21,6 +21,15 @@ interface FlowCanvasProps {
   viewedId: string | null;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
+  /** Where everything stands, when it is not the plain layout of one mission. */
+  layout?: FlowLayout;
+  /** What the drawing is, for a screen reader. */
+  label?: string;
+  fitTitle?: string;
+  /** More controls beside the zoom. */
+  tools?: ReactNode;
+  /** Collapse or expand a mission of a voyage. */
+  onToggle?: (missionId: string) => void;
 }
 
 /**
@@ -28,9 +37,9 @@ interface FlowCanvasProps {
  * its toolbar or with Ctrl and the wheel. Tab reaches one card, the arrow keys go from card to card, Enter opens the panel.
  * Reading the journey again changes neither the zoom nor the place.
  */
-export default function FlowCanvas({ flow, graph, direction, words, viewedId, selectedId, onSelect }: FlowCanvasProps) {
+export default function FlowCanvas({ flow, graph, direction, words, viewedId, selectedId, onSelect, layout: given, label, fitTitle, tools, onToggle }: FlowCanvasProps) {
   const { t } = words;
-  const layout = useMemo(() => layoutFlow(graph, direction), [graph, direction]);
+  const layout = useMemo(() => given ?? layoutFlow(graph, direction), [given, graph, direction]);
   const [zoom, setZoom] = useState(1);
   const [focusId, setFocusId] = useState<string | null>(null);
   const viewport = useRef<HTMLDivElement>(null);
@@ -45,19 +54,29 @@ export default function FlowCanvas({ flow, graph, direction, words, viewedId, se
   // The whole journey when it stays readable, else a readable size with the viewed stage in the middle.
   const frameKey = `${flow.missionId}|${direction}`;
   const framed = useRef('');
+  const fitted = useRef<number | null>(null);
   useLayoutEffect(() => {
     const element = viewport.current;
     if (!element || framed.current === frameKey) return;
     framed.current = frameKey;
     const view = { width: element.clientWidth || layout.width, height: VIEW_HEIGHT };
-    const fitted = direction === 'down' ? clampZoom(Math.min(1, view.width / layout.width)) : fitZoom(layout, view);
-    const next = direction === 'down' || fitted >= WHOLE_ZOOM ? fitted : READABLE_ZOOM;
+    const whole = direction === 'down' ? clampZoom(Math.min(1, view.width / layout.width)) : fitZoom(layout, view);
+    const next = direction === 'down' || whole >= WHOLE_ZOOM ? whole : READABLE_ZOOM;
     const box = layout.boxes.find((candidate) => candidate.id === (selectedNodeId ?? viewedId)) ?? layout.boxes[0];
     // Close to the start, the start itself is shown rather than half of its first card.
     const middle = (from: number, size: number, room: number) => { const scroll = (from + size / 2) * next - room / 2; return scroll < size * next ? 0 : scroll; };
     if (box) pendingScroll.current = { left: middle(box.x, box.width, view.width), top: middle(box.y, box.height, Math.min(VIEW_HEIGHT, element.clientHeight || VIEW_HEIGHT)) };
     setZoom(next);
   }, [frameKey, layout, direction, viewedId, selectedNodeId]);
+  // On a phone the width is fitted. Expanding a mission can make the drawing wider, and it still fits unless the reader chose a zoom.
+  useLayoutEffect(() => {
+    const element = viewport.current;
+    if (!element?.clientWidth || direction !== 'down') return;
+    const next = clampZoom(Math.min(1, element.clientWidth / layout.width));
+    const before = fitted.current;
+    fitted.current = next;
+    if (before !== null) setZoom((current) => (current === before ? next : current));
+  }, [direction, layout.width]);
   useLayoutEffect(() => {
     const element = viewport.current;
     if (!element || !pendingScroll.current) return;
@@ -119,7 +138,7 @@ export default function FlowCanvas({ flow, graph, direction, words, viewedId, se
     const element = viewport.current;
     // Touch scrolls the canvas by itself.
     if (event.button !== 0 || event.pointerType === 'touch' || !element) return;
-    if ((event.target as HTMLElement).closest('.mflow-node, .mflow-label')) return;
+    if ((event.target as HTMLElement).closest('.mflow-node, .mflow-label, .mflow-toggle button')) return;
     pan.current = { x: event.clientX, y: event.clientY, left: element.scrollLeft, top: element.scrollTop, moved: false };
     element.setPointerCapture?.(event.pointerId);
   }
@@ -144,18 +163,24 @@ export default function FlowCanvas({ flow, graph, direction, words, viewedId, se
   }
 
   const routes = new Map(layout.routes.map((route) => [route.id, route]));
+  const boxes = new Map(layout.boxes.map((box) => [box.id, box]));
   const percent = Math.round(zoom * 100);
   return (
     <div className="mflow-canvas-wrap">
       <div className="mflow-tools" role="toolbar" aria-label={t('Zoom')}>
+        {tools}
         <button type="button" className="btn btn-sm" onClick={() => setZoom((current) => stepZoom(current, -1))} disabled={zoom <= MIN_ZOOM} aria-label={t('Zoom out')} title={t('Zoom out')}>{'\u2212'}</button>
         <button type="button" className="btn btn-sm mflow-zoom" onClick={() => setZoom(1)} title={t('Actual size')} aria-label={`${t('Actual size')} (${percent}%)`}>{percent}%</button>
         <button type="button" className="btn btn-sm" onClick={() => setZoom((current) => stepZoom(current, 1))} disabled={zoom >= MAX_ZOOM} aria-label={t('Zoom in')} title={t('Zoom in')}>+</button>
-        <button type="button" className="btn btn-sm" onClick={fit} title={t('Zoom so the whole journey fits.')}>{t('Fit to window')}</button>
+        <button type="button" className="btn btn-sm" onClick={fit} title={fitTitle ?? t('Zoom so the whole journey fits.')}>{t('Fit to window')}</button>
       </div>
-      <div ref={viewport} className="mflow-canvas" role="group" aria-label={t('The journey of this mission. Use the arrow keys to move between steps and Enter to open one.')} data-zoom={zoom}
+      <div ref={viewport} className="mflow-canvas" role="group" aria-label={label ?? t('The journey of this mission. Use the arrow keys to move between steps and Enter to open one.')} data-zoom={zoom}
         onKeyDown={onKeyDown} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={endPan} onPointerCancel={endPan}>
         <div className="mflow-chart" style={{ zoom, width: layout.width, height: layout.height } as CSSProperties}>
+          {layout.frames?.map((frame) => {
+            const heading = graph.nodes.find((node) => node.id === frame.id);
+            return heading?.mission && !heading.mission.collapsed && <div key={frame.id} className={`mflow-frame tone-${heading.tone}`} data-flow-frame={heading.mission.id} style={{ left: frame.x, top: frame.y, width: frame.width, height: frame.height }} />;
+          })}
           <svg className="mflow-edges" width={layout.width} height={layout.height} aria-hidden="true">
             <defs>
               {['forward', 'back', 'link'].map((kind) => (
@@ -170,8 +195,8 @@ export default function FlowCanvas({ flow, graph, direction, words, viewedId, se
               const look = edge.kind === 'forward' ? 'forward' : edge.kind === 'link' ? 'link' : 'back';
               const path = roundedPath(route.points);
               return (
-                <g key={edge.id} className={`mflow-edge is-${look} is-${edge.kind}${edge.pending ? ' is-pending' : ''}${selectedId === edge.id ? ' is-selected' : ''}`} data-flow-edge={edge.id} data-kind={edge.kind}>
-                  <path className="mflow-edge-hit" d={path} onClick={() => { if (!dragged.current && edge.kind !== 'link') onSelect(edge.id); }} />
+                <g key={edge.id} className={`mflow-edge is-${look} is-${edge.kind}${edge.pending ? ' is-pending' : ''}${edge.between ? ' is-between' : ''}${selectedId === edge.id ? ' is-selected' : ''}`} data-flow-edge={edge.id} data-kind={edge.kind}>
+                  <path className="mflow-edge-hit" d={path} onClick={() => { if (!dragged.current && edge.kind !== 'link' && !edge.between) onSelect(edge.id); }} />
                   <path className="mflow-edge-line" d={path} markerEnd={`url(#mflow-arrow-${look})`} />
                 </g>
               );
@@ -194,8 +219,21 @@ export default function FlowCanvas({ flow, graph, direction, words, viewedId, se
             );
           })}
           {graph.nodes.map((node) => {
-            const box = layout.boxes.find((candidate) => candidate.id === node.id)!;
-            return <FlowNodeCard key={node.id} flow={flow} node={node} box={box} outcome={graph.outcome} words={words} viewed={node.id === viewedId} selected={node.id === selectedId} tabbable={node.id === tabId} onSelect={onSelect} onFocus={setFocusId} />;
+            const box = boxes.get(node.id);
+            return box && <FlowNodeCard key={node.id} flow={flow} node={node} box={box} outcome={graph.outcome} words={words} viewed={node.id === viewedId} selected={node.id === selectedId} tabbable={node.id === tabId} onSelect={onSelect} onFocus={setFocusId} />;
+          })}
+          {onToggle && graph.nodes.map((node) => {
+            const box = boxes.get(node.id);
+            if (!node.mission || !box) return null;
+            const { id, title, collapsed } = node.mission;
+            const name = t(collapsed ? 'Expand {{name}}' : 'Collapse {{name}}', { name: title });
+            // Tab goes from a heading to its own button, so the drawing stays one stop and the button is still reached.
+            return (
+              <span key={`toggle:${id}`} className="mflow-toggle" style={{ left: box.x, top: box.y + 6, width: box.width }}>
+                <button type="button" className="btn btn-sm" data-flow-toggle={id} tabIndex={node.id === tabId ? 0 : -1}
+                  aria-expanded={!collapsed} aria-label={name} title={name} onFocus={() => setFocusId(node.id)} onClick={() => onToggle(id)}>{collapsed ? '+' : '\u2212'}</button>
+              </span>
+            );
           })}
         </div>
       </div>

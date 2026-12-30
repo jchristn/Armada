@@ -4086,6 +4086,26 @@ The WebSocket event `voyage.blockers_changed` announces a change to the set of b
 
 ---
 
+#### GET /api/v1/voyages/{id}/flow
+
+The whole journey of the voyage, as summaries: who asked, and every logical mission, oldest first, with its stages, runs, reworks
+and rescues. The dashboard draws it as a flowchart.
+
+**Permission:** Authenticated, with the same tenant and owner scope as `GET /api/v1/voyages/{id}`
+
+**Response:** `200 OK` - `VoyageFlow`
+**Error:** `404` - Voyage not found, or not visible to the caller
+
+Each entry of `Missions` names its first stage (`MissionId`), its parent (`ParentMissionId`, any stage of another mission), its
+`BranchStrategy`, and whether it waits for every other mission (`WaitForVoyageWorkers`, an integration mission). Its `Stages` are the
+same as in [GET /api/v1/missions/{id}/flow](#get-apiv1missionsidflow). A rescue stands with the mission it rescues, after its
+stages. A value that was not recorded is null.
+
+An answer holds at most 300 stages, in whole missions; only a first mission that is longer than that is cut. `Truncated` is true
+when stages were left out, and `MissionCount` counts every mission. A voyage without missions answers with an empty list.
+
+---
+
 #### DELETE /api/v1/voyages/{id}
 
 Cancel a voyage. Sets the voyage status to `Cancelled` and cancels its `Pending`, `Assigned`, and `Blocked` missions the same way `DELETE /api/v1/missions/{id}` does (a running agent is stopped first). Missions that are running, in review or landing go on: `ContinuingMissions` counts them and `Continuing` names the first 20. A mission whose agent did not confirm it stopped is left unchanged and counted in `NotCancelledMissions` (the first reason is in `FirstNotCancelledReason`); read which missions remain with the missions enumeration filtered by `voyageId` and `status`.
@@ -14769,7 +14789,7 @@ and the section of each route say. `/openapi.json` and `/swagger` have the schem
 
 <!-- BEGIN GENERATED: routes (scripts/common/generate-api-surface.sh) -->
 
-900 routes.
+901 routes.
 
 | Method | Route | What it does | Body | Auth |
 |---|---|---|---|---|
@@ -15635,6 +15655,7 @@ and the section of each route say. `/openapi.json` and `/swagger` have the schem
 | GET | `/api/v1/voyages/{id}/blackbox/brief` | Get the FIX THIS brief of a voyage's current black box entry |  | Authenticated |
 | GET | `/api/v1/voyages/{id}/blackbox/cascade` | Get a voyage's black box cascade graph |  | Authenticated |
 | GET | `/api/v1/voyages/{id}/blockers` | Why a voyage is not finished |  | Authenticated |
+| GET | `/api/v1/voyages/{id}/flow` | Get a voyage's journey |  | Authenticated |
 | PUT | `/api/v1/voyages/{id}/landing-mode` | Set voyage landing mode | `LandingModeChangeRequest` | TenantAdmin |
 | DELETE | `/api/v1/voyages/{id}/purge` | Permanently delete a voyage |  | TenantAdmin |
 | GET | `/api/v1/voyages/{id}/tree` | Get a voyage's mission tree |  | Authenticated |

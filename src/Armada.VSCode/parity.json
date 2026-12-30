@@ -5097,6 +5097,14 @@
     },
     {
       "kind": "api",
+      "key": "getVoyageFlow",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Voyages; the flowchart is in the dashboard only, follow-up"
+    },
+    {
+      "kind": "api",
       "key": "getVoyageStatus",
       "status": "implemented",
       "surface": "view:armadaNav",

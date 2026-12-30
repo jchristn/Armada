@@ -83,6 +83,7 @@ import type {
   GitHubPullRequestCheck,
   VoyageProgress,
   VoyageBlockerReport,
+  VoyageFlow,
   VoyageTree,
   MissionWaitInterval,
   VesselConcurrency,
@@ -2433,6 +2434,8 @@ export const getVoyage = (id: string) => get<VoyageProgress>(`/api/v1/voyages/${
 /** Why the voyage is not finished (R17-6.3): every blocker, the stage holding it longest first. */
 export const getVoyageBlockers = (id: string) => get<VoyageBlockerReport>(`/api/v1/voyages/${encodeURIComponent(id)}/blockers`);
 export const getVoyageTree = (id: string) => get<VoyageTree>(`/api/v1/voyages/${encodeURIComponent(id)}/tree`);
+/** Every mission of a voyage with every stage, run, rework and rescue, as summaries. */
+export const getVoyageFlow = (id: string) => get<VoyageFlow>(`/api/v1/voyages/${encodeURIComponent(id)}/flow`);
 export const getMissionWaits = (id: string, page?: PageParams) =>
   get<EnumerationResult<MissionWaitInterval>>(`/api/v1/missions/${encodeURIComponent(id)}/waits${buildQuery({ ...page, maxResults: page?.maxResults ?? 100 })}`);
 export const getVesselConcurrency = (id: string) => get<VesselConcurrency>(`/api/v1/vessels/${encodeURIComponent(id)}/concurrency`);

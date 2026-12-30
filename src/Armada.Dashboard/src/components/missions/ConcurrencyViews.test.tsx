@@ -1,16 +1,15 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getMission, getMissionWaits, getVesselConcurrency, getVoyageTree, listMissionSummaries } from 'armada-ai-client';
+import { getMission, getMissionWaits, getVesselConcurrency, listMissionSummaries } from 'armada-ai-client';
 import { translateTemplate } from '../../i18n/runtime';
-import type { MissionSummary, MissionTreeNode, VesselConcurrency, VoyageTree } from 'armada-ai-client/types/models';
-import VoyageMissionTree, { countRunning, treeIsInformative } from './VoyageMissionTree';
+import type { MissionSummary, VesselConcurrency } from 'armada-ai-client/types/models';
 import MissionWaitsCard from './MissionWaitsCard';
 import MissionHierarchyCard from './MissionHierarchyCard';
 import VesselConcurrencyCard from '../vessels/VesselConcurrencyCard';
 
 vi.mock('armada-ai-client', () => ({
-  getVoyageTree: vi.fn(), getMissionWaits: vi.fn(), getMission: vi.fn(), listMissionSummaries: vi.fn(), getVesselConcurrency: vi.fn(),
+  getMissionWaits: vi.fn(), getMission: vi.fn(), listMissionSummaries: vi.fn(), getVesselConcurrency: vi.fn(),
 }));
 vi.mock('../../lib/useLiveRefresh', () => ({ useLiveRefresh: () => {} }));
 const locale = {
@@ -26,47 +25,10 @@ function summary(id: string, title: string, status: string, extra: Partial<Missi
     diffSnapshotLength: 0, agentOutputLength: 0, createdUtc: '2026-11-05T10:00:00Z', startedUtc: null, completedUtc: null, totalRuntimeMs: null,
     lastUpdateUtc: '2026-11-05T10:00:00Z', ...extra } as MissionSummary;
 }
-function node(mission: MissionSummary, stages: MissionSummary[] = [], children: MissionTreeNode[] = []): MissionTreeNode { return { mission, stages, children }; }
 
 const parent = summary('msn_p', 'Add the audit table [Worker]', 'Complete');
 const child = summary('msn_c', 'Write audit entries [Worker]', 'InProgress', { parentMissionId: 'msn_p', branchStrategy: 'ContinueParent' });
 const fork = summary('msn_f', 'Show the audit page [Worker]', 'Pending', { parentMissionId: 'msn_p', branchStrategy: 'ForkFromParent' });
-const tree: VoyageTree = { voyageId: 'vyg_1', title: 'Audit', totalMissions: 4, truncated: false, maxDepth: 1,
-  roots: [node(parent, [summary('msn_pj', 'Add the audit table [Judge]', 'Complete')], [node(child), node(fork)])] };
-
-describe('voyage mission tree', () => {
-  beforeEach(() => { vi.mocked(getVoyageTree).mockReset().mockResolvedValue(structuredClone(tree)); });
-
-  it('renders parents, indented children, branch markers, stage pills and running against the limit', async () => {
-    render(<MemoryRouter><VoyageMissionTree voyageId="vyg_1" missionLimit={2} /></MemoryRouter>);
-    expect(await screen.findByText('Add the audit table')).toHaveAttribute('title', 'Add the audit table [Worker]');
-    expect(screen.getAllByText('Worker', { selector: 'a.mission-tree-stage' })[0]).toHaveAttribute('href', '/missions/msn_p');
-    expect(screen.getByText('continues parent')).toBeInTheDocument();
-    expect(screen.getByText('forks from parent')).toBeInTheDocument();
-    expect(screen.getByText('Judge')).toHaveAttribute('href', '/missions/msn_pj');
-    expect(screen.getByText('1 / 2 running')).toBeInTheDocument();
-    expect(screen.getByText('4 missions, 2 levels deep')).toBeInTheDocument();
-    const childItem = screen.getByText('Write audit entries').closest('li');
-    expect(childItem?.parentElement).toHaveClass('mission-tree-children');
-  });
-
-  it('is hidden for a flat voyage without stages and notes a truncated tree', async () => {
-    vi.mocked(getVoyageTree).mockResolvedValue({ ...tree, maxDepth: 0, roots: [node(summary('msn_a', 'Alone', 'Pending'))] });
-    const { container } = render(<MemoryRouter><VoyageMissionTree voyageId="vyg_1" /></MemoryRouter>);
-    await waitFor(() => expect(getVoyageTree).toHaveBeenCalled());
-    expect(container.querySelector('[data-testid="voyage-mission-tree"]')).toBeNull();
-    vi.mocked(getVoyageTree).mockResolvedValue({ ...tree, truncated: true, totalMissions: 1500 });
-    render(<MemoryRouter><VoyageMissionTree voyageId="vyg_2" missionLimit={0} /></MemoryRouter>);
-    expect(await screen.findByText('Showing the oldest 1000 of 1500 missions; the table below lists them all.')).toBeInTheDocument();
-    expect(screen.getByText('1 running (no limit)')).toBeInTheDocument();
-  });
-
-  it('counts running logical missions and decides when the tree is worth showing', () => {
-    expect(countRunning(tree.roots)).toBe(1);
-    expect(treeIsInformative(tree)).toBe(true);
-    expect(treeIsInformative(null)).toBe(false);
-  });
-});
 
 describe('mission waits and hierarchy', () => {
   it('summarizes an ongoing wait and lists the history', async () => {

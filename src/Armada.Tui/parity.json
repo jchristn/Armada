@@ -5255,6 +5255,14 @@
     },
     {
       "kind": "api",
+      "key": "getVoyageFlow",
+      "status": "implemented",
+      "tui": "ArmadaClient.Voyages.GetFlowAsync",
+      "workstream": "W0.2",
+      "notes": "Voyages"
+    },
+    {
+      "kind": "api",
       "key": "getVoyageStatus",
       "status": "implemented",
       "tui": "ArmadaClient.Voyages.GetStatusAsync",

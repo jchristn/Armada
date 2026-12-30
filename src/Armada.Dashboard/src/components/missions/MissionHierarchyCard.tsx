@@ -4,7 +4,7 @@ import { getMission, listMissionSummaries } from 'armada-ai-client';
 import type { Mission, MissionSummary } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import StatusBadge from '../shared/StatusBadge';
-import { baseTitle } from './VoyageMissionTree';
+import { baseTitle } from '../../lib/missionTree';
 
 interface MissionHierarchyCardProps {
   mission: Pick<Mission, 'id' | 'parentMissionId' | 'lastUpdateUtc'>;

@@ -15795,6 +15795,23 @@
       "experimental": false
     },
     {
+      "method": "GET",
+      "route": "/api/v1/voyages/{id}/flow",
+      "auth": "Authenticated",
+      "resource": "Voyage:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "VoyageFlow",
+        "404": ""
+      },
+      "tags": [
+        "Voyages"
+      ],
+      "summary": "Get a voyage's journey",
+      "experimental": false
+    },
+    {
       "method": "PUT",
       "route": "/api/v1/voyages/{id}/landing-mode",
       "auth": "TenantAdmin",
@@ -31133,6 +31150,7 @@
       "get_voyage",
       "get_voyage_blackbox_cascade",
       "get_voyage_blockers",
+      "get_voyage_flow",
       "get_wake",
       "get_workflow_profile",
       "get_workspace_changes",
@@ -31878,6 +31896,7 @@
       "get_voyage": "GET /api/v1/voyages/{id}",
       "get_voyage_blackbox_cascade": "GET /api/v1/voyages/{id}/blackbox/cascade",
       "get_voyage_blockers": "GET /api/v1/voyages/{id}/blockers",
+      "get_voyage_flow": "GET /api/v1/voyages/{id}/flow",
       "get_wake": "GET /api/v1/wakes/{id}",
       "get_workflow_profile": "GET /api/v1/workflow-profiles/{id}",
       "get_workspace_changes": "GET /api/v1/workspace/vessels/{vesselId}/changes",

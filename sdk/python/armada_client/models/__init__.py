@@ -1910,6 +1910,8 @@ if TYPE_CHECKING:
     from .voyage_blocker_summary_params_type_0 import VoyageBlockerSummaryParamsType0
     from .voyage_cancel_result import VoyageCancelResult
     from .voyage_delete_result import VoyageDeleteResult
+    from .voyage_flow import VoyageFlow
+    from .voyage_flow_mission import VoyageFlowMission
     from .voyage_progress import VoyageProgress
     from .voyage_progress_mission_counts_by_status import VoyageProgressMissionCountsByStatus
     from .voyage_request import VoyageRequest
@@ -3856,6 +3858,8 @@ _MODULES = {
     "VoyageBlockerSummaryParamsType0": ".voyage_blocker_summary_params_type_0",
     "VoyageCancelResult": ".voyage_cancel_result",
     "VoyageDeleteResult": ".voyage_delete_result",
+    "VoyageFlow": ".voyage_flow",
+    "VoyageFlowMission": ".voyage_flow_mission",
     "VoyageProgress": ".voyage_progress",
     "VoyageProgressMissionCountsByStatus": ".voyage_progress_mission_counts_by_status",
     "VoyageRequest": ".voyage_request",
@@ -5803,6 +5807,8 @@ __all__ = (
     "VoyageBlockerSummaryParamsType0",
     "VoyageCancelResult",
     "VoyageDeleteResult",
+    "VoyageFlow",
+    "VoyageFlowMission",
     "VoyageProgress",
     "VoyageProgressMissionCountsByStatus",
     "VoyageRequest",
