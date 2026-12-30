@@ -34,7 +34,8 @@ namespace Test.Shared.Suites.E2E
             {
                 new TestCaseDescriptor(SuiteId, "asked_later_and_restarted", "An executive that is asked to check later sets a wake, the Admiral restarts, and the wake checks, acts and tells the person", StoryAsync, tags: new[] { TestTags.EndToEnd, TestTags.Positive }),
                 new TestCaseDescriptor(SuiteId, "waiting_for_an_approval", "An executive that keeps looking whether its proposal was approved says nothing until it is, looks less and less often, and the approval wakes it at once", ApprovalAsync, tags: new[] { TestTags.EndToEnd, TestTags.Positive }),
-                new TestCaseDescriptor(SuiteId, "looks_then_proposes", "Over MCP, a Quiet look that only read is silent, one that made a proposal is posted, and denying the proposal wakes the executive at once", DenialAsync, tags: new[] { TestTags.EndToEnd, TestTags.Negative })
+                new TestCaseDescriptor(SuiteId, "looks_then_proposes", "Over MCP, a Quiet look that only read is silent, one that made a proposal is posted, and denying the proposal wakes the executive at once", DenialAsync, tags: new[] { TestTags.EndToEnd, TestTags.Negative }),
+                new TestCaseDescriptor(SuiteId, "a_person_asked_and_nothing_changed", "Over MCP, a Quiet check is answered when forPerson is left out in the turn that answers the person, or true later, and is silent when it is left out later", AskedForAsync, tags: new[] { TestTags.EndToEnd, TestTags.Negative })
             });
         }
 
@@ -223,6 +224,65 @@ namespace Test.Shared.Suites.E2E
             await client.Conversations.DenyProposalAsync(thread.Id, proposal.Id).ConfigureAwait(false);
             // The clock stands still: no wake is due, the denial itself starts the turn.
             await SaidAsync(client, thread.Id, "I go on without it.", organization).ConfigureAwait(false);
+            AssertTrue(organization.Errors.IsEmpty, String.Join("; ", organization.Errors));
+        }
+
+        private static async Task AskedForAsync(CancellationToken token)
+        {
+            string dataDirectory = TestTemp.NewDirectory("wake-asked-for");
+            DatabaseSettings database = new DatabaseSettings { Type = DatabaseTypeEnum.Sqlite, Filename = Path.Combine(dataDirectory, "armada.db") };
+            SettableTimeProvider clock = new SettableTimeProvider();
+            clock.Advance(DateTimeOffset.UtcNow - clock.GetUtcNow());
+            using InProcessArmadaServer server = await InProcessArmadaServer.StartAsync(dataDirectory, database, null, clock).ConfigureAwait(false);
+            ScriptedOrganization organization = new ScriptedOrganization();
+            organization.Install(server.Server!);
+            using ArmadaClient client = await SignInAsync(server).ConfigureAwait(false);
+
+            Captain captain = await LiveServerSetup.CreateCaptainAsync(client, "asked-" + Guid.NewGuid().ToString("N").Substring(0, 6)).ConfigureAwait(false);
+            organization.Play(captain.Name, run => run.Prompt.Contains("Your note to yourself:\nFirst check.", StringComparison.Ordinal)
+                ? new ScriptedCaptainScript()
+                    .Call("armada_submit_wake_outcome", new { outcome = "Quiet", summary = "Nothing new" })
+                    .Call("schedule_wake", new { afterMinutes = 10, note = "Refused.", forPerson = "perhaps" })
+                    .Call("schedule_wake", new { afterMinutes = 10, note = "Second check.", forPerson = true })
+                    .Say("First answer: nothing changed.")
+                : run.Prompt.Contains("Your note to yourself:\nSecond check.", StringComparison.Ordinal)
+                    ? new ScriptedCaptainScript()
+                        .Call("armada_submit_wake_outcome", new { outcome = "Quiet", summary = "Nothing new" })
+                        .Call("schedule_wake", new { afterMinutes = 10, note = "Own look." })
+                        .Say("Second answer: nothing changed.")
+                    : run.Prompt.Contains("Your note to yourself:\nOwn look.", StringComparison.Ordinal)
+                        ? new ScriptedCaptainScript()
+                            .Call("armada_submit_wake_outcome", new { outcome = "Quiet", summary = "Nothing new" })
+                            .Say("Own look: nothing changed.")
+                        : Promised());
+
+            // Messages and turns are stamped with the real time and wakes with the clock of the test, which stood still since the
+            // Admiral started. The first wake has to be asked for after the person's message, as it is with one clock.
+            ScriptedCaptainScript Promised()
+            {
+                TimeSpan behind = DateTimeOffset.UtcNow - clock.GetUtcNow();
+                if (behind > TimeSpan.Zero) clock.Advance(behind);
+                return new ScriptedCaptainScript().Call("schedule_wake", new { afterMinutes = 10, note = "First check." }).Say("I will check twice.");
+            }
+
+            Employee executive = (await client.Executives.CreateAsync(new ExecutiveCreateRequest { Name = "Relia", Template = "SiteReliability" }).ConfigureAwait(false))!;
+            Conversation thread = (await client.Conversations.CreateAsync(new ConversationCreateRequest { Title = "Two checks", EmployeeId = executive.Id, CaptainId = captain.Id }).ConfigureAwait(false))!;
+            await client.Conversations.SendMessageAsync(thread.Id, "Check the release twice and tell me, also when nothing changed.").ConfigureAwait(false);
+            await SaidAsync(client, thread.Id, "I will check twice.", organization).ConfigureAwait(false);
+
+            await LookAsync(client, clock, executive, thread, "First check.").ConfigureAwait(false);
+            await SaidAsync(client, thread.Id, "First answer: nothing changed.", organization).ConfigureAwait(false);
+            AssertEqual("schedule_wake", String.Join(",", organization.RunsOf(captain.Name)[1].Calls.Where(c => c.IsError).Select(c => c.Tool)), "a forPerson that is no boolean is refused, and only that");
+            List<Wake> waiting = (await client.Wakes.EnumerateAsync(new WakeEnumerateRequest { Status = "Waiting" }).ConfigureAwait(false))!.Objects;
+            AssertEqual("Second check.", waiting.Single().Note, "the refused call stored no wake");
+
+            await LookAsync(client, clock, executive, thread, "Second check.").ConfigureAwait(false);
+            await SaidAsync(client, thread.Id, "Second answer: nothing changed.", organization).ConfigureAwait(false);
+            await LookAsync(client, clock, executive, thread, "Own look.").ConfigureAwait(false);
+            List<ConversationMessage> said = (await client.Conversations.EnumerateMessagesAsync(thread.Id).ConfigureAwait(false))!.Messages;
+            AssertFalse(said.Any(m => m.ContentText == "Own look: nothing changed."), "nobody asked for the last one");
+            List<Wake> ended = (await client.Wakes.EnumerateAsync(new WakeEnumerateRequest { Status = "Ended" }).ConfigureAwait(false))!.Objects;
+            AssertEqual(3, ended.Count(w => w.Outcome == WakeOutcomeEnum.Quiet && w.Summary == "Nothing new"), "the history has all three");
             AssertTrue(organization.Errors.IsEmpty, String.Join("; ", organization.Errors));
         }
 
