@@ -51,7 +51,9 @@ namespace Test.Shared.Suites.Tui
                 TuiCase.Sync(Suite, "conflict_older", "A 409 for a closed set reads a card above the newest page again", ConflictOlder),
                 TuiCase.Sync(Suite, "late_read", "A read from before the questions closed does not open the card again", LateRead),
                 TuiCase.Sync(Suite, "late_older_page", "An older page read before the questions closed shows the closed card", LateOlderPage),
-                TuiCase.Sync(Suite, "older_failure", "A failed older page is asked for once and told once, and a person can retry", OlderFailure)
+                TuiCase.Sync(Suite, "older_failure", "A failed older page is asked for once and told once, and a person can retry", OlderFailure),
+                TuiCase.Sync(Suite, "older_retry_key", "After a failed older page, Enter on Load earlier messages retries and the linked card takes the focus", OlderRetryKey),
+                TuiCase.Sync(Suite, "dismiss_conflict_open", "A dismissal refused with a 409 that does not close the set shows the reason and leaves the card open", DismissConflictOpen)
             });
         }
 
@@ -572,6 +574,55 @@ namespace Test.Shared.Suites.Tui
             host.Tui.Context.Navigate(link);
             AssertTrue(host.PumpUntil(() => { host.Screen(); return (host.Tui.Shell.Screen as AskScreen)?.Transcript.SelectedKey == set.MessageId; }), "card focused after the retry");
             AssertFalse(host.Tui.Ask.OlderFailed, "the failure is over");
+        }
+
+        private static void OlderRetryKey()
+        {
+            ConversationQuestionSet set = Set();
+            AskFixtures fx = Paged(set);
+            string open = Page(false, Card(set));
+            string newest = Page(true, Newer());
+            int older = 0;
+            bool down = true;
+            fx.Stub.On("POST", Reads, body =>
+            {
+                if (!ReadsOlder(body)) return StubHttpHandler.Response(HttpStatusCode.OK, newest);
+                Interlocked.Increment(ref older);
+                return Volatile.Read(ref down) ? StubHttpHandler.Response(HttpStatusCode.InternalServerError, "{\"Message\":\"Store is down\"}") : StubHttpHandler.Response(HttpStatusCode.OK, open);
+            });
+            using TuiTestHost host = TuiCase.SignedIn(100, 35, "/conversations/ath_question?question=cqs_question", fx.Stub);
+            AssertTrue(host.PumpUntil(() => { host.Screen(); return host.Tui.Ask.OlderFailed; }), "the older page failed");
+            int failed = Volatile.Read(ref older);
+            AssertTrue(failed >= 1, "capture sees the failed request");
+            AssertTrue(host.App.Modals.IsActive, "the error is shown");
+            host.Press("enter");
+            AssertTrue(host.PumpUntil(() => !host.App.Modals.IsActive), "one error to close");
+            AssertContains("Load earlier messages", host.Screen(), "the retry is offered");
+            Volatile.Write(ref down, false);
+            AskScreen screen = (AskScreen)host.Tui.Shell.Screen!;
+            screen.Scope.Focus(screen.Transcript);
+            host.Press("up").Press("up");
+            AssertEqual("older", screen.Transcript.SelectedKey, "the row is reached with the arrow keys");
+            AssertEqual(failed, Volatile.Read(ref older), "moving there asks for nothing");
+            host.Press("enter");
+            AssertTrue(host.PumpUntil(() => { host.Screen(); return screen.Transcript.SelectedKey == set.MessageId; }), "the card is loaded and focused");
+            AssertEqual(failed + 1, Volatile.Read(ref older), "one request for the retry");
+            Open(host);
+        }
+
+        private static void DismissConflictOpen()
+        {
+            ConversationQuestionSet set = Set();
+            AskFixtures fx = Fixture(set);
+            fx.Stub.Json("POST", Path + "/dismiss", "{\"Error\":\"Conflict\",\"Message\":\"Not possible right now.\"}", HttpStatusCode.Conflict);
+            using TuiTestHost host = TuiCase.SignedIn(100, 35, "/conversations/ath_question", fx.Stub);
+            AskScreen screen = Screen(host, fx);
+            host.Press("d");
+            AssertTrue(host.PumpUntil(() => host.Screen().Contains("Not possible right now.")), "the reason of the server");
+            host.SettleRequests();
+            AssertEqual(1, fx.Stub.CountFor("POST", Path + "/dismiss"));
+            AssertContains("Enter Answer the question", Transcript(screen), "still open");
+            Open(host);
         }
     }
 }
