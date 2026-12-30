@@ -109,9 +109,10 @@ namespace Armada.Server.Ask
         /// <param name="message">The message.</param>
         /// <param name="showThinking">Whether the person wants to see the thinking of the answer.</param>
         /// <param name="token">Cancellation token.</param>
+        /// <param name="note">What the turn is told beside the message, or null.</param>
         /// <returns>The stored item.</returns>
         /// <exception cref="ArgumentNullException">Thrown when conversation or message is null.</exception>
-        public async Task<EmployeeInboxItem> FileMessageAsync(Conversation conversation, ConversationMessage message, bool showThinking, CancellationToken token = default)
+        public async Task<EmployeeInboxItem> FileMessageAsync(Conversation conversation, ConversationMessage message, bool showThinking, CancellationToken token = default, string? note = null)
         {
             ArgumentNullException.ThrowIfNull(conversation);
             ArgumentNullException.ThrowIfNull(message);
@@ -120,11 +121,47 @@ namespace Armada.Server.Ask
             item.MessageId = message.Id;
             item.SenderUserId = message.UserId;
             item.ShowThinking = showThinking;
+            item.Body = note;
             await _Database.EmployeeInbox.TryCreateAsync(item, token).ConfigureAwait(false);
             CrashPoints.Hit(CrashPointNames.InboxItemFiled);
             await _Conversations.AppendMessageAsync(conversation, message, false, null, token).ConfigureAwait(false);
             CrashPoints.Hit(CrashPointNames.InboxMessageStored);
             return item;
+        }
+
+        /// <summary>
+        /// Put the answer to questions in the conversation as the message of the person who gave it, and in the queue. Safe to
+        /// repeat: after a stop in between, <see cref="ResumeAsync"/> does it again.
+        /// </summary>
+        /// <param name="conversation">Conversation.</param>
+        /// <param name="set">The answered set.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when conversation or set is null.</exception>
+        /// <exception cref="ArgumentException">Thrown when the set has no answer.</exception>
+        public async Task FileAnswerAsync(Conversation conversation, ConversationQuestionSet set, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(conversation);
+            ArgumentNullException.ThrowIfNull(set);
+            if (set.State != ConversationQuestionStateEnum.Answered || String.IsNullOrEmpty(set.AnswerMessageId)) throw new ArgumentException(set.Id + " has no answer.", nameof(set));
+            // The message first: the set remembers that its answer is not filed, and an item without its message would be dropped.
+            if (await _Database.ConversationMessages.ReadAsync(set.TenantId, set.AnswerMessageId, token).ConfigureAwait(false) == null)
+            {
+                await _Conversations.AppendMessageAsync(conversation, new ConversationMessage
+                {
+                    Id = set.AnswerMessageId,
+                    UserId = set.ClosedByUserId,
+                    Role = ConversationMessageRoleEnum.User,
+                    ContentText = ConversationQuestionText.Answer(set.Questions, set.Answers)
+                }, false, null, token).ConfigureAwait(false);
+            }
+
+            EmployeeInboxItem item = New(conversation, InboxItemKindEnum.Message);
+            item.MessageId = set.AnswerMessageId;
+            item.SenderUserId = set.ClosedByUserId;
+            item.DedupeKey = "question-answer:" + set.Id;
+            await _Database.EmployeeInbox.TryCreateAsync(item, token).ConfigureAwait(false);
+            await _Database.ConversationQuestions.MarkAnswerFiledAsync(set.Id, token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -324,6 +361,7 @@ namespace Armada.Server.Ask
         {
             foreach (EmployeeInboxItem item in await _Database.EmployeeInbox.EnumerateStrandedAsync(1000, token).ConfigureAwait(false))
                 await _Database.EmployeeInbox.ReleaseAsync(item.Id, token).ConfigureAwait(false);
+            await FinishQuestionsAsync(token).ConfigureAwait(false);
             return await _Database.EmployeeInbox.EnumeratePendingConversationsAsync(1000, token).ConfigureAwait(false);
         }
 
@@ -359,6 +397,24 @@ namespace Armada.Server.Ask
         #endregion
 
         #region Private-Methods
+
+        // What a stop left half done: an answer that is stored and not yet a message, and questions nobody ever saw.
+        private async Task FinishQuestionsAsync(CancellationToken token)
+        {
+            await _Database.ConversationQuestions.DeleteUnshownAsync(token).ConfigureAwait(false);
+            foreach (ConversationQuestionSet set in await _Database.ConversationQuestions.EnumerateUnfiledAnswersAsync(1000, token).ConfigureAwait(false))
+            {
+                try
+                {
+                    Conversation? conversation = await _Conversations.ReadConversationInternalAsync(set.ConversationId, token).ConfigureAwait(false);
+                    if (conversation != null) await FileAnswerAsync(conversation, set, token).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
+                {
+                    _Logging.Warn(_Header + "the answer to " + set.Id + " could not be filed: " + ex.Message);
+                }
+            }
+        }
 
         private static EmployeeInboxItem New(Conversation conversation, InboxItemKindEnum kind)
         {

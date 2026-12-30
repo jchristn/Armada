@@ -318,6 +318,7 @@ namespace Armada.Server.Mcp
             if (vesselHealthService != null) McpVesselHealthTools.Register(register, vesselHealthService);
             McpCliPermissionTools.Register(register, database, cliPermissionService);
             McpConversationTools.Register(register, askThreads, askTurns, askActions);
+            McpQuestionTools.Register(register, askThreads?.Questions);
             bool converses = askThreads != null && askTurns != null;
             McpConversationFolderTools.Register(register,
                 converses ? new Armada.Core.Services.Ask.ConversationFolderService(database, askThreads!, logging ?? new SyslogLogging.LoggingModule()) : null,

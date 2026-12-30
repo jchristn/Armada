@@ -11,6 +11,7 @@ from ..wire import camel_names
 
 if TYPE_CHECKING:
     from ..models.already_answered_detail import AlreadyAnsweredDetail
+    from ..models.conversation_question_set import ConversationQuestionSet
     from ..models.dispute import Dispute
     from ..models.escalation import Escalation
     from ..models.inbox_option import InboxOption
@@ -25,6 +26,7 @@ _WIRE_NAMES = camel_names(
     "Options",
     "Proposal",
     "Escalation",
+    "QuestionSet",
     "Dispute",
     "Answered",
     "WaitingPeerName",
@@ -40,6 +42,7 @@ class InboxItemDetail:
         options (list[InboxOption]):
         proposal (None | Proposal | Unset):
         escalation (Escalation | None | Unset):
+        question_set (ConversationQuestionSet | None | Unset):
         dispute (Dispute | None | Unset):
         answered (AlreadyAnsweredDetail | None | Unset):
         waiting_peer_name (None | str | Unset):
@@ -50,6 +53,7 @@ class InboxItemDetail:
     options: list[InboxOption]
     proposal: None | Proposal | Unset = UNSET
     escalation: Escalation | None | Unset = UNSET
+    question_set: ConversationQuestionSet | None | Unset = UNSET
     dispute: Dispute | None | Unset = UNSET
     answered: AlreadyAnsweredDetail | None | Unset = UNSET
     waiting_peer_name: None | str | Unset = UNSET
@@ -57,6 +61,7 @@ class InboxItemDetail:
 
     def to_dict(self) -> dict[str, Any]:
         from ..models.already_answered_detail import AlreadyAnsweredDetail  # noqa: PLC0415
+        from ..models.conversation_question_set import ConversationQuestionSet  # noqa: PLC0415
         from ..models.dispute import Dispute  # noqa: PLC0415
         from ..models.escalation import Escalation  # noqa: PLC0415
         from ..models.proposal import Proposal  # noqa: PLC0415
@@ -85,6 +90,14 @@ class InboxItemDetail:
             escalation = self.escalation.to_dict()
         else:
             escalation = self.escalation
+
+        question_set: dict[str, Any] | None | Unset
+        if isinstance(self.question_set, Unset):
+            question_set = UNSET
+        elif isinstance(self.question_set, ConversationQuestionSet):
+            question_set = self.question_set.to_dict()
+        else:
+            question_set = self.question_set
 
         dispute: dict[str, Any] | None | Unset
         if isinstance(self.dispute, Unset):
@@ -121,6 +134,8 @@ class InboxItemDetail:
             field_dict["Proposal"] = proposal
         if escalation is not UNSET:
             field_dict["Escalation"] = escalation
+        if question_set is not UNSET:
+            field_dict["QuestionSet"] = question_set
         if dispute is not UNSET:
             field_dict["Dispute"] = dispute
         if answered is not UNSET:
@@ -133,6 +148,7 @@ class InboxItemDetail:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.already_answered_detail import AlreadyAnsweredDetail  # noqa: PLC0415
+        from ..models.conversation_question_set import ConversationQuestionSet  # noqa: PLC0415
         from ..models.dispute import Dispute  # noqa: PLC0415
         from ..models.escalation import Escalation  # noqa: PLC0415
         from ..models.inbox_option import InboxOption  # noqa: PLC0415
@@ -184,6 +200,23 @@ class InboxItemDetail:
 
         escalation = _parse_escalation(d.pop("Escalation", UNSET))
 
+        def _parse_question_set(data: object) -> ConversationQuestionSet | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                question_set_type_0 = ConversationQuestionSet.from_dict(data)
+
+                return question_set_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(ConversationQuestionSet | None | Unset, data)
+
+        question_set = _parse_question_set(d.pop("QuestionSet", UNSET))
+
         def _parse_dispute(data: object) -> Dispute | None | Unset:
             if data is None:
                 return data
@@ -233,6 +266,7 @@ class InboxItemDetail:
             options=options,
             proposal=proposal,
             escalation=escalation,
+            question_set=question_set,
             dispute=dispute,
             answered=answered,
             waiting_peer_name=waiting_peer_name,

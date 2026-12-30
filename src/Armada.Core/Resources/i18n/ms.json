@@ -16842,6 +16842,7 @@
     "Everything this freeze holds waits until it is released.": "Segala yang ditahan pembekuan ini menunggu sehingga ia dilepaskan.",
     "{{employee}} asks: {{question}}": "{{employee}} bertanya: {{question}}",
     "Choose one of its options or write an answer. The answer goes back to {{employee}}.": "Pilih salah satu pilihannya atau tulis jawapan. Jawapan dihantar kembali kepada {{employee}}.",
+    "Answer in the conversation. The answer goes back to {{employee}}.": "Jawab dalam perbualan. Jawapan dihantar kembali kepada {{employee}}.",
     "{{author}} and {{addressee}} disagree: {{subject}}": "{{author}} dan {{addressee}} tidak bersetuju: {{subject}}",
     "Read both positions and decide once. The decision binds both.": "Baca kedua-dua pendirian dan putuskan sekali. Keputusan itu mengikat kedua-duanya.",
     "Long-running work needs your go-ahead": "Kerja yang berjalan lama memerlukan persetujuan anda",

@@ -33,6 +33,8 @@ namespace Test.Shared.Suites.Client
         /// </summary>
         private static readonly Dictionary<string, string> _CoveredElsewhere = new Dictionary<string, string>(StringComparer.Ordinal)
         {
+            ["Conversations.AnswerQuestionsAsync"] = "Only the running turn of a captain asks, which the shared contract server does not have; live client calls are covered by E2E.ConversationQuestions",
+            ["Conversations.DismissQuestionsAsync"] = "Only the running turn of a captain asks, which the shared contract server does not have; live client calls are covered by E2E.ConversationQuestions",
             ["AgentAudit.EnumerateAsync"] = "Its rows come from calls of employees, which the live contract suites do not make; live client reads, filters, scope and export are covered by E2E.Records",
             ["AgentAudit.ExportAsync"] = "Its rows come from calls of employees, which the live contract suites do not make; live client reads, filters, scope and export are covered by E2E.Records",
             ["AgentAudit.GetAsync"] = "Its rows come from calls of employees, which the live contract suites do not make; live client reads, filters, scope and export are covered by E2E.Records",

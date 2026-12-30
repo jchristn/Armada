@@ -17,6 +17,18 @@ All notable changes to Armada are documented in this file.
   contents instead; they move up one level.
 - Conversations outside folders stay in the order they had: pinned first, then the latest message.
 
+### Questions in a conversation
+
+- An executive can ask you up to four questions at once: one choice, several choices, yes or no, or open text, each with a
+  recommendation when it has one. You can always answer in your own words, and your answer starts its next turn.
+- Open questions wait in Needs You and send a push notification. They survive a restart of the Admiral. If you type a message
+  instead, the questions close and the executive reads your message as the answer.
+- Slack and Teams show the questions with numbered options. Reply with a number or in your own words.
+- The new MCP tool is `ask_user`, and the built-in prompt of executives tells them to use it. An unchanged built-in prompt is
+  updated at the first start; a customized one is kept, and every turn still names the tool.
+- For integrations: `POST /api/v1/conversations/{id}/questions/{questionSetId}/answer` and `.../dismiss`, the events `question.asked` and
+  `question.closed`, and the message kind `Question`, whose `ContentText` works in clients that do not know it.
+
 ### Dashboard
 
 - **The flow of a voyage.** A voyage page starts with a flowchart: who asked, every mission with all of its steps, and the result.
@@ -41,7 +53,7 @@ These came to `main` after the 2.0.0 installers and store apps were built, so 2.
 
 ### Before you upgrade
 
-Migration 322 adds a table and two columns. Going back to 2.0.0 means restoring a backup. Clients of 2.0.0 keep working. See
+Migration 322 adds a table and two columns, and migration 323 one table. Going back to 2.0.0 means restoring a backup. Clients of 2.0.0 keep working. See
 [UPGRADING.md](docs/UPGRADING.md#coming-from-200-to-210).
 
 ---

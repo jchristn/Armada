@@ -443,6 +443,8 @@ namespace Armada.Server.WebSocket
             list.Add(List("Executives and conversations", "list_conversation_messages", "/conversations/{id}/messages/enumerate"));
             list.Add(Call("Executives and conversations", "send_conversation_message", "POST", "/conversations/{id}/messages"));
             list.Add(List("Executives and conversations", "list_conversation_tool_calls", "/conversations/{id}/tool-calls/enumerate"));
+            list.Add(Call("Executives and conversations", "answer_conversation_questions", "POST", "/conversations/{id}/questions/{questionSetId}/answer"));
+            list.Add(Call("Executives and conversations", "dismiss_conversation_questions", "POST", "/conversations/{id}/questions/{questionSetId}/dismiss"));
             list.Add(Call("Executives and conversations", "cancel_turn", "POST", "/conversations/{id}/cancel"));
             list.Add(Call("Executives and conversations", "reassign_conversation_captain", "POST", "/conversations/{id}/captain-reassign"));
             list.Add(Call("Executives and conversations", "summarize_conversation", "POST", "/conversations/{id}/summarize"));

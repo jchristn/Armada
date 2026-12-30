@@ -16842,6 +16842,7 @@
     "Everything this freeze holds waits until it is released.": "Все, что удерживает эта заморозка, ждет ее снятия.",
     "{{employee}} asks: {{question}}": "{{employee}} спрашивает: {{question}}",
     "Choose one of its options or write an answer. The answer goes back to {{employee}}.": "Выберите один из вариантов или напишите ответ. Ответ вернется к {{employee}}.",
+    "Answer in the conversation. The answer goes back to {{employee}}.": "Ответьте в беседе. Ответ вернется к {{employee}}.",
     "{{author}} and {{addressee}} disagree: {{subject}}": "{{author}} и {{addressee}} расходятся во мнениях: {{subject}}",
     "Read both positions and decide once. The decision binds both.": "Прочитайте обе позиции и примите одно решение. Оно обязательно для обоих.",
     "Long-running work needs your go-ahead": "Долгой работе нужно ваше согласие",

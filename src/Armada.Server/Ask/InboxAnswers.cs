@@ -84,6 +84,7 @@ namespace Armada.Server.Ask
             if (found.Value == null) return await SecondAsync(auth, itemId, Refuse<InboxItemDetail>(found.StatusCode, found.Message!, found.Code), false, token).ConfigureAwait(false);
             InboxItemDetail detail = new InboxItemDetail { Id = itemId, Kind = found.Value.Name, Options = found.Value.Options.ToList(), Answered = await _Given.ReadAsync(auth.TenantId, itemId, token).ConfigureAwait(false) };
             if (found.Value.Name == InboxItemKinds.Dispute) detail.Dispute = await _Database.Disputes.ReadAsync(itemId, token).ConfigureAwait(false);
+            if (found.Value.Name == InboxItemKinds.Question) detail.QuestionSet = await _Database.ConversationQuestions.ReadAsync(auth.TenantId!, itemId, token).ConfigureAwait(false);
             if (found.Value.Name == InboxItemKinds.Escalation)
             {
                 detail.Escalation = await _Database.Escalations.ReadAsync(itemId, token).ConfigureAwait(false);
@@ -278,6 +279,12 @@ namespace Armada.Server.Ask
                         ModelAlert? alert = await _Database.ModelAlerts.ReadAsync(itemId, token).ConfigureAwait(false);
                         exists = alert != null && (auth.IsAdmin || auth.IsTenantAdmin && alert.TenantId == auth.TenantId);
                         kind = alert?.Status == ModelAlertStatusEnum.Open ? InboxItemKinds.ModelAlert : null;
+                        break;
+                    case InboxItemKinds.Question:
+                        ConversationQuestionSet? questions = await _Database.ConversationQuestions.ReadAsync(auth.TenantId, itemId, token).ConfigureAwait(false);
+                        Conversation? conversation = questions == null ? null : await _Database.Conversations.ReadByIdAsync(questions.ConversationId, token).ConfigureAwait(false);
+                        exists = conversation != null && (conversation.UserId == auth.UserId || await new OfficeService(_Database).CanReadSharedAsync(auth.UserId, conversation, token).ConfigureAwait(false));
+                        kind = questions?.State == ConversationQuestionStateEnum.Open ? InboxItemKinds.Question : null;
                         break;
                     case InboxItemKinds.Escalation:
                         Escalation? escalation = await _Database.Escalations.ReadAsync(itemId, token).ConfigureAwait(false);

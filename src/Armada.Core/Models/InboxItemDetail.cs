@@ -35,6 +35,11 @@ namespace Armada.Core.Models
         public Escalation? Escalation { get; set; } = null;
 
         /// <summary>
+        /// The questions of a conversation, for a question item. They are answered in their conversation.
+        /// </summary>
+        public ConversationQuestionSet? QuestionSet { get; set; } = null;
+
+        /// <summary>
         /// Both positions, for a dispute.
         /// </summary>
         public Dispute? Dispute { get; set; } = null;

@@ -55,6 +55,8 @@ namespace Armada.Core.Authorization
             Add("DELETE", "/api/v1/conversation-folders/{id}", "Conversation", ResourceOperationEnum.Delete, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/conversations/{id}/messages/enumerate", "Conversation", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/conversations/{id}/messages", "Conversation", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/conversations/{id}/questions/{questionSetId}/answer", "ConversationQuestion", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/conversations/{id}/questions/{questionSetId}/dismiss", "ConversationQuestion", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/conversations/{id}/cancel", "Conversation", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/conversations/{id}/captain-reassign", "Conversation", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/conversations/{id}/summarize", "Conversation", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);

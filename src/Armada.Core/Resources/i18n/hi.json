@@ -16842,6 +16842,7 @@
     "Everything this freeze holds waits until it is released.": "यह फ़्रीज़ जो कुछ रोकता है वह इसके हटने तक प्रतीक्षा करता है।",
     "{{employee}} asks: {{question}}": "{{employee}} पूछता है: {{question}}",
     "Choose one of its options or write an answer. The answer goes back to {{employee}}.": "इसके विकल्पों में से एक चुनें या जवाब लिखें। जवाब {{employee}} को वापस जाता है।",
+    "Answer in the conversation. The answer goes back to {{employee}}.": "बातचीत में जवाब दें। जवाब {{employee}} को वापस जाता है।",
     "{{author}} and {{addressee}} disagree: {{subject}}": "{{author}} और {{addressee}} असहमत हैं: {{subject}}",
     "Read both positions and decide once. The decision binds both.": "दोनों पक्ष पढ़ें और एक बार निर्णय लें। निर्णय दोनों पर लागू होता है।",
     "Long-running work needs your go-ahead": "लंबे चलने वाले काम को आपकी सहमति चाहिए",

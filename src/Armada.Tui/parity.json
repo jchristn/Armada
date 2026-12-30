@@ -1463,6 +1463,14 @@
     },
     {
       "kind": "api",
+      "key": "answerConversationQuestions",
+      "status": "implemented",
+      "tui": "ArmadaClient.Conversations.AnswerQuestionsAsync",
+      "workstream": "W0.2",
+      "notes": "the ArmadaClient call exists; the TUI card is a later mission of the ask_user voyage"
+    },
+    {
+      "kind": "api",
       "key": "answerEscalation",
       "status": "implemented",
       "tui": "ArmadaClient.Escalations.AnswerAsync",
@@ -2740,6 +2748,14 @@
       "tui": "ArmadaClient.VesselImport.DiscoverAsync",
       "workstream": "W0.2",
       "notes": "Vessel Import"
+    },
+    {
+      "kind": "api",
+      "key": "dismissConversationQuestions",
+      "status": "implemented",
+      "tui": "ArmadaClient.Conversations.DismissQuestionsAsync",
+      "workstream": "W0.2",
+      "notes": "the ArmadaClient call exists; the TUI card is a later mission of the ask_user voyage"
     },
     {
       "kind": "api",

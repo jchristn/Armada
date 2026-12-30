@@ -41,7 +41,7 @@ namespace Armada.Server.Mcp.Tools
             };
 
             register("escalate",
-                "Ask your manager a question you cannot settle. It answers or passes it up, at most to a person. Give options with a recommendation when you see choices. blocking true ends a mission here with its work kept, and starts it again with the answer, so first finish what does not depend on it; otherwise you go on and the answer comes as a note. Do not raise an answered question again: the second time it goes over your manager's head. Returns the escalation (esc_). Refused when the person it would go to reads another language, which it names.",
+                "Ask your manager a question you cannot settle. It answers or passes it up, at most to a person. In a conversation, ask the person with ask_user instead. Give options with a recommendation when you see choices. blocking true ends a mission here with its work kept, and starts it again with the answer, so first finish what does not depend on it; otherwise you go on and the answer comes as a note. Do not raise an answered question again: the second time it goes over your manager's head. Returns the escalation (esc_). Refused when the person it would go to reads another language, which it names.",
                 new
                 {
                     type = "object",

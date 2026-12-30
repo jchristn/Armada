@@ -16,6 +16,7 @@ from ..wire import camel_names, utc_text
 
 if TYPE_CHECKING:
     from ..models.cli_permission_request import CliPermissionRequest
+    from ..models.conversation_question_set import ConversationQuestionSet
     from ..models.dispute import Dispute
     from ..models.escalation import Escalation
     from ..models.inbox_item_message_params_type_0 import InboxItemMessageParamsType0
@@ -48,6 +49,7 @@ _WIRE_NAMES = camel_names(
     "EntityId",
     "ExecutiveId",
     "CliPermission",
+    "QuestionSet",
     "MissingKind",
     "ModelAlert",
     "WaitingSinceUtc",
@@ -93,6 +95,7 @@ class InboxItem:
         entity_id (None | str | Unset):
         executive_id (None | str | Unset):
         cli_permission (CliPermissionRequest | None | Unset):
+        question_set (ConversationQuestionSet | None | Unset):
         missing_kind (AuthorityKindEnum | None | Unset):
         model_alert (ModelAlert | None | Unset):
         waiting_since_utc (datetime.datetime | None | Unset):
@@ -133,6 +136,7 @@ class InboxItem:
     entity_id: None | str | Unset = UNSET
     executive_id: None | str | Unset = UNSET
     cli_permission: CliPermissionRequest | None | Unset = UNSET
+    question_set: ConversationQuestionSet | None | Unset = UNSET
     missing_kind: AuthorityKindEnum | None | Unset = UNSET
     model_alert: ModelAlert | None | Unset = UNSET
     waiting_since_utc: datetime.datetime | None | Unset = UNSET
@@ -153,6 +157,7 @@ class InboxItem:
 
     def to_dict(self) -> dict[str, Any]:
         from ..models.cli_permission_request import CliPermissionRequest  # noqa: PLC0415
+        from ..models.conversation_question_set import ConversationQuestionSet  # noqa: PLC0415
         from ..models.dispute import Dispute  # noqa: PLC0415
         from ..models.escalation import Escalation  # noqa: PLC0415
         from ..models.inbox_item_message_params_type_0 import InboxItemMessageParamsType0  # noqa: PLC0415
@@ -252,6 +257,14 @@ class InboxItem:
             cli_permission = self.cli_permission.to_dict()
         else:
             cli_permission = self.cli_permission
+
+        question_set: dict[str, Any] | None | Unset
+        if isinstance(self.question_set, Unset):
+            question_set = UNSET
+        elif isinstance(self.question_set, ConversationQuestionSet):
+            question_set = self.question_set.to_dict()
+        else:
+            question_set = self.question_set
 
         missing_kind: None | str | Unset
         if isinstance(self.missing_kind, Unset):
@@ -402,6 +415,8 @@ class InboxItem:
             field_dict["ExecutiveId"] = executive_id
         if cli_permission is not UNSET:
             field_dict["CliPermission"] = cli_permission
+        if question_set is not UNSET:
+            field_dict["QuestionSet"] = question_set
         if missing_kind is not UNSET:
             field_dict["MissingKind"] = missing_kind
         if model_alert is not UNSET:
@@ -440,6 +455,7 @@ class InboxItem:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.cli_permission_request import CliPermissionRequest  # noqa: PLC0415
+        from ..models.conversation_question_set import ConversationQuestionSet  # noqa: PLC0415
         from ..models.dispute import Dispute  # noqa: PLC0415
         from ..models.escalation import Escalation  # noqa: PLC0415
         from ..models.inbox_item_message_params_type_0 import InboxItemMessageParamsType0  # noqa: PLC0415
@@ -591,6 +607,23 @@ class InboxItem:
             return cast(CliPermissionRequest | None | Unset, data)
 
         cli_permission = _parse_cli_permission(d.pop("CliPermission", UNSET))
+
+        def _parse_question_set(data: object) -> ConversationQuestionSet | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                question_set_type_0 = ConversationQuestionSet.from_dict(data)
+
+                return question_set_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(ConversationQuestionSet | None | Unset, data)
+
+        question_set = _parse_question_set(d.pop("QuestionSet", UNSET))
 
         def _parse_missing_kind(data: object) -> AuthorityKindEnum | None | Unset:
             if data is None:
@@ -815,6 +848,7 @@ class InboxItem:
             entity_id=entity_id,
             executive_id=executive_id,
             cli_permission=cli_permission,
+            question_set=question_set,
             missing_kind=missing_kind,
             model_alert=model_alert,
             waiting_since_utc=waiting_since_utc,

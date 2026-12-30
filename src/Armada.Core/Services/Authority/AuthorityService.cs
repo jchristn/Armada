@@ -570,6 +570,8 @@ namespace Armada.Core.Services.Authority
         private static bool IsRunToolShown(AuthContext actor, AuthorityActor employee, AuthorizationRequirement requirement)
         {
             if (requirement.ResourceType == "CliPermission") return true;
+            // Whoever answers a person in a conversation may ask that person.
+            if (requirement.ResourceType == "ConversationQuestion") return !String.IsNullOrEmpty(actor.ConversationId);
             if (employee.Mission != null) return employee.Directs && (requirement.ResourceType == "Proposal" || requirement.ResourceType == "Employee");
             return String.IsNullOrEmpty(actor.ConversationId) || employee.Directs && requirement.ResourceType != "Mission" && requirement.ResourceType != "Release";
         }

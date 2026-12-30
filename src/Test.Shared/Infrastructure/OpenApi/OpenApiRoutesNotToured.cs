@@ -220,6 +220,8 @@ namespace Test.Shared.Infrastructure.OpenApi
                 "POST conversations/{id}/tool-calls/enumerate",
                 "POST conversations/{id}/proposals/{pid}/approve",
                 "POST conversations/{id}/proposals/{pid}/deny",
+                "POST conversations/{id}/questions/{questionSetId}/answer",
+                "POST conversations/{id}/questions/{questionSetId}/dismiss",
                 "GET inbox/{id}",
                 "POST inbox/{id}/answer",
                 "POST inbox/{id}/snooze",

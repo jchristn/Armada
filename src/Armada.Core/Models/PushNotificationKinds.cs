@@ -17,6 +17,9 @@ namespace Armada.Core.Models
         /// <summary>A question an employee could not settle reached a person.</summary>
         public const string Escalation = InboxItemKinds.Escalation;
 
+        /// <summary>An employee asked the person in a conversation.</summary>
+        public const string Question = InboxItemKinds.Question;
+
         /// <summary>A finding two employees disagree about reached a person.</summary>
         public const string Dispute = InboxItemKinds.Dispute;
 

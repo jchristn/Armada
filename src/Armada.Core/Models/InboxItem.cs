@@ -114,6 +114,11 @@ namespace Armada.Core.Models
         public CliPermissionRequest? CliPermission { get; set; } = null;
 
         /// <summary>
+        /// The questions a question item waits for (question kind). They are answered in their conversation.
+        /// </summary>
+        public ConversationQuestionSet? QuestionSet { get; set; } = null;
+
+        /// <summary>
         /// For proposals: the kind of authority the employee lacks, or null when none would let it act without asking.
         /// </summary>
         public AuthorityKindEnum? MissingKind { get; set; } = null;

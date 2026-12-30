@@ -422,6 +422,15 @@ if TYPE_CHECKING:
     from .conversation_message_send_response import ConversationMessageSendResponse
     from .conversation_move_request import ConversationMoveRequest
     from .conversation_move_result import ConversationMoveResult
+    from .conversation_question import ConversationQuestion
+    from .conversation_question_answer import ConversationQuestionAnswer
+    from .conversation_question_answer_input import ConversationQuestionAnswerInput
+    from .conversation_question_answer_request import ConversationQuestionAnswerRequest
+    from .conversation_question_answer_response import ConversationQuestionAnswerResponse
+    from .conversation_question_kind_enum import ConversationQuestionKindEnum
+    from .conversation_question_option import ConversationQuestionOption
+    from .conversation_question_set import ConversationQuestionSet
+    from .conversation_question_state_enum import ConversationQuestionStateEnum
     from .conversation_settings import ConversationSettings
     from .conversation_settings_input import ConversationSettingsInput
     from .conversation_tool_call import ConversationToolCall
@@ -2384,6 +2393,15 @@ _MODULES = {
     "ConversationMessageSendResponse": ".conversation_message_send_response",
     "ConversationMoveRequest": ".conversation_move_request",
     "ConversationMoveResult": ".conversation_move_result",
+    "ConversationQuestion": ".conversation_question",
+    "ConversationQuestionAnswer": ".conversation_question_answer",
+    "ConversationQuestionAnswerInput": ".conversation_question_answer_input",
+    "ConversationQuestionAnswerRequest": ".conversation_question_answer_request",
+    "ConversationQuestionAnswerResponse": ".conversation_question_answer_response",
+    "ConversationQuestionKindEnum": ".conversation_question_kind_enum",
+    "ConversationQuestionOption": ".conversation_question_option",
+    "ConversationQuestionSet": ".conversation_question_set",
+    "ConversationQuestionStateEnum": ".conversation_question_state_enum",
     "ConversationSettings": ".conversation_settings",
     "ConversationSettingsInput": ".conversation_settings_input",
     "ConversationToolCall": ".conversation_tool_call",
@@ -4333,6 +4351,15 @@ __all__ = (
     "ConversationMessageSendResponse",
     "ConversationMoveRequest",
     "ConversationMoveResult",
+    "ConversationQuestion",
+    "ConversationQuestionAnswer",
+    "ConversationQuestionAnswerInput",
+    "ConversationQuestionAnswerRequest",
+    "ConversationQuestionAnswerResponse",
+    "ConversationQuestionKindEnum",
+    "ConversationQuestionOption",
+    "ConversationQuestionSet",
+    "ConversationQuestionStateEnum",
     "ConversationSettings",
     "ConversationSettingsInput",
     "ConversationToolCall",

@@ -7,6 +7,7 @@ namespace Armada.Server.Ask
     using System.Text;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core.Authorization;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -253,7 +254,10 @@ namespace Armada.Server.Ask
                 if (current != null) conversation.CaptainId = current.CaptainId;
                 conversation = await _Conversations.ApplyAutoTitleAsync(conversation, content, token).ConfigureAwait(false);
                 ConversationMessage message = new ConversationMessage { UserId = auth.UserId, Role = ConversationMessageRoleEnum.User, Kind = ConversationMessageKindEnum.Text, ContentText = content };
-                EmployeeInboxItem item = await _Queue.FileMessageAsync(conversation, message, request?.ShowThinking == true, token).ConfigureAwait(false);
+                // A person who writes instead of answering the card has answered: the turn is told what was asked.
+                ConversationQuestionSet? asked = CallerKinds.IsRun(auth) ? null : await _Conversations.Questions.ReadOpenAsync(conversation, token).ConfigureAwait(false);
+                EmployeeInboxItem item = await _Queue.FileMessageAsync(conversation, message, request?.ShowThinking == true, token, asked == null ? null : ConversationQuestionText.SupersededNote(asked)).ConfigureAwait(false);
+                if (asked != null) await _Conversations.Questions.CloseAsync(conversation, asked, ConversationQuestionStateEnum.Superseded, auth.UserId, message.Id, token).ConfigureAwait(false);
                 response.MessageId = message.Id;
                 AskTurnHandle? handle = await TryStartAsync(conversation, TurnKindEnum.Message, item).ConfigureAwait(false);
                 if (handle != null) response.TurnId = handle.TurnId;
@@ -263,6 +267,16 @@ namespace Armada.Server.Ask
             if (response.QueuePosition != null) await _Queue.AnnounceAsync(conversation, RunningTurn(conversation.Id)).ConfigureAwait(false);
             await NotifyConversationTextAsync(conversation, content).ConfigureAwait(false);
             return new AskTurnStart(202, response, null);
+        }
+
+        /// <summary>
+        /// Tell the clients of a conversation what waits in it now.
+        /// </summary>
+        /// <param name="conversation">Conversation.</param>
+        /// <returns>Task.</returns>
+        internal Task AnnounceQueueAsync(Conversation conversation)
+        {
+            return _Queue.AnnounceAsync(conversation, RunningTurn(conversation.Id));
         }
 
         /// <summary>
@@ -1170,7 +1184,7 @@ namespace Armada.Server.Ask
         }
 
         // A person taken out of an office keeps the old conversations and starts no more turns in them.
-        private async Task<AskTurnStart?> RefuseAsync(AuthContext auth, Conversation conversation, CancellationToken token)
+        internal async Task<AskTurnStart?> RefuseAsync(AuthContext auth, Conversation conversation, CancellationToken token)
         {
             Employee? executive = String.IsNullOrEmpty(conversation.EmployeeId) ? null : await _Database.Employees.ReadAsync(conversation.EmployeeId, token).ConfigureAwait(false);
             if (!String.IsNullOrEmpty(conversation.CaptainId))

@@ -221,6 +221,8 @@ namespace Armada.Core.Services
                     Name = InboxItemKinds.GuardFreeze, Tier = InboxTierEnum.Decision, Delivery = InboxDeliveryEnum.Push, IdPrefix = Constants.FreezeIdPrefix, AnsweredIn = everywhere,
                     Options = FreezeOptions()
                 },
+                // Answered in its conversation, where each question has its own options.
+                new InboxKind { Name = InboxItemKinds.Question, Tier = InboxTierEnum.Decision, Delivery = InboxDeliveryEnum.Push, IdPrefix = Constants.ConversationQuestionSetIdPrefix },
                 new InboxKind
                 {
                     Name = InboxItemKinds.Escalation, Tier = InboxTierEnum.Decision, Delivery = InboxDeliveryEnum.Push, IdPrefix = Constants.EscalationIdPrefix, AnsweredIn = everywhere,

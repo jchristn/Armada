@@ -39,6 +39,11 @@ namespace Armada.Core.Models
         public long PendingCliPermissionCount { get; set; } = 0;
 
         /// <summary>
+        /// The questions that wait for a person in the conversation, or null.
+        /// </summary>
+        public ConversationQuestionSet? OpenQuestions { get; set; } = null;
+
+        /// <summary>
         /// What the captain turn running in the conversation has produced so far (streamed text, thinking, and the number of
         /// tool calls), or null when no turn is running. Lets a client that opens the conversation mid-turn restore the live
         /// reply; the tool calls themselves are paged.

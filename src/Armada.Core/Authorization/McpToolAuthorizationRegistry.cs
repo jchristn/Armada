@@ -339,6 +339,8 @@ namespace Armada.Core.Authorization
             Add("send_message", "AgentMessage", ResourceOperationEnum.Create, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.RunsOnly);
             // assign_work dispatches a voyage or a mission under the assigner's Dispatch authority, which AgentTaskService checks.
             Add("assign_work", "AgentTask", ResourceOperationEnum.Create, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.RunsOnly);
+            // Asking changes nothing, so it needs no authority; ConversationQuestionService refuses it outside a conversation.
+            Add("ask_user", "ConversationQuestion", ResourceOperationEnum.Create, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.RunsOnly);
             // ManagerEscalationService and DisputeService let only the holder answer: the manager it waits for, or a signed-in person.
             Add("escalate", "Escalation", ResourceOperationEnum.Create, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.RunsOnly);
             Add("answer_escalation", "Escalation", ResourceOperationEnum.Execute, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.Holder);

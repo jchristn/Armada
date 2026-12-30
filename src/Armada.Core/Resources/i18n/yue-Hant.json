@@ -16771,6 +16771,7 @@
     "Everything this freeze holds waits until it is released.": "呢個凍結暫停嘅所有工作都會等到解除凍結。",
     "{{employee}} asks: {{question}}": "{{employee}} 問：{{question}}",
     "Choose one of its options or write an answer. The answer goes back to {{employee}}.": "揀其中一個選項或者寫低答覆。答覆會傳返俾 {{employee}}。",
+    "Answer in the conversation. The answer goes back to {{employee}}.": "喺對話入面答覆。答覆會傳返俾 {{employee}}。",
     "{{author}} and {{addressee}} disagree: {{subject}}": "{{author}} 同 {{addressee}} 意見唔一致：{{subject}}",
     "Read both positions and decide once. The decision binds both.": "睇晒雙方立場，一次過決定。決定對雙方都有約束力。",
     "Long-running work needs your go-ahead": "行咗好耐嘅工作需要你批准",

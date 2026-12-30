@@ -213,6 +213,8 @@ namespace Armada.Core.Authorization
                         CheckedIn = nameof(ManagerEscalationService) + "." + nameof(ManagerEscalationService.AnswerAsync) + ", " + nameof(DisputeService) + "." + nameof(DisputeService.DecideAsync)
                     }
                     .Route(answerRoute, AnswersWith("answer_escalation", "decide_dispute")).Tool(answerTool, AnswersWith("answer_escalation", "decide_dispute")),
+                Act(approvals, "AnswerQuestions", "Answer or dismiss the questions an employee asked in a conversation.")
+                    .Route("POST /api/v1/conversations/{id}/questions/{questionSetId}/answer").Route("POST /api/v1/conversations/{id}/questions/{questionSetId}/dismiss"),
                 Act(approvals, "AllowConversation", "Let a whole conversation act or run commands without asking.")
                     .Route(decideRoute, Decides(nameof(CliPermissionDecisionEnum.AllowForConversation))).Tool(decideTool, Decides(nameof(CliPermissionDecisionEnum.AllowForConversation)))
                     .Route("PUT /api/v1/conversations/{id}", OpensConversation)

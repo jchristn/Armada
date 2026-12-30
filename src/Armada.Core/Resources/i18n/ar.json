@@ -16842,6 +16842,7 @@
     "Everything this freeze holds waits until it is released.": "كل ما يحتجزه هذا التجميد ينتظر حتى يُرفع.",
     "{{employee}} asks: {{question}}": "يسأل {{employee}}: {{question}}",
     "Choose one of its options or write an answer. The answer goes back to {{employee}}.": "اختر أحد خياراته أو اكتب إجابة. تعود الإجابة إلى {{employee}}.",
+    "Answer in the conversation. The answer goes back to {{employee}}.": "أجب في المحادثة. تعود الإجابة إلى {{employee}}.",
     "{{author}} and {{addressee}} disagree: {{subject}}": "يختلف {{author}} و{{addressee}}: {{subject}}",
     "Read both positions and decide once. The decision binds both.": "اقرأ الموقفين واتخذ القرار مرة واحدة. يُلزم القرار الطرفين.",
     "Long-running work needs your go-ahead": "عمل طويل الأمد يحتاج إلى إذنك",

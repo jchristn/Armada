@@ -16780,6 +16780,7 @@
     "Everything this freeze holds waits until it is released.": "この凍結が止めている作業はすべて、解除されるまで待機します。",
     "{{employee}} asks: {{question}}": "{{employee}} からの質問: {{question}}",
     "Choose one of its options or write an answer. The answer goes back to {{employee}}.": "選択肢から選ぶか、回答を書いてください。回答は {{employee}} に戻ります。",
+    "Answer in the conversation. The answer goes back to {{employee}}.": "会話で回答してください。回答は {{employee}} に戻ります。",
     "{{author}} and {{addressee}} disagree: {{subject}}": "{{author}} と {{addressee}} の意見が分かれています: {{subject}}",
     "Read both positions and decide once. The decision binds both.": "双方の立場を読み、一度だけ決定してください。決定は双方を拘束します。",
     "Long-running work needs your go-ahead": "長時間続いている作業に許可が必要です",

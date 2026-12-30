@@ -6,6 +6,7 @@ class ConversationMessageKindEnum(OpenStrEnum):
     ACTION_RESULT = "ActionResult"
     CLI_PERMISSION = "CliPermission"
     ERROR = "Error"
+    QUESTION = "Question"
     SUMMARY = "Summary"
     TEXT = "Text"
     WORK_REPORT = "WorkReport"

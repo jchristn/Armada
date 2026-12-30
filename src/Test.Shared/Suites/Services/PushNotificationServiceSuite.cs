@@ -153,6 +153,12 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(org.Owner, String.Join(",", ask.Select(r => r.UserId)), "proposal: owner only");
                 AssertTrue(ask[0].CanAct, "the owner decides proposals");
 
+                ConversationQuestionSet asked = new ConversationQuestionSet { TenantId = org.TenantId, UserId = org.Owner, ConversationId = proposal.ConversationId, Questions = new List<ConversationQuestion> { new ConversationQuestion { Question = "Which port?", Kind = ConversationQuestionKindEnum.OpenText } } };
+                PushOccurrence question = PushNotificationService.FromQuestions(asked, "Push Executive");
+                AssertSet(new[] { org.Owner }, await push.ResolveRecipientsAsync(question).ConfigureAwait(false), "a question: the person of the conversation only");
+                AssertEqual("/conversations/" + proposal.ConversationId, question.Url);
+                AssertEqual(PushNotificationKinds.Question, question.Kind);
+
                 Employee executive = await db.Employees.CreateAsync(new Employee("Push Executive", "ask.system") { TenantId = org.TenantId, OwnerUserId = org.Owner, HasOffice = true }).ConfigureAwait(false);
                 Proposal beyond = await db.Proposals.CreateAsync(new Proposal { TenantId = org.TenantId, UserId = org.Owner, ConversationId = proposal.ConversationId, EmployeeId = executive.Id, ExecutiveId = executive.Id, ToolName = "dispatch", SummaryText = "Dispatch a mission" }).ConfigureAwait(false);
                 List<PushRecipient> able = await push.ResolveRecipientsAsync(PushNotificationService.FromAskProposal(beyond)).ConfigureAwait(false);

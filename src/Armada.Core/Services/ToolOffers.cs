@@ -44,12 +44,12 @@ namespace Armada.Core.Services
         /// <summary>
         /// The part of <see cref="ExecutiveTokens"/> its tools may take.
         /// </summary>
-        public const long ExecutiveListTokens = 14700;
+        public const long ExecutiveListTokens = 15100;
 
         /// <summary>
         /// Budget of the turn of any other employee that directs work: its tools and its prompt.
         /// </summary>
-        public const long ManagerTokens = 12000;
+        public const long ManagerTokens = 12200;
 
         /// <summary>
         /// The part of <see cref="ManagerTokens"/> its tools may take.
@@ -67,7 +67,7 @@ namespace Armada.Core.Services
         public static readonly IReadOnlyList<string> Executive = new List<string>
         {
             CliPermissionPolicyResolver.PromptToolName,
-            "enumerate", "whoami", "read_incoming", "ack_incoming_item", "armada_submit_wake_outcome", OneTimeWakeService.ScheduleTool,
+            "ask_user", "enumerate", "whoami", "read_incoming", "ack_incoming_item", "armada_submit_wake_outcome", OneTimeWakeService.ScheduleTool,
             "find_employees", "get_agent_card", "get_employee", "get_organization_tree",
             "assign_work", "get_agent_task", "consult_employee", "get_consult", "send_message",
             "escalate", "get_escalation", "answer_escalation", "get_dispute", "decide_dispute",

@@ -233,6 +233,9 @@ import type {
   TrackedWork,
   TrackedWorkMissionSnapshot,
   TrackedWorkTargetSnapshot,
+  ConversationQuestionAnswer,
+  ConversationQuestionAnswerResult,
+  ConversationQuestionSet,
   ConversationToolCall,
   PagedQuery,
   CliPermissionDecisionRequest,
@@ -2731,6 +2734,15 @@ export const enumerateConversationMessages = (id: string, query?: PageParams & {
 /** Send a message. Give the same `idempotencyKey` when a message is sent again after a failure, so it arrives once. */
 export const sendConversationMessage = (id: string, content: string, showThinking?: boolean, idempotencyKey?: string) =>
   post<ConversationMessageSendResult>(`${conversationPath(id)}/messages`, { Content: content, ShowThinking: !!showThinking }, idempotencyKey ? { idempotencyKey } : undefined);
+
+/** Answer the open questions of a conversation, one answer for each. It becomes your message and starts the next turn. 409 when they no longer wait. */
+export const answerConversationQuestions = (id: string, questionSetId: string, answers: ConversationQuestionAnswer[]) =>
+  post<ConversationQuestionAnswerResult>(`${conversationPath(id)}/questions/${encodeURIComponent(questionSetId)}/answer`, {
+    Answers: answers.map((a) => ({ Question: a.question, Choices: a.choices ?? [], ...(a.text ? { Text: a.text } : {}) })),
+  });
+/** Close the open questions of a conversation without an answer. 409 when they no longer wait. */
+export const dismissConversationQuestions = (id: string, questionSetId: string) =>
+  post<ConversationQuestionSet>(`${conversationPath(id)}/questions/${encodeURIComponent(questionSetId)}/dismiss`, {});
 
 export const cancelTurn = (id: string) => post<void>(`${conversationPath(id)}/cancel`, {});
 /** Move the reply that waits for its captain, and the conversation with it, to another one; null is any free captain. 409 when no reply waits. */

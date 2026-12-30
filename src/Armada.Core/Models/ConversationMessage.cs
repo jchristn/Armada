@@ -144,6 +144,11 @@ namespace Armada.Core.Models
         /// </summary>
         public CliPermissionRequest? CliPermissionRequest { get; set; } = null;
 
+        /// <summary>
+        /// The questions of a Question message with their state and answers (populated on read; the set stores the message id).
+        /// </summary>
+        public ConversationQuestionSet? QuestionSet { get; set; } = null;
+
         #endregion
 
         #region Private-Members

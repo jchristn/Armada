@@ -240,6 +240,10 @@ namespace Armada.Server.WebSocket
             events.Add(new WebSocketEventDescriptor("conversation.changed", "user", false, null, new[] { "conversationId", "conversation" }, false));
             events.Add(new WebSocketEventDescriptor("conversation.folders.changed", "user", false, null, new[] { "employeeId" }, false));
 
+            // The questions employees ask in conversations: the owner of the conversation and the readers of a shared one
+            events.Add(new WebSocketEventDescriptor("question.asked", "user", false, null, new[] { "questionSetId", "conversationId", "messageId", "state", "questionSet" }, false));
+            events.Add(new WebSocketEventDescriptor("question.closed", "user", false, null, new[] { "questionSetId", "conversationId", "messageId", "state", "questionSet" }, false));
+
             // CLI tool permissions (approvers: global admins, the tenant's tenant admins, and the owner)
             events.Add(new WebSocketEventDescriptor("cli_permission.requested", "approvers", false, null, new[] { "requestId", "status", "request" }, false));
             events.Add(new WebSocketEventDescriptor("cli_permission.resolved", "approvers", false, null, new[] { "requestId", "status", "request" }, false));

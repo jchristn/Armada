@@ -29,6 +29,8 @@ namespace Armada.Core.Authorization
             Stores("POST /api/v1/conversations/move");
             Stores("POST /api/v1/conversation-folders");
             Stores("POST /api/v1/conversations/{id}/messages");
+            Stores("POST /api/v1/conversations/{id}/questions/{questionSetId}/answer");
+            Stores("POST /api/v1/conversations/{id}/questions/{questionSetId}/dismiss");
             Stores("POST /api/v1/conversations/{id}/cancel");
             Stores("POST /api/v1/conversations/{id}/captain-reassign");
             Stores("POST /api/v1/conversations/{id}/summarize");
@@ -373,6 +375,7 @@ namespace Armada.Core.Authorization
             Stores("rollback_employee");
             Stores("consult_employee");
             Stores("send_message");
+            Stores("ask_user");
             Stores("escalate");
             Stores("answer_escalation");
             Stores("decide_dispute");

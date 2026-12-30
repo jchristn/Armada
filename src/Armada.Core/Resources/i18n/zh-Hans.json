@@ -16815,6 +16815,7 @@
     "Everything this freeze holds waits until it is released.": "此冻结所暂停的一切工作都会等到解除冻结。",
     "{{employee}} asks: {{question}}": "{{employee}} 提问：{{question}}",
     "Choose one of its options or write an answer. The answer goes back to {{employee}}.": "选择其中一个选项或写下答复。答复会返回给 {{employee}}。",
+    "Answer in the conversation. The answer goes back to {{employee}}.": "请在对话中答复。答复会返回给 {{employee}}。",
     "{{author}} and {{addressee}} disagree: {{subject}}": "{{author}} 与 {{addressee}} 意见不一：{{subject}}",
     "Read both positions and decide once. The decision binds both.": "阅读双方立场并一次性作出决定。该决定对双方都有约束力。",
     "Long-running work needs your go-ahead": "长时间运行的工作需要你的许可",

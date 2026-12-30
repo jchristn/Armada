@@ -1,0 +1,116 @@
+namespace Armada.Core.Database.Interfaces
+{
+    using System;
+    using System.Collections.Generic;
+    using System.Threading;
+    using System.Threading.Tasks;
+    using Armada.Core.Enums;
+    using Armada.Core.Models;
+    using Armada.Core.Services;
+
+    /// <summary>
+    /// The questions employees ask in conversations. The database allows one open set for each conversation, and a set closes
+    /// once.
+    /// </summary>
+    public interface IConversationQuestionMethods
+    {
+        /// <summary>
+        /// Store an open set.
+        /// </summary>
+        /// <param name="set">The set.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The set.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when set is null.</exception>
+        /// <exception cref="DuplicateEntityException">Thrown when the conversation has an open set.</exception>
+        Task<ConversationQuestionSet> CreateAsync(ConversationQuestionSet set, CancellationToken token = default);
+
+        /// <summary>
+        /// Read a set.
+        /// </summary>
+        /// <param name="tenantId">Tenant.</param>
+        /// <param name="id">Set id.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The set, or null.</returns>
+        Task<ConversationQuestionSet?> ReadAsync(string tenantId, string id, CancellationToken token = default);
+
+        /// <summary>
+        /// Read the open set of a conversation.
+        /// </summary>
+        /// <param name="tenantId">Tenant.</param>
+        /// <param name="conversationId">Conversation id.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The set, or null.</returns>
+        Task<ConversationQuestionSet?> ReadOpenAsync(string tenantId, string conversationId, CancellationToken token = default);
+
+        /// <summary>
+        /// Read the sets that messages show.
+        /// </summary>
+        /// <param name="tenantId">Tenant.</param>
+        /// <param name="messageIds">Message ids.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The sets by message id.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when messageIds is null.</exception>
+        Task<Dictionary<string, ConversationQuestionSet>> ReadByMessagesAsync(string tenantId, IReadOnlyList<string> messageIds, CancellationToken token = default);
+
+        /// <summary>
+        /// List open sets, newest first.
+        /// </summary>
+        /// <param name="tenantId">Tenant, or null for all of them.</param>
+        /// <param name="viewerUserId">Person who owns the conversation or may write in it because it is shared in their office, or
+        /// null for all.</param>
+        /// <param name="limit">Most sets.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The sets.</returns>
+        Task<List<ConversationQuestionSet>> EnumerateOpenAsync(string? tenantId, string? viewerUserId, int limit, CancellationToken token = default);
+
+        /// <summary>
+        /// List the sets a turn asked, oldest first.
+        /// </summary>
+        /// <param name="tenantId">Tenant.</param>
+        /// <param name="turnId">Turn id.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The sets, at most 100.</returns>
+        Task<List<ConversationQuestionSet>> EnumerateByTurnAsync(string tenantId, string turnId, CancellationToken token = default);
+
+        /// <summary>
+        /// Close an open set. Only the first close of a set takes effect.
+        /// </summary>
+        /// <param name="set">The set with its new state, answers, message and person.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>False when it was closed before.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when set is null.</exception>
+        /// <exception cref="ArgumentException">Thrown when the new state is Open.</exception>
+        Task<bool> TryCloseAsync(ConversationQuestionSet set, CancellationToken token = default);
+
+        /// <summary>
+        /// List the answered sets whose answer is not in the conversation and its queue yet, oldest first.
+        /// </summary>
+        /// <param name="limit">Most sets.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The sets.</returns>
+        Task<List<ConversationQuestionSet>> EnumerateUnfiledAnswersAsync(int limit, CancellationToken token = default);
+
+        /// <summary>
+        /// Record that the answer of a set is in the conversation and its queue.
+        /// </summary>
+        /// <param name="id">Set id.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        Task MarkAnswerFiledAsync(string id, CancellationToken token = default);
+
+        /// <summary>
+        /// Delete a set.
+        /// </summary>
+        /// <param name="id">Set id.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        Task DeleteAsync(string id, CancellationToken token = default);
+
+        /// <summary>
+        /// Delete the open sets whose message was never stored: the Admiral stopped while they were asked, so nobody saw them.
+        /// </summary>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Sets deleted.</returns>
+        Task<int> DeleteUnshownAsync(CancellationToken token = default);
+    }
+}

@@ -1377,6 +1377,14 @@
     },
     {
       "kind": "api",
+      "key": "answerConversationQuestions",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W1.1",
+      "notes": "ask_user: the mobile card is a later mission of the voyage"
+    },
+    {
+      "kind": "api",
       "key": "answerEscalation",
       "status": "not-applicable",
       "mobile": "",
@@ -2654,6 +2662,14 @@
       "mobile": "src/screens/vessels/import",
       "workstream": "W3.1",
       "notes": "Vessel Import"
+    },
+    {
+      "kind": "api",
+      "key": "dismissConversationQuestions",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W1.1",
+      "notes": "ask_user: the mobile card is a later mission of the voyage"
     },
     {
       "kind": "api",

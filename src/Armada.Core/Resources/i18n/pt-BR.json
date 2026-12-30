@@ -16842,6 +16842,7 @@
     "Everything this freeze holds waits until it is released.": "Tudo o que este congelamento segura espera até ele ser liberado.",
     "{{employee}} asks: {{question}}": "{{employee}} pergunta: {{question}}",
     "Choose one of its options or write an answer. The answer goes back to {{employee}}.": "Escolha uma das opções ou escreva uma resposta. A resposta volta para {{employee}}.",
+    "Answer in the conversation. The answer goes back to {{employee}}.": "Responda na conversa. A resposta volta para {{employee}}.",
     "{{author}} and {{addressee}} disagree: {{subject}}": "{{author}} e {{addressee}} discordam: {{subject}}",
     "Read both positions and decide once. The decision binds both.": "Leia as duas posições e decida uma vez. A decisão vale para os dois.",
     "Long-running work needs your go-ahead": "Um trabalho demorado precisa da sua autorização",

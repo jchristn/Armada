@@ -369,6 +369,7 @@ without a declaration requires a global admin. The complete per-route list is th
 | `/api/v1/battery/reviewer-runs` | POST | TenantAdmin | Global admin or tenant admin, for the employees and captains of their own tenant. Captain sessions get `403` |
 | `/api/v1/battery/runs/{id}`, `/api/v1/battery/runs/{id}/results`, POST `/api/v1/battery/runs/{id}/results/enumerate` | GET | Authenticated | Global admins see every tenant; everyone else their own tenant (`404` for another tenant's run). Captain sessions get `403` |
 | `/api/v1/conversations/{id}` | PUT | Authenticated | Only the person who started it (`404` otherwise); `CliPermissionPolicy` `Bypass` requires a global or tenant admin (`403`) |
+| `/api/v1/conversations/{id}/questions/{questionSetId}/answer`, `.../dismiss` | POST | Authenticated | A signed-in person who may write in the conversation (`404` otherwise). Every token gets `403` `PersonOnly` |
 | `/api/v1/conversations/{id}/work/enumerate`, `.../work/{workId}/missions/enumerate`, `.../work/{workId}/targets/enumerate`, `.../proposals/enumerate`, `.../tool-calls/enumerate` | POST | Authenticated | Thread owner only (`404` otherwise) |
 | `/api/v1/push/devices`, `/api/v1/push/devices/enumerate` | POST | Authenticated | Register for yourself (captain sessions get `403`); enumerate your own devices, or (`userId`) another user's as a tenant admin of their tenant or a global admin (`403` otherwise) |
 | `/api/v1/push/devices/{id}` | PUT, DELETE | Authenticated | Owner, tenant admins of the device's tenant, global admins; `404` otherwise (also `POST .../test`) |
@@ -6088,6 +6089,8 @@ Retention: see `ConversationArchiveAfterDays` and `ConversationDeleteAfterDays`.
 | POST | `/api/v1/conversations/{id}/actions` | `ConversationActionRequest` | `200` `Proposal` (executed or failed); `400` unknown tool |
 | POST | `/api/v1/conversations/{id}/proposals/{pid}/approve` | `{ Reason?, ArgumentsBasis? }` | `200` `Proposal` (`Executed` or `Failed`); `403` when your role does not cover the act; `409` when not pending, lapsed, `Stale`, or `ProposalChanged` (the proposal's `ArgumentsBasis` is no longer the one sent: it asks for something else now) |
 | POST | `/api/v1/conversations/{id}/proposals/{pid}/deny` | `{ Reason? }` | `200` `Proposal` (`Rejected`); `409` when not pending |
+| POST | `/api/v1/conversations/{id}/questions/{questionSetId}/answer` | [`ConversationQuestionAnswerRequest`](#questions-in-a-conversation) | `200` `ConversationQuestionAnswerResponse`; `400` for a wrong option number, two choices where one is taken, or a question without an answer; `403` `PersonOnly` for a token; `404` when the caller may not write in the conversation, or the set is not in it; `409` `QuestionClosed` when the set is closed |
+| POST | `/api/v1/conversations/{id}/questions/{questionSetId}/dismiss` | | `200` `ConversationQuestionSet` (`Dismissed`); `403`, `404` and `409` as for `answer`. Starts no turn |
 | GET | `/api/v1/conversations/{id}/work/{workId}` | | `200` `TrackedWorkSnapshot` (counts; rows are paged below) |
 | POST | `/api/v1/conversations/{id}/work/enumerate` | `EnumerationQuery` (`Status`, compared with the `State` of an item: `Active`, `Succeeded`, `Failed`, `Cancelled`; its own `Status` is that of the voyage or mission, such as `Complete`) | `200` `EnumerationResult<TrackedWork>`, newest first by default; `400` for an unknown `Status` |
 | POST | `/api/v1/conversations/{id}/work/{workId}/missions/enumerate` | `EnumerationQuery` | `200` `EnumerationResult<TrackedWorkMissionSnapshot>`: a voyage's missions paged in the database, or the one row of tracked Mission work; `400` for other work types (fleet action runs use `targets`) |
@@ -6143,6 +6146,59 @@ conversation has a captain and `Executives.ReportResultsOnCompletion` is on, a s
 `WorkReport` message linked to the work (`TrackedWorkId`): once per tracked item, after any running turn ends, and not
 when the user posted after the final milestone or the conversation was archived or deleted. It is a normal turn (`turn.changed`
 events, CLI permission policy, telemetry). Captain and Armada messages increment `UnreadCount`; `POST .../read` resets it.
+
+#### Questions in a conversation
+
+An executive asks the person it talks to with the MCP tool [`ask_user`](MCP_API.md#ask_user): 1 to 4 questions in one set. The
+set is a message of kind `Question` in the conversation, and its answer starts the next turn. Nothing waits in between, so an
+answer may come after days or after a restart of the Admiral.
+
+`ConversationQuestionSet`: `Id` (`cqs_`), `TenantId`, `UserId` (the person of the conversation), `ConversationId`, `MessageId` (the
+`Question` message), `TurnId`, `EmployeeId` (who asks), `State`, `Questions`, `Answers` (empty until `Answered`),
+`AnswerMessageId`, `ClosedByUserId`, `CreatedUtc`, `ClosedUtc`.
+
+| `State` | Meaning |
+|---|---|
+| `Open` | It waits. A conversation has at most one open set |
+| `Answered` | A person answered. `Answers` holds what they chose, `AnswerMessageId` the message that says it in words |
+| `Dismissed` | A person closed it without an answer. No turn starts |
+| `Superseded` | The person wrote an ordinary message instead. The turn that answers this message is told which questions were open, so a typed answer works |
+
+`ConversationQuestion`:
+
+| Field | Type | Description |
+|---|---|---|
+| `Question` | string | The question, at most 1000 characters |
+| `Kind` | string | `SingleChoice`, `MultiChoice`, `YesNo` or `OpenText` |
+| `Header` | string? | Its subject in a few words, at most 60 characters |
+| `Options` | array | 2 to 6 of `{ Label, Detail? }` for `SingleChoice` and `MultiChoice`; `Label` at most 200 characters, `Detail` at most 500. Empty for `YesNo` and `OpenText` |
+| `Recommendation` | integer? | Number of the option the executive recommends, from 1 |
+
+A `YesNo` question has two options that are not in `Options`: 1 is yes and 2 is no. A client shows them in the reader's
+language. Every kind also takes free text, so a client offers a text field ("Other") beside the options.
+
+`ConversationQuestionAnswerRequest`: `{ Answers: [{ Question, Choices, Text? }] }`, one entry for each question of the set.
+`Question` is its number from 1, `Choices` holds option numbers from 1, and `Text` is free text of at most 4000 characters. Each entry
+needs a choice, text, or both. `SingleChoice` and `YesNo` take one choice, `MultiChoice` any number, `OpenText` none.
+
+```bash
+curl -X POST http://localhost:7890/api/v1/conversations/ath_abc123/questions/cqs_abc123/answer \
+  -H "Authorization: Bearer <session>" -H "Content-Type: application/json" \
+  -d '{ "Answers": [{ "Question": 1, "Choices": [2] }, { "Question": 2, "Choices": [1, 3], "Text": "Linux first" }] }'
+```
+
+`ConversationQuestionAnswerResponse`: `{ QuestionSet, MessageId, TurnId, QueuePosition }`. The answer is a `User` message with
+each question as a quote and the chosen labels and text below it. `TurnId` is the turn it started. While another turn runs,
+`TurnId` is null and `QueuePosition` is the place of the answer in the queue. The first answer counts; every later one gets `409`.
+
+Only a signed-in person answers or dismisses: the one who started the conversation, or anyone who may write in it while it is
+shared. Employees and tokens cannot, and the inbox routes cannot either: an item of kind `question` has no options, only a link.
+
+An open set is in Needs You (kind `question`), sends a push notification, and is announced with
+[`question.asked` and `question.closed`](WEBSOCKET_API.md#question-events). `conversation.message` is sent again when it closes.
+
+A client that does not know the kind `Question` shows `ContentText`, which holds the questions with numbered options, and the
+person replies with an ordinary message. Slack and Teams work this way.
 
 #### Conversation folders
 
@@ -6219,7 +6275,7 @@ for the next turn, or null without a captain), `HarborId` (hbr_, or null), `Work
 `MessageCount`, `UnreadCount`, `ActiveWorkCount` (computed), `ActiveTurnId` (computed; set while a turn runs),
 `CreatedUtc`, `LastUpdateUtc`.
 
-`ConversationDetail`: `{ Conversation, TrackedWorkCount, PendingProposalCount, PendingCliPermissionCount, ActiveTurn: ConversationTurnProgress | null, Queue: QueuedMessage[] }`. `Queue` lists the
+`ConversationDetail`: `{ Conversation, TrackedWorkCount, PendingProposalCount, PendingCliPermissionCount, OpenQuestions: ConversationQuestionSet | null, ActiveTurn: ConversationTurnProgress | null, Queue: QueuedMessage[] }`. `OpenQuestions` is the set that waits for an [answer](#questions-in-a-conversation). `Queue` lists the
 messages that wait for the next answer, oldest first, at most 50: `{ ItemId, MessageId, Position, CreatedUtc }`.
 The collections are read page by page: tracked work with `POST .../work/enumerate`, pending proposals with
 `POST .../proposals/enumerate` (`Status: Pending`), and the conversation's pending CLI requests with
@@ -6234,7 +6290,8 @@ calls it made first when there were any, and keeps its `DurationMs` and `Metrics
 
 `ConversationMessage`: `Id` (amg_), `ConversationId`, `UserId` and `UserName` (who wrote it), `ChatSource` (the outside chat it came from, or null), `Sequence` (per conversation, strictly increasing), `Role` (`User`, `Assistant`,
 `System`), `Kind` (`Text`, `ActionProposal`, `ActionResult`, `WorkUpdate`, `Summary`, `Error`, `CliPermission`,
-`WorkReport` (the captain's automatic report of finished work; clients that do not know it render it as assistant text)),
+`WorkReport` (the captain's automatic report of finished work; clients that do not know it render it as assistant text),
+`Question` (a card with `QuestionSet`, see [Questions in a conversation](#questions-in-a-conversation))),
 `ContentText`, `ThinkingText`, `ProposalId`, `TrackedWorkId`, `CaptainId`, `DurationMs`, `Metrics`, `CreatedUtc`,
 `LastUpdateUtc`, `ToolCallCount` (the calls themselves are read with `POST .../tool-calls/enumerate`;
 `ConversationToolCall`: `Id` atc_, `CallId`, `ToolName`, `ArgumentsText`, `ResultText`, `Ok`,
@@ -8192,6 +8249,7 @@ Delivery runs on a background worker: it never blocks or fails the operation tha
 | `login_signed_out`, `login_renewal_failed` | `RuntimeLogin` | A runtime login signed out or expired, or its renewal failed twice in a row | The owner and the tenant's admins |
 | `model_alert` | `ModelAlert` | A model alert is raised or reopened, only with `ModelAlerts.PushEnabled` | The tenant's admins |
 | `escalation`, `dispute`, `guard_freeze`, `lineage_renewal` | `Proposal` | An escalation or a dispute reaches a person, or a guard placed a freeze | The people who may answer it |
+| `question` | `Proposal` | An executive asks [questions in a conversation](#questions-in-a-conversation) | The person of the conversation, and while it is shared those who may read it. It opens the conversation, without answer buttons, and is taken back when the set closes |
 | `brief` | `Brief` | A root executive files a brief | The executive's owner |
 | `wake_attention`, `standing_order_paused` | `WakeAttention` | A wake holds its standing order until a person answers, or Armada paused the order | The person who requested the order |
 
@@ -9329,6 +9387,7 @@ and newest first within a kind. Every item is returned (no category is capped); 
 | `proposal` | `Warning` | `proposal` | Pending proposal the caller may approve (`Href` is `/conversations/{conversationId}`, or `/missions/{id}` for one of a mission). `MissingKind` names the authority that would have allowed it. A proposal of `request_authority` asks for authority itself: its options are `approve_and_allow` (grant what it asks) and `deny`, with no plain `approve` |
 | `dispute` | `Warning` | `dispute` | Dispute that reached a person, for the people who may decide it. `Dispute` holds both positions |
 | `escalation` | `Info`, `Warning` when it blocks work or is `High`, `Critical` when it is `Critical` | `escalation` | Escalation that reached a person, for the people who may answer it. `Escalation` holds the question, the options and the recommendation |
+| `question` | `Warning` | `conversation_question_set` | Open [questions of an executive](#questions-in-a-conversation), for those who may read the conversation. `QuestionSet` holds them, and `Href` is `/conversations/{conversationId}`. It has no options: answer in the conversation |
 | `guard_freeze` | `Critical` | `freeze` | Freeze in force that a guard placed, for the people who may release it |
 | `lineage_renewal` | `Critical` | `freeze` | Lineage that the guard on its age froze. Releasing it renews it |
 | `model_alert` | `Warning` | `model_alert` | Open [model alert](#model-alerts) that nobody ignored, for the tenant's admins |
@@ -14789,7 +14848,7 @@ and the section of each route say. `/openapi.json` and `/swagger` have the schem
 
 <!-- BEGIN GENERATED: routes (scripts/common/generate-api-surface.sh) -->
 
-901 routes.
+903 routes.
 
 | Method | Route | What it does | Body | Auth |
 |---|---|---|---|---|
@@ -14966,6 +15025,8 @@ and the section of each route say. `/openapi.json` and `/swagger` have the schem
 | POST | `/api/v1/conversations/{id}/proposals/enumerate` | Enumerate a conversation's proposals | `EnumerationQuery` | Authenticated |
 | POST | `/api/v1/conversations/{id}/proposals/{pid}/approve` | Approve a proposal | `ProposalAnswerRequest` | Authenticated |
 | POST | `/api/v1/conversations/{id}/proposals/{pid}/deny` | Deny a proposal | `ProposalAnswerRequest` | Authenticated |
+| POST | `/api/v1/conversations/{id}/questions/{questionSetId}/answer` | Answer the questions of a conversation | `ConversationQuestionAnswerRequest` | Authenticated |
+| POST | `/api/v1/conversations/{id}/questions/{questionSetId}/dismiss` | Dismiss the questions of a conversation |  | Authenticated |
 | POST | `/api/v1/conversations/{id}/read` | Mark a conversation read |  | Authenticated |
 | POST | `/api/v1/conversations/{id}/summarize` | Summarize a conversation |  | Authenticated |
 | POST | `/api/v1/conversations/{id}/tool-calls/enumerate` | Enumerate tool calls | `ConversationToolCallQuery` | Authenticated |

@@ -8,6 +8,7 @@ namespace Armada.Core.Services.Chat
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Ask;
     using SyslogLogging;
 
     /// <summary>
@@ -23,6 +24,11 @@ namespace Armada.Core.Services.Chat
         /// The line below an answer that left something for a person to decide.
         /// </summary>
         public const string DecisionWaits = "_A decision waits for you in Armada, under Needs You._";
+
+        /// <summary>
+        /// The line below questions the employee asks: a reply in the thread answers them.
+        /// </summary>
+        public const string QuestionWaits = "_Reply here with the number of an option, or in your own words._";
 
         private const string _Header = "[ChatAnswers] ";
         private const int _Recent = 500;
@@ -65,9 +71,11 @@ namespace Armada.Core.Services.Chat
             if (asked.Count > 0) threads = threads.Where(t => asked.Any(e => e.ConnectionId == t.ConnectionId && e.ChannelId == t.ChannelId)).ToList();
             else if (read.Count > 0 || !await IsReportAsync(turn, token).ConfigureAwait(false)) return 0;
 
-            string text = finished && !String.IsNullOrWhiteSpace(answer) ? answer.Trim() : asked.Count == 0 ? String.Empty
+            // Whoever answered it before this ran has no more use for it here. A reply in the thread is an ordinary message, which counts as the answer.
+            ConversationQuestionSet? questions = (await _Database.ConversationQuestions.EnumerateByTurnAsync(turn.TenantId, turn.Id, token).ConfigureAwait(false)).Find(s => s.State == ConversationQuestionStateEnum.Open);
+            string text = finished && !String.IsNullOrWhiteSpace(answer) ? answer.Trim() : asked.Count == 0 || finished && questions != null ? String.Empty
                 : turn.State == TurnStateEnum.Cancelled ? "The answer was stopped before it was finished. Write again to go on." : "I could not answer this. The reason is in Armada. Write again to try once more.";
-            if (text.Length == 0) return 0;
+            if (text.Length == 0 && questions == null) return 0;
             List<Proposal> waiting = await _Database.Proposals.EnumerateByConversationAsync(turn.TenantId, turn.ConversationId, ProposalStatusEnum.Pending, token).ConfigureAwait(false);
             Employee? employee = turn.EmployeeId == null ? null : await _Database.Employees.ReadAsync(turn.EmployeeId, token).ConfigureAwait(false);
             int posted = 0;
@@ -75,11 +83,21 @@ namespace Armada.Core.Services.Chat
             {
                 ChatLink? link = await _Database.ChatLinks.ReadAsync(thread.TenantId, thread.LinkId, token).ConfigureAwait(false);
                 if (link == null || !link.Enabled) continue;
-                List<ChatPost> posts = await _Outbox.QueueAsync(new ChatPost
+                List<ChatPost> posts = text.Length == 0 ? new List<ChatPost>() : await _Outbox.QueueAsync(new ChatPost
                 {
                     TenantId = thread.TenantId, ConnectionId = thread.ConnectionId, LinkId = link.Id, ChannelId = thread.ChannelId, ThreadId = thread.ReplyThreadId(),
                     SourceKey = "turn:" + turn.Id + ":" + thread.Id, Text = text, EmployeeId = turn.EmployeeId, AuthorName = employee?.Name, LineageId = turn.LineageId, ConversationId = turn.ConversationId
                 }, link.Show, token).ConfigureAwait(false);
+                // Whole also where a channel shows summaries, because options that are cut cannot be chosen.
+                if (questions != null)
+                {
+                    posts.AddRange(await _Outbox.QueueAsync(new ChatPost
+                    {
+                        TenantId = thread.TenantId, ConnectionId = thread.ConnectionId, LinkId = link.Id, ChannelId = thread.ChannelId, ThreadId = thread.ReplyThreadId(),
+                        SourceKey = "question:" + questions.Id + ":" + thread.Id, Text = ConversationQuestionText.Ask(questions.Questions) + "\n\n" + QuestionWaits, EmployeeId = turn.EmployeeId, AuthorName = employee?.Name, LineageId = turn.LineageId, ConversationId = turn.ConversationId
+                    }, ChatShowEnum.Full, token).ConfigureAwait(false));
+                }
+
                 if (posts.Count == 0) continue;
                 posted++;
                 // Its own post, so that a long answer that is cut does not lose it.

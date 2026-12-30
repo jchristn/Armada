@@ -9963,6 +9963,61 @@
                     }
                 },
                 {
+                    "name": "Answer Conversation Questions",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/conversations/{{conversationId}}/questions/{{questionSetId}}/answer",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "conversations",
+                                "{{conversationId}}",
+                                "questions",
+                                "{{questionSetId}}",
+                                "answer"
+                            ]
+                        },
+                        "description": "Answers the open questions of an executive. Only a signed-in person may. The answer starts the next turn; a second answer gets 409.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Answers\": [\n    { \"Question\": 1, \"Choices\": [2] },\n    { \"Question\": 2, \"Choices\": [], \"Text\": \"In my own words\" }\n  ]\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Dismiss Conversation Questions",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/conversations/{{conversationId}}/questions/{{questionSetId}}/dismiss",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "conversations",
+                                "{{conversationId}}",
+                                "questions",
+                                "{{questionSetId}}",
+                                "dismiss"
+                            ]
+                        },
+                        "description": "Closes the open questions of an executive without an answer. Only a signed-in person may. No turn starts."
+                    }
+                },
+                {
                     "name": "Get Work Snapshot",
                     "request": {
                         "method": "GET",

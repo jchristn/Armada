@@ -290,6 +290,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 };
                 // The conversation's CLI tool permission requests go with it (their cards are its messages).
                 await PostgresqlCommandHelper.ExecuteAsync(conn, tx, "DELETE FROM cli_permission_requests WHERE tenant_id = @tenant_id AND conversation_id = @conversation_id;", bindThread, token).ConfigureAwait(false);
+                await PostgresqlCommandHelper.ExecuteAsync(conn, tx, "DELETE FROM conversation_question_sets WHERE tenant_id = @tenant_id AND conversation_id = @conversation_id;", bindThread, token).ConfigureAwait(false);
                 await PostgresqlCommandHelper.ExecuteAsync(conn, tx, "DELETE FROM conversation_tool_calls WHERE tenant_id = @tenant_id AND conversation_id = @conversation_id;", bindThread, token).ConfigureAwait(false);
                 // A mission still waits for the answer to its proposal, so that one outlives the conversation.
                 await PostgresqlCommandHelper.ExecuteAsync(conn, tx, "UPDATE proposals SET conversation_id = NULL, message_id = NULL WHERE mission_id IS NOT NULL AND tenant_id = @tenant_id AND conversation_id = @conversation_id;", bindThread, token).ConfigureAwait(false);
