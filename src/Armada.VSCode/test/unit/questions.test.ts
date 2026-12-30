@@ -282,6 +282,82 @@ describe('the questions of an executive in the chat', () => {
     assert.deepStrictEqual(domainsForEvent('question.asked'), ['inbox'], 'Needs You is read again');
   });
 
+  /** Gives the transcript a height, which jsdom has not, and moves the reader in it. */
+  const measured = (chat: Chat, height: number): { box: HTMLElement; grow: (next: number) => void; scroll: (top: number) => void } => {
+    const box = chat.document.getElementById('messages') as HTMLElement;
+    const grow = (next: number): void => { Object.defineProperty(box, 'scrollHeight', { configurable: true, value: next }); };
+    const scroll = (top: number): void => { box.scrollTop = top; box.dispatchEvent(new (chat.document.defaultView as unknown as JsdomWindow).Event('scroll')); };
+    Object.defineProperty(box, 'clientHeight', { configurable: true, value: 100 });
+    grow(height);
+    scroll(height - 100);
+    return { box, grow, scroll };
+  };
+  const says = async (chat: Chat, sequence: number, contentText: string): Promise<void> => {
+    chat.emit('conversation.message', { conversationId: 'ath_1', message: { id: `amg_${sequence}`, conversationId: 'ath_1', sequence, role: 'Assistant', kind: 'WorkUpdate', contentText } });
+    await until(() => (chat.document.body.textContent ?? '').includes(contentText), `${contentText} shows`);
+  };
+  const streams = async (chat: Chat, text: string): Promise<void> => {
+    chat.emit('conversation.chunk', { conversationId: 'ath_1', turnId: 'trn_2', delta: text });
+    await until(() => (chat.document.body.textContent ?? '').includes(text), 'the reply streams');
+  };
+
+  it('follows the reply once the answer is sent and the card closes', async () => {
+    const chat = await open([messageOf(setOf([DATABASE]))], { answer: answered([DATABASE], [{ Question: 1, Choices: [2] }]) });
+    const { box, grow } = measured(chat, 500);
+    chat.pick('PostgreSQL');
+    chat.button('Send the answer').focus();
+    chat.button('Send the answer').click();
+    await until(() => chat.card().classList.contains('closed'), 'the card closes');
+    assert.strictEqual(chat.document.activeElement, chat.card().querySelector('.outcome'), 'the focus goes to what became of it');
+    grow(900);
+    await streams(chat, 'Then PostgreSQL it is.');
+    assert.strictEqual(box.scrollTop, 900);
+  });
+
+  it('holds the transcript while a card is filled in, and follows again after a dismissal', async () => {
+    const chat = await open([messageOf(setOf([NAME]))], { dismiss: { json: setOf([NAME], { State: 'Dismissed', ClosedByUserId: 'usr_1' }) } });
+    const { box, grow } = measured(chat, 500);
+    chat.write(0, 'half an ans');
+    grow(700);
+    await says(chat, 10, 'A mission landed');
+    assert.strictEqual(box.scrollTop, 400, 'held');
+    chat.button('Dismiss').focus();
+    chat.button('Dismiss').click();
+    await until(() => chat.card().classList.contains('closed'), 'the card closes');
+    grow(900);
+    await says(chat, 11, 'Another landed');
+    assert.strictEqual(box.scrollTop, 900);
+  });
+
+  it('leaves a reader who scrolled up where they are when a card closes and no turn runs', async () => {
+    const chat = await open([messageOf(setOf([NAME]))], { dismiss: { json: setOf([NAME], { State: 'Dismissed', ClosedByUserId: 'usr_1' }) } });
+    const { box, grow, scroll } = measured(chat, 500);
+    chat.write(0, 'x');
+    scroll(50);
+    chat.button('Dismiss').click();
+    await until(() => chat.card().classList.contains('closed'), 'the card closes');
+    grow(900);
+    await says(chat, 11, 'Another landed');
+    assert.strictEqual(box.scrollTop, 50);
+  });
+
+  for (const state of ['Open', 'Dismissed']) {
+    it(`keeps a card (${state}) that a link opened in place while a reply streams, until the focus moves on`, async () => {
+      const chat = await open([messageOf(setOf([DATABASE], state === 'Open' ? {} : { State: state, ClosedByUserId: 'usr_2' }))], { reveal: 'cqs_1' });
+      // The name arrives after the card was shown, and the card is made anew with it.
+      await until(() => /Questions from Ada/.test(chat.card()?.textContent ?? ''), 'the card names who asks');
+      assert.strictEqual(chat.document.activeElement, state === 'Open' ? chat.card() : chat.card().querySelector('.outcome'), 'the focus stays on the card');
+      const { box, grow, scroll } = measured(chat, 500);
+      scroll(20);
+      grow(900);
+      await streams(chat, 'First words.');
+      assert.strictEqual(box.scrollTop, 20);
+      (chat.document.getElementById('input') as HTMLElement).focus();
+      await streams(chat, 'More words.');
+      assert.strictEqual(box.scrollTop, 900);
+    });
+  }
+
   it('shows markup in a question as text, and speaks the display language, from right to left where it is read so', async () => {
     const catalog = sharedCatalog(path.resolve(ROOT, '..', 'Armada.Core', 'Resources'));
     useCatalog(catalog, 'ar');

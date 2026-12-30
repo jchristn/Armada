@@ -1115,8 +1115,9 @@ function fillQuestions(el, drafts) {
 // The card somebody works in. Its button loses the focus while a request runs, and its form goes away when it closes.
 let filling = null;
 function focusLost() { return !document.activeElement || document.activeElement === document.body; }
+function questionsElement(id) { return Array.from(document.querySelectorAll('[data-questions]')).find((x) => x.dataset.questions === id); }
 function syncQuestions(c) {
-  const el = Array.from(document.querySelectorAll('[data-questions]')).find((x) => x.dataset.questions === c.id);
+  const el = questionsElement(c.id);
   if (!el) return;
   if (!c.open) {
     if (kept.questions[c.id]) { const questions = Object.assign({}, kept.questions); delete questions[c.id]; keep({ questions }); }
@@ -1138,18 +1139,28 @@ function syncQuestions(c) {
   error.hidden = !c.error;
   if (c.error && filling === c.id && focusLost()) error.focus();
 }
+// A closed card a link opened, until the focus moves on.
+let linked = null;
+// Whoever fills in a card, waits for it to be sent, or came to it by a link stays where they are.
+function heldByQuestions() {
+  const el = document.activeElement && document.activeElement.closest('[data-questions]');
+  const id = el ? el.dataset.questions : focusLost() ? filling : null;
+  return shownQuestions().some((c) => c.id === id && (c.open ? !!(el || c.busy) : c.id === linked));
+}
 function shownQuestions() { return view ? view.messages.map((m) => m.questions).filter(Boolean) : []; }
 // Brings the card a link points at into view, once for each opening.
 let revealed = 0;
 function reveal(target) {
   if (!target || target.turn === revealed) return;
-  const el = Array.from(document.querySelectorAll('[data-questions]')).find((x) => x.dataset.questions === target.id);
+  const el = questionsElement(target.id);
   if (!el) return;
   revealed = target.turn;
+  atEnd = false;
   el.scrollIntoView({ block: 'start' });
   el.focus({ preventScroll: true });
+  linked = el.classList.contains('closed') ? target.id : null;
 }
-document.addEventListener('focusin', (e) => { const el = e.target.closest('[data-questions]'); filling = el ? el.dataset.questions : null; });
+document.addEventListener('focusin', (e) => { const el = e.target.closest('[data-questions]'); filling = el ? el.dataset.questions : null; if (filling !== linked) linked = null; });
 document.addEventListener('input', (e) => {
   const el = e.target.closest('[data-questions]');
   if (!el) return;
@@ -1197,12 +1208,13 @@ function focusKey(box) {
   const el = document.activeElement;
   return el && box.contains(el) ? keyOf(el) : null;
 }
+// Whether the reader is at the end. Only their scrolling changes it: what arrives while a card holds the page does not.
+let atEnd = true;
+$('messages').addEventListener('scroll', () => { const box = $('messages'); atEnd = box.scrollTop + box.clientHeight >= box.scrollHeight - 30; });
 function render() {
   if (!view) return;
   $('title').textContent = view.title;
   const box = $('messages');
-  const atBottom = box.scrollTop + box.clientHeight >= box.scrollHeight - 30;
-  const inQuestions = !!(document.activeElement && document.activeElement.closest('[data-questions]'));
   const pieces = [];
   const add = (key, html) => pieces.push({ key, html });
   let progress = '';
@@ -1231,13 +1243,17 @@ function render() {
     }
     if (view.totalsText) add('totals', '<div class="totals">' + esc(view.totalsText) + '</div>');
   }
-  const focused = focusKey(box);
+  const inCard = document.activeElement && document.activeElement.closest('[data-questions]');
+  // The buttons of a question card have no key of their own.
+  const focused = inCard ? null : focusKey(box);
   place(box, pieces);
   if (focused && focusLost()) Array.from(box.querySelectorAll('button, a[href]')).find((el) => keyOf(el) === focused)?.focus();
   shownQuestions().forEach(syncQuestions);
+  // A card is made anew when the name of who asks arrives: the focus stays on it.
+  if (inCard && !inCard.isConnected && focusLost()) questionsElement(inCard.dataset.questions)?.focus({ preventScroll: true });
   if ($('progress')) $('progress').textContent = progress;
-  // Whoever fills in a question card stays where they are.
-  if (!inQuestions && ((atBottom && view.messages.length) || view.turnActive)) box.scrollTop = box.scrollHeight;
+  // Asked after the cards are up to date: one that has just closed holds nothing.
+  if (((atEnd && view.messages.length) || view.turnActive) && !heldByQuestions()) box.scrollTop = box.scrollHeight;
   reveal(controls && controls.reveal);
   $('error').hidden = !view.error;
   $('error').textContent = view.error || '';
