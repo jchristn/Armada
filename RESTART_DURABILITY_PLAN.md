@@ -49,6 +49,9 @@ comes from what surrounds them:
    and the exit is acknowledged anyway (A28, A29). A restart after that finds no job, or an open one that has long ended.
 10. **A Harbor that never returns holds its missions for ever.** The Admiral rightly starts no second agent while a stop is
    unconfirmed, but nobody can tell it that the computer is gone (D13).
+11. **A stop that is taken back leaves its marks.** When a stop cannot be confirmed and the agent then turns out to be working, the
+   Admiral cancels the stop but has already revoked the agent's token and marked the job as stopped. The agent cannot hand in its
+   result, its clean exit is ignored, and the run is repeated (D15).
 
 ### Top fixes in order
 
@@ -57,22 +60,23 @@ comes from what surrounds them:
 | 1 | FX-01 Truthful reclaim: a dock stays "release pending" until the Harbor confirms | Ends the permanent block. Server only, works with every Harbor. |
 | 2 | FX-02 Branch gate: the next stage waits until the branch is free | Ends the race that happens daily even without a restart. |
 | 3 | FX-03 Ordered stop: hold, finish, say goodbye, close links last | Makes a graceful stop better than a kill, not worse. |
-| 4 | FX-28, FX-04 and FX-05 Safe restore: job rows are written before the act, one bad row harms one mission, and a failed recovery waits | Ends most "cannot be restarted" cases. |
+| 4 | FX-28, FX-29, FX-04 and FX-05 Safe restore: job rows are written before the act, a cancelled stop leaves no trace, one bad row harms one mission, and a failed recovery waits | Ends most "cannot be restarted" cases. |
 | 5 | FX-17 Preserve before reset | Ends silent loss at a manual restart. |
 | 6 | FX-15 and FX-16 Restart report and "Where things stand" | Gives the operator the overview. |
 | 7 | FX-14 Drain and planned restart | Makes a planned restart free of cost. |
 | 8 | FX-06 and FX-09 Quarantine and reattach for all kinds of job | Conversations survive an Admiral restart. |
 | 9 | FX-18, FX-19 and FX-20 Disk outbox, supervised agents, session resume | Agents survive a Harbor restart. |
 
-The first four are small and need no new Harbor. Fixes 1 to 3 address the three defects that the code shows and that best explain
+The first four are small and need no new Harbor, with one limit: on a link without acknowledgements (A30) FX-28 gives its full guarantee
+only after a Harbor update. Fixes 1 to 3 address the three defects that the code shows and that best explain
 the incident in section 3. That they would have prevented it is a **hypothesis**, because the Admiral's log of that minute was not
 available; section 3.3 names what would confirm it.
 
 ### The catalog in numbers
 
-122 cases: 21 handled, 55 partly handled, 43 not handled, 3 documented but not true in code.
+124 cases: 20 handled, 57 partly handled, 44 not handled, 3 documented but not true in code.
 
-Not handled and of high severity (28): A03, A07, A08, A23, A24, A26, A28, B01, C01, C02, C03, C04, C05, C10, C12, D06, D07, D10, D13, E01, E02, E09, F09, G01, G02, H01, H03, H04.
+Not handled and of high severity (29): A03, A07, A08, A23, A24, A26, A28, B01, C01, C02, C03, C04, C05, C10, C12, D06, D07, D10, D13, D15, E01, E02, E09, F09, G01, G02, H01, H03, H04.
 
 ## 2. How it works today
 
@@ -101,7 +105,8 @@ Not handled and of high severity (28): A03, A07, A08, A23, A24, A26, A28, B01, C
 | Job ownership, listeners, sequence numbers, pending requests (`HarborConnectionManager`) | Admiral memory | No; rebuilt for missions only | Not applicable |
 | Dispatch wake signal, landing locks, clone locks, provisioning streaks, crash counters | Admiral memory | No | Not applicable |
 | Streaming text of a turn, permission prompts held open, push queue, elevation, MCP sessions | Admiral memory | No | Not applicable |
-| Undelivered job messages (`HarborJobOutbox`), live job list (`HarborJobState`) | Harbor memory | Yes | No |
+| Undelivered job messages (`HarborJobOutbox`) | Harbor memory | Not sent yet: yes. Sent and not confirmed: only on an **acknowledged** link (see below) | No |
+| Live job list (`HarborJobState`) | Harbor memory | Yes | No |
 | Process list for cleanup (`running-agents.json`) | Harbor disk | Yes | Yes, used to stop, not to adopt |
 | Per-job log (`HarborJobLog`) | Harbor disk | Yes | Yes, not read back |
 | Answers to dock, git and file requests | Nowhere once the link is down | No | No |
@@ -124,6 +129,18 @@ now depends on it. What happens when the database refuses a write (any error exc
 The launch intent on the mission is different: `MissionLauncher` does not launch when `LaunchIntentUtc` cannot be stored. That is the
 model for the job row (FX-28). `HarborJobOutboxSuite` `failed_handler_leaves_sequence_unacknowledged` proves that a handler which throws
 is not acknowledged. It throws from an output listener, so it does not cover these swallowed writes.
+
+**A sent message is kept only on an acknowledged link.** `HarborJobOutbox` has two ways to treat a message that was written to the link:
+
+| Mode | When | A message that was sent |
+|---|---|---|
+| Acknowledged | Heartbeats are on **and** the Admiral's handshake answer carries `LastJobSequence` | Kept until a heartbeat answer or the next handshake confirms its sequence, and sent again after a reconnect |
+| Legacy | `HeartbeatIntervalMs` is 0, which `HarborAppSettings.Validate` allows, or the answer has no `LastJobSequence` because one side is older than the acknowledgements | Deleted by `HarborJobOutbox.MarkSent` directly after the transport send. It is never sent again |
+
+`HarborLinkClient` chooses the mode after each handshake (`SetAcknowledgementMode`). The confirmation travels in the heartbeat answer, so a current
+Harbor with heartbeats off uses Legacy even with a current Admiral. The Admiral accepts a handshake without `JobOutboxEpoch` and then
+answers without a sequence. Messages not yet sent are kept in both modes. Where this plan says that a Harbor "sends the exit again", it
+means an acknowledged link; the other kind is case A30.
 
 ### 2.3 Timeline: graceful Admiral stop
 
@@ -148,19 +165,20 @@ on without a listener. Local agents survive only on a bare host.
 4. Load recovery state and restore Harbor missions (`AgentLifecycleHandler.RestoreHarborMissionsAsync`).
 5. Open the listener. Harbors dial in within about 3 seconds.
 6. The handshake answers with the owned job ids. The Harbor stops every other live job at once.
-7. The Harbor sends its unacknowledged job messages again, then heartbeats.
+7. The Harbor sends the job messages that it still holds, then heartbeats. On an acknowledged link these include messages that were sent and
+   not confirmed; on a Legacy link they do not (2.2, A30).
 8. `ArmadaServerMaintenance.HealthCheckLoopAsync` cleans up stale captains, cancels old checks, and runs all recovery phases.
    Lost landings wait 5 minutes, orphaned docks 5 minutes, and merge entries under test up to the lease time.
 
 ### 2.6 Timeline: Harbor link loss
 
 The Harbor keeps its agents and stores their messages, up to 20000 messages or 32 MiB. The Admiral holds missions as
-unreachable for `HarborDisconnectGraceMinutes` (default 60). After the reconnect the messages are sent again. Git commands in
+unreachable for `HarborDisconnectGraceMinutes` (default 60). After the reconnect the messages it holds are sent (2.2). Git commands in
 flight are cancelled. A dock operation in flight finishes, but its answer is dropped.
 
 The end of the grace does not take the job away from the Harbor. It lets the stall and run time checks run. Their stop cannot be
 confirmed without a link, so `CaptainLinkMonitor.RecordUnconfirmedStopAsync` keeps owner, dock and mission status, starts no replacement,
-and tries again after 1, 2, 4, 8 and then every 15 minutes. D09, D13 and D14 describe how this ends.
+and tries again after 1, 2, 4, 8 and then every 15 minutes. D09, D13, D14 and D15 describe how this ends.
 
 ### 2.7 Timeline: Harbor stop and start
 
@@ -304,6 +322,7 @@ delay. Likelihood: H means seen or expected weekly at the observed 3 to 9 link l
 | A27 | Rows outside the startup scan | Admiral stop or crash | InProgress without process id; captain not Working | Partly handled | M | L | FX-04, FX-16 |
 | A28 | Launch without a job row | Database refuses one write, then an Admiral restart | Launch sent, row not written | Not handled | H | L | FX-28 |
 | A29 | Exit acknowledged but not stored | Database refuses one write, then an Admiral restart | Exit received from a Harbor, row still open | Partly handled | M | L | FX-28 |
+| A30 | Exit sent on a link that does not acknowledge | Admiral stop or crash, or a refused write | Exit received from a Harbor in Legacy mode, not stored | Not handled | M | L | FX-28 |
 | B01 | Healthy turn is killed at the handshake | Admiral stop or crash | Conversation or executive turn running on a Harbor | Not handled | H | H | FX-06, FX-09, FX-10 |
 | B02 | Local turn is interrupted, its process may linger | Admiral stop or crash | Conversation turn running on the Admiral host | Partly handled | M | M | FX-10, FX-19 |
 | B03 | Queued message is answered by a new turn | Admiral stop or crash | Turn queued or admitted, message not yet delivered | Handled | L | M | FX-26, FX-08 |
@@ -352,12 +371,13 @@ delay. Likelihood: H means seen or expected weekly at the observed 3 to 9 link l
 | D06 | The past meets the present | Database backup restored | Work started after the backup | Not handled | H | L | FX-23, FX-13, FX-06 |
 | D07 | No lock for a single Admiral | Two Admirals on one database | Rolling update, manual second start | Not handled | H | L | FX-23 |
 | D08 | Rows without files | Log volume lost | Reattach and history | Partly handled | M | L | FX-04, FX-22 |
-| D09 | Late return of a job that is still owned | Harbor returns after its grace | InProgress, stop perhaps waiting for confirmation | Handled | L | M | FX-26 |
+| D09 | Late return of a job that is still owned | Harbor returns after its grace | InProgress, stop perhaps waiting for confirmation | Partly handled | M | M | FX-29, FX-26 |
 | D10 | Work of the old id does not move to the new one | Harbor returns under a new id | Docks, reclaims and waiting missions of the old id | Not handled | H | L | FX-27, FX-13 |
 | D11 | Refused or endless retry | Admiral moves to another address or loses its key | Harbor cannot link | Partly handled | M | L | FX-15, FX-16 |
 | D12 | Early signal ends the process | Stop during start | Signal before the server is up | Partly handled | L | L | FX-03 |
 | D13 | A stop that can never be confirmed | Harbor is gone for good, or returns under a new id | InProgress on the old id | Not handled | H | L | FX-27, FX-16 |
 | D14 | Late return of a job that is no longer owned | Harbor returns after ownership was given up | Mission relaunched, or restore skipped | Partly handled | M | L | FX-06, FX-17 |
+| D15 | A cancelled stop leaves its marks | Harbor returns after an unconfirmed stop | InProgress, agent works on and finishes | Not handled | H | M | FX-29 |
 | E01 | Ghost worktree holds the branch | Failed or lost reclaim | Row inactive, worktree and registration present | Not handled | H | H | FX-01, FX-02, FX-13 |
 | E02 | Unknown worktree | Crash during provisioning | Worktree present, no row | Not handled | H | M | FX-12, FX-13 |
 | E03 | Missing directory | Directory deleted by hand | Row active, directory missing | Partly handled | M | M | FX-05, FX-13 |
@@ -376,7 +396,7 @@ delay. Likelihood: H means seen or expected weekly at the observed 3 to 9 link l
 | F04 | Retry landing | Person retries a landing | Various refusals | Partly handled | M | M | FX-16, FX-21 |
 | F05 | Landing fails because the Harbor is not back | Automatic landing | Harbor away after the restart | Not handled | M | M | FX-21 |
 | F06 | Voyage retry skips failed landings | Person retries a voyage | Some missions left out | Partly handled | M | M | FX-17 |
-| F07 | Cancel is refused or partial | Person cancels during an outage | Harbor offline | Partly handled | M | M | FX-06, FX-16 |
+| F07 | Cancel is refused or partial | Person cancels during an outage | Harbor offline | Partly handled | M | M | FX-29, FX-06, FX-16 |
 | F08 | Purge does not clean up | Person purges a mission | Text promises more than happens | Documented but not true in code | M | M | FX-08, FX-17 |
 | F09 | Dock deletion ignores the lease | Person deletes or purges a dock | Unlanded work inside | Not handled | H | L | FX-17, FX-01 |
 | F10 | A mission always starts a new session | Person wants to resume the same session | Mission relaunch | Not handled | M | H | FX-20 |
@@ -396,7 +416,7 @@ delay. Likelihood: H means seen or expected weekly at the observed 3 to 9 link l
 | H04 | Ten seconds | Docker stop, image update | Grace period | Not handled | H | M | FX-07 |
 | H05 | Sixty seconds, no drain | Kubernetes rollout | Pod replacement | Partly handled | M | M | FX-07, FX-14 |
 | H06 | Safe for the server, not for the work | Rebuild from the dashboard | New slot, automatic rollback | Partly handled | M | L | FX-14, FX-15 |
-| H07 | No drain for one Harbor | Operator stops a Harbor on purpose | Planned Harbor maintenance | Not handled | M | M | FX-14, FX-07 |
+| H07 | One Harbor can be closed to new work by hand only | Operator stops a Harbor on purpose | Planned Harbor maintenance | Partly handled | M | M | FX-14, FX-07 |
 
 ### 5.2 Group A. Admiral restart, by phase of a mission
 
@@ -431,7 +451,7 @@ Status: **Not handled**. Severity H, likelihood M. Fix: FX-11, FX-12, FX-13.
 - **Root cause:** The side effect happens before anything records the intent.
 - **Recommended fix:** Write a journal row and the `Dock` row in state `Provisioning` before sending (FX-11); give the request an operation id so that asking again returns the first result (FX-12); let the reconciler find leftovers (FX-13).
 - **Rejected:** `git worktree add --force`. It lets two worktrees share one branch, and the older one may hold uncommitted work.
-- **Test:** New crash point between the Harbor answer and `Docks.CreateAsync`. After restart expect one worktree, one dock row, and the mission running in it.
+- **Test:** New crash point between the Harbor answer and `Docks.CreateAsync`. After restart expect one worktree, one dock row, and the mission running in it. A second run makes the Harbor's request fail after the worktree was added (C10) and then restarts. Both are written early as a record of today's behaviour (1.8) and must pass with phase 4, which builds the journal, operation ids and reconciler; nothing in phase 1 fixes them.
 
 #### A04 Local provisioning cut off
 
@@ -459,7 +479,7 @@ Status: **Partly handled**. Severity H, likelihood L. Fix: FX-04, FX-28.
 
 Status: **Handled**. Severity L, likelihood H. Fix: FX-04.
 
-- **What happens today:** `AgentLifecycleHandler.RestoreHarborMissionsAsync` runs before the listener starts, re-registers the job, and the Harbor replays unacknowledged output and exit from `HarborJobOutbox`. This works for a mission with a process id, an active dock on a Harbor, and a job row of kind Mission whose runtime equals the captain's current runtime. `ServerStartupSuite` `harbor_mission_survives_admiral_rollout` covers it.
+- **What happens today:** `AgentLifecycleHandler.RestoreHarborMissionsAsync` runs before the listener starts, re-registers the job, and the Harbor sends what `HarborJobOutbox` still holds (all that is unconfirmed on an acknowledged link, only the unsent part on a Legacy one, A30). This works for a mission with a process id, an active dock on a Harbor, and a job row of kind Mission whose runtime equals the captain's current runtime. `ServerStartupSuite` `harbor_mission_survives_admiral_rollout` covers it.
 - **Impact:** None on the normal path. The exceptions are A07, A08, and a job row that was never written (A28).
 - **Root cause:** Not applicable.
 - **Recommended fix:** Keep; harden the exceptions through FX-04.
@@ -514,10 +534,10 @@ Status: **Partly handled**. Severity M, likelihood L. Fix: FX-18, FX-19.
 
 Status: **Handled**. Severity L, likelihood M. Fix: FX-26.
 
-- **What happens today:** This case is the one in which the exit **was stored**. `HarborMetricsRecorder.OnExitedAsync` writes it to `harbor_jobs` before the callback, and `AgentLifecycleHandler.ReplayRecordedExitAsync` replays it, waiting up to `RecordedExitReplayWait` (10 minutes) for the Harbor. When the Admiral dies before `OnMessageAsync` has finished, or before the acknowledgement has reached the Harbor, the Harbor sends the exit again. When the write itself fails, the exit is acknowledged without being stored, and that is A29, not this case.
+- **What happens today:** This case is the one in which the exit **was stored**. `HarborMetricsRecorder.OnExitedAsync` writes it to `harbor_jobs` before the callback, and `AgentLifecycleHandler.ReplayRecordedExitAsync` replays it, waiting up to `RecordedExitReplayWait` (10 minutes) for the Harbor. When the Admiral dies before `OnMessageAsync` has finished, or before the acknowledgement has reached the Harbor, a Harbor on an acknowledged link sends the exit again. When the Admiral dies before the exit was stored on a Legacy link, it is lost (A30). When the write itself fails, the exit is acknowledged without being stored, and that is A29, not this case.
 - **Impact:** Small delay. If the Harbor stays away longer than 10 minutes the completion runs anyway and meets A14.
 - **Root cause:** Not applicable.
-- **Recommended fix:** Keep covered. FX-28 makes "stored" true for every acknowledged exit.
+- **Recommended fix:** Keep covered. FX-28 makes "stored" true for every acknowledged exit. An exit on a Legacy link is A30.
 - **Rejected:** Nothing to reject.
 - **Test:** Crash between a successful row update and the callback; reload and expect one completion. The failed update is tested in A29.
 
@@ -712,12 +732,23 @@ Status: **Not handled**. Severity H, likelihood L. Fix: FX-28.
 
 Status: **Partly handled**. Severity M, likelihood L. Fix: FX-28.
 
-- **What happens today:** `HarborMetricsRecorder.OnExitedAsync` catches a failed read or `HarborJobs.UpdateAsync` and logs "could not record exit of job". `ApplyMessageAsync` then forgets the job and calls the listener, and `OnMessageAsync` advances the sequence. The next heartbeat answer acknowledges it, and the Harbor deletes the exit from its outbox. Without a restart the listener completes the mission. With a restart before the completion is stored, the row is still open, and there are two ways on. If the process id is still on the mission, the job is restored as running, the Harbor does not list it, and after `VanishedJobGrace` it is reported as failed. If the exit had been claimed, which clears the process id, restore skips the mission and startup treats it as interrupted.
+- **What happens today:** This case is an acknowledged link (2.2). `HarborMetricsRecorder.OnExitedAsync` catches a failed read or `HarborJobs.UpdateAsync` and logs "could not record exit of job". `ApplyMessageAsync` then forgets the job and calls the listener, and `OnMessageAsync` advances the sequence. The next heartbeat answer acknowledges it, and the Harbor deletes the exit from its outbox. Without a restart the listener completes the mission. With a restart before the completion is stored, the row is still open, and there are two ways on. If the process id is still on the mission, the job is restored as running, the Harbor does not list it, and after `VanishedJobGrace` it is reported as failed. If the exit had been claimed, which clears the process id, restore skips the mission and startup treats it as interrupted.
 - **Impact:** A finished run is repeated and charged as a lost process or a restart. Its files stay in the dock; its exit code is gone on both sides. Other kinds of job lose their result in the same way.
 - **Root cause:** The acknowledgement means "handled in memory", while the Harbor takes it as "stored".
-- **Recommended fix:** Store the exit first and let a failure through. The write is tried three times within 10 seconds, which is below the time after which a link counts as dead. Then the exception leaves `OnMessageAsync` before the job is forgotten, before the listener is called and before the sequence moves. The link ends, the Harbor reconnects and sends the exit again, as it does today for a handler that throws. The stop and first-output notes in memory are removed only after the write.
+- **Recommended fix:** Store the exit first and let a failure through. The write is tried three times within 10 seconds, which is below the time after which a link counts as dead. Then the exception leaves `OnMessageAsync` before the job is forgotten, before the listener is called and before the sequence moves. The link ends, the Harbor reconnects and sends the exit again, as it does today on an acknowledged link for a handler that throws. On a Legacy link there is nothing left to send, so ending the link would be useless; the Admiral does what A30 says instead. The stop and first-output notes in memory are removed only after the write.
 - **Rejected:** Acknowledging and keeping the exit in the Admiral's memory for a later write. A restart loses exactly that copy.
 - **Test:** `exit_row_failure_is_not_acknowledged`: make the database refuse the update of `harbor_jobs`, deliver an exit with an outbox sequence, then a heartbeat. Expect that `LastJobSequence` has not moved, the listener was not called and the job is still owned; on today's code the sequence moves. Then reload manager and lifecycle handler from the same database, allow the write, reconnect and replay. Expect the stored exit code, one completion and no relaunch. The same with the restart before the replay and with a refused read.
+
+#### A30 Exit sent on a link that does not acknowledge
+
+Status: **Not handled**. Severity M, likelihood L. Fix: FX-28.
+
+- **What happens today:** A link is in Legacy mode when `HeartbeatIntervalMs` is 0, passed on by `HarborLinkHost`, or when the handshake answer has no `LastJobSequence` (2.2). `HarborLinkClient.SendPumpAsync` calls `HarborJobOutbox.MarkSent` as soon as the transport has taken the message, and in this mode that deletes it. The exit then exists only in the Admiral's memory. When the Admiral ends before the exit is stored, or the database refuses the row and the Admiral restarts before the completion is stored, nothing on either side has the exit. The restored job is not in the Harbor's list, and after `VanishedJobGrace` it is reported as failed. An error that ends the link does not help either: the Harbor reconnects without the exit, and the same report follows. `HarborJobOutboxSuite` `outbox_acknowledgement_modes` proves the deletion for the outbox alone. The rest was read, not run.
+- **Impact:** As A29: a finished run is repeated and charged. Withholding the acknowledgement cannot prevent it. Output sent just before the end is lost in the same way.
+- **Root cause:** The confirmation travels in the heartbeat answer, so without heartbeats, or with an older peer, "sent" has to count as "arrived".
+- **Recommended fix:** Two steps. (1) Server only (1.9): the Admiral knows such a link from the handshake (`HeartbeatIntervalMs` 0, or no `JobOutboxEpoch`). When the exit row is refused there, it does not end the link. It keeps the exit in memory with the job still owned, does not report the job as vanished, tries the write again until it succeeds, and only then calls the listener. This covers a database outage while the Admiral lives. It does **not** cover a restart in that time. The Harbor page and the log say "this link does not confirm results" with the reason. (2) New Harbor and Admiral (1.11): a message `jobAck`, sent after the row is stored, makes the acknowledgement independent of heartbeats. Then a current Harbor with heartbeats off gets the guarantee of A29. A peer without it stays at step 1 until it is updated.
+- **Rejected:** Refusing a Harbor with heartbeats off or an older one. It would strand its running agents (D04). Also rejected: keeping sent messages without any acknowledgement, because the outbox would only grow and drop its oldest output.
+- **Test:** `legacy_link_exit_row_failure`, with the real `HarborLinkClient` and outbox, once with `HeartbeatIntervalMs` 0 and once with an answer without `LastJobSequence`. Let the transport take the exit, refuse the row, and check that the outbox is empty. (a) Allow the write without a restart: expect the stored exit code and one completion. (b) Restart before the write: expect the documented limit, which is one reported loss, one resume in the same dock and the warning. (c) With `jobAck` on both sides and heartbeats 0: expect the exit still in the outbox, sent again after the restart, one stored end, one completion and no relaunch.
 
 ### 5.3 Group B. Admiral restart, other work
 
@@ -1090,12 +1121,12 @@ Status: **Partly handled**. Severity M, likelihood M. Fix: FX-24, FX-12.
 
 Status: **Not handled**. Severity H, likelihood L. Fix: FX-12, FX-13.
 
-- **What happens today:** `HarborDockManager.ProvisionAsync` rolls back when it fails, but a crash skips the rollback. `ReclaimAsync` may have removed the registration and part of the files. Nothing looks at the docks folder at start.
+- **What happens today:** Cleanup exists only inside the two helpers that add the worktree. `GitWorktreeProvisioner.CreateWorktreeCoreAsync` (own clone) and `HarborDockManager.AddWorktreeFromCheckoutAsync` (a person's checkout) try to remove the worktree and a new branch when a step of their own fails, and ignore errors of that removal. `HarborDockManager.ProvisionAsync` itself has no rollback. On the clone path it reads HEAD after the helper has returned; when that throws or gives nothing, it answers "failed" and the worktree stays, registered and holding the branch. `DockService.ProvisionOnHarborAsync` then writes no dock row. So an ordinary failure can leave the state of A03 without any crash, and a crash skips the helpers' cleanup as well. `ReclaimAsync` may have removed the registration and part of the files. Nothing looks at the docks folder at start.
 - **Impact:** As A03: a branch held by a directory no one knows, or a dock whose files are partly gone and which then fails recovery (A26).
-- **Root cause:** No start-up check on the Harbor side.
-- **Recommended fix:** A local journal of dock operations and an inventory sent after the handshake.
+- **Root cause:** No start-up check on the Harbor side, and no owner of the cleanup once the helper has returned.
+- **Recommended fix:** A local journal of dock operations and an inventory sent after the handshake (FX-12, FX-13). A provision that fails after the worktree was added removes it again, or reports it as left over with its path, so that the Admiral has a row for it.
 - **Rejected:** Deleting unknown directories at start. They may hold the only copy of work.
-- **Test:** Kill between `worktree add` and the setup steps; expect the next request with the same operation id to complete it.
+- **Test:** Kill between `worktree add` and the setup steps; expect the next request with the same operation id to complete it. Without a kill: a git double that adds the worktree and then gives no HEAD, and one that throws there. On today's code the worktree stays without a row. Expect no leftover, or one that is reported; then restart both sides and expect the reconciler to leave one worktree or none, with the branch free.
 
 #### C11 Scratch folders pile up
 
@@ -1255,14 +1286,14 @@ Status: **Partly handled**. Severity M, likelihood L. Fix: FX-04, FX-22.
 
 #### D09 Late return of a job that is still owned
 
-Status: **Handled**. Severity L, likelihood M. Fix: FX-26.
+Status: **Partly handled**. Severity M, likelihood M. Fix: FX-29, FX-26.
 
-- **What happens today:** The end of `HarborDisconnectGraceMinutes` does not take ownership away. Before it, the captain is held as unreachable, and a return only restarts the stall clock. After it, `AdmiralCaptainHealthCheck` runs the run time, stage budget and stall checks. If one wants to stop the agent, `HarborConnectionManager.StopJobAndConfirmAsync` fails without a link, `CaptainLinkMonitor.RecordUnconfirmedStopAsync` records a waiting stop, and the check returns. That is so below and above the recovery limit. The mission stays InProgress with its captain and dock, its listener stays, and no other agent is started. `OwnedJobIds` is built from listeners, so the job is owned at the handshake and is **not** killed there. Then `CaptainLinkMonitor.ReconcileAfterReconnectAsync` decides. Activity since the stop was requested cancels the stop, and `CloseEpisodeAsync` gives the attempts back. A job that runs and was silent gets the stop again, and recovery goes on in the same dock only after its exit is confirmed. A job that ended is settled by its replayed exit, or as vanished.
-- **Impact:** None for a working agent. A silent one is replaced once.
-- **Root cause:** Not applicable. Hypothesis: output from before the stop request that is replayed after the reconnect counts as activity, because the heartbeat takes the Admiral's time of receipt; a stuck agent would then be kept for one more stall period. Confirm with a job whose only stored output is older than the request.
-- **Recommended fix:** Keep, and pin the three ends in the fault matrix.
+- **What happens today:** The end of `HarborDisconnectGraceMinutes` does not take ownership away. Before it, the captain is held as unreachable, and a return only restarts the stall clock. After it, `AdmiralCaptainHealthCheck` runs the run time, stage budget and stall checks. If one wants to stop the agent, `HarborConnectionManager.StopJobAndConfirmAsync` fails without a link, `CaptainLinkMonitor.RecordUnconfirmedStopAsync` records a waiting stop, and the check returns. That is so below and above the recovery limit. The mission stays InProgress with its captain and dock, its listener stays, and no other agent is started. `OwnedJobIds` is built from listeners, so the job is owned at the handshake and is **not** killed there. Then `CaptainLinkMonitor.ReconcileAfterReconnectAsync` decides. Activity since the stop was requested cancels the stop, and `CloseEpisodeAsync` gives the attempts back. **Only the episode is taken back, not what the stop call did before it failed: the agent has lost its token, and its exit will be ignored. That is D15.** A job that runs and was silent gets the stop again, and recovery goes on in the same dock only after its exit is confirmed. A job that ended meanwhile is settled by its replayed exit (A30 for a Legacy link) or as vanished, provided that no stop was tried; after a tried stop the exit is ignored as well (D15).
+- **Impact:** None when the Harbor returns before a stop was tried. A silent agent is replaced once. A working agent goes on, but after a tried stop it cannot hand in its work (D15), and past the grace a stop has usually been tried, because the stall limit is normally shorter.
+- **Root cause:** Keeping ownership is right and works. Taking back a stop is incomplete (D15). Hypothesis: output from before the stop request that is replayed after the reconnect counts as activity, because the heartbeat takes the Admiral's time of receipt; a stuck agent would then be kept for one more stall period. Confirm with a job whose only stored output is older than the request.
+- **Recommended fix:** Keep the ownership rule, make the cancelled stop leave nothing behind (FX-29), and pin the three ends in the fault matrix.
 - **Rejected:** Giving up ownership when the grace ends. It would kill healthy agents at the handshake and allow a second agent.
-- **Test:** `HarborUnreachableCaptainSuite` has `reconnect_cancels_stop_for_working_job`, `reconnect_redelivers_stop_to_stuck_job` and `reconnect_with_exited_job_waits_for_its_exit`. Add each with a real handshake after the grace: the working job is in `OwnedJobIds`, goes on under the same job id and has its attempts back; the silent job gets one stop, and its replacement starts only after the exit; no launch happens while the link is down.
+- **Test:** `HarborUnreachableCaptainSuite` has `reconnect_cancels_stop_for_working_job`, `reconnect_redelivers_stop_to_stuck_job` and `reconnect_with_exited_job_waits_for_its_exit`. They prove the decision only: `HarborUnreachableFixture` stops through the connection manager directly and has neither `AgentLifecycleHandler` nor `RemoteAgentRuntime`, so they pass while D15 is broken. Add each with a real handshake after the grace: the working job is in `OwnedJobIds`, goes on under the same job id and has its attempts back; the silent job gets one stop, and its replacement starts only after the exit; no launch happens while the link is down.
 
 #### D10 Work of the old id does not move to the new one
 
@@ -1279,12 +1310,12 @@ Status: **Not handled**. Severity H, likelihood L. Fix: FX-27, FX-13.
 
 Status: **Partly handled**. Severity M, likelihood L. Fix: FX-15, FX-16.
 
-- **What happens today:** The Harbor retries every 3 seconds and shows Refused with the reason, or an error. An Admiral that finds the vault key missing refuses to make a new one (docs/OPERATIONS.md). Agents go on until they end.
+- **What happens today:** There are two waits (`HarborLinkHost.RunAsync` with `HarborReconnectPolicy`). A link that dropped or could not be made is tried again after 3 seconds, every time (`AfterDrop`). A handshake that the Admiral **refused** is tried again after 10, 20, 40, 80 and 160 seconds and then every 5 minutes (`AfterRefusal`); a drop or failed connection in between starts that count again. The Harbor never gives up, and shows Refused with the reason, or an error. After the cause is gone it can therefore take up to 5 minutes until it links. An Admiral that finds the vault key missing refuses to make a new one (docs/OPERATIONS.md). Agents go on until they end.
 - **Impact:** Results wait in memory (C05).
 - **Root cause:** A person must act, but only the Harbor window says so.
 - **Recommended fix:** The disk outbox removes the danger; the app shows a system notification after 5 minutes with work waiting.
 - **Rejected:** Discovery of a new address.
-- **Test:** Refuse a Harbor with a finished job for an hour, then accept it; expect the result.
+- **Test:** Refuse a Harbor with a finished job for an hour, then accept it; expect the waits 10, 20, 40, 80, 160 and then 300 seconds, a link within 5 minutes of the change, and the result. The same with an address that does not answer; expect 3 seconds each time and a link within 3 seconds. `HarborProtocolVersionSuite` `refusal_waits_grow_and_reset` covers the policy alone.
 
 #### D12 Early signal ends the process
 
@@ -1318,6 +1349,32 @@ Status: **Partly handled**. Severity M, likelihood L. Fix: FX-06, FX-17.
 - **Recommended fix:** Verdict `Superseded` only when a stored fact says so (another run, a cancel, a retired Harbor): the Harbor stops the job, commits leftovers to a preserved ref and reports the ref. The mission shows "a second result exists". Everything else is `Undecided` and goes to quarantine (6.2).
 - **Rejected:** Letting both run.
 - **Test:** Break the link between launch and start, wait for the timeout, let the mission run elsewhere, then return with commits and uncommitted files; expect a stop with the reason superseded and a listed ref. The same return after a skipped restore expects quarantine and no kill.
+
+#### D15 A cancelled stop leaves its marks
+
+Status: **Not handled**. Severity H, likelihood M. Fix: FX-29.
+
+- **What happens today:** A mission's Harbor is away longer than the grace, the stall check asks for a stop, and `ArmadaServer` has wired that to `AgentLifecycleHandler.HandleStopAgentAsync`. Before anything is confirmed, three marks are set:
+  1. `HandleStopAgentAsync` revokes the run token first (`RevokeRunTokenAsync`). Nothing in the code takes a revocation back.
+  2. `RemoteAgentRuntime.StopAndConfirmAsync` sets `StopRequested` on the runtime object, whose setter is private and is never set to false for a running job.
+  3. `HarborConnectionManager.StopJobAndConfirmAsync` calls `HarborMetricsRecorder.OnStopRequestedAsync`, which notes the stop in memory and writes `StopRequested` to the `harbor_jobs` row. Only then does it look for a link and throw "Harbor is disconnected".
+
+  The Harbor returns, the agent has been active, and `CaptainLinkMonitor.CloseEpisodeAsync` closes the episode and gives the attempts back. The three marks stay. From then on:
+  - Every call with the token is refused by `RunTokenService.ResolveAsync` ("The run this token belongs to is over"), so the agent cannot submit its result or verdict.
+  - Its exit, also exit 0 and also one replayed at the reconnect, reaches the observer in `AgentProcessLiveness.ObserveMissionRuntime`, which sees `StopRequested`, forgets the process and returns. No completion runs. `RemoteAgentRuntime.OnExited` has removed the process handle, so the next health check (`AdmiralCaptainHealthCheck.HealthCheckCaptainAsync`) finds no process, takes it as exit -1 and repeats the run in the same dock, charged as ProcessExit (3 by default). When that allowance is spent, the mission fails.
+  - An Admiral restart does not heal it. With the row still open, `RestoreHarborMissionsAsync` hands `StopRequested` to `RemoteAgentRuntime.Reattach`, and the exit is ignored again. With the row ended, restore skips the mission, and `AdmiralStaleCaptainCleanup.CleanupAsync` repeats the run as an AdmiralRestart. The token stays revoked in the database.
+
+  An agent that ended during the outage, after the tried stop, is ignored in the same way. A stop for the maximum run time takes the same path, but the next check asks for it again over the link, so there the harm is limited to an agent that finishes in between. A cancel or recall by a person that is refused sets the same marks without any episode (F07). All of this was read in the source and not run.
+- **Impact:** A healthy agent works on for up to hours, its result cannot be delivered, and its finished run is thrown away and repeated or failed. Files and commits stay in the dock. The events say "Resumed", which hides the harm.
+- **Root cause:** The effects of a stop are applied when it is asked for and not when it is confirmed, and "cancel the stop" knows only the monitor's own state.
+- **Recommended fix:** FX-29. (1) The token is revoked only after the stop is confirmed. (2) Without a link nothing is recorded: `StopJobAndConfirmAsync` checks the link first, then writes the intent, then sends. The waiting stop is already durable as the monitor's episode. (3) A stop that was sent and then taken back is withdrawn everywhere: job row, recorder note, pending wait and runtime flag, in that order, before the episode is closed. When the row cannot be written, the episode stays open and the next check tries again. It is withdrawn only while the Harbor lists the job as running, and over an unbroken link only after the 10 seconds that the Harbor has for the stop. (4) An exit without a standing intent takes the normal way. With a standing intent and a caller that waits for it, the caller has it, as today. With a standing intent and nobody waiting, exit 0 completes the mission once, through the existing claim (`TryClaimProcessExitAsync`), and any other code counts as the confirmation that the stop was waiting for. (5) Restore follows the same rules for ended rows.
+- **Rejected:** Issuing a new token when the stop is cancelled. The running agent got the old one in its MCP configuration at launch (`AgentLaunchPlanner`), and nothing can hand it another. Also rejected: clearing `RevokedUtc`, since a revocation that can be undone is no longer one; and ignoring stop marks altogether, which would let a confirmed stop be counted as a crash.
+- **Test:** In `AgentLifecycleHandlerSuite`, with the real `HandleStopAgentAsync`, `RemoteAgentRuntime`, `ObserveMissionRuntime` and `RunTokenService`, on SQLite and PostgreSQL. All fail on today's code.
+  - `cancelled_stop_lets_agent_submit_and_complete`: launch with a token, drop the link past the grace, let the stop fail, reconnect with activity. Expect `ResolveAsync` to accept the token, a submission to be stored, `StopRequested` false on the row, and exit 0 to give one completion, no relaunch and no allowance spent.
+  - `cancelled_stop_exit_replayed_on_reconnect`: the agent ends with 0 while the link is down, after the failed stop. Expect one completion from the replayed exit.
+  - `cancelled_stop_survives_admiral_restart`: rebuild manager and lifecycle handler from the same database after the cancel and before the exit; again after the exit was stored and before its completion; and with a row write refused during the withdrawal. Expect one completion each time.
+  - `refused_cancel_leaves_no_trace`: a person's cancel is refused without a link; the agent then submits and completes.
+  - Guards that must stay green: `unconfirmed_stop_is_restored_until_owned_exit` and `restored_stop_intent_suppresses_late_exit` (exit 137 with a standing intent is no crash), and a confirmed stop still ends the token.
 
 ### 5.6 Group E. Dock and branch ownership
 
@@ -1523,14 +1580,14 @@ Status: **Partly handled**. Severity M, likelihood M. Fix: FX-17.
 
 #### F07 Cancel is refused or partial
 
-Status: **Partly handled**. Severity M, likelihood M. Fix: FX-06, FX-16.
+Status: **Partly handled**. Severity M, likelihood M. Fix: FX-29, FX-06, FX-16.
 
-- **What happens today:** Cancelling a mission returns 409 when the stop cannot be confirmed. Cancelling a voyage leaves running missions going and lists them. A stop that the health check asked for is kept as an episode and sent again by `CaptainLinkMonitor` after the reconnect. A stop that a person asked for is not: `AdmiralService.CancelMissionAsync` throws, and `CaptainService.RecallAsync` writes "Recall deferred" on the mission and throws. After the reconnect the agent works on, and the person must ask again. For a Harbor that never returns see D13.
+- **What happens today:** Cancelling a mission returns 409 when the stop cannot be confirmed. Cancelling a voyage leaves running missions going and lists them. A stop that the health check asked for is kept as an episode and sent again by `CaptainLinkMonitor` after the reconnect. A stop that a person asked for is not: `AdmiralService.CancelMissionAsync` throws, and `CaptainService.RecallAsync` writes "Recall deferred" on the mission and throws. After the reconnect the agent works on, and the person must ask again. The refusal says that nothing was cancelled, but the attempt has already revoked the agent's token and marked its job, so what the agent finishes is ignored (D15). For a Harbor that never returns see D13.
 - **Impact:** The person cannot say "I do not want this any more" and leave.
 - **Root cause:** Cancel means "stopped now" instead of "will be stopped".
-- **Recommended fix:** Accept as "Cancelling, waiting for Harbor X" and deliver through the job verdict at the handshake.
+- **Recommended fix:** First, a refused cancel changes nothing (FX-29). Later, accept it as "Cancelling, waiting for Harbor X" and deliver it through the job verdict at the handshake.
 - **Rejected:** Reporting Cancelled while an agent still works.
-- **Test:** Cancel offline, reconnect without asking again; the job stops, commits are kept.
+- **Test:** `refused_cancel_leaves_no_trace` (D15). After FX-06: cancel offline, reconnect without asking again; the job stops, commits are kept.
 
 #### F08 Purge does not clean up
 
@@ -1745,16 +1802,16 @@ Status: **Partly handled**. Severity M, likelihood L. Fix: FX-14, FX-15.
 - **Rejected:** Blocking rebuilds with migrations. Also a restore of the database by the watcher without a person, because it discards writes.
 - **Test:** Rebuild with a mission running. Automatic: a new slot that migrates and then fails its health check. By a person: `RollbackAsync` with an equal schema (no restore), a newer one (restore, writes after the cutover gone, the warning shown) and a missing backup (refused).
 
-#### H07 No drain for one Harbor
+#### H07 One Harbor can be closed to new work by hand only
 
-Status: **Not handled**. Severity M, likelihood M. Fix: FX-14, FX-07.
+Status: **Partly handled**. Severity M, likelihood M. Fix: FX-14, FX-07.
 
-- **What happens today:** Nothing tells the Admiral "do not send more work here, I am leaving in ten minutes". The router uses a Harbor until its link is gone.
-- **Impact:** New work starts on a computer that is about to be closed.
-- **Root cause:** No such state.
-- **Recommended fix:** Harbor state `Draining`, set in the app or on the server; routing skips it; the app says when it is empty.
-- **Rejected:** Disabling the Harbor. That also cuts its running work off.
-- **Test:** Drain a Harbor with one job; no new job arrives, the job finishes, the state becomes Idle.
+- **What happens today:** A pause for one Harbor exists: Disable, on the dashboard's Harbors page, `POST /api/v1/harbors/{id}/disable`, or the MCP tool `set_harbor_enabled`. `HarborService.SetEnabledAsync` only stores `Enabled=false`. It stops no job, does not close the link and takes no ownership away; output and exits of running jobs are still accepted. `HarborRouter.Select` leaves the Harbor out for new work, and a reconnect keeps the setting. docs/HARBOR.md calls it a soft off-switch. What is missing: it has no deadline and no "empty now" sign, it must be undone by hand, the Harbor app does not offer it at Quit, and nothing ties it to a restart. Two limits: work that is tied to a dock on this Harbor, such as a next stage, is refused with "is disabled; enable it to continue" and waits; and the setting is read when work is routed, so a launch that was already routed there still arrives.
+- **Impact:** Those who know it can empty a Harbor safely. Others close the app while work still arrives. A Harbor that nobody enables again stays idle.
+- **Root cause:** The routing part exists; the steps around it do not.
+- **Recommended fix:** Build on it: a Harbor state `Draining` that the router treats like disabled, set in the app or on the server, with a deadline, the list of running jobs, a check for launches already under way before it says "empty", and an end by itself when the Harbor comes back.
+- **Rejected:** Setting `Enabled` itself for a drain. It is a person's lasting choice, and ending the drain would switch on a Harbor that somebody had switched off for another reason.
+- **Test:** What exists: disable a linked Harbor with one running job; no new mission is routed to it, link and ownership stay, the job's exit completes its mission, and a reconnect leaves it disabled. What is new: drain it with one job and one launch under way; "empty" appears only after both, and the state ends after the return while a disabled Harbor stays disabled.
 
 ## 6. Cross-cutting designs
 
@@ -1824,7 +1881,8 @@ A folder per job in the Harbor's data directory, readable by its owner only:
   output is flushed each second.
 - `ack`: the last sequence that the Admiral confirmed.
 
-At start the Harbor reads all folders, continues sequence numbers and the epoch, and sends what is not confirmed. The limit is
+At start the Harbor reads all folders, continues sequence numbers and the epoch, and sends what is not confirmed. This needs a link that
+confirms, with or without heartbeats (`jobAck`, mission 1.11). To an Admiral that confirms nothing, a message counts as delivered once sent, as today. The limit is
 200 MiB per job and 2 GiB in total, oldest output first, with a marker for the gap. A folder is deleted one day after its last
 message was confirmed. Output can hold secrets, so the same redaction as in today's job log applies before writing.
 
@@ -1900,7 +1958,8 @@ Two layers. The ordered stop always runs. The drain is what an operator asks for
 5. Send each Harbor "Admiral restarting, back by about HH:MM", so that apps say so and no job is judged.
 6. Close the listener and links. Cancel the token. Dispose. Write "clean stop" with time and reason.
 
-**Drain** (`POST /api/v1/server/drain`, CLI, MCP, dashboard, also for one Harbor):
+**Drain** (`POST /api/v1/server/drain`, CLI, MCP, dashboard, also for one Harbor, where it adds deadline, progress and end to the routing
+pause that Disable already gives, H07):
 
 1. Preview: what runs, where, whether it survives, what it would cost.
 2. A hold on dispatch that knows it belongs to the drain.
@@ -1957,7 +2016,8 @@ Rejected: separate queries per client; a page that only lists problems (people a
 | Preserve before reset (FX-17) | For | Cheapest protection against loss. One checkpoint routine for restart, release, purge and supersede |
 | MCP relay in the Harbor (FX-25) | For | Hides an outage of a few minutes from agents, and protects the submit call at the end of a run |
 | Single-Admiral lease and database epoch (FX-23) | For | Small, and the only protection for D06 and D07 |
-| Durable job rows (FX-28) | For | Small, server only, and the base of restore, verdicts and the journal |
+| Durable job rows (FX-28) | For | Small and the base of restore, verdicts and the journal. Server only for acknowledged links; other links need `jobAck` on both sides for the full guarantee (A30) |
+| Stops that can be taken back (FX-29) | For | Small, server only. Effects of a stop follow its confirmation, so a cancelled one leaves nothing (D15) |
 | Retiring a Harbor by a person (FX-27) | For | The only honest end for an unconfirmed stop when the computer is gone |
 | High availability with several Admirals | Against | Locks, leases, links and landing assume one. The cost is out of proportion; short restarts that harm nothing reach the goal |
 | Moving a running agent to another host | Against | Logins, sessions and files are local |
@@ -1996,7 +2056,8 @@ Rejected: separate queries per client; a page that only lists problems (people a
 | FX-25 | MCP calls over an outage | 3.5 | B14, B15 |
 | FX-26 | Fault harness | 1.8, 6.7 | A01, A02, A11, A17, A18, A20, B03, B07, B10, B11, B12, B17, B21, C08, D09 |
 | FX-27 | Retire or replace a Harbor | 2.8, 6.6 | D10, D13 |
-| FX-28 | Durable job rows | 1.9 | A05, A28, A29 |
+| FX-28 | Durable job rows and confirmed exits | 1.9, 1.11 | A05, A28, A29, A30 |
+| FX-29 | Stops that can be taken back | 1.10 | D09, D15, F07 |
 
 ## 7. Phased plan
 
@@ -2005,12 +2066,13 @@ change means one new `*Schema.cs` file in `src/Armada.Core/Database` with one mi
 both `TableQueries.cs` files and to `Database.SchemaSource`, with tests on both. A new REST route also needs its WebSocket command,
 OpenAPI type and client method; a new MCP tool needs its line in `McpToolAuthorizationRegistry`.
 
-Order between phases: 1 first, and in it 1.9 before 1.4. 2 and 3 can run side by side after it. 4 needs 1. 5 needs 4 for the journal. 6 needs 3 for
+Order between phases: 1 first, and in it 1.9 before 1.4, 1.10 and 1.11. 2 and 3 can run side by side after it. 4 needs 1. 5 needs 4 for the journal. 6 needs 3 for
 verdicts.
 
 ### Phase 1. Stop the bleeding
 
-Goal: the defects that best explain the incident of section 3 are gone. Works with every Harbor of protocol 2.
+Goal: the defects that best explain the incident of section 3 are gone. Works with every Harbor of protocol 2,
+except 1.11, which needs a new Harbor and leaves older ones as they are after 1.9.
 
 | Mission | Fix | Size | Depends on |
 |---|---|---|---|
@@ -2023,6 +2085,8 @@ Goal: the defects that best explain the incident of section 3 are gone. Works wi
 | 1.7 | FX-08 True texts | S | - |
 | 1.8 | FX-26 Fault harness, first part | M | - |
 | 1.9 | FX-28 Durable job rows | S | - |
+| 1.10 | FX-29 Stops that can be taken back | S | 1.9 |
+| 1.11 | FX-28 Confirmed exits without heartbeats | S | 1.9 |
 
 **1.1 FX-01 Truthful reclaim.** Scope: `RemoveHarborDockAsync` returns Removed, NotConnected, Refused, Failed or NoAnswer. Only Removed
 sets `Active=false` and writes `dock.reclaimed`. Otherwise the row stays active with `State=Reclaiming` (the value exists but
@@ -2082,9 +2146,23 @@ Schema and protocol: none. Acceptance: the error of the incident gives the new r
 
 **1.8 FX-26 Fault harness, first part.** Scope: crash points for reclaim, provisioning, exit claim, check, direct landing, pull request
 and feedback; a Harbor double that can go offline at a chosen step; a database that refuses one chosen write; runs for A03, A05, A23, A24,
-A28, A29 and D09.
-Files: `CrashPointNames.cs`, `src/Test.Shared`. Schema and protocol: none. Acceptance: the new cases fail on today's code for the
-reasons given in this plan and pass after 1.1 to 1.4 and 1.9. The runs for D09 pass on today's code and stay as a guard.
+A28, A29, A30, C10, D09 and D15. `HarborUnreachableFixture` gets a variant that stops through the real `AgentLifecycleHandler` and `RemoteAgentRuntime`.
+Files: `CrashPointNames.cs`, `src/Test.Shared`. Schema and protocol: none. Acceptance: each new case fails on today's code for the reason given
+in this plan, and is marked with the mission that must make it pass. Until then the harness expects the failure, so the build stays
+green, and a case that passes early is reported:
+
+| Case | Must pass with |
+|---|---|
+| A23 | 1.1 and 1.3 |
+| A24 | 1.2 |
+| A05 | 1.4, after 1.9 |
+| A28, A29, and A30 part (a) | 1.9 |
+| D15, F07 (refused cancel) | 1.10 |
+| A30 part (c) | 1.11 |
+| A03, C10 | 4.2 when the operation was journaled, 4.4 for a leftover without a record. No mission of phase 1 changes them |
+
+A30 part (b) describes a limit and passes from 1.9 on. Of D09, only the ownership part passes on today's code (the job stays owned, one stop for a silent
+job, no launch while the link is down). It stays as a guard. A working agent that submits and ends after a cancelled stop is D15 and fails today.
 
 **1.9 FX-28 Durable job rows.** Scope: launch and exit rows move from the metrics recorder to a job record service whose errors reach the
 caller. Launch: the row is created inside the guarded part of `HarborConnectionManager.LaunchAsync`; on failure listener and owner are
@@ -2096,11 +2174,41 @@ that row, and falls back to the latest one only for missions without the id. Sta
 discovery and link samples stay best effort.
 Files: `HarborMetricsRecorder.cs`, `HarborConnectionManager.cs`, a new service in `src/Armada.Core/Services`, `AgentLifecycleHandler.cs`,
 `MissionLauncher.cs`, `src/Test.Shared`.
-Schema and protocol: none; a Harbor of any version sends an unacknowledged exit again. Tests, in `HarborMetricsRecorderSuite` and
-`HarborJobOutboxSuite`, on SQLite and PostgreSQL: `launch_row_failure_sends_nothing` and `exit_row_failure_is_not_acknowledged` (A28, A29). Both
-make the real insert or update fail, look at the sent launch or the acknowledged sequence, and then reload the state with new objects.
-Acceptance: no launch is sent without a stored row; no exit is acknowledged without a stored end; both tests fail on today's code; a
-database that is away for one minute loses no exit and repeats no run.
+On a link that does not acknowledge (`HeartbeatIntervalMs` 0 or no `JobOutboxEpoch` in the handshake, A30) the error does not end the link: the
+exit is kept in memory, the job stays owned and is not reported as vanished, and the write is repeated until it succeeds. Such a link
+is shown with a warning on the Harbor page.
+Schema and protocol: none. Guarantee by kind of link:
+
+| Link | Database refuses the exit for a while | Admiral ends before the exit is stored |
+|---|---|---|
+| Acknowledged: heartbeats on, sequences on both sides | Nothing lost: not confirmed, sent again | Nothing lost: sent again |
+| Legacy: heartbeats 0, or a peer without sequences | Nothing lost while the Admiral lives | **Exit lost, run repeated in its dock**, as today. 1.11 closes this for two updated sides |
+
+Tests, in `HarborMetricsRecorderSuite` and `HarborJobOutboxSuite`, on SQLite and PostgreSQL: `launch_row_failure_sends_nothing` (A28),
+`exit_row_failure_is_not_acknowledged` (A29) and `legacy_link_exit_row_failure` parts (a) and (b) (A30). They make the real insert or update fail after the
+transport send, look at the sent launch, the acknowledged sequence **and the Harbor's outbox**, and then reload the state with new objects.
+Acceptance: no launch is sent without a stored row; no exit is acknowledged without a stored end; A28 and A29 fail on today's code; a
+database that is away for one minute loses no exit and repeats no run on an acknowledged link, also with a restart in that minute, and on a
+Legacy link as long as the Admiral is not restarted in it.
+
+**1.10 FX-29 Stops that can be taken back.** Scope: the five rules of D15. `HandleStopAgentAsync` revokes the token after the confirmed stop.
+`StopJobAndConfirmAsync` checks the link before it records the intent. A new `WithdrawStopAsync` clears row, recorder note, pending wait and runtime
+flag; `CaptainLinkMonitor` calls it before it closes an episode as Resumed, and the stop handler calls it when the request could not be sent.
+The exit observer and `RestoreHarborMissionsAsync` use one rule for exits with a standing intent.
+Files: `AgentLifecycleHandler.cs`, `AgentProcessLiveness.cs`, `RemoteAgentRuntime.cs`, `HarborConnectionManager.cs`, `HarborMetricsRecorder.cs`,
+`CaptainLinkMonitor.cs`, `CaptainService.cs`, `ICaptainService.cs`, `src/Test.Shared`.
+Schema and protocol: none; `harbor_jobs` has the stop column, and the kill message stays as it is, so every Harbor works. A token that an older
+Admiral has already revoked stays revoked; such a run can only be judged by its exit and its text result.
+Acceptance: the tests of D15 pass, and the two named guards stay green; after a stop that was cancelled or refused, token, job row, recorder and
+runtime are as before it; a confirmed stop still ends the token and leads to one recovery.
+
+**1.11 FX-28 Confirmed exits without heartbeats.** Scope: a message `jobAck` with the last stored sequence, sent after the row is written. The Harbor
+announces `job-ack-v1`; the Admiral answers with `jobAcks: true` in the handshake answer. Only when both are there does the Harbor keep sent messages with
+heartbeats off. The heartbeat answer goes on carrying the sequence.
+Files: `HarborCapabilityFlags.cs`, `HarborHandshakeAck.cs`, a new message class in `src/Armada.Core/Harbor`, `HarborLinkClient.cs`,
+`HarborConnectionManager.cs`, docs/HARBOR_PROTOCOL.md. Schema: none. Compatibility: with one older side everything stays as after 1.9, warning included.
+Acceptance: `legacy_link_exit_row_failure` part (c); old Harbor with new Admiral and the reverse behave as part (b); the outbox does not grow on a link without
+acknowledgements.
 
 ### Phase 2. See it and control it
 
@@ -2110,7 +2218,7 @@ database that is away for one minute loses no exit and repeats no run.
 | 2.2 | FX-16 "Where things stand", server and dashboard | M | 1.2 |
 | 2.3 | FX-16 The same in CLI, terminal UI, MCP and Harbor app | S | 2.2 |
 | 2.4 | FX-14 Drain of the Admiral | M | 1.3, 2.1 |
-| 2.5 | FX-14 Drain of a Harbor | S | 2.4 |
+| 2.5 | FX-14 Drain of a Harbor, on top of Disable | S | 2.4 |
 | 2.6 | FX-17 Preserve before reset, server and Harbor | M | 1.1 |
 | 2.7 | FX-17 Continue or start over, voyage continue, preserved work list | M | 2.6 |
 | 2.8 | FX-27 Retire a Harbor | S | 1.1, 2.2 |
@@ -2129,9 +2237,10 @@ under a second.
 `StatusRoutes.cs`, `ServerRebuildService.cs`, `FreezeGate.cs`, `HarborLinkClient.cs`, the Helm server commands, `k3s/upgrade.sh`,
 `docker/update.sh`. Protocol: optional message `goodbye` with reason and expected return, only to Harbors that announce
 `goodbye-v1`; a Harbor can send `draining`. Older Harbors see a link loss, as today. Acceptance: a planned restart with ten running items
-spends no allowance and loses none; the hold is gone after the start.
+spends no allowance and loses none; the hold is gone after the start. For one Harbor, 2.5 extends the existing check in
+`HarborRouter.cs` and leaves `Enabled` alone; acceptance is the test of H07.
 
-**2.6 and 2.7 FX-17.** Schema: `docks.mission_id`, and `mission_attempts` gains branch, commit, dock and preserved ref if the existing
+**2.6 and 2.7 FX-17.** Schema: `docks.mission_id`, and the stored attempt (`stage_outcomes`, written by `MissionArchive.RecordAsync`) gains branch, commit, dock and preserved ref if the existing
 attempt data has no place for them (check first). Protocol: dock operation `Preserve`, announced as `dock-preserve-v1`; for an older
 Harbor the Admiral does it through git requests. Files: `MissionReviewService.cs`, `MissionRestartRules.cs`, `DockService.cs`,
 `HarborDockManager.cs`, `StageCheckRunner.cs`, `GitHistoryReader.cs`, `VoyageRetryCommand.cs`, purge in `MissionRoutes.cs` and
@@ -2188,7 +2297,7 @@ Schema: `operations` (section 6.1). Protocol: `operationId` on dock requests, op
 Harbor without it is inventoried through git and file requests, as `VesselCleanupService` does today. Files: a new journal service,
 `DockService.cs`, `HarborDockClient.cs`, `HarborDockManager.cs`, `VesselCleanupService.cs`, `LocalHarborJobRunner.cs`,
 `GitWorktreeProvisioner.cs`, then `MissionLauncher.cs`, `AdmiralProcessExitHandler.cs`, `MissionLandingHandler.cs`.
-Acceptance: each row of the table in 6.5 has a test; a kill at any point of a dock operation leads to one worktree or none within one
+Acceptance: the early cases A03 and C10 of 1.8 pass (4.2 and 4.4) and lose their mark; each row of the table in 6.5 has a test; a kill at any point of a dock operation leads to one worktree or none within one
 sweep; the reconciler never deletes the only copy of a change; a stale lock is removed and a live one is not.
 
 ### Phase 5. Close the gaps in completion, landing and single ownership
@@ -2211,7 +2320,7 @@ changes no row; after a restore dispatch is held and the differences are listed.
 
 | Mission | Fix | Size | Depends on |
 |---|---|---|---|
-| 6.1 | FX-18 Disk outbox and registry | M | 3.1 |
+| 6.1 | FX-18 Disk outbox and registry | M | 1.11, 3.1 |
 | 6.2 | FX-19 Supervisor on Linux and macOS, off by default | L | 6.1 |
 | 6.3 | FX-19 Windows, services, API-endpoint captains, relay | L | 6.2, 3.5 |
 | 6.4 | FX-20 Session resume for Claude Code missions | M | 1.5 |
@@ -2245,7 +2354,8 @@ no process is left without an owner after the last supervisor ends; a resumed se
 
 No test was found for: a reclaim that the Harbor does not confirm, a stop in the middle of any step, a next stage that starts before the
 release, turns on a Harbor over a restart, two Admirals, a restored backup, a Harbor restart with a running agent process, a job row that
-the database refuses, or a Harbor id that never returns.
+the database refuses, an exit on a link without acknowledgements that the Admiral fails to store, an agent that submits and ends after a cancelled
+stop, or a Harbor id that never returns.
 
 ### 8.2 Method
 
@@ -2298,10 +2408,15 @@ Failed writes and long absences, which the step table does not show. "Restart" i
 | Step | Before the restart | After the restart |
 |---|---|---|
 | Launch row refused (A28) | No launch sent, mission waits with a reason, no allowance spent | Launched once |
-| Exit row refused, then possible (A29) | Not acknowledged, link ends, exit sent again and stored | Same, one completion, no relaunch |
-| Exit row refused until the restart (A29) | Not acknowledged, listener not called | Exit sent again, one completion, no relaunch |
+| Exit row refused, then possible (A29), acknowledged link | Not acknowledged, link ends, exit sent again and stored | Same, one completion, no relaunch |
+| Exit row refused until the restart (A29), acknowledged link | Not acknowledged, still in the outbox, listener not called | Exit sent again, one completion, no relaunch |
+| Exit row refused, then possible (A30), heartbeats 0 or no `LastJobSequence` | Outbox empty, link stays, write repeated, one completion | Same, when the row was stored before the restart |
+| Exit row refused until the restart (A30), the same links, after 1.9 | Outbox empty, exit only in memory, warning on the Harbor | Limit: reported lost, resumed once in its dock |
+| Exit row refused until the restart (A30), heartbeats 0, both sides with `jobAck` (1.11) | Not confirmed, still in the outbox | Exit sent again, one completion, no relaunch |
 | Exit stored, listener not run (A11) | Acknowledged | Replayed from the row, one completion |
-| Return after the grace, job active (D09) | Stop cancelled, same job, attempts given back | Same |
+| Return after the grace, job active (D09, D15) | Stop cancelled, same job, attempts given back, token valid, no stop mark on row or runtime | Same |
+| The same job then submits and exits 0 (D15) | Submission accepted, one completion, no relaunch | Same, with the restart before the exit or between its row and its completion |
+| Job ended with 0 while away, after the tried stop (D15) | Replayed exit gives one completion | Same |
 | Return after the grace, job silent (D09) | One confirmed stop, then one relaunch in the same dock | Same |
 | Old id never returns (D13) | InProgress, one owner, no second launch, visible reason and "Retire" | Same; after "Retire" exactly one new launch |
 | Return after the job was superseded (D14) | Stopped with its reason, work preserved | Same |
@@ -2325,7 +2440,9 @@ Expected: all missions finish, no commit missing, no ghost worktree, no allowanc
 | `armada.restart.recoveries_spent` (planned, unplanned) | Counter | Zero for planned |
 | `armada.turns.interrupted` (reattached or not) | Counter | Reattached on a Harbor above 95 percent |
 | `armada.operations.open` (kind) and age | Gauge | None older than 15 minutes |
-| `armada.harbor.job_record_failures` (launch, exit) | Counter | Zero in normal operation; each one is followed by a refused launch or a repeated exit, never by a lost job |
+| `armada.harbor.job_record_failures` (launch, exit) | Counter | Zero in normal operation; each one is followed by a refused launch, a repeated exit or a repeated write; a lost exit only on a Legacy link with a restart (A30) |
+| `armada.harbor.links_unacknowledged` (reason) | Gauge | Zero once all Harbors are updated |
+| `armada.missions.exits_ignored` (intent) | Counter | Zero for exit 0 |
 | `armada.harbor.stops_unconfirmed` and age of the oldest | Gauge | Each older than the grace has a visible reason and action |
 | `armada.work.without_next_action` | Gauge | Always zero |
 | `armada.work.preserved_refs` | Counter | Equal to the number of dirty worktrees removed |
@@ -2373,16 +2490,22 @@ Nothing below needs new code.
 **Before you close, update or restart a Harbor**
 
 1. Look at its running jobs. All of them end, or are stopped at its next start.
-2. Let them finish. A server freeze also keeps new ones away.
+2. Disable the Harbor so that it gets no new work: the dashboard's Harbors page, or `POST /api/v1/harbors/{id}/disable`. Running jobs go on and
+   deliver their results. Wait until `GET /api/v1/harbors/{id}/jobs?open=true` is empty, look once more after a minute, and enable the Harbor again
+   after its start. Next stages that belong to its docks wait until then. A server freeze keeps new work away from all Harbors.
 3. Closing the window only hides the app. Quit ends it without a question.
 4. If the link was down, let it connect and stay up for a minute first, so that stored results are delivered.
+5. Leave `HeartbeatIntervalMs` above 0 (default 15000). With 0 the Harbor deletes a result as soon as it is sent, and an Admiral restart at that moment
+   loses it (A30).
 
 **When a Harbor stays away**
 
 1. A mission on it stays InProgress for as long as the Harbor is away, also after the grace. This is on purpose: its agent may still work.
 2. Bring the Harbor back **with the same Harbor ID** (shown in its settings). Keep its settings file when you reinstall. A new ID cannot
    confirm the old jobs.
-3. If the computer is gone for good, there is no supported way to free the mission today (D13). Start the work as a new mission from
+3. An agent that was away longer than the grace and works on after the return may be unable to submit, and its end may be ignored (D15). Look at
+   its dock and save its commits before the run is repeated.
+4. If the computer is gone for good, there is no supported way to free the mission today (D13). Start the work as a new mission from
    the last pushed commit. Do not delete the Harbor to solve it; that removes its job rows and not the block.
 
 **Before you restart a mission by hand**
@@ -2404,7 +2527,9 @@ restoring a backup while agents run.
 | The branch gate makes work wait that would have worked | Only docks on the same host, repository and branch count. A metric shows waits above 5 minutes |
 | Quarantine leaves two agents in one directory | The Harbor refuses a launch into a used directory, and the mission is not relaunched while its old job is undecided |
 | A reattached turn finishes an act that a person has repeated meanwhile | The conversation shows "reattaching" and queues new messages until it is settled |
-| A database that refuses exits for long closes the link again and again | Three tries first, then the normal reconnect; the exit stays with the Harbor, and `job.record_failed` tells a person |
+| A database that refuses exits for long closes the link again and again | Three tries first, then the normal reconnect; the exit stays with the Harbor, and `job.record_failed` tells a person. On a Legacy link the link stays up and the Admiral holds the exit (A30) |
+| A Harbor with heartbeats off or an old version is believed to be safe | Warning on the Harbor page and a metric until both sides have `jobAck` (1.11) |
+| A token stays valid while a stop waits for confirmation | The agent is still running and may work then; a confirmed stop, a cancel, a freeze and the mission's status still end it |
 | A person retires a Harbor whose agent still works | The list of running missions is shown first; if it returns, its work is preserved and shown as a second result |
 | The ordered stop hangs | Hard limit below the platform's grace; the journal covers the rest |
 | The reconciler deletes something it should not | Report only for two weeks; preserve before delete; only Armada's folder and branches |
@@ -2420,6 +2545,7 @@ restoring a backup while agents run.
 |---|---|
 | Should an unknown job be kept or stopped when nobody decides within 15 minutes? | Stop it gracefully and preserve its files. An agent without an owner costs money and has nobody to report to |
 | Should a Harbor be given up after some time without a person? | No. Time does not prove that its agent stopped. Show the age and offer "Retire Harbor" to an administrator |
+| Should heartbeats of 0 stay allowed? | Yes, with a warning until 1.11. Refusing them would strand running agents |
 | Should a mission wait when its job row cannot be written? | Yes. A database that refuses this write will refuse the result as well |
 | Should a turn be repeated by itself when its Harbor does not return? | No. Offer Continue. A turn can act on the world |
 | May the reconciler delete a clean, fully committed ghost worktree without asking? | Yes, after the report-only period. Its commits are on the branch |
@@ -2439,7 +2565,8 @@ restoring a backup while agents run.
 
 - The Admiral's log and the three black box entries of the incident could not be read from this mission. The chain of causes in section 3.3 is
   therefore a hypothesis, the clock offset included.
-- The results in A28, A29, D13 and D14 come from reading the code. No write was made to fail and no Harbor was kept away.
+- The results in A28, A29, A30, C10, D09, D11, D13, D14, D15 and H07 come from reading the code. No write was made to fail, no Harbor was kept away, disabled
+  or refused, and no cancelled stop was produced.
 - Behaviour that depends on the operating system (launchd groups, broken pipes per CLI, Windows file locks) is marked as hypothesis or
   named as something to test.
 - Third-party behaviour (MCP sessions in the server library, CLI reaction to dropped calls) was not tested.
