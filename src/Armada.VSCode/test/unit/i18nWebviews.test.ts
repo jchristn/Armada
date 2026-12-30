@@ -21,7 +21,7 @@ const SOURCES: Array<[file: string, drawn: boolean]> = [
   ['src/surfaces/ask/askView.ts', false], ['src/surfaces/ask/askViewModel.ts', false], ['src/surfaces/ask/chatWords.ts', false],
   ['src/surfaces/ask/conversationsTree.ts', false], ['src/surfaces/ask/conversationNodes.ts', false], ['src/surfaces/ask/conversationMoves.ts', false],
   ['src/surfaces/ask/conversationsStore.ts', false], ['src/surfaces/ask/folderCommands.ts', false], ['src/surfaces/ask/folderDelete.ts', false],
-  ['src/surfaces/ask/executivePicker.ts', false], ['src/surfaces/ask/proposalAnswers.ts', false],
+  ['src/surfaces/ask/executivePicker.ts', false], ['src/surfaces/ask/proposalAnswers.ts', false], ['src/surfaces/ask/questionAnswers.ts', false],
   ['src/surfaces/blackbox/entryHtml.ts', true], ['src/surfaces/blackbox/entryView.ts', false],
   ['src/surfaces/ops/detailHtml.ts', false], ['src/surfaces/ops/detailPages.ts', true], ['src/surfaces/ops/detailPanels.ts', false],
   ['src/surfaces/ops/extraCommands.ts', true], ['src/surfaces/ops/formPanel.ts', false], ['src/surfaces/ops/usageCost.ts', true],

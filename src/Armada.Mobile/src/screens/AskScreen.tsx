@@ -2,13 +2,14 @@ import { Stack, useFocusEffect, useNavigation, useRouter, type Href } from 'expo
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Keyboard, Linking, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import type { Conversation, ConversationFolder, TrackedWork, CaptainToolAccessResult } from 'armada-ai-client/types/models';
+import type { Conversation, ConversationFolder, ConversationQuestionAnswerResult, ConversationQuestionSet, TrackedWork, CaptainToolAccessResult } from 'armada-ai-client/types/models';
 import { jobTitle } from '@dashboard/lib/employees';
 import { readinessNote } from '@dashboard/lib/turnReadiness';
 import { useTurnReadiness } from '@dashboard/lib/useTurnReadiness';
 import { askCaptainAccess, instructionsDocUrl } from '@dashboard/lib/askCaptain';
 import { randomGreeting } from '@dashboard/lib/askGreetings';
 import { workRoute } from '@dashboard/lib/askWork';
+import { isOpenSet } from '@dashboard/lib/conversationQuestions';
 import { folderPath, isWithinFolder } from '@dashboard/lib/conversationFolders';
 import { fallbackReasonText } from '@dashboard/lib/cliPermissions';
 import { runLocalCommand, type AskCommandOutcome, type AskLocalCommand } from '@dashboard/lib/askCommands';
@@ -66,11 +67,11 @@ const HIGHLIGHT_MS = 2000;
  * Talking to an executive (the dashboard's Executives page): the executive's conversations and the open one, with a bar
  * that says whom the person talks to and switches to another executive. Phones show one at a time: the list, or a
  * conversation whose back arrow (top left, beside its title) always leads to the list; tablets show both side by side.
- * `routeShowList` (/executives?list=1) opens on the list. Conversations
+ * `routeShowList` (/executives?list=1) opens on the list, `routeQuestionSetId` (/conversations/:id?question=) at a question card. Conversations
  * stream captain replies, show approval cards for state-changing actions and CLI permission cards, and follow the
  * work they start with live cards and milestone messages, all from owner-scoped `ask.*` socket events.
  */
-export function AskScreen({ routeConversationId, routeExecutiveId = null, prefill = null, routeShowList = false }: { routeConversationId: string | null; routeExecutiveId?: string | null; prefill?: string | null; routeShowList?: boolean }) {
+export function AskScreen({ routeConversationId, routeExecutiveId = null, prefill = null, routeShowList = false, routeQuestionSetId = null }: { routeConversationId: string | null; routeExecutiveId?: string | null; prefill?: string | null; routeShowList?: boolean; routeQuestionSetId?: string | null }) {
   const { t, formatDateTime } = useLocale();
   const { colors } = useTheme();
   // Sidebar navigation (no header bell) vs. list and conversation side by side (pane width).
@@ -104,7 +105,8 @@ export function AskScreen({ routeConversationId, routeExecutiveId = null, prefil
   const [renameOpen, setRenameOpen] = useState(false);
   const [renameValue, setRenameValue] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<Conversation | null>(null);
-  const [highlightedWorkId, setHighlightedWorkId] = useState<string | null>(null);
+  // The card a jump went to, by the id of its work or question set.
+  const [highlightedId, setHighlightedId] = useState<string | null>(null);
   const [toolsFor, setToolsFor] = useState<{ captainId: string; tools: CaptainToolAccessResult | null } | null>(null);
   const [greeting] = useState(() => randomGreeting());
   const messageListRef = useRef<MessageListHandle>(null);
@@ -318,10 +320,39 @@ export function AskScreen({ routeConversationId, routeExecutiveId = null, prefil
     if (thread && next && next !== thread.title) void applyUpdate(thread, { title: next });
   }
 
+  const highlight = useCallback((id: string) => {
+    setHighlightedId(id);
+    setTimeout(() => setHighlightedId((current) => (current === id ? null : current)), HIGHLIGHT_MS);
+  }, []);
+
+  function questionsChanged(set: ConversationQuestionSet, result?: ConversationQuestionAnswerResult) {
+    conversation.questionsChanged(set, result);
+    if (result) messageListRef.current?.scrollToBottom();
+  }
+
+  // A link from Needs You or a notification points at a question card: load back to it when newer messages pushed it off
+  // the first page, then bring it into view once.
+  const shownQuestionsRef = useRef<string | null>(null);
+  const searchedFromRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!routeQuestionSetId || shownQuestionsRef.current === routeQuestionSetId) return;
+    if (conversation.loading || conversation.loadingOlder || !conv.thread || conv.conversationId !== routeConversationId) return;
+    if (messageListRef.current?.scrollToQuestions(routeQuestionSetId)) {
+      shownQuestionsRef.current = routeQuestionSetId;
+      highlight(routeQuestionSetId);
+      return;
+    }
+    const known = conv.questionSets[routeQuestionSetId];
+    const oldest = conv.messages[0]?.id ?? null;
+    // Only open questions are worth it, and a page that failed to load is not asked for again.
+    if (!known || !isOpenSet(known) || !conv.hasMore || searchedFromRef.current === oldest) return;
+    searchedFromRef.current = oldest;
+    void conversation.loadOlder();
+  });
+
   function selectWork(work: TrackedWork) {
     if (messageListRef.current?.scrollToWork(work.id)) {
-      setHighlightedWorkId(work.id);
-      setTimeout(() => setHighlightedWorkId((current) => (current === work.id ? null : current)), HIGHLIGHT_MS);
+      highlight(work.id);
       return;
     }
     router.push(workRoute(work.entityType, work.entityId) as Href);
@@ -447,7 +478,10 @@ export function AskScreen({ routeConversationId, routeExecutiveId = null, prefil
           speakerName={executive?.name ?? null}
           captainNames={captainNames}
           onProposalDecided={conversation.proposalDecided}
-          highlightedWorkId={highlightedWorkId}
+          highlightedWorkId={highlightedId}
+          questionSets={conv.questionSets}
+          highlightedQuestionsId={highlightedId}
+          onQuestionsChanged={questionsChanged}
           emptyState={emptyState}
           turnError={conv.turnError}
           cliPermissions={conv.cliPermissions}

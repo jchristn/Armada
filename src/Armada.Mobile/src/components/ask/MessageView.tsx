@@ -1,6 +1,6 @@
 import { memo, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import type { Proposal, ConversationMessage, CliPermissionRequest } from 'armada-ai-client/types/models';
+import type { Proposal, ConversationMessage, CliPermissionRequest, ConversationQuestionSet } from 'armada-ai-client/types/models';
 import { chatSourceLine } from '@dashboard/lib/chatAccount';
 import { formatTurnDuration, toolCallsToEvents } from '@dashboard/lib/askFormat';
 import { askTurnStatistics } from '@dashboard/lib/chatMetrics';
@@ -12,6 +12,7 @@ import { AppText } from '../ui/AppText';
 import { Icon } from '../ui/Icon';
 import { ProposalCard } from '../approvals/ProposalCard';
 import { Markdown } from './Markdown';
+import { QuestionCard, type QuestionCardProps } from './QuestionCard';
 import { ToolChips } from './ToolChips';
 import { TurnStatsPanel, TurnStatsToggle } from './TurnStats';
 
@@ -29,6 +30,14 @@ export interface MessageViewProps {
   /** CliPermission cards: the latest copy of the linked request. */
   cliRequest?: CliPermissionRequest | null;
   onCliDecided?: (request: CliPermissionRequest) => void;
+  /** Question messages: the latest copy of their questions. */
+  questionSet?: ConversationQuestionSet | null;
+  /** A link points at these questions. */
+  questionsHighlighted?: boolean;
+  onQuestionsChanged?: QuestionCardProps['onChanged'];
+  onQuestionsEdit?: QuestionCardProps['onEdit'];
+  /** The signed-in person. */
+  me?: string | null;
   /** Explanation under tool calls the CLI refused for lack of permission (already localized). */
   permissionDeniedNote?: string;
   /** Who wrote a message of a person, when several people write here. */
@@ -56,11 +65,11 @@ export function ThinkingBlock({ text, live }: { text: string; live?: boolean }) 
 
 /**
  * One persisted message, rendered by kind (the dashboard's AskMessageView): text (Markdown for the captain, plain
- * for the user), tool chips, proposal cards, CLI permission cards, action results, milestone updates, work reports
+ * for the user), tool chips, proposal cards, CLI permission cards, question cards, action results, milestone updates, work reports
  * (a captain reply with a Report tag), summaries, and errors. A captain reply also has its turn statistics behind an (i) in its header (total time, tool calls, tool
  * time: what the Admiral records for an Ask turn, which the dashboard shows as the turn duration and on the chips).
  */
-export const MessageView = memo(function MessageView({ message, proposal, captainName, speakerName, onProposalDecided, workCard, onShowWork, cliRequest, onCliDecided, permissionDeniedNote, queued, writer }: MessageViewProps) {
+export const MessageView = memo(function MessageView({ message, proposal, captainName, speakerName, onProposalDecided, workCard, onShowWork, cliRequest, onCliDecided, permissionDeniedNote, queued, writer, questionSet, questionsHighlighted, onQuestionsChanged, onQuestionsEdit, me }: MessageViewProps) {
   const { t, formatRelativeTime } = useLocale();
   const { colors } = useTheme();
   const [statsOpen, setStatsOpen] = useState(false);
@@ -93,6 +102,16 @@ export const MessageView = memo(function MessageView({ message, proposal, captai
         {cliRequest
           ? <CliPermissionCard request={cliRequest} onDecided={onCliDecided} collapsible />
           : <View style={[styles.unknownCard, { borderColor: colors.border }]}><AppText>{text || t('A CLI permission request is loading...')}</AppText></View>}
+        <AppText variant="caption" muted>{when}</AppText>
+      </View>
+    );
+  }
+
+  // Without its questions it is an ordinary message: the text holds them with numbered options.
+  if (kind === 'Question' && questionSet) {
+    return (
+      <View style={styles.block} testID={testID}>
+        <QuestionCard message={message} set={questionSet} askedBy={speakerName} me={me} highlighted={questionsHighlighted} onChanged={onQuestionsChanged} onEdit={onQuestionsEdit} />
         <AppText variant="caption" muted>{when}</AppText>
       </View>
     );

@@ -25,6 +25,10 @@ export function chatWords(speaker: string): Record<string, string> {
     mine: t('Your message'), sending: t('sending'), queued: t('queued'), runTool: t('Run a tool: {{name}}'), proposed: t('Proposed action: {{name}}'),
     charactersSoFar: t('{{count}} characters so far'),
     toolRunning: t('Running'), toolFailed: t('Failed'), toolDone: t('Done'),
+    sendAnswer: t('Send the answer'), sendingAnswer: t('Sending...'), dismiss: t('Dismiss'),
+    dismissHint: t('Close these questions without an answer. The executive goes on when you write to it.'),
+    chooseOne: t('Choose one'), chooseSeveral: t('Choose one or more'), clearChoice: t('Clear the choice'), recommended: t('Recommended'),
+    other: t('Other: answer in your own words, or add to your choice'), yourAnswer: t('Your answer'), questionsDone: t('{{done}} of {{total}} questions answered'),
     suggestAttention: t('What needs my attention right now?'), suggestToday: t('Summarize what my captains worked on today'),
     suggestFailure: t('Why did the most recent mission fail?'), suggestVessels: t('Which vessels have the most failures this week?'),
   };

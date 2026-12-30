@@ -1,7 +1,7 @@
 /*
  * Executives as a chat view in the Armada sidebar (modeled on Mux's ChatViewProvider): choose the executive to talk
  * to, see its reply stream in with tool calls, answer what it asks for approval (approve, deny with a reason, approve
- * and allow from now on, snooze) and the CLI tools it asks to run, stop a turn, start a new conversation or reopen an
+ * and allow from now on, snooze), its questions and the CLI tools it asks to run, stop a turn, start a new conversation or reopen an
  * earlier one. A conversation someone shared with you can be written in, and only that person changes it. The conversation state is the dashboard's own
  * (@dashboard/lib/askConversation reducer) fed by the same REST calls and live ask.* events, so the chat behaves
  * exactly like the dashboard's Ask page. The webview only renders; it has no network access.
@@ -34,10 +34,11 @@ import {
   updateConversation,
 } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
-import { ConversationReducerAction, conversationReducer, ConversationState, initialConversation } from '@dashboard/lib/askConversation';
+import { ConversationReducerAction, conversationReducer, ConversationState, initialConversation, questionSetForMessage } from '@dashboard/lib/askConversation';
 import { parseAskEvent } from '@dashboard/lib/askEvents';
 import { loadAskThreadView, withToolCalls } from '@dashboard/lib/askPaging';
 import { parseCliPermissionEvent } from '@dashboard/lib/cliPermissions';
+import { isOpenSet } from '@dashboard/lib/conversationQuestions';
 import type { ConversationMessage, ConversationAction, Conversation, Captain, CliPermissionPolicy, Employee, Harbor, TurnReadiness, WebSocketMessage } from 'armada-ai-client/types/models';
 import { ConnectionManager } from '../../connection/connectionManager';
 import { discoverHarbor } from '../../connection/endpoints';
@@ -53,6 +54,7 @@ import { chatWords } from './chatWords';
 import { buildChatView } from './askViewModel';
 import { executiveFrozen, executiveText, NEW_EXECUTIVE_PATH, pickExecutive } from './executivePicker';
 import { answerProposal, ProposalAnswer } from './proposalAnswers';
+import { closeQuestions, QuestionsAct, QuestionsProgress } from './questionAnswers';
 import { titleView } from '../nav/viewTitles';
 
 /** View id (package.json contributes.views.armada, type webview). */
@@ -79,6 +81,7 @@ type ChatInbound =
   | { type: 'quick' }
   | { type: 'older' }
   | { type: 'decide'; kind: 'proposal' | 'cli'; id: string; answer: ProposalAnswer }
+  | { type: 'questions'; id: string; act: QuestionsAct; drafts?: unknown }
   | { type: 'pickExecutive' }
   | { type: 'openDesk' }
   | { type: 'link'; href: string }
@@ -127,6 +130,10 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
   private _Executive: Employee | null = null;
   private _Readiness: ReadinessRead | null = null;
   private _Prefill: string | undefined;
+  private _Questions: Record<string, QuestionsProgress> = {};
+  /** The question card a link points at; `turn` tells one opening from the next. */
+  private _Reveal: { id: string; turn: number } | null = null;
+  private _RevealTurn = 0;
 
   /**
    * @throws Error when deps is missing.
@@ -257,10 +264,31 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
     return this.send(text);
   }
 
-  /** Opens a conversation by id. */
-  public async openConversation(conversationId: string): Promise<void> {
+  /** Opens a conversation by id, at the card of a question set when one is named. */
+  public async openConversation(conversationId: string, questionSetId?: string | null): Promise<void> {
     await this.focus();
     await this.load(conversationId);
+    if (questionSetId) await this.revealQuestions(conversationId, questionSetId);
+  }
+
+  /** Shows the card of a question set, reading back to it when newer messages pushed it off the first page. */
+  private async revealQuestions(conversationId: string, setId: string): Promise<void> {
+    while (this._State.conversationId === conversationId && !this.questionMessage(setId)) {
+      const known = this._State.questionSets[setId];
+      const oldest = this._State.messages[0]?.id;
+      // Only open questions are worth it.
+      if (!known || !isOpenSet(known) || !this._State.hasMore) return;
+      await this.loadOlder();
+      if (this._State.messages[0]?.id === oldest) return;
+    }
+    if (this._State.conversationId !== conversationId) return;
+    this._Reveal = { id: setId, turn: ++this._RevealTurn };
+    this.scheduleRender();
+  }
+
+  /** The loaded message that shows a question set. */
+  private questionMessage(setId: string): ConversationMessage | undefined {
+    return this._State.messages.find((message) => message.kind === 'Question' && questionSetForMessage(this._State, message)?.id === setId);
   }
 
   /** The most recent conversation's id, if any. */
@@ -431,6 +459,9 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
         case 'decide':
           await this.decide(message.kind, message.id, message.answer);
           return;
+        case 'questions':
+          await this.closeQuestions(message.id, message.act, message.drafts);
+          return;
         case 'pickExecutive':
           await this.chooseExecutive();
           return;
@@ -474,7 +505,8 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
     this._Loaded = true;
     await this.loadCaptains();
     const last = this._Deps.globalState.get<string>(LAST_THREAD_KEY);
-    if (last) await this.load(last).catch(() => this._Deps.globalState.update(LAST_THREAD_KEY, undefined));
+    // A link may have opened a conversation meanwhile.
+    if (last && !this._State.conversationId) await this.load(last).catch(() => this._Deps.globalState.update(LAST_THREAD_KEY, undefined));
     if (!this._Executive) await this.restoreExecutive();
   }
 
@@ -482,11 +514,12 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
   private async restoreExecutive(): Promise<void> {
     const stored = this._Deps.globalState.get<string>(EXECUTIVE_KEY);
     try {
-      this._Executive = stored
+      const last = stored
         ? await getExecutive(stored)
         : (await enumerateExecutives({ isBuiltIn: true, excludeRetired: true, maxResults: 1 })).objects?.[0] ?? null;
+      // The executive of a conversation opened meanwhile stays.
+      this._Executive ??= last;
     } catch {
-      this._Executive = null;
       if (stored) await this._Deps.globalState.update(EXECUTIVE_KEY, undefined);
     }
     this.render();
@@ -600,6 +633,23 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
     void this.refreshLatest(conversationId);
   }
 
+  /** Sends or dismisses the questions of a card, and shows what became of them. */
+  private async closeQuestions(setId: string, act: QuestionsAct, drafts: unknown): Promise<void> {
+    const message = this.questionMessage(setId);
+    const set = message && questionSetForMessage(this._State, message);
+    if (!message || !set || !isOpenSet(set) || this._Questions[setId]?.busy) return;
+    this._Questions[setId] = { busy: act };
+    this.render();
+    const closed = await closeQuestions(message, set, act, drafts, this._Deps.connection.state.identity?.userId ?? null);
+    this._Questions[setId] = closed?.progress ?? {};
+    this.render();
+    if (!closed?.set || this._State.conversationId !== set.conversationId) return;
+    this.dispatch({ type: 'questionSet', questionSet: closed.set });
+    // The answer is a message of the person, which starts a turn or waits for the one under way.
+    if (closed.result) this.dispatch({ type: 'confirmUser', localId: '', messageId: closed.result.messageId, turnId: closed.result.turnId ?? null, queued: !!closed.result.queuePosition });
+    void this.refreshLatest(set.conversationId);
+  }
+
   private async openLink(href: string): Promise<void> {
     if (href === 'command:connect') {
       await this._Deps.connection.connect({ interactive: true });
@@ -635,6 +685,8 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
     this._State = conversationReducer(this._State, action);
     if (this._State.conversationId !== this._ShownConversationId) {
       this._ShownConversationId = this._State.conversationId;
+      this._Questions = {};
+      this._Reveal = null;
       this._OnDidChangeThread.fire(this._ShownConversationId);
     }
     this.scheduleRender();
@@ -666,7 +718,7 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
     const executive = this._Executive;
     const userId = this._Deps.connection.state.identity?.userId ?? null;
     const speaker = executive?.name ?? 'Armada';
-    const context = { speaker, userId, employeeName: (id: string | null | undefined) => (id && id === executive?.id ? executive.name : null) };
+    const context = { speaker, userId, questions: this._Questions, employeeName: (id: string | null | undefined) => (id && id === executive?.id ? executive.name : null) };
     const guest = !!(thread?.userId && userId && thread.userId !== userId);
     const note = this.readiness(speaker);
     const chat = {
@@ -675,6 +727,8 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
       note: this._State.waitDetail ? null : note?.text ?? null,
       words: chatWords(speaker),
       locale: activeLocale(),
+      direction: activeDirection(),
+      reveal: this._Reveal,
     };
     const message = { type: 'state', view: buildChatView(note && this._State.waitDetail ? { ...this._State, waitDetail: note.text } : this._State, this._Deps.connection.connected, this._Error, context), controls: { ...controls, ...chat } };
     for (const host of this._Hosts) void host.postMessage(message);
@@ -916,6 +970,20 @@ a { color: var(--vscode-textLink-foreground); }
 button.btn { font: inherit; color: var(--vscode-button-foreground); background: var(--vscode-button-background); border: 1px solid var(--vscode-button-border, transparent); border-radius: 2px; padding: 3px 10px; cursor: pointer; }
 button.btn:hover { background: var(--vscode-button-hoverBackground); }
 button.btn.secondary { color: var(--vscode-button-secondaryForeground); background: var(--vscode-button-secondaryBackground); }
+.questions { border-color: var(--vscode-focusBorder); } .questions.closed { border-color: var(--vscode-panel-border); }
+.msg.kind-Question { align-self: stretch; max-width: 100%; }
+.questions fieldset { border: none; margin: 10px 0 0; padding: 0; min-width: 0; }
+.questions legend { padding: 0; } .questions legend span { display: block; }
+.questions .qh, .questions .note { font-size: 0.85em; color: var(--vscode-descriptionForeground); } .questions .qt { font-weight: 600; white-space: pre-wrap; }
+.questions .choice { display: flex; align-items: baseline; gap: 6px; padding: 4px 0; cursor: pointer; }
+.questions .choice input { flex: none; margin: 0; accent-color: var(--vscode-button-background); }
+.questions .choice .help { display: block; font-size: 0.9em; color: var(--vscode-descriptionForeground); }
+.questions .tag { font-size: 0.8em; border: 1px solid var(--vscode-charts-green); border-radius: 8px; padding: 0 6px; }
+.questions .words { display: block; margin-top: 6px; font-size: 0.9em; }
+.questions textarea { display: block; box-sizing: border-box; width: 100%; margin-top: 3px; resize: vertical; max-height: none; color: var(--vscode-input-foreground); background: var(--vscode-input-background); border: 1px solid var(--vscode-input-border, var(--vscode-panel-border)); border-radius: 2px; }
+.questions .actions { align-items: center; } .questions .said { white-space: pre-wrap; } .questions ul { margin: 2px 0; padding-inline-start: 20px; }
+.questions button:disabled, .questions fieldset:disabled { opacity: 0.6; cursor: default; }
+.questions:focus-visible, .questions .outcome:focus-visible, .questions .error:focus-visible, .questions input:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: 1px; }
 .thinking { font-size: 0.85em; color: var(--vscode-descriptionForeground); font-style: italic; white-space: pre-wrap; max-height: 80px; overflow: hidden; }
 .working { color: var(--vscode-descriptionForeground); font-size: 0.85em; }
 .working::after { content: ' ●'; animation: pulse 1.2s infinite; } @keyframes pulse { 50% { opacity: 0.2; } }
@@ -991,8 +1059,10 @@ let view = null;
 let controls = null;
 let turnStarted = 0;
 setInterval(() => { if (view && view.turnActive) render(); }, 1000);
-let draftKept = (vscode.getState() || {}).draft || '';
-$('input').value = draftKept;
+// What the person has written and not sent: the message, and the answers on each question card.
+let kept = Object.assign({ draft: '', questions: {} }, vscode.getState());
+function keep(change) { kept = Object.assign({}, kept, change); vscode.setState(kept); }
+$('input').value = kept.draft;
 
 function chips(tools) {
   if (!tools || !tools.length) return '';
@@ -1014,7 +1084,112 @@ function card(c) {
   const facts = c.facts && c.facts.length ? '<dl>' + c.facts.map((f) => '<dt>' + esc(f.label) + '</dt><dd>' + esc(f.text) + '</dd>').join('') + '</dl>' : '';
   return '<div class="card">' + (c.asker ? '<div class="asker">' + esc(c.asker) + '</div>' : '') + '<div class="ct">' + esc(fill(c.kind === 'cli' ? 'runTool' : 'proposed', { name: c.title })) + '</div><div class="st">' + esc(c.status) + '</div>' + facts + (c.detail ? '<pre>' + esc(c.detail) + '</pre>' : '') + actions + '</div>';
 }
-let rendered = null;
+function questionTitle(q) {
+  return (q.header ? '<span class="qh" dir="auto">' + esc(q.header) + '</span>' : '') + '<span class="qt" dir="auto">' + esc(q.text) + '</span>';
+}
+// The card without what changes while somebody fills it in (syncQuestions), so that its fields stay in place.
+function questionsCard(c) {
+  if (!c) return '';
+  const head = '<div class="ct">' + esc(c.title) + '</div><div class="st">' + esc(c.status) + '</div>';
+  const start = '<div class="card questions' + (c.open ? '' : ' closed') + '" data-questions="' + esc(c.id) + '" role="group" aria-label="' + esc(c.title) + '" tabindex="-1">' + head;
+  if (!c.open) {
+    return start + '<p class="note outcome" tabindex="-1">' + esc(c.outcome) + '</p><dl>' + c.questions.map((q) => '<dt>' + questionTitle(q) + '</dt><dd>' + (q.choices.length ? '<ul>' + q.choices.map((o) => '<li dir="auto">' + esc(o.label) + '</li>').join('') + '</ul>' : '') + (q.said ? '<div class="said" dir="auto">' + esc(q.said) + '</div>' : '') + '</dd>').join('') + '</dl></div>';
+  }
+  return start + c.questions.map((q, i) => '<fieldset><legend>' + questionTitle(q) + (q.choices.length ? '<span class="note">' + esc(w(q.multiple ? 'chooseSeveral' : 'chooseOne')) + '</span>' : '') + '</legend>'
+    + q.choices.map((o) => '<label class="choice"><input type="' + (q.multiple ? 'checkbox' : 'radio') + '" name="' + esc(c.id) + '-' + i + '" value="' + o.number + '"><span><span dir="auto">' + esc(o.label) + '</span>' + (o.recommended ? ' <span class="tag">' + esc(w('recommended')) + '</span>' : '') + (o.detail ? ' <span class="help" dir="auto">' + esc(o.detail) + '</span>' : '') + '</span></label>').join('')
+    + (q.choices.length && !q.multiple ? '<button type="button" class="link" data-clear hidden>' + esc(w('clearChoice')) + '</button>' : '')
+    + '<label class="words">' + esc(w(q.choices.length ? 'other' : 'yourAnswer')) + '<textarea dir="auto" rows="' + (q.choices.length ? 2 : 4) + '" maxlength="' + c.textLimit + '"></textarea></label></fieldset>').join('')
+    + '<div class="error" role="alert" tabindex="-1" hidden></div><div class="actions"><button type="button" class="btn" data-act="answer"></button><button type="button" class="btn secondary" data-act="dismiss" title="' + esc(w('dismissHint')) + '">' + esc(w('dismiss')) + '</button>' + (c.questions.length > 1 ? '<span class="note" role="status"></span>' : '') + '</div></div>';
+}
+function draftsOf(el) {
+  return Array.from(el.querySelectorAll('fieldset')).map((f) => ({ choices: Array.from(f.querySelectorAll('input:checked')).map((i) => Number(i.value)), text: f.querySelector('textarea').value }));
+}
+function fillQuestions(el, drafts) {
+  el.querySelectorAll('fieldset').forEach((f, i) => {
+    const draft = drafts && drafts[i];
+    if (!draft) return;
+    f.querySelectorAll('input').forEach((input) => { input.checked = draft.choices.includes(Number(input.value)); });
+    f.querySelector('textarea').value = draft.text;
+  });
+}
+// The card somebody works in. Its button loses the focus while a request runs, and its form goes away when it closes.
+let filling = null;
+function focusLost() { return !document.activeElement || document.activeElement === document.body; }
+function syncQuestions(c) {
+  const el = Array.from(document.querySelectorAll('[data-questions]')).find((x) => x.dataset.questions === c.id);
+  if (!el) return;
+  if (!c.open) {
+    if (kept.questions[c.id]) { const questions = Object.assign({}, kept.questions); delete questions[c.id]; keep({ questions }); }
+    if (filling === c.id) { filling = null; if (focusLost()) el.querySelector('.outcome').focus(); }
+    return;
+  }
+  if (!el.filled) { el.filled = true; fillQuestions(el, kept.questions[c.id]); }
+  const drafts = draftsOf(el);
+  const done = drafts.filter((d) => d.choices.length || d.text.trim()).length;
+  const show = (x, text) => { if (x && x.textContent !== text) x.textContent = text; };
+  el.querySelectorAll('fieldset').forEach((f, i) => { f.disabled = !!c.busy; const clear = f.querySelector('[data-clear]'); if (clear) clear.hidden = !drafts[i].choices.length; });
+  const send = el.querySelector('[data-act="answer"]');
+  show(send, w(c.busy === 'answer' ? 'sendingAnswer' : 'sendAnswer'));
+  send.disabled = !!c.busy || done < drafts.length;
+  el.querySelector('[data-act="dismiss"]').disabled = !!c.busy;
+  show(el.querySelector('[role="status"]'), fill('questionsDone', { done, total: drafts.length }));
+  const error = el.querySelector('.error');
+  show(error, c.error);
+  error.hidden = !c.error;
+  if (c.error && filling === c.id && focusLost()) error.focus();
+}
+function shownQuestions() { return view ? view.messages.map((m) => m.questions).filter(Boolean) : []; }
+// Brings the card a link points at into view, once for each opening.
+let revealed = 0;
+function reveal(target) {
+  if (!target || target.turn === revealed) return;
+  const el = Array.from(document.querySelectorAll('[data-questions]')).find((x) => x.dataset.questions === target.id);
+  if (!el) return;
+  revealed = target.turn;
+  el.scrollIntoView({ block: 'start' });
+  el.focus({ preventScroll: true });
+}
+document.addEventListener('focusin', (e) => { const el = e.target.closest('[data-questions]'); filling = el ? el.dataset.questions : null; });
+document.addEventListener('input', (e) => {
+  const el = e.target.closest('[data-questions]');
+  if (!el) return;
+  keep({ questions: Object.assign({}, kept.questions, { [el.dataset.questions]: draftsOf(el) }) });
+  shownQuestions().filter((c) => c.id === el.dataset.questions).forEach(syncQuestions);
+});
+function questionsClick(el) {
+  const button = el.closest('[data-questions] button');
+  if (!button) return false;
+  const card = button.closest('[data-questions]');
+  filling = card.dataset.questions;
+  if (button.dataset.act) vscode.postMessage({ type: 'questions', id: card.dataset.questions, act: button.dataset.act, drafts: draftsOf(card) });
+  else {
+    const inputs = Array.from(button.closest('fieldset').querySelectorAll('input'));
+    inputs.forEach((input) => { input.checked = false; });
+    inputs[0].dispatchEvent(new Event('input', { bubbles: true }));
+    inputs[0].focus();
+  }
+  return true;
+}
+// Each message is one element that stays while its HTML is the same: replacing it would take the focus from a button or
+// a question card, drop what is being typed there, and read the conversation aloud again.
+function place(box, pieces) {
+  const keys = new Set(pieces.map((p) => p.key));
+  const shown = new Map();
+  for (const el of Array.from(box.children)) { if (keys.has(el.pieceKey)) shown.set(el.pieceKey, el); else el.remove(); }
+  pieces.forEach((p, i) => {
+    let el = shown.get(p.key);
+    if (!el || el.pieceHtml !== p.html) {
+      const holder = document.createElement('template');
+      holder.innerHTML = p.html;
+      const next = holder.content.firstElementChild;
+      next.pieceKey = p.key;
+      next.pieceHtml = p.html;
+      if (el) el.replaceWith(next);
+      el = next;
+    }
+    if (box.children[i] !== el) box.insertBefore(el, box.children[i] || null);
+  });
+}
 function keyOf(el) {
   return [el.id, el.dataset.decide, el.dataset.id, el.dataset.answer, el.dataset.suggest, el.getAttribute('href')].map((v) => v || '').join('|');
 }
@@ -1027,20 +1202,22 @@ function render() {
   $('title').textContent = view.title;
   const box = $('messages');
   const atBottom = box.scrollTop + box.clientHeight >= box.scrollHeight - 30;
-  let html = '';
+  const inQuestions = !!(document.activeElement && document.activeElement.closest('[data-questions]'));
+  const pieces = [];
+  const add = (key, html) => pieces.push({ key, html });
   let progress = '';
   if (!view.connected) {
-    html = '<div class="empty"><h2>' + esc(w('notConnected')) + '</h2>' + esc(w('connectHint')) + '<br><br><button class="btn" id="connect">' + esc(w('connect')) + '</button></div>';
+    add('connect', '<div class="empty"><h2>' + esc(w('notConnected')) + '</h2>' + esc(w('connectHint')) + '<br><br><button class="btn" id="connect">' + esc(w('connect')) + '</button></div>');
   } else if (!view.messages.length && !view.streaming) {
-    html = '<div class="empty"><h2>' + esc(view.speaker) + '</h2>' + esc(w('empty')) + SUGGESTIONS.map(w).map((s) => '<button class="suggestion" data-suggest="' + esc(s) + '">' + esc(s) + '</button>').join('') + '</div>';
+    add('empty', '<div class="empty"><h2>' + esc(view.speaker) + '</h2>' + esc(w('empty')) + SUGGESTIONS.map(w).map((s) => '<button class="suggestion" data-suggest="' + esc(s) + '">' + esc(s) + '</button>').join('') + '</div>');
   } else {
-    if (view.hasMore) html += '<button class="btn secondary older" id="older">' + esc(w('older')) + '</button>';
+    if (view.hasMore) add('older', '<button class="btn secondary older" id="older">' + esc(w('older')) + '</button>');
     for (const m of view.messages) {
       const who = m.role === 'user' ? m.writer || w('mine') : m.role === 'system' ? 'Armada' : view.speaker;
-      html += '<div class="msg ' + m.role + ' kind-' + esc(m.kind) + '"><div class="meta">' + esc(who) + (m.source ? ' · ' + esc(m.source) : '') + (m.time ? ' · ' + esc(m.time) : '') + esc(m.local ? ' · ' + w('sending') : m.queued ? ' · ' + w('queued') : '') + '</div>' + chips(m.tools) + (m.html ? '<div class="body">' + m.html + '</div>' : '') + card(m.card) + (m.metrics ? '<div class="metrics" title="' + esc(m.metricsDetail) + '">' + esc(m.metrics) + '</div>' : '') + '</div>';
+      add('m:' + m.id, '<div class="msg ' + m.role + ' kind-' + esc(m.kind) + '"><div class="meta">' + esc(who) + (m.source ? ' · ' + esc(m.source) : '') + (m.time ? ' · ' + esc(m.time) : '') + esc(m.local ? ' · ' + w('sending') : m.queued ? ' · ' + w('queued') : '') + '</div>' + chips(m.tools) + (m.html ? '<div class="body">' + m.html + '</div>' : '') + card(m.card) + questionsCard(m.questions) + (m.metrics ? '<div class="metrics" title="' + esc(m.metricsDetail) + '">' + esc(m.metrics) + '</div>' : '') + '</div>');
     }
     if (view.streaming) {
-      html += '<div class="msg assistant"><div class="meta">' + esc(view.speaker) + '</div>' + (view.streaming.thinking && !view.streaming.html ? '<div class="thinking">' + esc(view.streaming.thinking) + '</div>' : '') + chips(view.streaming.tools) + (view.streaming.html ? '<div class="body">' + view.streaming.html + '</div>' : '') + '</div>';
+      add('streaming', '<div class="msg assistant"><div class="meta">' + esc(view.speaker) + '</div>' + (view.streaming.thinking && !view.streaming.html ? '<div class="thinking">' + esc(view.streaming.thinking) + '</div>' : '') + chips(view.streaming.tools) + (view.streaming.html ? '<div class="body">' + view.streaming.html + '</div>' : '') + '</div>');
     }
     if (view.turnActive) {
       if (!turnStarted) turnStarted = Date.now();
@@ -1048,21 +1225,20 @@ function render() {
       const chars = view.streaming && view.streaming.html ? view.streaming.html.replace(/<[^>]+>/g, '').length : 0;
       // The seconds are written below, outside the compared HTML and hidden from screen readers, which would read every tick.
       progress = ' · ' + secs + 's' + (chars ? ' · ' + fill('charactersSoFar', { count: chars.toLocaleString(locale) }) : '');
-      html += '<div class="working">' + esc(view.waitDetail || view.working) + '<span id="progress" aria-hidden="true"></span></div>';
+      add('working', '<div class="working">' + esc(view.waitDetail || view.working) + '<span id="progress" aria-hidden="true"></span></div>');
     } else {
       turnStarted = 0;
     }
-    if (view.totalsText) html += '<div class="totals">' + esc(view.totalsText) + '</div>';
+    if (view.totalsText) add('totals', '<div class="totals">' + esc(view.totalsText) + '</div>');
   }
-  // Replacing unchanged HTML would take the focus from an Approve button and read the conversation aloud again.
-  if (html !== rendered) {
-    const focused = focusKey(box);
-    box.innerHTML = html;
-    rendered = html;
-    if (focused) Array.from(box.querySelectorAll('button, a[href]')).find((el) => keyOf(el) === focused)?.focus();
-  }
+  const focused = focusKey(box);
+  place(box, pieces);
+  if (focused && focusLost()) Array.from(box.querySelectorAll('button, a[href]')).find((el) => keyOf(el) === focused)?.focus();
+  shownQuestions().forEach(syncQuestions);
   if ($('progress')) $('progress').textContent = progress;
-  if ((atBottom && view.messages.length) || view.turnActive) box.scrollTop = box.scrollHeight;
+  // Whoever fills in a question card stays where they are.
+  if (!inQuestions && ((atBottom && view.messages.length) || view.turnActive)) box.scrollTop = box.scrollHeight;
+  reveal(controls && controls.reveal);
   $('error').hidden = !view.error;
   $('error').textContent = view.error || '';
   $('stop').hidden = !view.turnActive;
@@ -1073,11 +1249,11 @@ function send() {
   if (!text) return;
   vscode.postMessage({ type: 'send', text });
   $('input').value = '';
-  vscode.setState({ draft: '' });
+  keep({ draft: '' });
   grow();
 }
 function grow() { const t = $('input'); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 200) + 'px'; }
-$('input').addEventListener('input', () => { grow(); vscode.setState({ draft: $('input').value }); });
+$('input').addEventListener('input', () => { grow(); keep({ draft: $('input').value }); });
 $('input').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
 $('send').addEventListener('click', send);
 $('stop').addEventListener('click', () => vscode.postMessage({ type: 'stop' }));
@@ -1091,6 +1267,7 @@ document.addEventListener('click', (e) => {
   if (!el) return;
   const link = el.closest('a[href]');
   if (link) { e.preventDefault(); vscode.postMessage({ type: 'link', href: link.getAttribute('href') }); return; }
+  if (questionsClick(el)) return;
   const decide = el.closest('[data-decide]');
   if (decide) { decide.disabled = true; vscode.postMessage({ type: 'decide', kind: decide.getAttribute('data-decide'), id: decide.getAttribute('data-id'), answer: decide.getAttribute('data-answer') }); return; }
   const suggest = el.closest('[data-suggest]');
@@ -1105,6 +1282,7 @@ function renderControls(c) {
   if (c.words) words = c.words;
   locale = c.locale || 'en';
   document.documentElement.lang = locale;
+  if (c.direction) document.documentElement.dir = c.direction;
   applyWords();
   const exec = $('executive');
   exec.textContent = c.executive ? c.executive.name + ' \u25BE' : 'Armada';
@@ -1142,7 +1320,7 @@ $('cli').addEventListener('change', () => vscode.postMessage({ type: 'setCliPoli
 if ($('openInEditor')) $('openInEditor').addEventListener('click', () => vscode.postMessage({ type: 'openInEditor' }));
 window.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'state') { view = event.data.view; controls = event.data.controls; renderControls(controls); render(); }
-  if (event.data && event.data.type === 'prefill') { $('input').value = event.data.text; vscode.setState({ draft: event.data.text }); grow(); $('input').focus(); }
+  if (event.data && event.data.type === 'prefill') { $('input').value = event.data.text; keep({ draft: event.data.text }); grow(); $('input').focus(); }
 });
 grow();
 vscode.postMessage({ type: 'ready' });

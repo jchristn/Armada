@@ -44,6 +44,12 @@ Return or **Send** runs it, or runs the command you typed with its arguments (`/
 command shows a short hint under the message box and keeps your text. **New conversation**, `/new`, and `/clear`
 always start with an empty message box; each conversation keeps its own unsent draft while the app runs.
 
+Questions of an executive stand on a card in the conversation, up to four on one: tap an option (several where the question
+allows it; the recommended one is marked, never chosen for you) or write under **Other**, then **Send the answer**, which works
+once every question has an answer, or **Dismiss**. What you filled in is kept while the app runs. **Open the question** in Needs
+You and the notification (kind `question`, under the switch of employee requests) open the conversation at the card. See
+[EXECUTIVES.md](EXECUTIVES.md#questions-from-an-executive).
+
 The black box of a failed mission or voyage (its detail page and the entry screen) puts an **Armada resilience**
 section right after the summary: whether Armada's own handoff and landing could have healed the failure (and what it
 could have done), the detection gap, severity and recurrence, the recoveries Armada already attempted, code pointers
@@ -345,7 +351,7 @@ The Admiral can notify your phone about the things that need a person, the same 
 | Category | When | Who gets it |
 |---|---|---|
 | Employee request | An employee asks for approval (`proposal`) | The executive's owner and approvers |
-| Question, dispute or limit | An employee's question went up to you (kind `escalation`), two employees disagree and you decide (`dispute`), a limit stopped work (`guard_freeze`), or long work asks whether to go on (`lineage_renewal`). They share the switch of employee requests | The executive's owner and approvers |
+| Question, dispute or limit | An executive asks you in a conversation (kind `question`), an employee's question went up to you (kind `escalation`), two employees disagree and you decide (`dispute`), a limit stopped work (`guard_freeze`), or long work asks whether to go on (`lineage_renewal`). They share the switch of employee requests | The executive's owner and approvers |
 | CLI permission | A captain asks to use a tool | The owner and the tenant's admins |
 | Mission review | A mission is waiting for review | The owner and the tenant's admins |
 | Deployment approval | A deployment is waiting for approval | The owner and the tenant's admins |

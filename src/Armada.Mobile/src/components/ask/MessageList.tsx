@@ -1,7 +1,7 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { FlatList, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
-import type { Proposal, ConversationMessage, TrackedWork, TrackedWorkSnapshot, CliPermissionRequest, CliPermissionResolution } from 'armada-ai-client/types/models';
-import { cliRequestForMessage, proposalForMessage, showsTurnError, workCardHosts, type StreamingTurn } from '@dashboard/lib/askConversation';
+import type { Proposal, ConversationMessage, TrackedWork, TrackedWorkSnapshot, CliPermissionRequest, CliPermissionResolution, ConversationQuestionSet } from 'armada-ai-client/types/models';
+import { cliRequestForMessage, proposalForMessage, questionSetForMessage, showsTurnError, workCardHosts, type StreamingTurn } from '@dashboard/lib/askConversation';
 import { permissionDeniedExplanation } from '@dashboard/lib/cliPermissions';
 import { messageWriter } from '@dashboard/lib/askThreads';
 import { useLocale } from '../../i18n/LocaleContext';
@@ -12,6 +12,7 @@ import { Button } from '../ui/Button';
 import { announce, useReducedMotion } from '../../lib/accessibility';
 import { Markdown } from './Markdown';
 import { MessageView, ThinkingBlock } from './MessageView';
+import type { QuestionCardProps, QuestionTextField } from './QuestionCard';
 import { ToolChips } from './ToolChips';
 import { classifyMessagesChange, TranscriptFollow, type FollowScroll, type ScrollMetrics } from './transcriptFollow';
 import { WorkCard } from './WorkCard';
@@ -19,6 +20,8 @@ import { WorkCard } from './WorkCard';
 export interface MessageListHandle {
   /** Scroll the live card of a tracked item into view; false when no loaded message hosts it. */
   scrollToWork: (workId: string) => boolean;
+  /** Scroll to the card of a question set; false when no loaded message shows it. */
+  scrollToQuestions: (setId: string) => boolean;
   scrollToBottom: () => void;
 }
 
@@ -50,6 +53,10 @@ interface MessageListProps {
   cliPermissions: Record<string, CliPermissionRequest>;
   onCliDecided: (request: CliPermissionRequest) => void;
   cliResolution: CliPermissionResolution | null;
+  /** Latest question sets of this conversation, by id. */
+  questionSets?: Record<string, ConversationQuestionSet>;
+  highlightedQuestionsId?: string | null;
+  onQuestionsChanged?: QuestionCardProps['onChanged'];
 }
 
 const LOAD_OLDER_THRESHOLD = 80;
@@ -72,7 +79,7 @@ export const MessageList = forwardRef<MessageListHandle, MessageListProps>(funct
   const {
     messages, proposals, trackedWork, snapshots, hasMore, loadingOlder, onLoadOlder, streaming, turnActive, waitingText,
     captainName, speakerName, captainNames, onProposalDecided, highlightedWorkId, emptyState, turnError,
-    me, cliPermissions, onCliDecided, cliResolution, queuedMessageIds, waitDetail,
+    me, cliPermissions, onCliDecided, cliResolution, queuedMessageIds, waitDetail, questionSets, highlightedQuestionsId, onQuestionsChanged,
   } = props;
   const { t } = useLocale();
   const { colors } = useTheme();
@@ -154,10 +161,36 @@ export const MessageList = forwardRef<MessageListHandle, MessageListProps>(funct
     return hostId ? messages.findIndex((m) => m.id === hostId) : -1;
   }, [hosts, messages]);
 
+  // The message a jump goes to: older ones may load above it while the list is still finding its place.
+  const jumpRef = useRef<string | null>(null);
+  const messagesRef = useRef(messages);
+  useLayoutEffect(() => { messagesRef.current = messages; }, [messages]);
   const scrollToIndex = useCallback((index: number) => {
     follow.jumped();
+    jumpRef.current = messagesRef.current[index]?.id ?? null;
     listRef.current?.scrollToIndex({ index, viewPosition: 0, animated });
   }, [animated, follow]);
+
+  // Filling in a question card: the transcript stays where the reader is, and the text field they type in stays in view
+  // when the keyboard opens or the text grows.
+  const paneRef = useRef<View>(null);
+  const offsetRef = useRef(0);
+  const fieldRef = useRef<QuestionTextField | null>(null);
+  const revealField = useCallback(() => {
+    fieldRef.current?.measureInWindow((_x, y, _width, height) => {
+      paneRef.current?.measureInWindow((_px, top, _pw, paneHeight) => {
+        const below = y + height + spacing.md - (top + paneHeight);
+        const above = y - spacing.md - top;
+        const by = above < 0 ? above : Math.min(Math.max(0, below), above);
+        if (by) listRef.current?.scrollToOffset({ offset: Math.max(0, offsetRef.current + by), animated: false });
+      });
+    });
+  }, []);
+  const onQuestionsEdit = useCallback((field: QuestionTextField | null) => {
+    follow.jumped();
+    fieldRef.current = field;
+    revealField();
+  }, [follow, revealField]);
 
   const scrollToBottom = useCallback(() => scrollTo(follow.toBottom(animated)), [animated, follow, scrollTo]);
 
@@ -168,11 +201,18 @@ export const MessageList = forwardRef<MessageListHandle, MessageListProps>(funct
       scrollToIndex(index);
       return true;
     },
+    scrollToQuestions: (setId: string) => {
+      const index = messages.findIndex((m) => m.kind === 'Question' && questionSetForMessage({ questionSets: questionSets ?? {} }, m)?.id === setId);
+      if (index < 0) return false;
+      scrollToIndex(index);
+      return true;
+    },
     scrollToBottom,
-  }), [indexOfWork, scrollToIndex, scrollToBottom]);
+  }), [indexOfWork, scrollToIndex, scrollToBottom, messages, questionSets]);
 
   function onScroll(event: NativeSyntheticEvent<NativeScrollEvent>) {
     const metrics = metricsOf(event);
+    offsetRef.current = metrics.offset;
     scrollTo(follow.scrolled(metrics));
     if (metrics.offset < LOAD_OLDER_THRESHOLD && hasMore && !loadingOlder && messages.length > 0) onLoadOlder();
   }
@@ -189,6 +229,7 @@ export const MessageList = forwardRef<MessageListHandle, MessageListProps>(funct
       : null;
     const resolved = proposalForMessage({ proposals }, message);
     const proposal = resolved && message.kind === 'ActionResult' && proposalHosts.has(resolved.id) ? null : resolved;
+    const questionSet = message.kind === 'Question' ? questionSetForMessage({ questionSets: questionSets ?? {} }, message) : null;
     return (
       <MessageView
         message={message}
@@ -201,6 +242,11 @@ export const MessageList = forwardRef<MessageListHandle, MessageListProps>(funct
         workCard={card}
         cliRequest={message.kind === 'CliPermission' ? cliRequestForMessage(cliState, message) : null}
         onCliDecided={onCliDecided}
+        questionSet={questionSet}
+        questionsHighlighted={!!questionSet && highlightedQuestionsId === questionSet.id}
+        onQuestionsChanged={onQuestionsChanged}
+        onQuestionsEdit={onQuestionsEdit}
+        me={me}
         permissionDeniedNote={deniedNote}
         onShowWork={workId && !hosted ? () => { const index = indexOfWork(workId); if (index >= 0) scrollToIndex(index); } : undefined}
       />
@@ -244,7 +290,7 @@ export const MessageList = forwardRef<MessageListHandle, MessageListProps>(funct
   const empty = messages.length === 0 && !streaming && !turnActive;
 
   return (
-    <View style={styles.fill}>
+    <View ref={paneRef} style={styles.fill}>
       <FlatList
         ref={listRef}
         testID="ask-transcript"
@@ -263,18 +309,22 @@ export const MessageList = forwardRef<MessageListHandle, MessageListProps>(funct
         onScrollEndDrag={(event) => follow.dragEnded(metricsOf(event))}
         onMomentumScrollBegin={() => follow.momentumBegan()}
         onMomentumScrollEnd={(event) => follow.momentumEnded(metricsOf(event))}
-        onContentSizeChange={(_width, height) => scrollTo(follow.contentSizeChanged(height))}
+        onContentSizeChange={(_width, height) => { scrollTo(follow.contentSizeChanged(height)); revealField(); }}
         // The viewport shrinks when the keyboard opens (and in landscape): a transcript following the newest message
         // keeps its end in view, or a reply that arrived just before the keyboard finished opening sat under it.
-        onLayout={(event) => scrollTo(follow.layoutChanged(event.nativeEvent.layout.height))}
+        onLayout={(event) => { scrollTo(follow.layoutChanged(event.nativeEvent.layout.height)); revealField(); }}
         // Keeps the reader's place when older messages load above. While following, the end is put back in view after
         // any adjustment it makes (TranscriptFollow.scrolled).
         maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="interactive"
         onScrollToIndexFailed={(info) => {
-          listRef.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: false });
-          setTimeout(() => listRef.current?.scrollToIndex({ index: info.index, viewPosition: 0, animated }), 100);
+          // Before the first rows are measured there is no estimate, and the top would load older messages.
+          if (info.averageItemLength > 0) listRef.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: false });
+          setTimeout(() => {
+            const index = messagesRef.current.findIndex((m) => m.id === jumpRef.current);
+            if (index >= 0) listRef.current?.scrollToIndex({ index, viewPosition: 0, animated });
+          }, 100);
         }}
         initialNumToRender={20}
         windowSize={11}
