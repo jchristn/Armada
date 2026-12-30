@@ -46,6 +46,7 @@ namespace Test.Shared.Suites.E2E
             cases.Add(Case("answered_proposals_do_not_block", "An expired, denied, completed or earlier-run proposal does not keep a run from asking again", AnsweredDoNotBlockAsync));
             cases.Add(Case("concurrent_retries_file_one", "Concurrent retry_landing calls, and Armada asking at the same moment, end with one pending proposal", ConcurrentAsync));
             cases.Add(Case("armada_replaces_an_earlier_request", "When Armada asks after a run did, its proposal with the diff is the one that waits", ReplacedAsync));
+            cases.Add(Case("replacement_recovers_after_store", "An interrupted replacement closes the earlier request when filing resumes after reload", ReplacementRecoversAsync));
             cases.Add(Case("unreadable_proposal_is_not_named", "A run that may not read the waiting proposal hears only that the landing waits", UnreadableAsync));
             cases.Add(Case("person_and_land_authority_still_land", "retry_landing of a person, and of an employee that holds Land, lands while a proposal waits", PersonLandsAsync));
             cases.Add(Case("duplicate_is_no_failure", "Approving a duplicate while the work lands or after it landed is not a failure", DuplicateAsync));
@@ -226,6 +227,35 @@ namespace Test.Shared.Suites.E2E
             AssertContains("Armada asks about this landing itself", early.DecisionReason!);
             AssertNull(early.DecidedByUserId, "nobody answered it");
             AssertTrue(EffectiveLanding.IsHeld((await s.Database.Missions.ReadAsync(id, token).ConfigureAwait(false))!), "nothing was released");
+        }
+
+        private static async Task ReplacementRecoversAsync(CancellationToken token)
+        {
+            using LandingScenario s = await LandingScenario.CreateAsync(LandingModeEnum.MergeAndPush, token: token).ConfigureAwait(false);
+            AskActionService actions = Wire(s);
+            RetryLandingCaller caller = await RetryLandingCaller.CreateAsync(s, actions, "owner", token).ConfigureAwait(false);
+            await StartRunAsync(s, token).ConfigureAwait(false);
+            string id = await HoldAsync(s, token, caller.Executive.Id).ConfigureAwait(false);
+            Proposal early = await NewestAfterAsync(s, caller, id, token).ConfigureAwait(false);
+            using CancellationTokenSource interrupted = CancellationTokenSource.CreateLinkedTokenSource(token);
+            actions.Conversations.OnProposalCreated = proposal =>
+            {
+                if (proposal.OriginKey != null) interrupted.Cancel();
+            };
+            Mission mission = (await s.Database.Missions.ReadAsync(id, token).ConfigureAwait(false))!;
+            await AssertThrowsAsync<OperationCanceledException>(() => s.Landing.HeldLandings.HoldAsync(mission, interrupted.Token)).ConfigureAwait(false);
+            AssertEqual(2, (await OpenAsync(s, token).ConfigureAwait(false)).Count, "interrupted after storing Armada's replacement");
+            mission = (await s.Database.Missions.ReadAsync(id, token).ConfigureAwait(false))!;
+            AssertNull(mission.LandingProposedUtc, "filing must be retried");
+
+            Wire(s);
+            AssertTrue(await s.Landing.HeldLandings.HoldAsync(mission, token).ConfigureAwait(false), "the reloaded service retries filing");
+            mission = (await s.Database.Missions.ReadAsync(id, token).ConfigureAwait(false))!;
+            AssertNotNull(mission.LandingProposedUtc, "the retry records successful filing");
+            AssertTrue(EffectiveLanding.IsHeld(mission), "nothing was released");
+            AssertEqual(1, (await OpenAsync(s, token).ConfigureAwait(false)).Count, "only Armada's replacement may remain pending after recovery");
+            early = (await s.Database.Proposals.ReadAsync(early.TenantId!, early.Id, token).ConfigureAwait(false))!;
+            AssertEqual(ProposalStatusEnum.Stale, early.Status, "the replaced request is closed durably");
         }
 
         private static async Task UnreadableAsync(CancellationToken token)
