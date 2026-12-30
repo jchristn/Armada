@@ -302,6 +302,10 @@ namespace Armada.Server
             Exception? landingException = null;
             BlackBoxGitFacts landingFacts = new BlackBoxGitFacts { CheckoutPath = targetWorkDir };
             LandingTargetSynchronizationResult syncFacts = new LandingTargetSynchronizationResult();
+            bool snapshotEmpty = String.IsNullOrWhiteSpace(mission.DiffSnapshot);
+            string? recordedCommit = null;
+            // Set when git proved that the target already holds everything the mission has; it is the completion message.
+            string? nothingLeftToLand = null;
 
             try
             {
@@ -317,6 +321,8 @@ namespace Armada.Server
                 if (!landingModeIsNone && await _LandingHolds.HoldAsync(owner).ConfigureAwait(false))
                     return;
                 landingVersion = owner.LastUpdateUtc;
+                // Integrating the target replaces the recorded commit with the dock head, so what the run recorded is kept here.
+                recordedCommit = owner.CommitHash;
                 // This landing decides under the mode of now: None leaves the work for a person, any other mode is asked to land it.
                 await ParkedWork.RecordAsync(_Database, mission.Id, resolvedLandingMode).ConfigureAwait(false);
                 bool synchronizationFailed = false;
@@ -626,10 +632,19 @@ namespace Armada.Server
                         catch { }
                     }
 
-                    if (String.IsNullOrEmpty(mission.DiffSnapshot) || mission.DiffSnapshot.Trim().Length == 0)
+                    string? unprovenReason = null;
+                    if (snapshotEmpty)
                     {
                         hasChanges = false;
                         _Logging.Debug(_Header + "mission " + mission.Id + " has no diff snapshot -- no code changes to merge");
+                        if (branchExists)
+                        {
+                            unprovenReason = await FindUnlandedReasonAsync(publishOwner, dock, git, harborDock, vessel.DefaultBranch, sourceRepoPath, effectivePush ? null : targetWorkDir,
+                                recordedCommit, syncFacts.Before, landingFacts).ConfigureAwait(false);
+                            if (unprovenReason == null)
+                                nothingLeftToLand = "Nothing was left to land: " + (effectivePush ? "origin/" : "") + vessel.DefaultBranch + " at " + landingFacts.TargetTipAfter
+                                    + " has the same content as the mission's commit " + landingFacts.BranchTip + ".";
+                        }
                     }
                     else if (!branchExists)
                     {
@@ -637,7 +652,15 @@ namespace Armada.Server
                         _Logging.Debug(_Header + "mission " + mission.Id + " branch " + dock.BranchName + " not in bare repo -- no code changes to merge");
                     }
 
-                    if (!hasChanges)
+                    if (nothingLeftToLand != null)
+                    {
+                        // The branch head can be an empty integration merge that the target does not contain. Later checks ask
+                        // whether the recorded commit is in the target, so the commit that holds the work there is recorded.
+                        mission.CommitHash = landingFacts.TargetTipAfter;
+                        landingAttempted = true;
+                        landingSucceeded = true;
+                    }
+                    else if (!hasChanges)
                     {
                         // Missing diff/branch information is not proof that the work landed. In particular,
                         // a stale completion racing a resume can arrive before a diff is available.
@@ -646,8 +669,16 @@ namespace Armada.Server
                         mission.FailureKind = MissionFailureKindEnum.Infra;
                         mission.FailureReason = !branchExists
                             ? "Landing was not attempted: the source branch could not be confirmed. Work remains unlanded."
-                            : "Landing was not attempted: the mission diff snapshot is unavailable. Work remains unlanded.";
-                        await Transitions.TryTransitionAsync(mission, new[] { MissionStatusEnum.WorkProduced }, MissionStatusEnum.WorkProduced, null, CancellationToken.None).ConfigureAwait(false);
+                            : "Landing was not attempted: the mission diff snapshot is unavailable, and git does not prove that the work is already on the target: "
+                                + unprovenReason + " Work remains unlanded.";
+                        KeepRecordedCommit(mission, snapshotEmpty, recordedCommit, syncFacts.Before);
+                        MissionTransitionRequest kept = new MissionTransitionRequest { To = MissionStatusEnum.WorkProduced, ExpectedLastUpdateUtc = landingVersion };
+                        kept.AllowedFrom.Add(MissionStatusEnum.WorkProduced);
+                        if (!await Transitions.TryTransitionAsync(mission, kept, CancellationToken.None).ConfigureAwait(false))
+                        {
+                            _Logging.Info(_Header + "mission " + mission.Id + " changed while its landing was checked; its newer state is kept");
+                            return;
+                        }
                         _Logging.Warn(_Header + "mission " + mission.Id + " remains WorkProduced: " + mission.FailureReason);
                         // Non-terminal: the mission stays WorkProduced with its branch kept.
                         await BlackBox.RecordMissionFailureAsync(mission, MissionStatusEnum.WorkProduced, BlackBoxStepEnum.LocalMerge, context =>
@@ -655,7 +686,8 @@ namespace Armada.Server
                             context.Vessel = vessel;
                             context.Voyage = voyage;
                             context.Dock = dock;
-                            context.GitFacts = new BlackBoxGitFacts { CheckoutPath = targetWorkDir, GitOperation = "rev-parse --verify " + dock.BranchName, WorktreeExisted = landingFacts.WorktreeExisted };
+                            context.GitFacts = new BlackBoxGitFacts { CheckoutPath = targetWorkDir, GitOperation = "rev-parse --verify " + dock.BranchName, WorktreeExisted = landingFacts.WorktreeExisted,
+                                BranchTip = landingFacts.BranchTip, TargetTipAfter = landingFacts.TargetTipAfter };
                         }).ConfigureAwait(false);
                     }
                     else
@@ -760,6 +792,15 @@ namespace Armada.Server
             if (latest == null || latest.Status != MissionStatusEnum.WorkProduced || latest.StartedUtc != mission.StartedUtc || latest.LastUpdateUtc != landingVersion)
                 return;
 
+            // The hold and the freeze were checked before the landing was verified, which can take long. Neither changes the
+            // version of the mission, so they are read again: nothing was published, and the work can still wait.
+            if (nothingLeftToLand != null
+                && (await HeldLandings.HoldAsync(latest).ConfigureAwait(false) || await _LandingHolds.HoldAsync(latest).ConfigureAwait(false)))
+            {
+                _Logging.Info(_Header + "mission " + mission.Id + " has nothing left to land, but its landing was held meanwhile; it waits");
+                return;
+            }
+
             // Transition mission status based on landing result
             if (landingAttempted)
             {
@@ -779,7 +820,9 @@ namespace Armada.Server
                     // Emit mission.completed event
                     try
                     {
-                        ArmadaEvent completedEvent = new ArmadaEvent("mission.completed", "Mission completed: " + mission.Title);
+                        ArmadaEvent completedEvent = new ArmadaEvent("mission.completed", nothingLeftToLand == null
+                            ? "Mission completed: " + mission.Title
+                            : "Mission completed (nothing left to land): " + mission.Title + ". " + nothingLeftToLand);
                         completedEvent.EntityType = "mission";
                         completedEvent.EntityId = mission.Id;
                         completedEvent.CaptainId = mission.CaptainId;
@@ -797,6 +840,7 @@ namespace Armada.Server
                 {
                     mission.FailureReason = landingFailureReason;
                     mission.FailureKind = landingFailureKind;
+                    KeepRecordedCommit(mission, snapshotEmpty, recordedCommit, syncFacts.Before);
                     MissionTransitionRequest landingFailed = new MissionTransitionRequest { To = MissionStatusEnum.LandingFailed, ExpectedLastUpdateUtc = landingVersion };
                     landingFailed.AllowedFrom.Add(MissionStatusEnum.WorkProduced);
                     if (!await Transitions.TryTransitionAsync(mission, landingFailed, CancellationToken.None).ConfigureAwait(false)) return;
@@ -1151,6 +1195,124 @@ namespace Armada.Server
             catch (Exception ex)
             {
                 _Logging.Warn(_Header + "error emitting mission.checkout_sync_skipped for " + mission.Id + ": " + ex.Message);
+            }
+        }
+
+        /// <summary>
+        /// Keep the commit the run recorded when the dock held another one and there is no diff to explain it. Storing the dock
+        /// head instead would make the next attempt compare that head with itself.
+        /// </summary>
+        private static void KeepRecordedCommit(Mission mission, bool snapshotEmpty, string? recordedCommit, string? dockHead)
+        {
+            if (snapshotEmpty && !String.IsNullOrEmpty(dockHead) && !String.Equals(recordedCommit, dockHead, StringComparison.OrdinalIgnoreCase))
+                mission.CommitHash = recordedCommit;
+        }
+
+        /// <summary>
+        /// Decide whether a mission without a diff snapshot is already on the target. Returns null only when git proves it on the
+        /// dock's own host: the dock is clean, its head is the commit the run recorded (or the integration merge landing made on
+        /// it) and the tip of the mission branch, and the target tip has the same tree. Trees are compared because an integration
+        /// merge is not an ancestor of the target. Otherwise returns the reason as a sentence. Changes nothing but fetched refs,
+        /// and fills the branch and target tips in <paramref name="facts"/>.
+        /// </summary>
+        private async Task<string?> FindUnlandedReasonAsync(
+            Mission owner,
+            Dock dock,
+            IGitService git,
+            bool harborDock,
+            string targetBranch,
+            string sourceRepoPath,
+            string? targetCheckout,
+            string? recordedCommit,
+            string? headBeforeIntegration,
+            BlackBoxGitFacts facts)
+        {
+            string worktree = dock.WorktreePath!;
+            try
+            {
+                if (owner.ProcessId.HasValue) return "an agent process still owns the mission.";
+                if (!String.IsNullOrWhiteSpace(owner.DiffSnapshot)) return "a diff was recorded while this landing ran.";
+                // A retry without a dock lands from the checkout or the clone, which say nothing about what the run left.
+                if (worktree == sourceRepoPath || worktree == targetCheckout) return "the mission has no dock of its own.";
+                if (String.IsNullOrEmpty(recordedCommit)) return "the mission has no recorded commit.";
+                if (!String.Equals(recordedCommit, headBeforeIntegration, StringComparison.OrdinalIgnoreCase))
+                    return "the dock was at " + (headBeforeIntegration ?? "an unknown commit") + ", not at the mission's recorded commit " + recordedCommit + ".";
+
+                // Verification can take long, so the target is read again. LocalMerge lands into the checkout's own branch.
+                if (targetCheckout == null) await git.FetchBranchAsync(worktree, targetBranch).ConfigureAwait(false);
+                string targetRepository = targetCheckout ?? worktree;
+                string targetRef = (targetCheckout == null ? "refs/remotes/origin/" : "refs/heads/") + targetBranch;
+                string? targetTip = await git.ResolveBranchTipAsync(targetRepository, targetRef).ConfigureAwait(false);
+                if (String.IsNullOrEmpty(targetTip)) return "the target " + targetRef + " could not be read.";
+                facts.TargetTipAfter = targetTip;
+
+                string? head = await git.GetHeadCommitHashAsync(worktree).ConfigureAwait(false);
+                if (String.IsNullOrEmpty(head)) return "the head of the dock could not be read.";
+                facts.BranchTip = head;
+                if (!String.Equals(owner.CommitHash, head, StringComparison.OrdinalIgnoreCase))
+                    return "the dock moved to " + head + " while this landing ran.";
+                // Completing deletes the branch, so it must hold nothing beyond the head that is compared.
+                string? branchTip = await git.ResolveBranchTipAsync(sourceRepoPath, "refs/heads/" + dock.BranchName).ConfigureAwait(false);
+                if (!String.Equals(branchTip, head, StringComparison.OrdinalIgnoreCase))
+                    return "branch " + dock.BranchName + " is at " + (branchTip ?? "an unknown commit") + ", but the dock is at " + head + ".";
+                if (!(await git.GetWorkingTreeStatusAsync(worktree).ConfigureAwait(false)).IsClean) return "the dock has uncommitted changes.";
+
+                IHostCommandExecutor commands = harborDock ? DockHosts!.ForDock(dock).Commands : LocalVerificationCommands ?? new LocalHostCommandExecutor();
+                string? missionTree = await ReadTreeAsync(commands, worktree, head).ConfigureAwait(false);
+                string? targetTree = await ReadTreeAsync(commands, targetRepository, targetTip).ConfigureAwait(false);
+                if (missionTree == null || targetTree == null) return "git could not read the trees to compare.";
+                if (String.Equals(missionTree, targetTree, StringComparison.Ordinal)) return null;
+                return "the content of " + head + " differs from " + targetRef + " at " + targetTip + await DescribeDifferenceAsync(commands, worktree, head, targetCheckout, targetRef, targetTip).ConfigureAwait(false) + ".";
+            }
+            catch (Exception ex)
+            {
+                _Logging.Warn(_Header + "could not check whether mission " + owner.Id + " is already on " + targetBranch + ": " + ex.Message);
+                return "git failed: " + ex.Message.Trim().TrimEnd('.') + ".";
+            }
+        }
+
+        // The object id of a commit's tree, or null. A diff would not do: git's configuration can hide submodule changes from it.
+        private static async Task<string?> ReadTreeAsync(IHostCommandExecutor commands, string repository, string commit)
+        {
+            HostCommandResult result = await RunGitAsync(commands, repository, "rev-parse", "--verify", "--quiet", commit + "^{tree}").ConfigureAwait(false);
+            string tree = result.StandardOutput.Trim();
+            return result.Success && GitRevisionNames.IsFullCommitId(tree) ? tree : null;
+        }
+
+        private static Task<HostCommandResult> RunGitAsync(IHostCommandExecutor commands, string repository, params string[] arguments)
+        {
+            return commands.RunAsync(new HostCommandRequest
+            {
+                Executable = "git",
+                WorkingDirectory = repository,
+                Arguments = arguments.ToList(),
+                Label = "Landing: git " + arguments[0]
+            });
+        }
+
+        // The files that differ between the two commits themselves. A comparison from their merge base would leave out what only
+        // the target changed.
+        private async Task<string> DescribeDifferenceAsync(IHostCommandExecutor commands, string worktree, string head, string? targetCheckout, string targetRef, string targetTip)
+        {
+            const string Unlisted = " (git could not list the files that differ)";
+            try
+            {
+                if (targetCheckout != null)
+                {
+                    // The checkout is another repository, so the dock may not have its commit yet. This copies objects and writes no ref.
+                    HostCommandResult fetched = await RunGitAsync(commands, worktree, "fetch", "--quiet", "--no-tags", "--no-write-fetch-head", "--no-recurse-submodules", targetCheckout, targetRef).ConfigureAwait(false);
+                    if (!fetched.Success) _Logging.Debug(_Header + "could not fetch " + targetRef + " from the target checkout: " + fetched.StandardError.Trim());
+                }
+
+                HostCommandResult result = await RunGitAsync(commands, worktree, "diff-tree", "-r", "-z", "--name-only", "--ignore-submodules=none", head, targetTip).ConfigureAwait(false);
+                string[] files = result.StandardOutput.Split('\0', StringSplitOptions.RemoveEmptyEntries);
+                if (!result.Success || files.Length == 0) return Unlisted;
+                return " in " + String.Join(", ", files.Take(10)) + (files.Length > 10 ? " and " + (files.Length - 10) + " more" : "");
+            }
+            catch (Exception ex)
+            {
+                _Logging.Debug(_Header + "could not list the files that differ from " + targetTip + ": " + ex.Message);
+                return Unlisted;
             }
         }
 
