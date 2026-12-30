@@ -31,7 +31,9 @@ namespace Test.Shared.Suites.Client
                 Case("eof", "EOF and cancel leave open; only explicit dismiss dismisses", EofAsync),
                 Case("commands", "Repeated options/text send every question, explicit conversation wins and dismiss sends no answer", CommandsAsync),
                 Case("failures", "409, HTTP errors, missing and empty responses return failure", FailuresAsync),
-                Case("redirected", "Follow prints questions and IDs without reading redirected input or JSON", FollowAsync)
+                Case("redirected", "Follow prints questions and IDs without reading redirected input or JSON", FollowAsync),
+                Case("arguments", "Repeated values merge, text keeps its colons, and wrong numbers or lengths are refused", ArgumentsAsync),
+                Case("lookup", "Dismiss finds the conversation in Needs You, and an unknown set is never written to", LookupAsync)
             });
         }
 
@@ -150,6 +152,48 @@ namespace Test.Shared.Suites.Client
                 AssertContains("Pick a system", run.Output + run.StandardOutput);
             }
             AssertEqual(0, stub.CountFor("POST", Path + "/answer"), "non-interactive and JSON never answer implicitly");
+        }
+
+        private static Task ArgumentsAsync()
+        {
+            List<ConversationQuestionAnswer> answers = QuestionPrompt.Parse(new[] { "2:3", "2", "2:1,3" }, new[] { "2:Ratio 1:2", "3:" + new string('x', ConversationQuestionAnswer.MaxTextLength) });
+            AssertEqual("1:2|2:3,1|3:", String.Join("|", answers.Select(a => a.Question + ":" + String.Join(",", a.Choices))), "in question order, a bare number answers question 1, repeats count once");
+            AssertEqual("Ratio 1:2", answers[1].Text, "only the first colon separates");
+            foreach (string option in new[] { "", " ", "0", "7", "-1", "a", "1:", "0:1", "5:1", "1:1,,2", ":1" })
+                AssertThrows<ArgumentException>(() => QuestionPrompt.Parse(new[] { option }, Array.Empty<string>()));
+            foreach (string text in new[] { "", "  ", "2:", "2:  ", "5:words", "note: words", "1:" + new string('x', ConversationQuestionAnswer.MaxTextLength + 1) })
+                AssertThrows<ArgumentException>(() => QuestionPrompt.Parse(Array.Empty<string>(), new[] { text }));
+            AssertThrows<ArgumentException>(() => QuestionPrompt.Parse(Array.Empty<string>(), Array.Empty<string>()));
+            return Task.CompletedTask;
+        }
+
+        private static async Task LookupAsync()
+        {
+            StubHttpHandler stub = Stub();
+            using HelmStubServer server = new HelmStubServer(stub);
+            foreach (string conversation in new[] { "", "  " })
+            {
+                HelmCliRun found = await server.RunAsync("question-dismiss-lookup", "question", "dismiss", "cqs_question", "--conversation", conversation, "--json").ConfigureAwait(false);
+                AssertEqual(0, found.ExitCode, found.Output + found.StandardError);
+                AssertContains("cqs_question", found.Output + found.StandardOutput, "--json prints the set");
+            }
+
+            AssertEqual(2, stub.CountFor("GET", "/api/v1/inbox/cqs_question"), "a blank conversation is looked up like an absent one");
+            AssertEqual(2, stub.CountFor("POST", Path + "/dismiss"));
+            HelmCliRun run = await server.RunAsync("question-dismiss-option", "question", "dismiss", "cqs_question", "--option", "1").ConfigureAwait(false);
+            AssertTrue(run.ExitCode != 0, "dismiss refuses an answer");
+            stub.Json("GET", "/api/v1/inbox/cqs_question", "{\"Message\":\"Not found\"}", HttpStatusCode.NotFound);
+            foreach (string[] args in new[] { new[] { "question", "answer", "cqs_question", "--option", "1" }, new[] { "question", "dismiss", "cqs_question" } })
+            {
+                run = await server.RunAsync("question-unknown", args).ConfigureAwait(false);
+                AssertTrue(run.ExitCode != 0, args[1] + " of an unknown set fails");
+            }
+
+            stub.Json("GET", "/api/v1/inbox/cqs_question", ArmadaJson.Serialize(new InboxItemDetail()));
+            run = await server.RunAsync("question-other-kind", "question", "answer", "cqs_question", "--option", "1").ConfigureAwait(false);
+            AssertTrue(run.ExitCode != 0, "an item without questions fails");
+            AssertEqual(2, stub.CountFor("POST", Path + "/dismiss"), "nothing more is dismissed");
+            AssertEqual(0, stub.CountFor("POST", Path + "/answer"), "nothing is answered");
         }
     }
 }

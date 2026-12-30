@@ -36,7 +36,12 @@ namespace Test.Shared.Suites.Tui
                 TuiCase.Sync(Suite, "dismiss", "Keyboard dismissal closes the card without an answer", Dismiss),
                 TuiCase.Sync(Suite, "conflict", "409 reconciles the card and retains the form inputs", () => Failure(HttpStatusCode.Conflict)),
                 TuiCase.Sync(Suite, "http_error", "HTTP failure keeps the answer for retry", () => Failure(HttpStatusCode.InternalServerError)),
-                TuiCase.Sync(Suite, "empty", "An empty response is not reported as an answer", () => Failure(HttpStatusCode.OK))
+                TuiCase.Sync(Suite, "empty", "An empty response is not reported as an answer", () => Failure(HttpStatusCode.OK)),
+                TuiCase.Sync(Suite, "older_page", "A linked card on an older page is fetched and focused", OlderPage),
+                TuiCase.Sync(Suite, "same_conversation", "The Needs You link focuses the card when its conversation is already open", SameConversation),
+                TuiCase.Sync(Suite, "keyboard", "Every kind is answered with keys alone, and focus hints name them", Keyboard),
+                TuiCase.Sync(Suite, "cancel", "Esc sends nothing and leaves the card open", Cancel),
+                TuiCase.Sync(Suite, "dismiss_failure", "A failed dismissal is told, leaves the card open and can be repeated", DismissFailure)
             });
         }
 
@@ -241,6 +246,102 @@ namespace Test.Shared.Suites.Tui
             AssertEqual(1, fx.Stub.CountFor("POST", Path + "/answer"));
             if (status == HttpStatusCode.Conflict)
                 AssertContains("Superseded", Transcript(screen));
+        }
+
+        private static AskFixtures Paged(ConversationQuestionSet set)
+        {
+            AskFixtures fx = Fixture(set);
+            ConversationMessage card = fx.Messages[set.ConversationId][0];
+            fx.OlderPages[set.ConversationId] = new List<ConversationMessage> { card };
+            fx.Messages[set.ConversationId] = new List<ConversationMessage> { new ConversationMessage { Id = "amg_newer", ConversationId = set.ConversationId, Sequence = 50, Role = ConversationMessageRoleEnum.User, ContentText = "Newer" } };
+            fx.HasMore[set.ConversationId] = true;
+            return fx;
+        }
+
+        private static void OlderPage()
+        {
+            ConversationQuestionSet set = Set();
+            AskFixtures fx = Paged(set);
+            using TuiTestHost host = TuiCase.SignedIn(100, 35, "/conversations/ath_question?question=cqs_question", fx.Stub);
+            AssertTrue(host.PumpUntil(() => { host.Screen(); return ((AskScreen)host.Tui.Shell.Screen!).Transcript.SelectedKey == set.MessageId; }), "card from the older page has the focus");
+        }
+
+        private static void SameConversation()
+        {
+            ConversationQuestionSet set = Set();
+            AskFixtures fx = Fixture(set);
+            fx.Messages[set.ConversationId].Add(new ConversationMessage { Id = "amg_newer", ConversationId = set.ConversationId, Sequence = 50, Role = ConversationMessageRoleEnum.User, ContentText = "Newer" });
+            ApprovalItem item = ApprovalSources.FromOther(new InboxItem { QuestionSet = set, Kind = "question", Href = "/conversations/ath_question" }, null);
+            using TuiTestHost host = TuiCase.SignedIn(100, 35, "/conversations/ath_question", fx.Stub);
+            AssertTrue(host.PumpUntil(() => host.Tui.Ask.Conversation.Messages.Count == 2), "conversation open");
+            host.Screen();
+            for (int visit = 0; visit < 2; visit++)
+            {
+                AskScreen screen = (AskScreen)host.Tui.Shell.Screen!;
+                screen.Scope.Focus(screen.Transcript);
+                screen.Transcript.SelectQuestion(set.Id);
+                host.Press("down");
+                AssertEqual("amg_newer", screen.Transcript.SelectedKey, "another message has the focus first");
+                if (visit > 0)
+                {
+                    host.Tui.Context.Navigate("/inbox");
+                    AssertTrue(host.PumpUntil(() => host.Tui.Shell.Screen is Armada.Tui.Screens.Operations.InboxScreen), "back in Needs You");
+                }
+
+                host.Tui.Context.Navigate(item.Route!);
+                AssertTrue(host.PumpUntil(() => { host.Screen(); return (host.Tui.Shell.Screen as AskScreen)?.Transcript.SelectedKey == set.MessageId; }), "visit " + visit + " focuses the card");
+            }
+        }
+
+        private static void Keyboard()
+        {
+            ConversationQuestionSet set = Set();
+            AskFixtures fx = Fixture(set);
+            fx.Stub.Json("POST", Path + "/answer", ArmadaJson.Serialize(new ConversationQuestionAnswerResponse { QuestionSet = set }));
+            using TuiTestHost host = TuiCase.SignedIn(80, 24, "/conversations/ath_question", fx.Stub);
+            Screen(host, fx);
+            string screen = host.Screen();
+            AssertContains("Answer the question", screen, "focus hint");
+            AssertContains("Dismiss", screen, "focus hint");
+            FormModal modal = Open(host);
+            host.Press("enter").Press("down").Press("enter");
+            AssertTrue(host.PumpUntil(() => ReferenceEquals(host.App.Modals.Top, modal)), "single choice picked");
+            host.Press("tab").Type("one").Press("tab").Press("space").Press("tab").Press("space").Press("tab").Type("two").Press("tab");
+            host.Press("enter").Press("down").Press("down").Press("enter");
+            AssertTrue(host.PumpUntil(() => ReferenceEquals(host.App.Modals.Top, modal)), "yes or no picked");
+            host.Press("tab").Press("tab").Type("four").Press("ctrl+s");
+            AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", Path + "/answer") == 1), "sent: " + modal.Error);
+            List<ConversationQuestionAnswer> sent = fx.Stub.LastBody<ConversationQuestionAnswerRequest>("POST", Path + "/answer").Answers;
+            AssertEqual("1:1:one|2:1,2:two|3:2:|4::four", String.Join("|", sent.Select(a => a.Question + ":" + String.Join(",", a.Choices) + ":" + a.Text)));
+        }
+
+        private static void Cancel()
+        {
+            ConversationQuestionSet set = Set();
+            AskFixtures fx = Fixture(set);
+            using TuiTestHost host = TuiCase.SignedIn(100, 35, "/conversations/ath_question", fx.Stub);
+            AskScreen screen = Screen(host, fx);
+            Open(host);
+            host.Press("esc");
+            AssertTrue(host.PumpUntil(() => !host.App.Modals.IsActive), "picker closed");
+            AssertContains("Enter Answer the question", Transcript(screen), "still open");
+            AssertEqual(0, fx.Stub.CountFor("POST", Path + "/answer") + fx.Stub.CountFor("POST", Path + "/dismiss"), "nothing sent");
+            Open(host);
+        }
+
+        private static void DismissFailure()
+        {
+            ConversationQuestionSet set = Set();
+            AskFixtures fx = Fixture(set);
+            fx.Stub.Json("POST", Path + "/dismiss", "{\"Message\":\"Store is down\"}", HttpStatusCode.InternalServerError);
+            using TuiTestHost host = TuiCase.SignedIn(100, 35, "/conversations/ath_question", fx.Stub);
+            AskScreen screen = Screen(host, fx);
+            host.Press("d");
+            AssertTrue(host.PumpUntil(() => host.Screen().Contains("Store is down")), "failure shown");
+            AssertContains("Enter Answer the question", Transcript(screen), "still open");
+            host.SettleRequests();
+            host.Press("d");
+            AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", Path + "/dismiss") == 2), "dismissal can be repeated");
         }
     }
 }
