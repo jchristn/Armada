@@ -627,6 +627,33 @@ namespace Test.Shared.Suites.Services
                 AssertEqual("question,withdrawn", String.Join(",", transport.Messages.Select(m => m.Data.Kind)));
             }));
 
+            cases.Add(CaseAsync("question_push_fails", "The withdrawal of a question whose push fails does not hang, and the next question is still pushed", async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                DatabaseDriver db = testDb.Driver;
+                PushTestOrg org = await CreateOrgAsync(db).ConfigureAwait(false);
+                RecordingPushTransport transport = new RecordingPushTransport { FailNextSends = 1, FailTransient = false };
+                using PushNotificationService push = new PushNotificationService(db, new ArmadaSettings(), Quiet(), transport);
+                push.Start();
+                await AddDeviceAsync(db, org.TenantId, org.Owner).ConfigureAwait(false);
+                ConversationQuestionSet failed = await QuestionAsync(db, org).ConfigureAwait(false);
+                ConversationQuestionSet next = await QuestionAsync(db, org).ConfigureAwait(false);
+                TaskCompletionSource release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                transport.HoldNextSend = release.Task;
+                push.OnQuestions(failed, "Push lead");
+                push.OnQuestions(next, "Push lead");
+                AssertTrue(await AskTestHarness.WaitUntilAsync(() => Task.FromResult(transport.SendCalls == 1), 30000).ConfigureAwait(false), "the push is under way");
+                await DismissAsync(db, failed).ConfigureAwait(false);
+                Task<int> withdrawal = push.WithdrawAsync(failed.Id);
+                AssertFalse(withdrawal.IsCompleted, "it waits for the push");
+                release.SetResult();
+                AssertEqual(1, await withdrawal.WaitAsync(TimeSpan.FromSeconds(60)).ConfigureAwait(false), "a phone may have it although the send failed");
+                await push.WaitForIdleAsync().WaitAsync(TimeSpan.FromSeconds(60)).ConfigureAwait(false);
+                AssertEqual(next.Id, transport.Messages.Single(m => m.Data.Kind == PushNotificationKinds.Question).Data.EntityId, "the worker goes on");
+                AssertEqual(failed.Id, transport.Messages.Single(m => m.Data.Kind == PushNotificationKinds.Withdrawn).Data.EntityId);
+                AssertEqual(1, await push.WithdrawAsync(next.Id).WaitAsync(TimeSpan.FromSeconds(60)).ConfigureAwait(false), "nothing is left to wait for");
+            }));
+
             cases.Add(CaseAsync("badge_counts_pending_approvals", "The badge is the recipient's pending approvals from their inbox", async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);

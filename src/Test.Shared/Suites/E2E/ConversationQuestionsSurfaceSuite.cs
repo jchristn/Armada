@@ -17,7 +17,9 @@ namespace Test.Shared.Suites.E2E
     using Armada.Core.Services.Ask;
     using Armada.Core.Settings;
     using Armada.Runtimes.Mcp;
+    using Armada.Server.Ask;
     using Test.Shared.Infrastructure;
+    using Test.Shared.Infrastructure.CrashPoints;
     using Touchstone.Core;
     using static Test.Shared.Infrastructure.Asserts;
 
@@ -37,6 +39,7 @@ namespace Test.Shared.Suites.E2E
             return new TestSuiteDescriptor(SuiteId, "ask_user over MCP, REST and WebSocket", new List<TestCaseDescriptor>
             {
                 new TestCaseDescriptor(SuiteId, "story", "An executive asks, the Admiral restarts, a person answers, and the next turn reads the answer", ct => StoryAsync(), tags: new List<string> { TestTags.EndToEnd, TestTags.Positive }),
+                new TestCaseDescriptor(SuiteId, "typed_before_a_stop", "A reply typed just before the Admiral stopped closes the questions when it starts again, and is read once", ct => TypedBeforeStopAsync(), tags: new List<string> { TestTags.EndToEnd, TestTags.Reliability }),
                 new TestCaseDescriptor(SuiteId, "statuses", "Wrong answers get 400, tokens 401 or 403, strangers and wrong ids 404, and a closed set 409", async ct => await StatusesAsync(await E2EServerFixture.AcquireAsync(this)), tags: new List<string> { TestTags.EndToEnd, TestTags.Negative }),
                 new TestCaseDescriptor(SuiteId, "mission_refused", "A mission run is refused, with the way to escalate", async ct => await MissionAsync(await E2EServerFixture.AcquireAsync(this)), tags: new List<string> { TestTags.EndToEnd, TestTags.Negative })
             });
@@ -118,6 +121,74 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual(3, organization.RunsOf(captainName).Count, "a dismissal starts no turn");
                 AssertTrue(organization.Errors.IsEmpty, String.Join("; ", organization.Errors));
             }
+        }
+
+        private static async Task TypedBeforeStopAsync()
+        {
+            string dataDirectory = TestTemp.NewDirectory("ask-user-typed");
+            DatabaseSettings database = new DatabaseSettings { Type = DatabaseTypeEnum.Sqlite, Filename = Path.Combine(dataDirectory, "armada.db") };
+            using InProcessArmadaServer server = await InProcessArmadaServer.StartAsync(dataDirectory, database).ConfigureAwait(false);
+            ScriptedOrganization organization = new ScriptedOrganization();
+            organization.Install(server.Server!);
+            Captain captain;
+            string threadId;
+            string setId;
+            using (ArmadaClient client = await SignInAsync(server).ConfigureAwait(false))
+            {
+                captain = await LiveServerSetup.CreateCaptainAsync(client, "typed-" + Guid.NewGuid().ToString("N").Substring(0, 6)).ConfigureAwait(false);
+                organization.Play(captain.Name, run => run.Prompt.Contains("No, wait for tomorrow.", StringComparison.Ordinal)
+                    ? new ScriptedCaptainScript().Call("ask_user", JsonHelper.Deserialize<object>(Asks)).Say("I wait for tomorrow.")
+                    : new ScriptedCaptainScript().Call("ask_user", JsonHelper.Deserialize<object>(Asks)).Say("I asked you."));
+                Employee executive = (await client.Executives.CreateAsync(new ExecutiveCreateRequest { Name = "Typist", Template = "SiteReliability" }).ConfigureAwait(false))!;
+                threadId = (await client.Conversations.CreateAsync(new ConversationCreateRequest { Title = "Release 4", EmployeeId = executive.Id, CaptainId = captain.Id }).ConfigureAwait(false))!.Id;
+                await client.Conversations.SendMessageAsync(threadId, "What next?").ConfigureAwait(false);
+                await SaidAsync(client, threadId, "I asked you.", organization).ConfigureAwait(false);
+                AssertTrue(await LiveServerSetup.WaitUntilAsync(async () => (await client.Conversations.GetAsync(threadId).ConfigureAwait(false))!.ActiveTurn == null, TimeoutMs).ConfigureAwait(false), "the asking turn is over");
+                setId = (await client.Conversations.GetAsync(threadId).ConfigureAwait(false))!.OpenQuestions!.Id;
+                AssertContains(setId, await InboxAsync(client).ConfigureAwait(false));
+            }
+
+            server.Stop();
+            using (DatabaseDriver db = DatabaseDriverFactory.Create(database, LocalLogging.Create()))
+            {
+                // The production send path, frozen right after the message is stored.
+                await db.InitializeAsync().ConfigureAwait(false);
+                Conversation thread = (await db.Conversations.ReadByIdAsync(threadId).ConfigureAwait(false))!;
+                AuthContext person = AuthContext.Authenticated(thread.TenantId!, thread.UserId!, false, true, "Test");
+                person.CredentialKind = CredentialKindEnum.Session;
+                ConversationService threads = new ConversationService(db, server.Settings, LocalLogging.Create());
+                AskTurnCoordinator turns = new AskTurnCoordinator(db, threads, new StubAskTurnRunner(), new StubTurnDispatcher(db), null, null, server.Settings, LocalLogging.Create());
+                AssertEqual(CrashRunOutcomeEnum.Crashed, await CrashRun.RunAsync(CrashPointNames.InboxMessageStored, () => turns.SendMessageAsync(person, threadId, new ConversationMessageSendRequest { Content = "No, wait for tomorrow." })).ConfigureAwait(false));
+                AssertEqual(setId, (await db.ConversationQuestions.ReadOpenAsync(thread.TenantId!, threadId).ConfigureAwait(false))!.Id, "still open when it stopped");
+            }
+
+            // The runtimes, and with them the scripts, are those of the server before: the start itself runs the reply.
+            await server.StartAgainAsync().ConfigureAwait(false);
+            using (ArmadaClient client = await SignInAsync(server).ConfigureAwait(false))
+            {
+                await SaidAsync(client, threadId, "I wait for tomorrow.", organization).ConfigureAwait(false);
+                AssertTrue(await LiveServerSetup.WaitUntilAsync(async () => (await client.Conversations.GetAsync(threadId).ConfigureAwait(false))!.ActiveTurn == null, TimeoutMs).ConfigureAwait(false), "idle");
+                List<ScriptedCaptainRun> runs = organization.RunsOf(captain.Name);
+                AssertEqual(2, runs.Count, "the reply is read once");
+                AssertContains("Your questions (" + setId + ") were open", runs[1].Prompt);
+                AssertFalse(runs[1].Calls.Single().IsError, "the turn that reads the reply can ask again: " + runs[1].Calls.Single().Text);
+
+                List<ConversationMessage> messages = (await client.Conversations.EnumerateMessagesAsync(threadId).ConfigureAwait(false))!.Messages;
+                ConversationQuestionSet closed = messages.Single(m => m.QuestionSet?.Id == setId).QuestionSet!;
+                AssertEqual(ConversationQuestionStateEnum.Superseded, closed.State);
+                AssertEqual(messages.Single(m => m.ContentText == "No, wait for tomorrow.").Id, closed.AnswerMessageId);
+                string next = (await client.Conversations.GetAsync(threadId).ConfigureAwait(false))!.OpenQuestions!.Id;
+                AssertFalse(String.Equals(setId, next, StringComparison.Ordinal), "a new set");
+                string waiting = await InboxAsync(client).ConfigureAwait(false);
+                AssertFalse(waiting.Contains(setId, StringComparison.Ordinal), "gone from Needs You");
+                AssertContains(next, waiting, "the new one waits there");
+                AssertTrue(organization.Errors.IsEmpty, String.Join("; ", organization.Errors));
+            }
+        }
+
+        private static async Task<string> InboxAsync(ArmadaClient client)
+        {
+            return JsonHelper.Serialize(await client.Inbox.GetAsync().ConfigureAwait(false));
         }
 
         private static async Task StatusesAsync(E2EServerFixture fx)
