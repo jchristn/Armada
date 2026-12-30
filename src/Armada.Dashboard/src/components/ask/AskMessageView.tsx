@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { Proposal, ConversationMessage, CliPermissionRequest } from 'armada-ai-client/types/models';
+import type { Proposal, ConversationMessage, CliPermissionRequest, ConversationQuestionAnswerResult, ConversationQuestionSet } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import Markdown from '../shared/Markdown';
 import ChatToolChips from '../shared/ChatToolChips';
@@ -8,6 +8,7 @@ import { askTurnStatistics } from '../../lib/chatMetrics';
 import ChatMetricsInfo from '../shared/ChatMetricsInfo';
 import CopyButton from '../shared/CopyButton';
 import ChatSourceMark from '../chat/ChatSourceMark';
+import AskQuestionCard from './AskQuestionCard';
 import CommandApproval from '../approvals/CommandApproval';
 import ProposalApproval from '../approvals/ProposalApproval';
 
@@ -28,6 +29,13 @@ interface AskMessageViewProps {
   /** CliPermission cards: the latest copy of the linked request. */
   cliRequest?: CliPermissionRequest | null;
   onCliDecided?: (request: CliPermissionRequest) => void;
+  /** Question messages: the latest copy of their questions. */
+  questionSet?: ConversationQuestionSet | null;
+  /** A link points at these questions. */
+  questionsHighlighted?: boolean;
+  onQuestionsChanged?: (set: ConversationQuestionSet, result?: ConversationQuestionAnswerResult) => void;
+  /** The signed-in person. */
+  me?: string | null;
   /** Explanation under tool calls the CLI refused for lack of permission (already localized). */
   permissionDeniedNote?: string;
   /** Who wrote a message of a person, when several people write here. */
@@ -41,7 +49,7 @@ interface AskMessageViewProps {
  * confirm cards, action results, milestone updates, work reports (a captain reply with a Report tag), summaries, and
  * errors.
  */
-export default function AskMessageView({ message, proposal, captainName, speakerName, onProposalDecided, workCard, onShowWork, cliRequest, onCliDecided, permissionDeniedNote, queued, writer }: AskMessageViewProps) {
+export default function AskMessageView({ message, proposal, captainName, speakerName, onProposalDecided, workCard, onShowWork, cliRequest, onCliDecided, permissionDeniedNote, queued, writer, questionSet, questionsHighlighted, onQuestionsChanged, me }: AskMessageViewProps) {
   const { t, formatRelativeTime, formatDateTime } = useLocale();
   const kind = String(message.kind || 'Text');
   const source = message.chatSource;
@@ -82,6 +90,15 @@ export default function AskMessageView({ message, proposal, captainName, speaker
         {cliRequest
           ? <CommandApproval request={cliRequest} onDecided={onCliDecided} collapsible />
           : <div className="ask-confirm-card is-unknown"><p>{text || t('A CLI permission request is loading...')}</p></div>}
+        <div className="ask-msg-meta">{when}</div>
+      </article>
+    );
+  }
+
+  if (kind === 'Question' && questionSet) {
+    return (
+      <article id={`ask-question-${questionSet.id}`} tabIndex={-1} className="ask-msg ask-msg-proposal" data-sequence={message.sequence}>
+        <AskQuestionCard message={message} set={questionSet} askedBy={speakerName} me={me} highlighted={questionsHighlighted} onChanged={(set, result) => onQuestionsChanged?.(set, result)} />
         <div className="ask-msg-meta">{when}</div>
       </article>
     );

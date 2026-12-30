@@ -4,6 +4,7 @@ import { apiErrorMessage, snoozeInboxItem } from 'armada-ai-client';
 import type { InboxItem } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { inboxItemTitle } from '../../lib/deploymentApprovalLabel';
+import { inboxItemHref } from '../../lib/conversationQuestions';
 import { inboxItemKey } from '../../lib/inboxKinds';
 
 /** What the person put aside: it still waits, so it stays in reach until it comes back by itself. */
@@ -33,7 +34,7 @@ export default function InboxAside({ items, onChanged }: { items: InboxItem[]; o
       <ul className="inbox-aside-list">
         {items.map((item, index) => (
           <li key={inboxItemKey(item, index)}>
-            <Link to={item.href}>{inboxItemTitle(t, item)}</Link>
+            <Link to={inboxItemHref(item)}>{inboxItemTitle(t, item)}</Link>
             {item.id && <button type="button" className="btn btn-sm" disabled={busy === item.id} aria-label={`${t('Bring back')}: ${inboxItemTitle(t, item)}`} onClick={() => void bringBack(item.id as string)}>{t('Bring back')}</button>}
           </li>
         ))}

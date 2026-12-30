@@ -2,6 +2,7 @@ import { camelizeKeys } from 'armada-ai-client';
 import type {
   Proposal,
   ConversationMessage,
+  ConversationQuestionSet,
   Conversation,
   TurnPhase,
   TrackedWork,
@@ -22,6 +23,7 @@ export type AskEvent =
   | { type: 'employee.inbox.changed'; conversationId: string; queuedMessageIds: string[]; waitReason?: string | null; waitDetail: string | null }
   | { type: 'conversation.message'; conversationId: string; message: ConversationMessage }
   | { type: 'proposal.changed'; conversationId: string; proposal: Proposal }
+  | { type: 'question.asked' | 'question.closed'; conversationId: string; questionSet: ConversationQuestionSet }
   | { type: 'conversation.work'; conversationId: string; trackedWorkId: string; snapshot: TrackedWorkSnapshot | null; trackedWork: TrackedWork | null }
   | { type: 'conversation.changed'; conversationId: string; thread: Conversation };
 
@@ -107,6 +109,11 @@ export function parseAskEvent(msg: WebSocketMessage | null | undefined): AskEven
       return message ? { type: 'conversation.message', conversationId, message: { ...message, conversationId: message.conversationId || conversationId } } : null;
     case 'proposal.changed':
       return proposal ? { type: 'proposal.changed', conversationId, proposal: { ...proposal, conversationId: proposal.conversationId || conversationId } } : null;
+    case 'question.asked':
+    case 'question.closed': {
+      const questionSet = obj<ConversationQuestionSet>(data.questionSet);
+      return questionSet?.id ? { type: msg.type, conversationId, questionSet } : null;
+    }
     case 'conversation.work': {
       const trackedWorkId = str(data.trackedWorkId) ?? str(snapshot?.trackedWorkId) ?? str(trackedWork?.id);
       if (!trackedWorkId) return null;

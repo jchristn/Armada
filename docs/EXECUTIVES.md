@@ -100,6 +100,21 @@ The dashboard, the mobile app and the TUI share one set of commands, opened by t
 `/fleet-action`, `/health` and `/import` need a tenant admin. To send a message that starts with a slash, such as a file
 path, start it with `//`.
 
+### Questions from an executive
+
+An executive that needs a decision asks up to four questions at once. In the dashboard they stand on one card in the conversation:
+
+- Choose an option, or several where the question allows it, or answer in your own words under **Other**. The option the executive
+  recommends is marked and never chosen for you.
+- **Send the answer** works once every question has an answer. It starts the executive's next turn. **Dismiss** closes the card
+  without an answer and starts nothing.
+- What you filled in is kept in the browser tab until the questions close, also through a reload.
+- Write an ordinary message instead, and the questions close: the executive reads your message as the answer.
+- The first answer counts. If somebody else in a shared conversation was faster, the card shows theirs.
+
+The item in Needs You opens the conversation at the card, and a link to it is `/conversations/{id}?question={questionSetId}`. The API
+is in [REST_API.md](REST_API.md#questions-in-a-conversation).
+
 ### Shared conversations
 
 A conversation belongs to the person who started it, and nobody else sees it, admins included. Turn on **Shared** and the

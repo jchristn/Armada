@@ -1,6 +1,7 @@
 import type {
   Proposal,
   ConversationMessage,
+  ConversationQuestionSet,
   Conversation,
   ConversationView,
   TrackedWork,
@@ -13,6 +14,7 @@ import { toolCallsToEvents } from './askFormat';
 import type { AskEvent } from './askEvents';
 import { applySnapshotToWork } from './askWork';
 import { mergeCliRequest } from './cliPermissions';
+import { mergeQuestionSet } from './conversationQuestions';
 
 /** The assistant reply being streamed for the current captain turn. */
 export interface StreamingTurn {
@@ -37,6 +39,8 @@ export interface ConversationState {
   proposals: Record<string, Proposal>;
   /** Latest known state of every CLI permission request of this thread, by id (cards and socket events). */
   cliPermissions: Record<string, CliPermissionRequest>;
+  /** Latest known state of every question set of this conversation, by id. */
+  questionSets: Record<string, ConversationQuestionSet>;
   streaming: StreamingTurn | null;
   turnActive: boolean;
   /** Last turn failure reported by the server, shown inline until the next turn. */
@@ -70,6 +74,7 @@ export type ConversationReducerAction =
   | { type: 'dropOptimistic'; localId: string }
   | { type: 'proposal'; proposal: Proposal }
   | { type: 'cliPermission'; request: CliPermissionRequest }
+  | { type: 'questionSet'; questionSet: ConversationQuestionSet }
   | { type: 'snapshot'; trackedWorkId: string; snapshot: TrackedWorkSnapshot }
   | { type: 'thread'; thread: Conversation }
   | { type: 'turnEnded' };
@@ -84,6 +89,7 @@ export function initialConversation(conversationId: string | null = null): Conve
     snapshots: {},
     proposals: {},
     cliPermissions: {},
+    questionSets: {},
     streaming: null,
     turnActive: false,
     turnError: null,
@@ -153,6 +159,14 @@ function indexCliPermissions(state: Record<string, CliPermissionRequest>, messag
   for (const message of messages) add(message.cliPermissionRequest);
   for (const request of extra ?? []) add(request);
   return next ?? state;
+}
+
+function indexQuestionSets(state: Record<string, ConversationQuestionSet>, messages: ConversationMessage[], extra?: ConversationQuestionSet | null): Record<string, ConversationQuestionSet> {
+  const found = [...messages.map((message) => message.questionSet), extra].filter((set): set is ConversationQuestionSet => !!set?.id);
+  if (found.length === 0) return state;
+  const next = { ...state };
+  for (const set of found) next[set.id] = mergeQuestionSet(next[set.id], set);
+  return next;
 }
 
 function upsertWork(list: TrackedWork[], work: TrackedWork): TrackedWork[] {
@@ -303,6 +317,7 @@ export function conversationReducer(state: ConversationState, action: Conversati
         snapshots: snaps,
         proposals: indexProposals(state.proposals, messages, action.detail.pendingProposals),
         cliPermissions: indexCliPermissions(state.cliPermissions, messages, action.detail.pendingCliPermissions),
+        questionSets: indexQuestionSets(state.questionSets, messages, action.detail.openQuestions),
         streaming,
         turnActive,
         ...queueOf(action.detail),
@@ -313,7 +328,7 @@ export function conversationReducer(state: ConversationState, action: Conversati
       if (action.conversationId !== state.conversationId) return state;
       const messages = mergeMessages(state.messages, action.messages);
       const { work, snaps } = indexWork(state.trackedWork, state.snapshots, action.messages);
-      return { ...state, messages, hasMore: action.hasMore, trackedWork: work, snapshots: snaps, proposals: indexProposals(state.proposals, action.messages), cliPermissions: indexCliPermissions(state.cliPermissions, action.messages) };
+      return { ...state, messages, hasMore: action.hasMore, trackedWork: work, snapshots: snaps, proposals: indexProposals(state.proposals, action.messages), cliPermissions: indexCliPermissions(state.cliPermissions, action.messages), questionSets: indexQuestionSets(state.questionSets, action.messages) };
     }
 
     case 'latest': {
@@ -322,7 +337,7 @@ export function conversationReducer(state: ConversationState, action: Conversati
       const { work, snaps } = indexWork(state.trackedWork, state.snapshots, action.messages);
       let streaming = state.streaming;
       if (streaming?.finished) streaming = null;
-      return { ...state, messages, trackedWork: work, snapshots: snaps, proposals: indexProposals(state.proposals, action.messages), cliPermissions: indexCliPermissions(state.cliPermissions, action.messages), streaming };
+      return { ...state, messages, trackedWork: work, snapshots: snaps, proposals: indexProposals(state.proposals, action.messages), cliPermissions: indexCliPermissions(state.cliPermissions, action.messages), questionSets: indexQuestionSets(state.questionSets, action.messages), streaming };
     }
 
     case 'detail': {
@@ -338,6 +353,7 @@ export function conversationReducer(state: ConversationState, action: Conversati
         snapshots: snaps,
         proposals: indexProposals(state.proposals, [], action.detail.pendingProposals),
         cliPermissions: indexCliPermissions(state.cliPermissions, [], action.detail.pendingCliPermissions),
+        questionSets: indexQuestionSets(state.questionSets, [], action.detail.openQuestions),
         ...queueOf(action.detail),
       };
     }
@@ -369,6 +385,10 @@ export function conversationReducer(state: ConversationState, action: Conversati
     case 'cliPermission':
       if (action.request.conversationId && action.request.conversationId !== state.conversationId) return state;
       return { ...state, cliPermissions: { ...state.cliPermissions, [action.request.id]: mergeCliRequest(state.cliPermissions[action.request.id], action.request) } };
+
+    case 'questionSet':
+      if (action.questionSet.conversationId !== state.conversationId) return state;
+      return { ...state, questionSets: indexQuestionSets(state.questionSets, [], action.questionSet) };
 
     case 'snapshot': {
       const work = state.trackedWork.map((w) => (w.id === action.trackedWorkId ? applySnapshotToWork(w, action.snapshot) : w));
@@ -439,12 +459,17 @@ function applyEvent(state: ConversationState, event: AskEvent): ConversationStat
       const { work, snaps } = indexWork(state.trackedWork, state.snapshots, [message]);
       const proposals = indexProposals(state.proposals, [message]);
       const cliPermissions = indexCliPermissions(state.cliPermissions, [message]);
+      const questionSets = indexQuestionSets(state.questionSets, [message]);
       const streaming = closesStream(state.streaming, message) ? null : state.streaming;
-      return { ...state, messages, trackedWork: work, snapshots: snaps, proposals, cliPermissions, streaming };
+      return { ...state, messages, trackedWork: work, snapshots: snaps, proposals, cliPermissions, questionSets, streaming };
     }
 
     case 'proposal.changed':
       return conversationReducer(state, { type: 'proposal', proposal: event.proposal });
+
+    case 'question.asked':
+    case 'question.closed':
+      return { ...state, questionSets: indexQuestionSets(state.questionSets, [], event.questionSet) };
 
     case 'conversation.work': {
       let work = state.trackedWork;
@@ -490,6 +515,13 @@ export function cliRequestForMessage(state: Pick<ConversationState, 'cliPermissi
   if (embedded) return embedded;
   // A card whose request was not hydrated: find the request that points at this message.
   return Object.values(state.cliPermissions).find((r) => r.messageId === message.id) ?? null;
+}
+
+/** The questions a Question card renders: the latest copy, whichever way it came. */
+export function questionSetForMessage(state: Pick<ConversationState, 'questionSets'>, message: ConversationMessage): ConversationQuestionSet | null {
+  const embedded = message.questionSet;
+  if (embedded) return state.questionSets[embedded.id] ?? embedded;
+  return Object.values(state.questionSets).find((set) => set.messageId === message.id) ?? null;
 }
 
 /**

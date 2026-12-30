@@ -34,6 +34,7 @@ import InboxGroup, { AnswerAllButton, sharedAnswer } from '../components/inbox/I
 import RefusedAnswers, { type Refusal } from '../components/inbox/RefusedAnswers';
 import SnoozeButton from '../components/approvals/SnoozeButton';
 import ConfirmDialog from '../components/shared/ConfirmDialog';
+import { inboxItemHref } from '../lib/conversationQuestions';
 import { FEEDBACK_EVENT_PREFIXES } from '../lib/feedback';
 import { APPROVAL_KINDS, INBOX_KINDS, inboxActionLabel, groupInbox, inboxItemKey, isDismissible, isDismissibleFailure, isNotice, splitInboxTiers } from '../lib/inboxKinds';
 
@@ -102,7 +103,7 @@ export default function Inbox() {
   const { seconds: refreshSeconds, setSeconds: setRefreshSeconds } = useAutoRefresh('inbox', load);
 
   // A request appears or is answered elsewhere: reload so its card appears or disappears promptly.
-  useLiveRefresh([CLI_PERMISSION_EVENT_PREFIX, 'proposal.', 'wake.', 'guard.', 'freeze.', 'lineage.', 'release.', 'registry.', 'secret.', 'propagation.', ...FEEDBACK_EVENT_PREFIXES], () => { void load(); });
+  useLiveRefresh([CLI_PERMISSION_EVENT_PREFIX, 'proposal.', 'question.', 'wake.', 'guard.', 'freeze.', 'lineage.', 'release.', 'registry.', 'secret.', 'propagation.', ...FEEDBACK_EVENT_PREFIXES], () => { void load(); });
 
   // A number in a brief and the link of a push open one tier or one kind of what waits.
   const [params, setParams] = useSearchParams();
@@ -220,12 +221,12 @@ export default function Inbox() {
         id={isWanted(item) ? `item-${wanted}` : undefined}
         className="card clickable"
         style={{ padding: '0.75rem 1rem', borderInlineStart: `3px solid ${severityColor(item.severity)}`, cursor: 'pointer' }}
-        onClick={() => navigate(item.href)}
+        onClick={() => navigate(inboxItemHref(item))}
         title={t('Click to open the page where you can act on this item.')}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
           <div style={{ minWidth: 0, flex: '1 1 240px' }}>
-            <strong><Link className="inbox-title-link" to={item.href} onClick={(e) => e.stopPropagation()}>{inboxItemTitle(t, item)}</Link></strong>
+            <strong><Link className="inbox-title-link" to={inboxItemHref(item)} onClick={(e) => e.stopPropagation()}>{inboxItemTitle(t, item)}</Link></strong>
             {item.waitingSinceUtc && <span className="text-dim inbox-since" title={formatDateTime(item.waitingSinceUtc)}> {formatRelativeTime(item.waitingSinceUtc)}</span>}
             {item.kind === INBOX_KINDS.landingFailed ? (
               <pre className="text-dim inbox-failure-reason" style={{ margin: '0.2rem 0 0', whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontFamily: 'monospace', fontSize: '0.85em' }}>{inboxItemDetail(t, item)}</pre>
@@ -302,11 +303,11 @@ export default function Inbox() {
               </>
             )}
             {(item.kind === INBOX_KINDS.failed || item.kind === INBOX_KINDS.landingFailed) && item.entityId && (
-              <button type="button" className="btn btn-sm inbox-open-mission" onClick={(e) => { e.stopPropagation(); navigate(item.href); }} title={t('Click to open the page where you can act on this item.')}>{t('Open Mission')}</button>
+              <button type="button" className="btn btn-sm inbox-open-mission" onClick={(e) => { e.stopPropagation(); navigate(inboxItemHref(item)); }} title={t('Click to open the page where you can act on this item.')}>{t('Open Mission')}</button>
             )}
             <InboxAnswers item={item} own={RETRY} onSent={(sent) => settledHere([sent])} onError={setError} onAnswered={() => { void load(); }} />
             {(item.kind === INBOX_KINDS.backgroundJobFailed || item.kind === INBOX_KINDS.keyExpiry || item.kind === INBOX_KINDS.propagationLeft) && (
-              <button type="button" className="btn btn-sm" onClick={(e) => { e.stopPropagation(); navigate(item.href); }} title={t('Click to open the page where you can act on this item.')}>
+              <button type="button" className="btn btn-sm" onClick={(e) => { e.stopPropagation(); navigate(inboxItemHref(item)); }} title={t('Click to open the page where you can act on this item.')}>
                 {inboxActionLabel(t, item)}
               </button>
             )}
@@ -324,7 +325,7 @@ export default function Inbox() {
               <button
                 type="button"
                 className="btn btn-sm"
-                onClick={(e) => { e.stopPropagation(); navigate(item.href); }}
+                onClick={(e) => { e.stopPropagation(); navigate(inboxItemHref(item)); }}
                 title={t('Open the page where you can approve or decide this item.')}
               >
                 {inboxActionLabel(t, item)}

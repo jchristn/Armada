@@ -56,6 +56,22 @@ describe('Needs You approvals (F15)', () => {
     vi.mocked(getInboxItem).mockReset();
   });
 
+  it('opens the questions of a conversation at their card, and reads the list again when they close', async () => {
+    const asked = { ...item('question', 'Mira asks: Which database?', '/conversations/ath_1'), id: 'cqs_1', entityId: 'cqs_1', tier: 'Decision' } as InboxItem;
+    vi.mocked(getInbox).mockResolvedValueOnce([asked]).mockResolvedValue([]);
+    vi.mocked(getInboxItem).mockResolvedValue(null as never);
+    render(<MemoryRouter initialEntries={['/inbox']}><Routes><Route path="/inbox" element={<Inbox />} /><Route path="*" element={<Probe />} /></Routes></MemoryRouter>);
+    const section = await screen.findByRole('region', { name: 'Waiting for your approval' });
+    expect(within(section).getByRole('link', { name: 'Mira asks: Which database?' })).toHaveAttribute('href', '/conversations/ath_1?question=cqs_1');
+    act(() => { handlers.forEach((h) => h({ type: 'question.closed', data: {} } as WebSocketMessage)); });
+    expect(await screen.findByText('You are all caught up.')).toBeInTheDocument();
+    vi.mocked(getInbox).mockResolvedValue([asked]);
+    act(() => { handlers.forEach((h) => h({ type: 'question.asked', data: {} } as WebSocketMessage)); });
+    fireEvent.click(await screen.findByRole('button', { name: 'Open the question' }));
+    expect(screen.getByTestId('location')).toHaveTextContent('/conversations/ath_1?question=cqs_1');
+    vi.mocked(getInboxItem).mockReset();
+  });
+
   it('says what moved when a card left because its question went out of date', async () => {
     vi.mocked(getInbox).mockResolvedValueOnce([{ ...item('stalled_captain', 'Land "Fix login"?', '/inbox'), id: 'aap_1', entityId: 'aap_1' }]).mockResolvedValue([]);
     const { ApiError } = await import('armada-ai-client');

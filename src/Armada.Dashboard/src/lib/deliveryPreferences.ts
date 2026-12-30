@@ -19,7 +19,7 @@ export type DeliveryTier = DeliveryPreferences['tiers'][number]['tier'];
 export const DELIVERY_TIERS: readonly { tier: DeliveryTier; label: string; detail: string; kinds: readonly string[] }[] = [
   {
     tier: 'Decision', label: 'Decisions', detail: 'Work that stands still until you answer.',
-    kinds: [INBOX_KINDS.review, INBOX_KINDS.deploymentApproval, INBOX_KINDS.askProposal, INBOX_KINDS.cliPermission, INBOX_KINDS.wakeAttention, INBOX_KINDS.releaseApproval, INBOX_KINDS.propagationLeft],
+    kinds: [INBOX_KINDS.review, INBOX_KINDS.deploymentApproval, INBOX_KINDS.askProposal, INBOX_KINDS.question, INBOX_KINDS.cliPermission, INBOX_KINDS.wakeAttention, INBOX_KINDS.releaseApproval, INBOX_KINDS.propagationLeft],
   },
   {
     tier: 'Problem', label: 'Problems', detail: 'Something failed and needs a look.',
@@ -44,6 +44,7 @@ export const DELIVERY_KIND_TEXT: Record<string, string> = {
   background_job_failed: 'Background jobs that failed',
   model_alert: 'Alerts about a model',
   escalation: 'Questions from employees',
+  question: 'Questions in a conversation',
   dispute: 'Disputes about a finding',
   guard_freeze: 'Work a guard stopped',
   lineage_renewal: 'Lineages to renew',

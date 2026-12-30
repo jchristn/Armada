@@ -23,7 +23,7 @@ import {
   updateConversation,
 } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
-import type { Proposal, ConversationMessage, ConversationAction, Conversation, ConversationFolder, ConversationUpdateRequest, TrackedWork, Captain, CaptainToolAccessResult, CliPermissionPolicy, CliPermissionRequest, Harbor, WebSocketMessage } from 'armada-ai-client/types/models';
+import type { Proposal, ConversationMessage, ConversationAction, Conversation, ConversationFolder, ConversationUpdateRequest, TrackedWork, Captain, CaptainToolAccessResult, CliPermissionPolicy, CliPermissionRequest, ConversationQuestionAnswerResult, ConversationQuestionSet, Harbor, WebSocketMessage } from 'armada-ai-client/types/models';
 import { useLocale } from '../context/LocaleContext';
 import { useWebSocket } from '../context/WebSocketContext';
 import { useAuth } from '../context/AuthContext';
@@ -63,6 +63,7 @@ import { FREEZES_PATH } from '../lib/freezes';
 import { askCaptainAccess, instructionsDocUrl } from '../lib/askCaptain';
 import { fallbackReasonText, isPendingRequest, parseCliPermissionEvent } from '../lib/cliPermissions';
 import { conversationCaptain } from '../lib/firstAnswer';
+import { isOpenSet, linkedQuestionSet, questionOutcome } from '../lib/conversationQuestions';
 
 const CAPTAIN_STORAGE_KEY = 'armada_ask_captain';
 const THINKING_STORAGE_KEY = 'armada_ask_show_thinking';
@@ -141,8 +142,8 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
   const draftsKeyRef = useRef('');
   draftsKeyRef.current = userId ? `${DRAFTS_STORAGE_KEY}:${userId}` : DRAFTS_STORAGE_KEY;
   // Read by the loaders, which must not run again because the office became known.
-  const officeRef = useRef({ executiveId, homePath, onExecutive, onUnknownExecutive, userId });
-  officeRef.current = { executiveId, homePath, onExecutive, onUnknownExecutive, userId };
+  const officeRef = useRef({ executiveId, executiveName, homePath, onExecutive, onUnknownExecutive, userId });
+  officeRef.current = { executiveId, executiveName, homePath, onExecutive, onUnknownExecutive, userId };
   // The id the office was redirected to from storage; if it no longer loads, the page returns to the office.
   const restoringThreadIdRef = useRef<string | null>(null);
 
@@ -491,7 +492,12 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
         if (kind === 'WorkUpdate') setAnnouncement(t('Work update: {{text}}', { text: snippet }));
         else if (kind === 'WorkReport') setAnnouncement(t('Report: {{text}}', { text: snippet }));
         else if (kind === 'Error') setAnnouncement(t('Error: {{text}}', { text: snippet }));
-        else if (kind !== 'ActionProposal' && kind !== 'CliPermission') setAnnouncement(t('New message: {{text}}', { text: snippet }));
+        else if (kind !== 'ActionProposal' && kind !== 'CliPermission' && kind !== 'Question') setAnnouncement(t('New message: {{text}}', { text: snippet }));
+      } else if (event.type === 'question.asked') {
+        setAnnouncement(t('{{employee}} asks: {{question}}', { employee: officeRef.current.executiveName || t('Captain'), question: event.questionSet.questions.map((q) => q.question).join(' ') }));
+      } else if (event.type === 'question.closed' && event.questionSet.closedByUserId !== officeRef.current.userId) {
+        // One's own answer is read out on the card, which gets the focus.
+        setAnnouncement(questionOutcome(t, event.questionSet, officeRef.current.userId));
       } else if (event.type === 'proposal.changed' && String(event.proposal.status).toLowerCase() === 'pending') {
         setAnnouncement(t('An action needs your approval: {{summary}}', { summary: event.proposal.summaryText || event.proposal.toolName }));
       } else if (event.type === 'conversation.work' && event.snapshot) {
@@ -682,6 +688,15 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
 
   function cliDecided(request: CliPermissionRequest) {
     dispatch({ type: 'cliPermission', request });
+  }
+
+  function questionsChanged(set: ConversationQuestionSet, result?: ConversationQuestionAnswerResult) {
+    dispatch({ type: 'questionSet', questionSet: set });
+    if (convRef.current.conversationId !== set.conversationId) return;
+    // The answer is a message of the person, which starts a turn or waits for the one under way.
+    if (result) dispatch({ type: 'confirmUser', localId: '', messageId: result.messageId, turnId: result.turnId ?? null, queued: !!result.queuePosition });
+    void refreshLatest(set.conversationId);
+    void refreshDetail(set.conversationId);
   }
 
   async function summarize(target: Conversation) {
@@ -904,6 +919,23 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
     }
   }
 
+  // A link from Needs You points at a question card: load back to it when newer messages pushed it off the first page,
+  // then bring it into view once.
+  const wantedQuestions = routeConversationId ? linkedQuestionSet(location.search) : null;
+  const shownQuestionsRef = useRef<string | null>(null);
+  const searchedFromRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!wantedQuestions || shownQuestionsRef.current === wantedQuestions) return;
+    if (convLoading || loadingOlder || !conv.thread || conv.conversationId !== routeConversationId) return;
+    if (messageListRef.current?.scrollToQuestions(wantedQuestions)) { shownQuestionsRef.current = wantedQuestions; return; }
+    const known = conv.questionSets[wantedQuestions];
+    const oldest = conv.messages[0]?.id ?? null;
+    // Only open questions are worth it, and a page that failed to load is not asked for again.
+    if (!known || !isOpenSet(known) || !conv.hasMore || searchedFromRef.current === oldest) return;
+    searchedFromRef.current = oldest;
+    void loadOlder();
+  });
+
   // ---------------------------------------------------------------- render
 
   // Whether the captain proposes actions as approval cards, runs Armada tools ungated, or is not connected (lib/askCaptain).
@@ -1082,6 +1114,8 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
             turnError={conv.turnError}
             cliPermissions={conv.cliPermissions}
             onCliDecided={cliDecided}
+            questionSets={conv.questionSets}
+            onQuestionsChanged={questionsChanged}
             cliResolution={thread?.cliPermission ?? null}
           />
           </AskBlackBoxActionsContext.Provider>

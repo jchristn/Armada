@@ -21,6 +21,10 @@ All notable changes to Armada are documented in this file.
 
 - An executive can ask you up to four questions at once: one choice, several choices, yes or no, or open text, each with a
   recommendation when it has one. You can always answer in your own words, and your answer starts its next turn.
+- The dashboard shows them on one card in the conversation: options with their details, the recommended one marked, and a field for
+  other words on every question. The card is sent once every question has an answer, or dismissed. What you filled in stays
+  through new messages and a reload. Answered, dismissed and closed cards stay readable, and if somebody else was first, you see
+  their answer. The item in Needs You opens the conversation at the card.
 - Open questions wait in Needs You and send a push notification. They survive a restart of the Admiral. If you type a message
   instead, the questions close and the executive reads your message as the answer.
 - Slack and Teams show the questions with numbered options. Reply with a number or in your own words.
