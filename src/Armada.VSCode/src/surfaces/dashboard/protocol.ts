@@ -5,6 +5,8 @@
  * with the extension's connection. Pure, shared by both sides.
  */
 
+import { linkedQuestionSet } from '@dashboard/lib/conversationQuestions';
+
 /** The origin the webview's API client is pointed at; the host replaces it with the connected Admiral. */
 export const BRIDGE_ORIGIN = 'https://armada.vscode.invalid';
 
@@ -65,7 +67,7 @@ export interface HostRoute {
 /** The command that opens the chat with an executive: args are the executive id (or null) and a prompt (or null). */
 export const OPEN_EXECUTIVE_COMMAND = 'armada.executive.open';
 
-/** The command that opens a conversation in the chat: the arg is its id. */
+/** The command that opens a conversation in the chat: the args are its id and, to open it at a card, the id of a question set. */
 export const OPEN_CONVERSATION_COMMAND = 'armada.conversations.open';
 
 /** The command that opens an artifact in an editor tab: the arg is its id. */
@@ -74,7 +76,7 @@ export const OPEN_ARTIFACT_COMMAND = 'armada.artifact.open';
 /**
  * Routes the host handles itself instead of the page: an artifact (/artifacts/{id}) opens in an editor tab, and talking to an executive and its conversations have their own
  * view in VS Code. /executives (the last executive, or ?executive=), /executives/{id} without a tab or with
- * ?tab=conversations, /conversations/{id}, and the retired /ask and /ask/{id} (?prompt= is kept and only fills the
+ * ?tab=conversations, /conversations/{id} (?question= opens it at the card of a question set), and the retired /ask and /ask/{id} (?prompt= is kept and only fills the
  * composer). An executive's desk and members, and /executives/new, stay pages.
  */
 export function hostHandledRoute(path: string): HostRoute | undefined {
@@ -82,7 +84,8 @@ export function hostHandledRoute(path: string): HostRoute | undefined {
   const query = new URLSearchParams(search);
   const prompt = query.get('prompt');
   const conversation = /^\/(?:ask|conversations)\/([^/]+)\/?$/.exec(pathname);
-  if (conversation) return { command: OPEN_CONVERSATION_COMMAND, args: [decodeURIComponent(conversation[1])] };
+  const question = linkedQuestionSet(search);
+  if (conversation) return { command: OPEN_CONVERSATION_COMMAND, args: [decodeURIComponent(conversation[1]), ...(question ? [question] : [])] };
   const artifact = /^\/artifacts\/([^/]+)\/?$/.exec(pathname);
   if (artifact) return { command: OPEN_ARTIFACT_COMMAND, args: [decodeURIComponent(artifact[1])] };
   if (pathname === '/ask' || pathname === '/ask/' || pathname === '/executives' || pathname === '/executives/') {

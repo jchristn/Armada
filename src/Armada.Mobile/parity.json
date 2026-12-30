@@ -1378,10 +1378,10 @@
     {
       "kind": "api",
       "key": "answerConversationQuestions",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/components/ask/QuestionCard.tsx",
       "workstream": "W1.1",
-      "notes": "ask_user: the mobile card is a later mission of the voyage"
+      "notes": "The question card of a conversation (ask_user)"
     },
     {
       "kind": "api",
@@ -2666,10 +2666,10 @@
     {
       "kind": "api",
       "key": "dismissConversationQuestions",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "src/components/ask/QuestionCard.tsx",
       "workstream": "W1.1",
-      "notes": "ask_user: the mobile card is a later mission of the voyage"
+      "notes": "The question card of a conversation (ask_user)"
     },
     {
       "kind": "api",

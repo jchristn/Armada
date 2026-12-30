@@ -1306,10 +1306,10 @@
     {
       "kind": "api",
       "key": "answerConversationQuestions",
-      "status": "planned",
-      "surface": "",
+      "status": "implemented",
+      "surface": "view:armadaAsk",
       "milestone": "",
-      "notes": "ask_user: the VS Code card is a later mission of the voyage"
+      "notes": "The question card of the chat (ask_user)"
     },
     {
       "kind": "api",
@@ -2594,10 +2594,10 @@
     {
       "kind": "api",
       "key": "dismissConversationQuestions",
-      "status": "planned",
-      "surface": "",
+      "status": "implemented",
+      "surface": "view:armadaAsk",
       "milestone": "",
-      "notes": "ask_user: the VS Code card is a later mission of the voyage"
+      "notes": "The question card of the chat (ask_user)"
     },
     {
       "kind": "api",

@@ -25,7 +25,7 @@ import { radius, spacing } from '../theme/typography';
 const RECENT_ALERTS = 8;
 
 /** Events of questions, disputes and freezes, whose cards appear and leave at once. */
-const FEEDBACK_EVENTS = ['escalation.', 'dispute.', 'freeze.'];
+const FEEDBACK_EVENTS = ['escalation.', 'question.', 'dispute.', 'freeze.'];
 
 /** Items drawn at once; the list grows as the person asks for more. */
 const PAGE_SIZE = 20;

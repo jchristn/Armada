@@ -50,7 +50,11 @@ A third one, on a warning background, appears while work is frozen (click it for
   messages are on the right, its replies on the left, streaming replies with a running timer, tool calls, and cards
   for what it asks: a request says who asks, what it recommends, why it needs you (naming the place a permission does
   not reach, as the server sends it) and why you are asked, with Approve,
-  Deny, Approve and allow from now on, and Snooze; a CLI tool request has Allow once and Deny. A conversation someone
+  Deny, Approve and allow from now on, and Snooze; a CLI tool request has Allow once and Deny. **Questions** come on one card, up to four of
+  them: pick an option (the recommended one is marked, never chosen for you) or write your own words under **Other**, then
+  **Send the answer** once each has one, or **Dismiss**. What you filled in stays until the questions close, a message
+  you write closes them too, and if somebody else was faster the card shows their answer. The item in Needs You opens the
+  chat at the card. A conversation someone
   shared with you opens read-only. Each reply shows its telemetry (time to first token, streaming and total
   time, prompt, completion and cached tokens, tokens per second, cost, tool calls; hover for detail), and the
   conversation's totals show at the end. The header picks the **Captain** that answers (any free captain at first), sets **CLI tools** (inherit, ask in Armada, refuse, or bypass for tenant and global admins, with the policy in

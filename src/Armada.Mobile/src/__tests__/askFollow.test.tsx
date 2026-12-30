@@ -185,6 +185,49 @@ describe('TranscriptFollow', () => {
     expect(follow.following).toBe(true);
   });
 
+  it('filling in a card holds the transcript, and its closing follows again only if it followed before', () => {
+    const { follow } = follower();
+    follow.held();
+    follow.held();
+    expect(follow.contentSizeChanged(1600)).toBeNull();
+    expect(follow.released()).toEqual({ offset: 1300, animated: false });
+    expect(follow.contentSizeChanged(2000)).toEqual({ offset: 1700, animated: false });
+    // A card a link jumped to.
+    follow.jumped();
+    follow.held();
+    expect(follow.released()).toBeNull();
+    expect(follow.following).toBe(false);
+  });
+
+  it('follows again after the keyboard opened and the app scrolled down to the field of the card', () => {
+    const { follow } = follower();
+    follow.scrolled({ offset: 700, contentHeight: 1000, viewportHeight: 300 });
+    follow.held();
+    // The keyboard takes 200 of the viewport; the field below it is scrolled into view, still short of the end.
+    expect(follow.layoutChanged(100)).toBeNull();
+    expect(follow.scrolled({ offset: 700, contentHeight: 1000, viewportHeight: 100 })).toBeNull();
+    expect(follow.scrolled({ offset: 740, contentHeight: 1000, viewportHeight: 100 })).toBeNull();
+    expect(follow.following).toBe(false);
+    expect(follow.released()).toEqual({ offset: 900, animated: false });
+    expect(follow.layoutChanged(300)).toEqual({ offset: 700, animated: false });
+  });
+
+  it('a reader who scrolls away while a card holds the transcript stays there when it closes', () => {
+    const dragged = follower().follow;
+    dragged.held();
+    dragged.dragBegan();
+    dragged.dragEnded({ offset: 100, contentHeight: 1000, viewportHeight: 300 });
+    dragged.held();
+    expect(dragged.released()).toBeNull();
+    // A screen reader scrolls without a drag.
+    const paged = follower().follow;
+    paged.scrolled({ offset: 700, contentHeight: 1000, viewportHeight: 300 });
+    paged.held();
+    paged.scrolled({ offset: 400, contentHeight: 1000, viewportHeight: 300 });
+    expect(paged.released()).toBeNull();
+    expect(paged.following).toBe(false);
+  });
+
   it('once the native view has the content, its own end is the target (Android measures its viewport itself)', () => {
     const { follow } = follower();
     follow.layoutChanged(276);

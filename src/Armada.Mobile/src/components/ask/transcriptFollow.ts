@@ -37,6 +37,7 @@ export class TranscriptFollow {
   private _momentum = false;
   private _flingPossible = false;
   private _locked = false;
+  private _resumes = false;
   private _contentHeight = 0;
   private _viewportHeight = 0;
   private _lastEvent: ScrollMetrics | null = null;
@@ -121,10 +122,11 @@ export class TranscriptFollow {
     const end = caughtUp ? Math.max(0, metrics.contentHeight - metrics.viewportHeight) : this.endOffset;
     const distance = end - metrics.offset;
     if (caughtUp && Math.abs(distance) <= 1) this._settled = true;
+    // A move up with nothing changing size: when it leads away from the end, a screen reader's scroll.
+    const steady = !!previous && Math.abs(previous.contentHeight - metrics.contentHeight) <= 1 && Math.abs(previous.viewportHeight - metrics.viewportHeight) <= 1;
+    const movedUp = steady && !!previous && metrics.offset < previous.offset - 1;
     if (this._following) {
-      // A move up and away from the end, with nothing changing size: a screen reader's scroll.
-      const steady = !!previous && Math.abs(previous.contentHeight - metrics.contentHeight) <= 1 && Math.abs(previous.viewportHeight - metrics.viewportHeight) <= 1;
-      if (steady && previous && metrics.offset < previous.offset - 1 && distance > STICK_THRESHOLD) {
+      if (movedUp && distance > STICK_THRESHOLD) {
         this.setFollowing(false);
         return null;
       }
@@ -132,6 +134,8 @@ export class TranscriptFollow {
       // changed size, an earlier animated scroll still running): put the end back in view.
       return Math.abs(distance) > 1 ? { offset: end, animated: false } : null;
     }
+    // A screen reader's scroll away from the end while a card holds the transcript: it stays there afterwards.
+    if (this._resumes && movedUp && distance > STICK_THRESHOLD) this._resumes = false;
     if (!this._locked && caughtUp && distance <= STICK_THRESHOLD) this.setFollowing(true);
     return null;
   }
@@ -144,6 +148,7 @@ export class TranscriptFollow {
   toBottom(animated: boolean): FollowScroll {
     const wasFollowing = this._following;
     this._locked = false;
+    this._resumes = false;
     this._flingPossible = false;
     this._momentum = false;
     this.setFollowing(true);
@@ -154,19 +159,38 @@ export class TranscriptFollow {
   /** A jump to a work card: stop following until the reader scrolls back to the end themselves. */
   jumped(): void {
     this._locked = true;
+    this._resumes = false;
     this._flingPossible = false;
     this._momentum = false;
     this.setFollowing(false);
   }
 
+  /** A question card is being filled in: stay in place until it closes (released) or the reader scrolls. */
+  held(): void {
+    const resumes = this._following || this._resumes;
+    this.jumped();
+    this._resumes = resumes;
+  }
+
+  /** The card that held the transcript closed: follow again if it was following before and the reader did not scroll away. */
+  released(): FollowScroll | null {
+    if (!this._resumes) return null;
+    this._resumes = false;
+    this._locked = false;
+    this.setFollowing(true);
+    return this.followScroll();
+  }
+
   /** Older messages were loaded above: keep the reader's place instead of jumping to the end. */
   prepended(): void {
+    this._resumes = false;
     this.setFollowing(false);
   }
 
   /** A different conversation (or the first page) replaced the messages: start at its newest message. */
   reset(): void {
     this._locked = false;
+    this._resumes = false;
     this.setFollowing(true);
   }
 
@@ -178,6 +202,7 @@ export class TranscriptFollow {
 
   private readerScrolled(metrics: ScrollMetrics): void {
     const distance = metrics.contentHeight - metrics.offset - metrics.viewportHeight;
+    this._resumes = false;
     this.setFollowing(distance < STICK_THRESHOLD);
   }
 

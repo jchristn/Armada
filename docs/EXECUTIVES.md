@@ -102,13 +102,15 @@ path, start it with `//`.
 
 ### Questions from an executive
 
-An executive that needs a decision asks up to four questions at once. In the dashboard they stand on one card in the conversation:
+An executive that needs a decision asks up to four questions at once. In the dashboard, the mobile
+app and VS Code they stand on one card in the conversation:
 
 - Choose an option, or several where the question allows it, or answer in your own words under **Other**. The option the executive
   recommends is marked and never chosen for you.
 - **Send the answer** works once every question has an answer. It starts the executive's next turn. **Dismiss** closes the card
   without an answer and starts nothing.
-- What you filled in is kept in the browser tab until the questions close, also through a reload.
+- What you filled in is kept until the questions close: in the browser tab and in VS Code also through a reload, in the mobile app
+  while it runs.
 - Write an ordinary message instead, and the questions close: the executive reads your message as the answer.
 - The first answer counts. If somebody else in a shared conversation was faster, the card shows theirs.
 
@@ -129,8 +131,8 @@ A value is `question:options` or `question:text`, numbered from 1, and without a
 before a text that has a colon. For yes or no, 1 is yes and 2 is no. Every question needs an option, a text or both. The commands
 find the conversation in Needs You unless you give `--conversation <id>`, and exit with an error when the questions are closed.
 
-The item in Needs You opens the conversation at the card, and a link to it is `/conversations/{id}?question={questionSetId}`. The API
-is in [REST_API.md](REST_API.md#questions-in-a-conversation).
+The item in Needs You opens the conversation at the card, so does the notification on a phone, and a link to it is
+`/conversations/{id}?question={questionSetId}`. The API is in [REST_API.md](REST_API.md#questions-in-a-conversation).
 
 ### Shared conversations
 

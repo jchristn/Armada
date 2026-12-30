@@ -3,7 +3,7 @@ import { AppState } from 'react-native';
 import { isApiStatus } from 'armada-ai-client';
 import type { InboxItem } from 'armada-ai-client/types/models';
 import { inboxItemTitle, type Translate } from '@dashboard/lib/deploymentApprovalLabel';
-import { isApprovalKind } from '@dashboard/lib/inboxKinds';
+import { INBOX_KINDS, isApprovalKind } from '@dashboard/lib/inboxKinds';
 import { useLocale } from '../i18n/LocaleContext';
 import { appPathFromLink } from '../navigation/deepLinks';
 import type { Severity } from '../notifications/NotificationContext';
@@ -173,7 +173,8 @@ export function useDecisionLedger({ enabled, userId, reconnectCount, toast, onSe
     void (async () => {
       for (const item of items) {
         const itemId = item.id ?? item.entityId;
-        if (!itemId || !isApprovalKind(item.kind)) continue;
+        // Questions close with an answer or a message in their conversation, and their card there says how.
+        if (!itemId || !isApprovalKind(item.kind) || item.kind === INBOX_KINDS.question) continue;
         const key = decisionKey(item.kind, itemId);
         if (hidden.current.delete(key) || known.current.some((decision) => decision.key === key)) continue;
         const state = await readItemState(item.kind, itemId).catch(() => null);

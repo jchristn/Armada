@@ -31,7 +31,8 @@ export const CONVERSATIONS_VIEW_ID = 'armadaConversations';
 export interface ConversationsChat {
   readonly conversationId: string | null;
   readonly onDidChangeThread: vscode.Event<string | null>;
-  openConversation(conversationId: string): Promise<void>;
+  /** `questionSetId`: show the card of these questions. */
+  openConversation(conversationId: string, questionSetId?: string | null): Promise<void>;
   newConversation(): Promise<void>;
   threadUpdated(thread: Conversation): void;
   threadsDeleted(ids: string[]): Promise<void>;
@@ -160,10 +161,10 @@ export function registerConversations(chat: ConversationsChat, isConnected: () =
     disposables.push(vscode.commands.registerCommand(id, handler));
   };
 
-  register('armada.conversations.open', async (arg) => {
+  register('armada.conversations.open', async (arg, question) => {
     const id = typeof arg === 'string' ? arg : conversationsOf(nodesOf(arg))[0]?.id;
     if (!id) return;
-    await chat.openConversation(id);
+    await chat.openConversation(id, typeof arg === 'string' && typeof question === 'string' ? question : null);
     const thread = findConversation(store.list, id);
     if (thread?.unreadCount) store.upsert({ ...thread, unreadCount: 0 });
   });

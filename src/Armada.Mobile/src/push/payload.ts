@@ -1,3 +1,4 @@
+import { inboxItemHref } from '@dashboard/lib/conversationQuestions';
 import type { Translate } from '@dashboard/lib/deploymentApprovalLabel';
 import { INBOX_KINDS } from '@dashboard/lib/inboxKinds';
 import { serverWords, type ServerWords } from '@dashboard/lib/serverWords';
@@ -116,11 +117,14 @@ export function parsePushData(data: unknown): PushPayload | null {
   const kind = typeof record.kind === 'string' ? LEGACY_PUSH_KINDS[record.kind] ?? record.kind : null;
   if (typeof kind !== 'string' || !(PUSH_KINDS as readonly string[]).includes(kind)) return null;
   const words = parseWords(record.messageKey, record.messageParams);
+  const path = appPathForPushLink(record.url);
+  const entityId = idOrNull(record.entityId);
   const category = record.category === 'Test' ? 'Test' : pushCategories([record.category])[0] ?? null;
   return {
     kind: kind as PushKind,
-    path: appPathForPushLink(record.url),
-    entityId: idOrNull(record.entityId),
+    // Questions open their conversation at the card.
+    path: path && !path.includes('?') ? inboxItemHref({ kind, entityId, href: path }) : path,
+    entityId,
     conversationId: idOrNull(record.conversationId ?? record.threadId, 'ath'),
     deviceId: idOrNull(record.deviceId, 'pdv'),
     category,
