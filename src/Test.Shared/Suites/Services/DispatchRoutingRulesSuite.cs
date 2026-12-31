@@ -523,7 +523,31 @@ namespace Test.Shared.Suites.Services
             Row("wording_311", Stays, "Triage the open bugs", "Notify the owner of each."),
             Row("wording_312", "test.add", "Add tests for the vault service", "Cover the revoke path. Run the suite and report the result."),
             Row("wording_313", "document.write", "Write documentation for the REST API", "Describe every route with an example."),
-            Row("wording_314", "operate.script", "Execute scripts/linux/install.sh on the demo host", "Use the demo account. Send the log to the team.")
+            Row("wording_314", "operate.script", "Execute scripts/linux/install.sh on the demo host", "Use the demo account. Send the log to the team."),
+
+            // Third review round: other words for a change, and the same titles with a brief that asks for none.
+            Row("qa3_1", Stays, "Add unit tests for MissionService", "Rename Foo to Bar."),
+            Row("qa3_2", Stays, "Add tests for the queue", "Extract an interface so that a fake can be used."),
+            Row("qa3_3", Stays, "Improve test coverage", "Split GitService so that it can be tested."),
+            Row("qa3_4", Stays, "Add tests for the retry policy", "Three retries instead of two."),
+            Row("qa3_5", Stays, "Add missing tests", "The retry loop never ends when the count is zero."),
+            Row("qa3_6", Stays, "Fix lint errors", "Turn off rule SA1200."),
+            Row("qa3_7", Stays, "Update the README", "The install command is wrong: it must be armada start."),
+            Row("qa3_8", Stays, "Update the docs", "Raise the default timeout to 60 seconds."),
+            Row("qa3_9", Stays, "Write docs for the export command", "Export voyages as CSV."),
+            Row("qa3_10", Stays, "Update the CI workflow", "Speed up the suites by mocking the clock."),
+            Row("qa3_11", Stays, "Fix the GitHub Actions workflow", "The build is red since the parser drops a line."),
+            Row("qa3_12", Stays, "Security review of the login code", "Patch every hole."),
+            Row("qa3_13", Stays, "Threat model for vessels", "Captains attach a threat model to a vessel."),
+            Row("qa3_14", Stays, "Research which queue fits", "Switch us to it."),
+            Row("qa3_15", Stays, "Triage incoming requests", "The server labels each request by its text."),
+            Row("qa3_16", Stays, "Push release images to the registry", "Each vessel names its registry."),
+            Row("qa3_17", "mixed.build_operate", "Run build-all.sh v2.1.0", "The script fails on arm64. Fix it first."),
+            Row("qa3_18", "mixed.build_operate", "Restart the staging server", "Rewrite the shutdown so that it drains requests."),
+            Row("qa3_19", "test.add", "Write integration tests for the login endpoint", "Test expired and missing tokens."),
+            Row("qa3_20", "document.write", "Update the README", "Describe the new settings. Fix the broken links."),
+            Row("qa3_21", "security.review", "Security review of the login code", "Report each finding with its severity."),
+            Row("qa3_22", "lint.fix", "Fix the eslint warnings in the dashboard", "Run npm run lint until it is clean.")
         };
 
         /// <summary>
