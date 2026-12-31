@@ -596,7 +596,31 @@ namespace Test.Shared.Suites.Services
             Row("qa6_6", Stays, "Update docker-compose.yml", "The server reads the new REDIS_URL variable."),
             Row("qa6_7", Stays, "Security review of the vault", "Encrypt values at rest."),
             Row("qa6_8", "operate.script", "Run build-all.sh v2.1.0 at fc33a0fb2 and verify the pushed images", "Check out commit fc33a0fb2 in a clean worktree. Run ./build-all.sh v2.1.0. Record the digest of each image."),
-            Row("qa6_9", "operate.images", "Build and push the v2.1.0 images", "For linux/amd64 and linux/arm64.")
+            Row("qa6_9", "operate.images", "Build and push the v2.1.0 images", "For linux/amd64 and linux/arm64."),
+
+            // Briefs that report a defect or ask for a change without naming a file, next to clear dispatches.
+            Row("qa7_1", Stays, "Add unit tests for the price calculator", "Prices come out negative when a discount is over 100 percent."),
+            Row("qa7_2", Stays, "Add tests for the login flow", "Login with an expired token returns 500 rather than 401."),
+            Row("qa7_3", Stays, "Add regression tests for the merge queue", "The merge queue loses entries on restart. Persist them."),
+            Row("qa7_4", Stays, "Write tests for the parser", "Get the parser to accept trailing commas and test that."),
+            Row("qa7_5", Stays, "Extend the tests for the export", "We want exports as JSON as well as CSV."),
+            Row("qa7_6", Stays, "Document the retry policy", "There is no retry policy yet. Retry three times with a backoff."),
+            Row("qa7_7", Stays, "Fix lint errors", "Most come from the generated client. Stop generating it."),
+            Row("qa7_8", Stays, "Fix all lint errors", "Then enable the rule in the build."),
+            Row("qa7_9", Stays, "Update the GitHub Actions workflow", "The tests are flaky on Linux. Find the race and get rid of it."),
+            Row("qa7_10", Stays, "Add a Dockerfile", "The app has to read its port from the environment."),
+            Row("qa7_11", Stays, "Security review of the token service", "Tokens live too long. Shorten them to an hour."),
+            Row("qa7_12", Stays, "Investigate whether the scheduler leaks docks", "If it does, plug the leak."),
+            Row("qa7_13", Stays, "Run build-all.sh v2.1.0", "It ignores the tag argument. Get it to use the argument."),
+            Row("qa7_14", Stays, "Patch the server for CVE-2026-1234", null),
+            Row("qa7_15", Stays, "Triage requests automatically", null),
+            Row("qa7_16", Stays, "Check source code for secrets before a push", null),
+            Row("qa7_17", Stays, "What does the queue do when a captain dies?", "It should requeue."),
+            Row("qa7_18", "research.question", "Research which message queue fits us", "Compare RabbitMQ and Kafka. Do not change code."),
+            Row("qa7_19", "operate.server", "Restart the staging server", null),
+            Row("qa7_20", "triage.items", "Triage the open issues", "Label each with a priority."),
+            Row("qa7_21", "test.add", "Write missing unit tests for VaultService", null),
+            Row("qa7_22", "mixed.build_operate", "Fix the login bug and deploy v2.1.1 to production", null)
         };
 
         /// <summary>
