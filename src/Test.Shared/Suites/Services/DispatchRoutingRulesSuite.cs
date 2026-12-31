@@ -620,7 +620,15 @@ namespace Test.Shared.Suites.Services
             Row("qa7_19", "operate.server", "Restart the staging server", null),
             Row("qa7_20", "triage.items", "Triage the open issues", "Label each with a priority."),
             Row("qa7_21", "test.add", "Write missing unit tests for VaultService", null),
-            Row("qa7_22", "mixed.build_operate", "Fix the login bug and deploy v2.1.1 to production", null)
+            Row("qa7_22", "mixed.build_operate", "Fix the login bug and deploy v2.1.1 to production", null),
+
+            // Software next to operations words, to hold the Build side while the rules for operations briefs are widened.
+            Row("qa8_1", Stays, "Add tests for the exporter", "The exporter drops the last row. Correct that."),
+            Row("qa8_2", Stays, "Update the README", "The port is hard-coded; read it from settings."),
+            Row("qa8_3", Stays, "Fix lint errors in the parser", "While at it, speed up the parser."),
+            Row("qa8_4", Stays, "Deploy previews for pull requests", "Give each pull request its own URL."),
+            Row("qa8_5", Stays, "Run scripts in a sandbox", "Isolate each script from the host."),
+            Row("qa8_6", Stays, "Restart captains after a crash", "Wait ten seconds between attempts.")
         };
 
         /// <summary>
