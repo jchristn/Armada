@@ -47,6 +47,8 @@ namespace Test.Shared.Suites.Services
                 Case("restart_operate_running", "An Admiral restart fails an Operate stage that was running, and launches nothing", TestTags.Negative, (db, token) => RestartAsync(db, DutyEnum.Operate, _Running, token)),
                 Case("restart_build_running", "The same restart launches a running Build stage again", TestTags.Positive, (db, token) => RestartAsync(db, DutyEnum.Build, _Running, token)),
                 Case("orphaned_operate_is_not_requeued", "A stage whose process is gone while its captain moved on goes back to the queue as Build work and fails as Operate work", TestTags.Negative, OrphanAsync),
+                Case("orphaned_operate_launch_intent", "An orphaned Operate launch intent is not proof that no command ran", TestTags.Negative, OrphanIntentAsync),
+                Case("operate_launch_error_after_effect", "An Operate launch callback that changes something and then throws must not return the mission to the queue", TestTags.Negative, LaunchAfterEffectAsync),
                 Case("no_tier_up", "A stronger captain takes up failed Build work and never failed Operate work", TestTags.Negative, TierUpAsync),
                 Case("allowed_duties_block_with_a_reason", "An Operate mission that no captain may take names the duty as the reason; Operate on the list, or no list, lets a captain take it", TestTags.Negative, AllowedDutiesAsync),
                 new TestCaseDescriptor(SuiteId, "removed_or_edited_stays", "A DevOps Engineer that was retired or lost its duty is not made again, one that a person edited keeps the edit, and its edited template stays", async token => await ChoicesAsync(token), tags: new List<string> { TestTags.Negative, TestTags.Database })
@@ -160,6 +162,64 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(MissionStatusEnum.Failed, after.Status, "an operation is not repeated");
                 AssertContains("never started again on its own", after.FailureReason ?? "");
             }
+        }
+
+        private static async Task OrphanIntentAsync(DatabaseDriver db, CancellationToken token)
+        {
+            StallTestFixture fixture = await StallTestFixture.CreateAsync(db, Settings(), DateTime.UtcNow);
+            Mission orphan = await db.Missions.CreateAsync(new Mission("Orphaned operations launch")
+            {
+                VesselId = fixture.Mission.VesselId, CaptainId = fixture.Captain.Id, Duty = DutyEnum.Operate,
+                Status = MissionStatusEnum.Assigned, LaunchIntentUtc = DateTime.UtcNow.AddMinutes(-10)
+            }, token);
+            // CreateAsync stamps LastUpdateUtc. Let the real grace period expire before reading the stored orphan.
+            await Task.Delay(AdmiralService.AssignedOrphanRecoveryGracePeriod + TimeSpan.FromMilliseconds(100), token);
+            Mission saved = (await db.Missions.ReadAsync(orphan.Id, token))!;
+            AssertNotNull(saved.LaunchIntentUtc, "the uncertainty survives storage");
+            AssertNull(saved.ProcessId);
+            AssertNull(saved.StartedUtc);
+            AssertFalse((await db.Captains.ReadAsync(fixture.Captain.Id, token))!.HoldsMission(saved.Id));
+
+            await fixture.Admiral.Recovery.RecoverOrphanedMissionAsync(saved, token);
+
+            Mission after = (await db.Missions.ReadAsync(saved.Id, token))!;
+            AssertEqual(MissionStatusEnum.Failed, after.Status, "a recorded launch intent must wait for a person");
+        }
+
+        private static async Task LaunchAfterEffectAsync(DatabaseDriver db, CancellationToken token)
+        {
+            ArmadaSettings settings = Settings();
+            LoggingModule logging = LocalLogging.Create();
+            DirCreatingGitService git = new DirCreatingGitService();
+            DockService docks = new DockService(logging, db, settings, git);
+            CaptainService captains = new CaptainService(logging, db, settings, git, docks);
+            MissionService missions = new MissionService(logging, db, settings, docks, captains, git: git);
+            Vessel vessel = await db.Vessels.CreateAsync(new Vessel("operate-launch", "https://example.invalid/repo.git")
+            {
+                LocalPath = TestTemp.NewDirectory("operate_launch_bare"),
+                WorkingDirectory = TestTemp.NewDirectory("operate_launch_work"), DefaultBranch = "main"
+            }, token);
+            await CaptainAssignmentFixture.CreateAsync(db, new Captain("operate-launch") { State = CaptainStateEnum.Idle });
+            Mission mission = await db.Missions.CreateAsync(new Mission("Run operations", "Run the requested operation.")
+            {
+                VesselId = vessel.Id, Duty = DutyEnum.Operate, Status = MissionStatusEnum.Pending
+            }, token);
+            string effect = Path.Combine(settings.LogDirectory, "operation-took-effect.txt");
+            int launches = 0;
+            captains.OnLaunchAgent = async (captain, assigned, dock) =>
+            {
+                Mission launching = (await db.Missions.ReadAsync(assigned.Id, token))!;
+                AssertNotNull(launching.LaunchIntentUtc, "fault injection reached the real launch boundary");
+                launches++;
+                await File.WriteAllTextAsync(effect, "The operation ran before launch bookkeeping failed.", token);
+                throw new IOException("Injected failure after the operation took effect.");
+            };
+
+            AssertFalse(await missions.TryAssignAsync(mission, vessel, token));
+            AssertEqual(1, launches, "the launch callback ran");
+            AssertTrue(File.Exists(effect), "the simulated external effect survives the failed launch");
+            Mission after = (await db.Missions.ReadAsync(mission.Id, token))!;
+            AssertEqual(MissionStatusEnum.Failed, after.Status, "an ambiguous launch failure must wait for a person");
         }
 
         private static async Task TierUpAsync(DatabaseDriver db, CancellationToken token)

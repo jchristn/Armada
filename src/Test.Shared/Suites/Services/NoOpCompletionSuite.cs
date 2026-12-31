@@ -165,6 +165,18 @@ namespace Test.Shared.Suites.Services
                 AssertContains("added.txt", stored.DiffSnapshot ?? "", "the change goes on to review and landing");
             }));
 
+            cases.Add(CaseAsync("operate_marker_requires_result_sections", "An Operate completion marker does not replace the four required result sections", TestTags.Negative, async () =>
+            {
+                Mission stored = await CompleteStaleBranchAsync(new NoOpStaleBranchCase
+                {
+                    EmployeeName = BuiltInEmployeeNames.DevOpsEngineer, CaptureBranchDiff = false,
+                    AgentOutput = "Pushed.\n" + NoOpCompletionDetector.CompletionMarker + "\nDone."
+                }).ConfigureAwait(false);
+                AssertEqual(MissionStatusEnum.Failed, stored.Status, "Commands Run, Outcome, Verification and Residual Risks are required");
+                AssertEqual(MissionFailureKindEnum.InvalidOutput, stored.FailureKind);
+                AssertEqual(0, stored.OutputRepairAttempts, "rejecting the result must not repeat the operation");
+            }));
+
             cases.Add(CaseAsync("operate_run_without_its_completion_line_waits_for_a_person", "An Operate run that never said it finished fails and is not run again: it may have stopped between two commands", TestTags.Negative, async () =>
             {
                 Mission stored = await CompleteStaleBranchAsync(new NoOpStaleBranchCase { EmployeeName = BuiltInEmployeeNames.DevOpsEngineer, CaptureBranchDiff = false, AgentOutput = "Pushing the first image now." }).ConfigureAwait(false);
