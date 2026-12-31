@@ -17,6 +17,7 @@ All notable changes to Armada are documented in this file.
   `[REDACTED]` in its place.
 - The grant forms and previews say whether a grant covers conversations. See
   [VAULT.md](docs/VAULT.md#a-secret-in-a-conversation).
+- In the dashboard, a click on a row in Missions > Voyages opens the voyage page instead of a detail dialog.
 
 ---
 

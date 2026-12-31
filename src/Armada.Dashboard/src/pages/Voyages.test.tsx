@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import Voyages from './Voyages';
 import { listVoyages, purgeVoyage } from 'armada-ai-client';
@@ -32,6 +32,10 @@ function voyage(id: string, title: string, landingMode: string | null): Voyage {
     createdUtc: '2026-10-04T00:00:00Z', completedUtc: null, lastUpdateUtc: '2026-10-04T00:00:00Z',
     autoMergePullRequests: null, landingMode,
   };
+}
+
+function CurrentPath() {
+  return <output data-testid="path">{useLocation().pathname}</output>;
 }
 
 describe('Voyages landing mode column', () => {
@@ -155,5 +159,25 @@ describe('Voyages landing mode column', () => {
     expect(screen.getByRole('button', { name: 'Delete Multiple (2)' })).toBeEnabled();
     expect(pushToast).not.toHaveBeenCalled();
   });
+  it('opens the voyage page on a row click, without a detail modal', async () => {
+    const { container } = render(<MemoryRouter initialEntries={['/missions']}><Voyages /><CurrentPath /></MemoryRouter>);
+    fireEvent.click(await screen.findByText('Docs sweep'));
+    expect(screen.getByTestId('path')).toHaveTextContent(/^\/voyages\/vyg_2$/);
+    expect(container.ownerDocument.querySelector('.modal-overlay')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Open Details' })).not.toBeInTheDocument();
+  });
 
+  it('stays on the list when the Actions button, a menu item, the checkbox or the copy button of a row is clicked', async () => {
+    render(<MemoryRouter initialEntries={['/missions']}><Voyages /><CurrentPath /></MemoryRouter>);
+    const row = (await screen.findByText('Gateway hardening')).closest('tr')!;
+    fireEvent.click(within(row).getByRole('checkbox'));
+    expect(within(row).getByRole('checkbox')).toBeChecked();
+    expect(screen.getByTestId('path')).toHaveTextContent(/^\/missions$/);
+    fireEvent.click(within(row.querySelector<HTMLElement>('.id-display')!).getByRole('button'));
+    expect(screen.getByTestId('path')).toHaveTextContent(/^\/missions$/);
+    fireEvent.click(within(row).getByRole('button', { name: 'Actions' }));
+    expect(screen.getByTestId('path')).toHaveTextContent(/^\/missions$/);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'View JSON' }));
+    expect(screen.getByTestId('path')).toHaveTextContent(/^\/missions$/);
+  });
 });

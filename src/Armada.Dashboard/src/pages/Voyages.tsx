@@ -11,7 +11,6 @@ import StatusBadge from '../components/shared/StatusBadge';
 import EvaluationBadge from '../components/shared/EvaluationBadge';
 import ConfirmDialog from '../components/shared/ConfirmDialog';
 import JsonViewer from '../components/shared/JsonViewer';
-import RecordDetailModal from '../components/shared/RecordDetailModal';
 import CopyButton from '../components/shared/CopyButton';
 import ListSearch from '../components/shared/ListSearch';
 import UserScopeFilter from '../components/shared/UserScopeFilter';
@@ -49,9 +48,6 @@ export default function Voyages() {
 
   // JSON viewer
   const [jsonData, setJsonData] = useState<{ open: boolean; title: string; data: unknown }>({ open: false, title: '', data: null });
-
-  // Row-click view modal
-  const [viewRecord, setViewRecord] = useState<Record<string, unknown> | null>(null);
 
   // Confirm dialog
   const [confirm, setConfirm] = useState<{ open: boolean; title: string; message: string; confirmLabel?: string; danger?: boolean; onConfirm: () => void }>({ open: false, title: '', message: '', onConfirm: () => {} });
@@ -299,15 +295,6 @@ export default function Voyages() {
       <ContinuingMissionsDialog remainder={remainder} onClose={() => setRemainder(null)} />
 
       <JsonViewer open={jsonData.open} title={jsonData.title} data={jsonData.data} onClose={() => setJsonData({ open: false, title: '', data: null })} />
-      <RecordDetailModal
-        open={!!viewRecord}
-        title={typeof viewRecord?.title === 'string' ? viewRecord.title : t('Voyage')}
-        subtitle={t('Voyage')}
-        record={viewRecord}
-        onClose={() => setViewRecord(null)}
-        onEdit={() => { const r = viewRecord; setViewRecord(null); navigate(`/voyages/${(r as { id: string }).id}`); }}
-        editLabel={t('Open Details')}
-      />
       {deletion.dialog}
       <ConfirmDialog open={confirm.open} title={confirm.title} message={confirm.message}
         confirmLabel={confirm.confirmLabel} danger={confirm.danger}
@@ -319,7 +306,7 @@ export default function Voyages() {
         columns={columns}
         rows={table.sorted}
         rowKey={(v) => v.id}
-        onRowClick={(v) => setViewRecord(v as unknown as Record<string, unknown>)}
+        onRowClick={(v) => navigate(`/voyages/${v.id}`)}
         sort={table.sortState}
         pagination={{
           pageNumber, pageSize, totalPages, totalRecords,
