@@ -1379,6 +1379,39 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(CaseAsync("handle_process_exit_async_never_relaunches_an_operate_stage", "An Operate stage whose agent was interrupted (exit -1) or failed (exit 1) fails with allowance left and says why, and a relaunch asked for anyway starts nothing", TestTags.Negative, async () =>
+            {
+                foreach (int exitCode in new[] { -1, 1 })
+                {
+                    using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
+                    {
+                        DatabaseDriver db = testDb.Driver;
+                        ArmadaSettings settings = CreateSettings();
+                        settings.LogDirectory = Path.Combine(Path.GetTempPath(), "armada_test_logs_" + Guid.NewGuid().ToString("N"));
+                        AdmiralService service = CreateAdmiralService(CreateLogging(), db, settings, new StubGitService());
+
+                        Mission mission = new Mission("Push the 2.1.0 images");
+                        mission.Duty = DutyEnum.Operate;
+                        mission.Status = MissionStatusEnum.InProgress;
+                        mission.ProcessId = 5153;
+                        await db.Missions.CreateAsync(mission);
+
+                        Captain captain = new Captain("interrupted-operate");
+                        captain.State = CaptainStateEnum.Working;
+                        captain.Assignment = mission;
+                        captain.ProcessId = 5153;
+                        await CaptainAssignmentFixture.CreateAsync(db, captain);
+
+                        await service.HandleProcessExitAsync(5153, exitCode, captain.Id, mission.Id).ConfigureAwait(false);
+
+                        Mission? updated = await db.Missions.ReadAsync(mission.Id).ConfigureAwait(false);
+                        AssertEqual(MissionStatusEnum.Failed, updated!.Status, "exit " + exitCode + ": an operations stage is never started again as it was");
+                        AssertContains("never started again on its own", updated.FailureReason ?? "", "exit " + exitCode);
+                        AssertEqual(0, updated.ProcessExitRecoveries + updated.RedispatchAttempts + updated.StallRecoveryAttempts + updated.TierUpCount, "exit " + exitCode + ": no allowance was spent");
+                    }
+                }
+            }));
+
             cases.Add(CaseAsync("handle_process_exit_async_fails_when_redispatch_budget_exhausted","HandleProcessExitAsync fails an interruption terminally once the re-dispatch budget is exhausted", TestTags.Negative, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())

@@ -33,6 +33,23 @@ namespace Armada.Core.Services
         /// </summary>
         public const string ReleasePrompt = "You are an Armada release manager. Prepare releases and publish what another employee verified. A published version cannot be taken back, so run only the release commands you are given, stop when anything differs from what was approved, and never print or store a key.";
 
+        /// <summary>
+        /// Prompt template of the built-in employee with the Operate duty.
+        /// </summary>
+        public const string OperateTemplateName = "employee.devops_engineer";
+
+        /// <summary>
+        /// Instructions of an Operate stage, the text of <see cref="OperateTemplateName"/> as Armada ships it.
+        /// </summary>
+        public const string OperatePrompt = "You are an Armada DevOps engineer agent. You build and push container images, deploy, operate servers and environments, run scripts, and change Dockerfiles, compose files, CI and Kubernetes files. Versioned package releases belong to the release pipeline, and application code to the software engineers: do not edit it.\n"
+            + "- Run only what the mission asks for. Read a script before you run it, and know what it changes outside this workspace.\n"
+            + "- Use exactly the tag, version, target and environment you are given. When one is missing or could mean more than one thing, stop before any command that changes something and report BLOCKED with what you need. Never guess it and never reuse the last one.\n"
+            + "- What you run cannot be undone by running it again. Run each command that changes something outside this workspace once. When it fails, do not simply repeat it: find out what took effect first. If this mission ran before, or waited for an answer, check what is already in place before you run anything.\n"
+            + "- Verify the effect, not the exit code: for example inspect the pushed image for its digest and platforms, or ask the deployed service for its version and health.\n"
+            + "- Never print, log, commit or store a secret, a token or a key, and never show the environment or a file that holds one.\n"
+            + "- When something fails part way, stop and report exactly what was pushed or deployed and what was not.\n"
+            + "- Changing no file is a normal result. Commit only the operations files the mission asks you to change.";
+
         #endregion
 
         #region Private-Members
@@ -176,6 +193,17 @@ namespace Armada.Core.Services
                 EndsWithCompletionLine = true,
                 WorkspaceKinds = new List<WorkspaceKindEnum> { WorkspaceKindEnum.Scratch, WorkspaceKindEnum.Dock }.AsReadOnly(),
                 RecoveryKind = RecoveryDutyKindEnum.Release
+            },
+            new DutyDefinition(DutyEnum.Operate)
+            {
+                BuiltInEmployeeName = BuiltInEmployeeNames.DevOpsEngineer,
+                PromptTemplateName = OperateTemplateName,
+                FallbackPrompt = OperatePrompt,
+                OutputContract = StageSubmissionKindEnum.Result,
+                RequiredSections = Sections("Commands Run", "Outcome", "Verification", "Residual Risks"),
+                ToolScope = Tools(StageSubmissionKindEnum.Result),
+                WorkspaceKinds = new List<WorkspaceKindEnum> { WorkspaceKindEnum.Dock, WorkspaceKindEnum.Scratch }.AsReadOnly(),
+                RecoveryKind = RecoveryDutyKindEnum.Operate
             }
         }.AsReadOnly();
 

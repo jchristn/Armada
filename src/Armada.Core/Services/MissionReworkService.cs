@@ -98,6 +98,15 @@ namespace Armada.Core.Services
 
             if (worker == null) return Unavailable("Automatic Judge rework is unavailable because the reviewed Worker could not be found in the dependency chain.");
 
+            // A rework repeats every stage between the work and its review. One that runs operations may have taken effect
+            // already, so nothing repeats it but a person.
+            HashSet<string> repeats = new HashSet<string>(StringComparer.Ordinal);
+            for (Mission? stage = judge; stage != null && stage.Id != worker.Id && repeats.Add(stage.Id); stage = UpstreamId(stage) != null && byId.TryGetValue(UpstreamId(stage)!, out Mission? above) ? above : null)
+            {
+                if (RecoveryDecisionTable.RunsOnce(stage))
+                    return Unavailable("Automatic rework is unavailable because it would run the stage of " + stage.EmployeeName + " (" + stage.Id + ") again: " + RecoveryDecisionTable.RunsOnceReason);
+            }
+
             ReviewRoundGuard rounding = new ReviewRoundGuard(_Database, _Context.Lineages.Guard, new HandoffArtifactService(_Database, _Logging, _Context.Findings));
             bool automatic = !operatorRestart && landingConflict == null;
             if (automatic)

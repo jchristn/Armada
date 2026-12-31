@@ -32,6 +32,7 @@ namespace Test.Shared.Suites.Services
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>
             {
                 Case("documented_plan_validates", "The plan in docs/WORK_BREAKDOWN.md, written by hand, validates as contract v5", TestTags.Positive, DocumentedPlan),
+                Case("operate_slice", "A plan may give a slice the duty Operate, and the plan contract offers it; Release stays out", TestTags.Positive, OperateSlice),
                 Case("v4_plan_unchanged", "A plan without slice fields validates as v4 and as v5", TestTags.Positive, V4Unchanged),
                 Case("fields_need_v5", "A v4 plan that sets a slice field is told to use contractVersion 5", TestTags.Negative, FieldsNeedV5),
                 Case("findings_name_slice_and_field", "Each bad field gives one finding naming its slice and field", TestTags.Negative, FindingsNameSliceAndField),
@@ -50,6 +51,19 @@ namespace Test.Shared.Suites.Services
             AssertEqual(AgentRuntimeEnum.Mux, parsed.Plan!.Missions[0].CaptainTarget!.Runtime);
             AssertEqual(8, parsed.Plan.Missions[0].Estimate!.Steps);
             AssertEqual("Code Reviewer", parsed.Plan.Missions[2].Verifier);
+        }
+
+        private static void OperateSlice()
+        {
+            ArchitectPlan plan = Documented();
+            plan.Missions[1].Duty = "Operate";
+            plan.Missions[1].Employee = null;
+            ArchitectPlanParseResult parsed = Parse(plan);
+            AssertEqual(ArchitectPlanParseStatusEnum.Parsed, parsed.Status, String.Join("\n", parsed.Errors));
+            AssertEqual(DutyEnum.Operate, PlanSliceRules.DutyOf(parsed.Plan!.Missions[1].Duty));
+            AssertTrue(PlanSliceRules.SliceDuties().Contains("Operate"));
+            AssertFalse(PlanSliceRules.SliceDuties().Contains("Release"));
+            AssertContains("Operate", StageOutputContract.For(DutyEnum.Plan), "the planner is told of it");
         }
 
         private static void V4Unchanged()

@@ -10439,7 +10439,7 @@ change only those. An employee the caller may not see, another tenant's included
 | `OwnerUserId` | Person a root answers to, by default the caller. Not allowed with a manager |
 | `Scope` | `TenantWide` or `UserSpecific`. A caller who is no admin gets `UserSpecific` |
 | `Shared` | Whether every manager may give it work. Admins only |
-| `Duties` | `General`, `Plan`, `Specify`, `Build`, `Test`, `Lint`, `ReviewUsability`, `Judge`, `Record`, `Manage`, `Converse`, `Research`, `Triage`, `Release`. None gives `General`. `Manage` and `Converse` run as turns, not stages |
+| `Duties` | `General`, `Plan`, `Specify`, `Build`, `Test`, `Lint`, `ReviewUsability`, `Judge`, `Record`, `Manage`, `Converse`, `Research`, `Triage`, `Release`, `Operate`. None gives `General`. `Manage` and `Converse` run as turns, not stages |
 | `PromptTemplateName` | Prompt template. On create, the default is the template of the first duty |
 | `DefaultCaptainId` | Preferred captain. On update, null clears it |
 | `CaptainPriorities`, `Ladder` | Captain matchers, described below, at most 256 each. `Ladder` runs from the lowest rung up. An empty list clears |
@@ -10458,7 +10458,7 @@ its captain cannot finish: after its resumes are spent (or after the model profi
 the Code Reviewer rejects the work past the rework budget. The mission goes, on the same branch with the work so far, to the
 first eligible captain on a rung above the failed captain's rung (rung 1 when the failed captain matches none); past the
 top rung there is no tier-up. With an empty ladder, tier-up goes only to a captain with a strictly higher effective
-tier. A mission takes at most `MaxTierUps` hops (default 2). Planning and review stages, and missions whose voyage
+tier. A mission takes at most `MaxTierUps` hops (default 2). Planning, review, release and operations stages, and missions whose voyage
 assigns the captain strictly, are never tiered up. Standalone missions tier up too.
 
 An update keeps every field the body leaves out. Anything else in the body, for example `Id`, `TenantId` or `IsBuiltIn`,

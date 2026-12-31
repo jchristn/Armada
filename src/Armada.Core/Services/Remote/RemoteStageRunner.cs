@@ -161,7 +161,8 @@ namespace Armada.Core.Services.Remote
         }
 
         /// <summary>
-        /// Requeue the stages that were being sent when the Admiral stopped: their tasks fail, and the stages start again.
+        /// Requeue the stages that were being sent when the Admiral stopped: their tasks fail, and the stages start again. An
+        /// operations stage fails instead, because the agent may have run it.
         /// </summary>
         /// <param name="token">Cancellation token.</param>
         /// <returns>How many stages were requeued.</returns>
@@ -176,6 +177,7 @@ namespace Armada.Core.Services.Remote
                 task.CompletedUtc = DateTime.UtcNow;
                 await _Database.AgentTasks.TransitionAsync(task, task.ErrorText, token).ConfigureAwait(false);
                 Mission? mission = await _Database.Missions.ReadAsync(task.MissionId, token).ConfigureAwait(false);
+                if (mission != null && await FailRunOnceAsync(mission, token).ConfigureAwait(false)) continue;
                 if (mission != null && await _Missions.Transitions.TryTransitionAsync(mission, new[] { MissionStatusEnum.Assigned, MissionStatusEnum.InProgress }, MissionStatusEnum.Pending,
                     m => { m.StartedUtc = null; }, token).ConfigureAwait(false)) requeued++;
             }
@@ -188,6 +190,7 @@ namespace Armada.Core.Services.Remote
                     if (!String.IsNullOrEmpty(mission.CaptainId) || String.IsNullOrEmpty(mission.EmployeeId) || _Running.ContainsKey(mission.Id)) continue;
                     Employee? employee = await _Database.Employees.ReadAsync(mission.EmployeeId, token).ConfigureAwait(false);
                     if (employee == null || employee.RuntimeKind != EmployeeRuntimeKindEnum.Remote) continue;
+                    if (status == MissionStatusEnum.InProgress && await FailRunOnceAsync(mission, token).ConfigureAwait(false)) continue;
                     if (await _Missions.Transitions.TryTransitionAsync(mission, new[] { status }, MissionStatusEnum.Pending, m => { m.StartedUtc = null; }, token).ConfigureAwait(false)) requeued++;
                 }
             }
@@ -250,6 +253,15 @@ namespace Armada.Core.Services.Remote
                 _Running.TryRemove(missionId, out _);
                 _Missions.Context.MissionWaitCoordinator.RequestDispatch();
             }
+        }
+
+        // An operations stage that an agent may have taken is never sent a second time.
+        private async Task<bool> FailRunOnceAsync(Mission mission, CancellationToken token)
+        {
+            if (!RecoveryDecisionTable.RunsOnce(mission)) return false;
+            await FailAsync(mission, new[] { MissionStatusEnum.Assigned, MissionStatusEnum.InProgress },
+                "The Admiral restarted while the agent had the stage. It was not sent again: " + RecoveryDecisionTable.RunsOnceReason, token).ConfigureAwait(false);
+            return true;
         }
 
         // Nothing follows the stage any more, so it must not stay InProgress. A stage that already moved on is left as it is.

@@ -26,7 +26,7 @@ namespace Armada.DemoSeed.StandIns
         private static readonly Regex _Update = new Regex(@"Update this repository to version ([0-9.]+) of what", RegexOptions.Compiled);
         private static readonly Regex _Used = new Regex("Include=\"Larkspur.DesignKit\" Version=\"[^\"]+\"", RegexOptions.Compiled);
         private static readonly Regex _Short = new Regex(@"Mission: (.+?) Branch: ", RegexOptions.Compiled);
-        private static readonly Regex _Role = new Regex(@"You are an Armada (architect|product manager|test engineer|linter|judge|usability engineer|worker) agent", RegexOptions.Compiled);
+        private static readonly Regex _Role = new Regex(@"You are an Armada (architect|product manager|test engineer|linter|judge|usability engineer|[Dd]ev[Oo]ps engineer|worker) agent", RegexOptions.Compiled);
         private static readonly Regex _Tool = new Regex(@"armada_submit_(plan|verdict|result|triage|release|report)\b", RegexOptions.Compiled);
 
         private readonly string _Prompt;
@@ -70,7 +70,7 @@ namespace Armada.DemoSeed.StandIns
                 case DutyEnum.Release: await ReleaseAsync().ConfigureAwait(false); break;
                 case DutyEnum.Build: await BuildAsync().ConfigureAwait(false); break;
                 case DutyEnum.Test: await TestAsync().ConfigureAwait(false); break;
-                case DutyEnum.Specify: case DutyEnum.Lint: await ReportAsync(duty, "Done: " + Title() + ".").ConfigureAwait(false); break;
+                case DutyEnum.Specify: case DutyEnum.Lint: case DutyEnum.Operate: await ReportAsync(duty, "Done: " + Title() + ".").ConfigureAwait(false); break;
                 case DutyEnum.ReviewUsability:
                     foreach (string section in DutyCatalog.For(duty).RequiredSections) _Voice.Say("## " + section + "\n" + Sentence(section));
                     break;
@@ -93,6 +93,7 @@ namespace Armada.DemoSeed.StandIns
                 case "linter": return DutyEnum.Lint;
                 case "judge": return DutyEnum.Judge;
                 case "usability engineer": return DutyEnum.ReviewUsability;
+                case "DevOps engineer": case "devops engineer": return DutyEnum.Operate;
                 default: break;
             }
 

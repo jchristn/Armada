@@ -21,6 +21,29 @@ Downgrades are not supported. If you start an older Admiral against a database t
 
 ## Upgrading an install
 
+<a id="the-devops-engineer"></a>
+### Coming to the release after 2.1.0
+
+**The DevOps Engineer.** A new duty, `Operate`, covers building and pushing images, deployments, servers and scripts. A new built-in
+employee holds it ([DUTIES.md](DUTIES.md#operate)).
+
+- A tenant that has the company structure gets the DevOps Engineer below VP Engineering at the first start, once. A tenant that kept
+  the flat organization of a 2.0 preview gets it when it [reorganizes](#the-company-structure); until then a mission with the duty
+  runs with the same instructions and no employee.
+- **When you have a DevOps Engineer already**, yours stays as it is, with its duties, instructions and place, and the new one is
+  called `DevOps Engineer (built-in)`. Work that names "DevOps Engineer" goes to yours, work that names only the duty to the
+  built-in one. To use yours for both, give it the duty `Operate` and name it in the work.
+- **When you do not want it**, take the duty away from it. It is not added again.
+- The instructions of VP Engineering and the Engineering Manager now say who does operations work. A template you edited stays as it
+  is: to get the same behavior, add to your VP Engineering template that operations work goes to the DevOps Engineer.
+- **Check the captains with a list of allowed duties.** Armada does not change such a list, as with every earlier duty. When every
+  captain has one, no captain may do `Operate` work, and it stays Pending with a blocker that says so. Add `Operate` to at least
+  one captain that has the tools the work needs, such as Docker, and the logins. A captain with an empty list takes it as it is.
+- A failed `Operate` mission is never run again on its own. It waits for you, as a failed release does.
+- Clients of 2.1.0 and earlier show the new duty by its plain name, and the typed Python client refuses a value it does not know:
+  update the clients that read employees or missions.
+
+
 Back up first (see [Backups during normal operation](#backups-during-normal-operation), or dump a server database),
 then replace the binaries the way you installed them. The new Admiral migrates the database on its first start.
 

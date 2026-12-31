@@ -14,7 +14,7 @@ namespace Test.Shared.Infrastructure
         private const string _Name = @"(?:(?:Database\.)?LegacyPersonaDuties\.(?:Worker|Architect|ProductManager|UsabilityEngineer|TestEngineer|LegacyTestEngineer|Judge|Linter|Recorder)\b"
             + @"|""(?:Worker|Architect|Product Manager|Usability Engineer|Test Engineer|TestEngineer|Judge|Linter|Recorder)"""
             + @"|BuiltInEmployeeNames\.[A-Z]\w*"
-            + @"|""(?:Ask Armada|CEO|VP Engineering|Engineering Manager|VP Product|Software Engineer|Principal Architect|QA Engineer|Code Quality Engineer|Code Reviewer|Release Engineer|UX Designer|Technical Writer)"""
+            + @"|""(?:Ask Armada|CEO|VP Engineering|Engineering Manager|VP Product|Software Engineer|Principal Architect|QA Engineer|Code Quality Engineer|Code Reviewer|Release Engineer|DevOps Engineer|UX Designer|Technical Writer)"""
             + @"|DutyCatalog\.BuiltInEmployeeName\()";
 
         // A default for a missing name (x ?? Worker) is not a comparison with that name.

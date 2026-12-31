@@ -107,8 +107,8 @@ namespace Armada.Core.Models
         }
 
         /// <summary>
-        /// Whether the duty reviews, plans or records rather than changing code. Such a stage is not stage-checked, and
-        /// files it leaves untracked in its dock are scratch, not work.
+        /// Whether the duty reviews, plans, records, releases or operates rather than changing code. Such a stage is not
+        /// stage-checked, and files it leaves untracked in its dock are scratch, not work.
         /// </summary>
         public bool ReviewsOrPlans
         {

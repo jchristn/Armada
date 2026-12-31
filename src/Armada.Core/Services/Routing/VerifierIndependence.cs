@@ -79,7 +79,7 @@ namespace Armada.Core.Services.Routing
 
         internal static bool IsWork(PipelineStage stage)
         {
-            return DutyCatalog.For(DutyResolver.Of(stage)).RecoveryKind is RecoveryDutyKindEnum.Work or RecoveryDutyKindEnum.Release;
+            return DutyCatalog.For(DutyResolver.Of(stage)).RecoveryKind is RecoveryDutyKindEnum.Work or RecoveryDutyKindEnum.Release or RecoveryDutyKindEnum.Operate;
         }
 
         private static bool SameStageEmployee(PipelineStage a, PipelineStage b)

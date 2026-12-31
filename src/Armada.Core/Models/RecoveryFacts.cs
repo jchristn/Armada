@@ -17,6 +17,9 @@ namespace Armada.Core.Models
         /// <summary>True when the mission was cancelled; an interruption of a cancelled mission is not redispatched.</summary>
         public bool MissionCancelled { get; set; } = false;
 
+        /// <summary>True when the stage runs once (<see cref="Armada.Core.Services.RecoveryDecisionTable.RunsOnce"/>): it is not resumed, repaired or tiered up.</summary>
+        public bool RunsOnce { get; set; } = false;
+
         /// <summary>Runtime classification of the agent's exit, or null when none was made.</summary>
         public RuntimeFailureKindEnum? RuntimeFailureKind { get; set; } = null;
 

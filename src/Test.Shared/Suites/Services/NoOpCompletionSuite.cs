@@ -150,6 +150,24 @@ namespace Test.Shared.Suites.Services
                 AssertNull(stored.DiffSnapshot, "the no-op attempt's diff is cleared");
             }));
 
+            cases.Add(CaseAsync("operate_run_without_a_diff_completes", "A fast Operate run that changed no file completes: images were pushed, not files changed", TestTags.Positive, async () =>
+            {
+                Mission stored = await CompleteStaleBranchAsync(new NoOpStaleBranchCase { EmployeeName = BuiltInEmployeeNames.DevOpsEngineer, CaptureBranchDiff = false, AgentOutput = "Pushed.\n" + NoOpCompletionDetector.CompletionMarker + "\nDone." }).ConfigureAwait(false);
+                AssertTrue(String.IsNullOrEmpty(stored.DiffSnapshot), "it changed nothing");
+                AssertAccepted(stored);
+                AssertEqual(0, stored.NoOpRedispatchAttempts + stored.OutputRepairAttempts + stored.TierUpCount);
+            }));
+
+            cases.Add(CaseAsync("operate_run_without_its_completion_line_waits_for_a_person", "An Operate run that never said it finished fails and is not run again: it may have stopped between two commands", TestTags.Negative, async () =>
+            {
+                Mission stored = await CompleteStaleBranchAsync(new NoOpStaleBranchCase { EmployeeName = BuiltInEmployeeNames.DevOpsEngineer, CaptureBranchDiff = false, AgentOutput = "Pushing the first image now." }).ConfigureAwait(false);
+                AssertEqual(MissionStatusEnum.Failed, stored.Status);
+                AssertEqual(MissionFailureKindEnum.InvalidOutput, stored.FailureKind);
+                AssertContains("without its completion line", stored.FailureReason ?? "");
+                AssertContains("never started again on its own", stored.FailureReason ?? "");
+                AssertEqual(0, stored.OutputRepairAttempts, "no repair turn ran the commands again");
+            }));
+
             cases.Add(CaseAsync("new_commit_since_dock_start_is_not_noop", "A commit after dock start is not a no-op", TestTags.Positive, async () =>
             {
                 Mission stored = await CompleteStaleBranchAsync(new NoOpStaleBranchCase { CommitAfterStart = true }).ConfigureAwait(false);

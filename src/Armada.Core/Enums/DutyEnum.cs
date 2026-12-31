@@ -79,6 +79,12 @@ namespace Armada.Core.Enums
         /// <summary>
         /// Prepares a release and publishes it (AG-8.10): proposes a version and notes, and pushes what another employee verified.
         /// </summary>
-        Release
+        Release,
+
+        /// <summary>
+        /// Runs operations: builds and pushes container images, deploys, looks after servers and environments, runs scripts,
+        /// and changes the files these need. What it did cannot be taken back by running it again.
+        /// </summary>
+        Operate
     }
 }

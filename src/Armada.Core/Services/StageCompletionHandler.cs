@@ -584,6 +584,10 @@ namespace Armada.Core.Services
             if (!failedForScopeViolation && mission.Status == MissionStatusEnum.WorkProduced)
             {
                 List<string> outputProblems = await _Context.StageOutputCheckRunner.CheckAsync(mission, token).ConfigureAwait(false);
+                // An operations stage that never said it finished may have stopped between two commands, and nothing on its
+                // branch would show that.
+                if (RecoveryDecisionTable.RunsOnce(mission) && ContractRepair.ClassifyCompletionLine(StageSubmissionText.EffectiveOutput(mission)) == ContractRepairKindEnum.CompletionLineMissing)
+                    outputProblems.Add("it ended without its completion line, so what it did is not confirmed");
                 if (outputProblems.Count > 0)
                 {
                     string problem = "its result failed the employee's output checks: " + String.Join("; ", outputProblems);
@@ -1299,8 +1303,8 @@ namespace Armada.Core.Services
                 return false;
 
             // UnlandedWorkRecovery owns the decision (rows no_op_*): a work stage is re-dispatched while its no-op allowance
-            // lasts, then tiered up, then failed. A review, planning or release stage that changed nothing is not a no-op
-            // (a release may already have published, so it is never started again here).
+            // lasts, then tiered up, then failed. A review, planning, release or operations stage that changed nothing is not a
+            // no-op (a release may already have published and a deployment has run, so neither is started again here).
             WorkRecoveryVerdict noOpVerdict = new UnlandedWorkRecovery(_Settings).Decide(mission, RecoveryCauseEnum.NoOp);
             if (noOpVerdict.Action == WorkRecoveryActionEnum.NoAction) return false;
 

@@ -2212,7 +2212,7 @@ logged. Without a submission, or when a block in the output does not validate, t
 |---|---|---|
 | `armada_submit_plan` | Plan (Principal Architect) | Only the captain of a running mission (`Assigned` or `InProgress`), with that mission's run token; for its own mission only |
 | `armada_submit_verdict` | Judge (Code Reviewer) | Same |
-| `armada_submit_result` | Build, Test, Lint, ReviewUsability, Specify, Record and the other duties with a plain result | Same |
+| `armada_submit_result` | Build, Test, Lint, ReviewUsability, Specify, Record, Operate and the other duties with a plain result | Same |
 | `armada_submit_report` | Research | Same |
 | `armada_submit_triage` | Triage | Same |
 | `armada_submit_release` | Release (Release Engineer) | Same |

@@ -27,7 +27,8 @@ namespace Armada.Core.Services
             ["Converse"] = new[] { "Conversation", "Talks with people and other employees and turns what they ask for into work.", "What is the team working on today?" },
             ["Research"] = new[] { "Research", "Finds things out and writes a report with sources.", "Compare three job queue libraries for our stack." },
             ["Triage"] = new[] { "Triage", "Sorts incoming issues and incidents by urgency and says who should take each.", "Triage the bugs reported since Monday." },
-            ["Release"] = new[] { "Releasing", "Prepares and ships a release: versions, notes, packages and the checks before it.", "Prepare the 2.1.0 release." }
+            ["Release"] = new[] { "Releasing", "Prepares and ships a release: versions, notes, packages and the checks before it.", "Prepare the 2.1.0 release." },
+            ["Operate"] = new[] { "Operations", "Builds and pushes container images, deploys, looks after servers and environments, and runs scripts.", "Build and push the 2.1.0 images with build-all.sh." }
         };
 
         #endregion

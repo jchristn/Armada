@@ -23,6 +23,7 @@ namespace Armada.Core.Services
                 case DutyEnum.Research: return "researcher";
                 case DutyEnum.Triage: return "triager";
                 case DutyEnum.Release: return "release manager";
+                case DutyEnum.Operate: return "devops engineer";
                 default: return duty.ToString().ToLowerInvariant();
             }
         }

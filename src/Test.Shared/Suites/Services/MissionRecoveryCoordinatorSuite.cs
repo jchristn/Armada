@@ -126,6 +126,28 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(rescue.Title.StartsWith("[Rescue]", StringComparison.Ordinal), "the rescue title is marked");
             }));
 
+            cases.Add(CaseAsync("operate_stage_is_not_rescued", "A failed Operate mission gets no rescue by a Software Engineer, while the same failure of a Build mission does", TestTags.Negative, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                MissionRecoveryCoordinator coordinator = new MissionRecoveryCoordinator(CreateLogging(), testDb.Driver, new ArmadaSettings { MaxMissionRecoveryAttempts = 2 });
+                Vessel vessel = await CreateVesselAsync(testDb).ConfigureAwait(false);
+                Mission operate = await CreateFailedMissionAsync(testDb, vessel.Id, MissionFailureKindEnum.TestFail, "docker push exited 1").ConfigureAwait(false);
+                operate.EmployeeName = BuiltInEmployeeNames.DevOpsEngineer;
+                operate.Duty = DutyEnum.Operate;
+                await testDb.Driver.Missions.UpdateAsync(operate).ConfigureAwait(false);
+                Mission build = await CreateFailedMissionAsync(testDb, vessel.Id, MissionFailureKindEnum.TestFail, "tests failed").ConfigureAwait(false);
+                build.Title = "Other work";
+                await testDb.Driver.Missions.UpdateAsync(build).ConfigureAwait(false);
+
+                await coordinator.MaintainAsync().ConfigureAwait(false);
+                await coordinator.MaintainAsync().ConfigureAwait(false);
+
+                List<Mission> missions = await testDb.Driver.Missions.EnumerateByVesselAsync(vessel.Id).ConfigureAwait(false);
+                AssertFalse(missions.Exists(m => m.RescueOfMissionId == operate.Id), "nothing repeats the push");
+                AssertTrue(missions.Exists(m => m.RescueOfMissionId == build.Id), "the coordinator was at work");
+                AssertEqual(MissionStatusEnum.Failed, missions.Single(m => m.Id == operate.Id).Status);
+            }));
+
             cases.Add(CaseAsync("pipeline_and_review_stages_are_not_rescued", "A failed review stage or pipeline stage is not rescued by a standalone Worker that would land beside its pipeline", TestTags.Negative, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);

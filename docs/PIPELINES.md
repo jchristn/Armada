@@ -124,6 +124,7 @@ fields are in [EMPLOYEES.md](EMPLOYEES.md#fields).
 | Code Reviewer | Judge | `employee.judge` | Reviews diffs for correctness, completeness, scope, and style |
 | Technical Writer | Recorder | `employee.recorder` | Distills durable memories (episodic/semantic/procedural) from the voyage into the vessel context and memory store |
 | Release Engineer | | `employee.release_engineer` | Prepares releases and publishes what another employee verified |
+| DevOps Engineer | | `employee.devops_engineer` | Builds and pushes images, deploys, operates servers and runs scripts. In no built-in pipeline; a stage with the duty `Operate` is [never run twice on its own](DUTIES.md#operate) |
 
 Their managers are in [EMPLOYEES.md](EMPLOYEES.md#the-company-structure).
 

@@ -167,7 +167,7 @@ namespace Armada.Core.Services
             switch (verdict.Action)
             {
                 case WorkRecoveryActionEnum.Fail:
-                    await _Admiral.ProcessExits.HandleTerminalProcessExitFailureAsync(captain, mission, mission.Id, "Stage over its time: " + verdict.Reason,
+                    await _Admiral.ProcessExits.HandleTerminalProcessExitFailureAsync(captain, mission, mission.Id, "Stage over its time: " + verdict.Reason + (RecoveryDecisionTable.RunsOnce(mission) ? ". It was not run again: " + RecoveryDecisionTable.RunsOnceReason : ""),
                         RuntimeFailureKindEnum.TaskFailure, token, missionFailureKind: MissionFailureKindEnum.MaxRuntimeExceeded, step: BlackBoxStepEnum.MaxRuntime).ConfigureAwait(false);
                     ArmadaMetrics.MissionRuntimeExceeded.Add(1);
                     Notify(mission, captain, verdict);

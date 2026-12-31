@@ -753,8 +753,20 @@ namespace Test.Shared.Suites.Services
             local.Status = MissionStatusEnum.InProgress;
             await rig.Db.Missions.UpdateAsync(local);
 
-            AssertEqual(1, await rig.Runner.RecoverAsync());
+            RemoteEmployee operations = await rig.AddAsync(agent, DutyEnum.Operate, "Cut Operator");
+            Mission operate = await rig.MissionAsync(operations.Employee, DutyEnum.Operate);
+            operate.Status = MissionStatusEnum.InProgress;
+            await rig.Db.Missions.UpdateAsync(operate);
+            Mission unsent = await rig.MissionAsync(operations.Employee, DutyEnum.Operate);
+            unsent.Status = MissionStatusEnum.Assigned;
+            await rig.Db.Missions.UpdateAsync(unsent);
+
+            AssertEqual(2, await rig.Runner.RecoverAsync());
             AssertEqual(MissionStatusEnum.Pending, (await rig.Db.Missions.ReadAsync(cut.Id))!.Status);
+            Mission failed = (await rig.Db.Missions.ReadAsync(operate.Id))!;
+            AssertEqual(MissionStatusEnum.Failed, failed.Status, "an operations stage the agent had is not sent twice");
+            AssertContains("never started again on its own", failed.FailureReason ?? "");
+            AssertEqual(MissionStatusEnum.Pending, (await rig.Db.Missions.ReadAsync(unsent.Id))!.Status, "one that was never sent is");
             AssertEqual(MissionStatusEnum.InProgress, (await rig.Db.Missions.ReadAsync(local.Id))!.Status, "a local employee's stage is not the runner's");
         }
 

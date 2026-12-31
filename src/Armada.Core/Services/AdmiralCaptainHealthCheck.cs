@@ -385,7 +385,9 @@ namespace Armada.Core.Services
                         // The captain's own attempts count too: a stop that could not be confirmed spends one before the
                         // relaunch, and the limit is never above the captain's MaxRecoveryAttempts.
                         int stallsUsed = Math.Max(mission?.ModelTimeoutRecoveries ?? 0, captain.RecoveryAttempts);
-                        bool underLimit = stallsUsed < stallLimit;
+                        // An operations stage is stopped and fails: its commands may have taken effect.
+                        bool runsOnce = mission != null && RecoveryDecisionTable.RunsOnce(mission);
+                        bool underLimit = stallsUsed < stallLimit && !runsOnce;
                         string recovery;
                         if (pending != null)
                             recovery = (underLimit
@@ -395,6 +397,7 @@ namespace Armada.Core.Services
                         else
                             recovery = underLimit
                                 ? "Automatic recovery " + (stallsUsed + 1) + " of " + stallLimit + " will be attempted. "
+                                : runsOnce ? "It was not run again: " + RecoveryDecisionTable.RunsOnceReason + " "
                                 : "Automatic stall recovery is exhausted. ";
                         CaptainStalledPayload stalledPayload = new CaptainStalledPayload
                         {

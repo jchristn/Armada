@@ -42,6 +42,12 @@ namespace Test.Shared.Suites.Services
         /// <summary>The conventional prompt template.</summary>
         public string Template { get; init; } = String.Empty;
 
+        /// <summary>
+        /// The template the employee's name alone gives, or null when it is <see cref="Template"/>. The convention splits words
+        /// at capitals, so "DevOps" gives "dev_ops"; the row's template counts for every stage of the duty.
+        /// </summary>
+        public string? TemplateOfName { get; init; } = null;
+
         /// <summary>Whether it verifies the work of others.</summary>
         public bool Verifies { get; init; } = false;
 

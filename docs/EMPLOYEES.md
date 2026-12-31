@@ -101,6 +101,7 @@ At startup Armada makes sure that each tenant has these. They are tenant-wide, a
 | Code Quality Engineer | Engineering Manager | `Lint` | `employee.linter` | Linter |
 | Code Reviewer | Engineering Manager | `Judge` | `employee.judge` | Judge |
 | Release Engineer | VP Engineering | `Release` | `employee.release_engineer` | |
+| DevOps Engineer | VP Engineering | `Operate` | `employee.devops_engineer` | |
 | VP Product | CEO | `Manage` | `employee.vp_product` | |
 | Product Manager | VP Product | `Specify` | `employee.product_manager` | Product Manager |
 | UX Designer | VP Product | `ReviewUsability` | `employee.usability_engineer` | Usability Engineer |
@@ -109,8 +110,9 @@ At startup Armada makes sure that each tenant has these. They are tenant-wide, a
 
 An employee with `Research` or `Triage` submits a report or a triage decision ([DUTIES.md](DUTIES.md)). `Manage` and `Converse`
 run turns of their own ([AGENT_TASKS.md](AGENT_TASKS.md)), and `Release` runs the release pipeline
-([PUBLISHING.md](PUBLISHING.md)). The managers and the Release Engineer hold no [authority](AUTHORITY.md) until you grant it,
-like every other employee.
+([PUBLISHING.md](PUBLISHING.md)). `Operate` is [operations work](DUTIES.md#operate): images, deployments, servers and scripts.
+The managers, the Release Engineer and the DevOps Engineer hold no [authority](AUTHORITY.md) until you grant it, like every
+other employee.
 
 When an employee of yours already has one of the names, a built-in employee that Armada adds is created as
 `<name> (built-in)`. One that an upgrade would rename keeps its earlier name instead, and still takes its place in the tree.
@@ -127,6 +129,7 @@ CEO
       Code Quality Engineer
       Code Reviewer
     Release Engineer
+    DevOps Engineer
   VP Product
     Product Manager
     UX Designer

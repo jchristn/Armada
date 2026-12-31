@@ -106,6 +106,13 @@ Its duty is `Record`, its template `employee.recorder`. It is the last stage of 
 Prepares releases and publishes what another employee verified. Its duty is `Release`, its template `employee.release_engineer`.
 It publishes nothing until a person grants it the authority. See [PUBLISHING.md](PUBLISHING.md).
 
+### DevOps Engineer
+
+Builds and pushes container images, deploys, operates servers and environments, runs scripts, and changes Dockerfiles, compose
+files, CI and Kubernetes files. Its duty is `Operate`, its template `employee.devops_engineer`. It is in no built-in pipeline: give
+it a mission with `--duty Operate` or a slice of a plan, or let VP Engineering hand it the work. Name the tag, target and
+environment. A failed run is never repeated on its own. See [Operations work](DUTIES.md#operate).
+
 ---
 
 ## 3. Pipelines
@@ -317,7 +324,8 @@ review gate (`requiresReview`, `reviewDenyAction`), which `create_pipeline` take
 
 ### Allowed duties
 
-`AllowedDuties` on a captain limits what it may do. An empty list, the default, allows every duty.
+`AllowedDuties` on a captain limits what it may do. An empty list, the default, allows every duty. A list does not grow by itself:
+when a release adds a duty, such as `Operate`, add it to the captains that should do it.
 
 ```json
 // update_captain
@@ -410,7 +418,7 @@ defaults for all templates. You can customize any template and reset at any time
 
 | Category | Purpose | Examples |
 |---|---|---|
-| **employee** | Core role instructions | `employee.worker`, `employee.architect`, `employee.product_manager`, `employee.usability_engineer`, `employee.judge`, `employee.test_engineer`, `employee.linter`, `employee.recorder`, `employee.release_engineer`, `employee.vp_engineering`, `employee.engineering_manager`, `employee.vp_product` |
+| **employee** | Core role instructions | `employee.worker`, `employee.architect`, `employee.product_manager`, `employee.usability_engineer`, `employee.judge`, `employee.test_engineer`, `employee.linter`, `employee.recorder`, `employee.release_engineer`, `employee.devops_engineer`, `employee.vp_engineering`, `employee.engineering_manager`, `employee.vp_product` |
 | **mission** | Mission-level rules and constraints | `mission.rules`, `mission.context_conservation`, `mission.merge_conflict_avoidance`, `mission.progress_signals`, `mission.model_context_updates` |
 | **structure** | Layout wrappers for CLAUDE.md sections | `mission.metadata`, `mission.captain_instructions_wrapper`, `mission.project_context_wrapper`, `mission.code_style_wrapper`, `mission.model_context_wrapper`, `mission.playbooks_wrapper`, `mission.existing_instructions_wrapper` |
 | **commit** | Commit message instructions (always sent) and the sentence introducing the Armada trailers (sent only when commit metadata is enabled) | `commit.instructions_preamble`, `commit.trailers_preamble` |

@@ -48,6 +48,11 @@ namespace Armada.Core.Services
         /// </summary>
         public static IReadOnlyList<RecoveryTableRow> Rows => _Rows;
 
+        /// <summary>
+        /// Why a stage that runs once (<see cref="RunsOnce"/>) is not started again, and what a person does next.
+        /// </summary>
+        public const string RunsOnceReason = "an operations stage is never started again on its own, because its commands may have taken effect already. Check what was pushed, deployed or changed, then restart the mission yourself if anything is left to do.";
+
         #endregion
 
         #region Private-Members
@@ -87,7 +92,7 @@ namespace Armada.Core.Services
 
         /// <summary>
         /// The stage kind of a duty (<see cref="DutyDefinition.RecoveryKind"/>): Judge reviews; Plan, Specify and Record plan
-        /// or record; every other duty does the work.
+        /// or record; Release and Operate act outside Armada; every other duty does the work.
         /// </summary>
         /// <param name="duty">Duty of the stage.</param>
         /// <returns>The kind.</returns>
@@ -95,6 +100,19 @@ namespace Armada.Core.Services
         public static RecoveryDutyKindEnum KindOf(DutyEnum duty)
         {
             return DutyCatalog.For(duty).RecoveryKind;
+        }
+
+        /// <summary>
+        /// Whether a stage's work acts outside Armada in a way that a second run could repeat (<see cref="RecoveryDutyKindEnum.Operate"/>).
+        /// Once its captain has run, nothing starts such a stage again but a person: no resume, repair, rework, tier-up or rescue.
+        /// </summary>
+        /// <param name="mission">The stage.</param>
+        /// <returns>True when it runs once.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when mission is null.</exception>
+        public static bool RunsOnce(Mission mission)
+        {
+            ArgumentNullException.ThrowIfNull(mission);
+            return KindOf(DutyResolver.Of(mission)) == RecoveryDutyKindEnum.Operate;
         }
 
         /// <summary>
@@ -157,7 +175,8 @@ namespace Armada.Core.Services
             RecoveryDutyKindEnum[] work = { RecoveryDutyKindEnum.Work };
             RecoveryDutyKindEnum[] notWork = { RecoveryDutyKindEnum.Review, RecoveryDutyKindEnum.Planning };
             RecoveryDutyKindEnum[] release = { RecoveryDutyKindEnum.Release };
-            RecoveryDutyKindEnum[] relaunchable = _AnyKind.Except(release).ToArray();
+            RecoveryDutyKindEnum[] operate = { RecoveryDutyKindEnum.Operate };
+            RecoveryDutyKindEnum[] relaunchable = _AnyKind.Except(release).Except(operate).ToArray();
             const string UsedUp = "{cause} used up ({used} of {limit}{history}).";
 
             return new List<RecoveryTableRow>
@@ -167,6 +186,12 @@ namespace Armada.Core.Services
                 // before it decides whether anything is left to push. A freeze holds nothing here, because nothing would start.
                 new RecoveryTableRow("release_never_relaunched", stopped, _AllModes, restart.Concat(stageFailure).Concat(hostLost).Concat(remote).ToArray(), _AnyBudget, release,
                     WorkRecoveryActionEnum.Fail, "mission.failed", "{cause}: a release stage is never started again as it was, because it may have published already. The release asks each registry what is there first."),
+
+                // An Operate stage that stopped without a result. Its commands may have pushed an image or changed a server, and
+                // nothing here can ask what took effect, so it fails and waits for a person. A captain that never launched is not
+                // decided here: its mission goes back to Pending before the table is asked.
+                new RecoveryTableRow("operate_never_relaunched", stopped, _AllModes, restart.Concat(stageFailure).Concat(hostLost).Concat(remote).ToArray(), _AnyBudget, operate,
+                    WorkRecoveryActionEnum.Fail, "mission.failed", "{cause}: " + RunsOnceReason),
 
                 // A stage that stopped without a result. A stage without a dock is covered by the same rows: it starts again
                 // in the scratch workspace it already has, through Pending, because there is no worktree to relaunch in.
@@ -230,7 +255,7 @@ namespace Armada.Core.Services
                     WorkRecoveryActionEnum.Requeue, "mission.redispatched", null),
                 new RecoveryTableRow("no_op_tier_up", workProduced, _AllModes, noOp, _Exhausted, work,
                     WorkRecoveryActionEnum.TierUp, "mission.tiered_up", "{cause} used up ({used} of {limit}{history}); no stronger captain was available."),
-                new RecoveryTableRow("no_op_not_a_work_stage", workProduced, _AllModes, noOp, _AnyBudget, notWork.Concat(release).ToArray(),
+                new RecoveryTableRow("no_op_not_a_work_stage", workProduced, _AllModes, noOp, _AnyBudget, notWork.Concat(release).Concat(operate).ToArray(),
                     WorkRecoveryActionEnum.NoAction, null, null),
                 new RecoveryTableRow("no_op_settled", settled, _AllModes, noOp, _AnyBudget, _AnyKind,
                     WorkRecoveryActionEnum.NoAction, null, null),

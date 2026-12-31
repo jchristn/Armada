@@ -103,7 +103,7 @@ namespace Armada.Core.Services
             ["missions[].readsPaths"] = "Files or dir/ prefixes the slice reads but must not change. A slice never runs beside one that owns a path it reads.",
             ["missions[].branchStrategy"] = "Optional, needs parent: continue or fork.",
             ["missions[].waitForOtherMissions"] = "True only for a slice that waits for every other slice, such as the final integration.",
-            ["missions[].duty"] = "Optional. What the slice is: Build (when left out), Test, Lint, ReviewUsability, Judge, Specify, Record, General or Manage.",
+            ["missions[].duty"] = "Optional. What the slice is: Build (when left out), Test, Lint, ReviewUsability, Judge, Specify, Record, General, Manage or Operate (build and push images, deploy, run scripts).",
             ["missions[].employee"] = "Optional. The employee that does the slice, by ID or name, from the employees listed for this plan. It must hold the slice's duty. Left out, the pipeline's employee does it.",
             ["missions[].captainTarget"] = "Optional. The captain the slice runs on: {\"kind\":\"Captain\",\"captainId\":...}, {\"kind\":\"Login\",\"loginId\":...} or {\"kind\":\"Runtime\",\"runtime\":...,\"model\":...}. Leave it out unless the work needs that captain.",
             ["missions[].tier"] = "Optional. Economy, Standard or Premium: the cheapest tier whose envelope fits the estimate.",

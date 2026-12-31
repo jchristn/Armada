@@ -54,7 +54,7 @@ namespace Test.Shared.Suites.Services
             AssertEqual(ProposalStatusEnum.Pending, asked.Status);
             AssertEqual(CompanyReorganizationService.ProposalSummary, asked.SummaryText);
             AssertEqual(before["Ask Armada"].Id, asked.ExecutiveId);
-            foreach (string part in new[] { "Ask Armada", "CEO", "Worker", "Software Engineer", "VP Engineering", "Engineering Manager", "VP Product", "Release Engineer" })
+            foreach (string part in new[] { "Ask Armada", "CEO", "Worker", "Software Engineer", "VP Engineering", "Engineering Manager", "VP Product", "Release Engineer", "DevOps Engineer" })
                 AssertContains(part, asked.ReasonText ?? "", "the item lists the change");
 
             AssertNull(await service.ProposeTenantAsync(_Tenant), "asked once");

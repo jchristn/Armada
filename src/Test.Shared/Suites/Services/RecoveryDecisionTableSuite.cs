@@ -101,7 +101,7 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(Case("restart_never_fails_work_with_allowance_left", "An Admiral restart with restart allowance left never fails or holds a stage (R17-2.5)", () =>
             {
-                foreach (RecoveryTableKey key in AllKeys().Where(k => k.Cause == RecoveryCauseEnum.AdmiralRestart && k.Budget == RecoveryBudgetStateEnum.Within && k.DutyKind != RecoveryDutyKindEnum.Release))
+                foreach (RecoveryTableKey key in AllKeys().Where(k => k.Cause == RecoveryCauseEnum.AdmiralRestart && k.Budget == RecoveryBudgetStateEnum.Within && k.DutyKind != RecoveryDutyKindEnum.Release && k.DutyKind != RecoveryDutyKindEnum.Operate))
                 {
                     WorkRecoveryActionEnum action = RecoveryDecisionTable.Find(key).Action;
                     AssertTrue(action != WorkRecoveryActionEnum.Fail && action != WorkRecoveryActionEnum.HoldForPerson, key + " is not failed by a restart");
@@ -139,7 +139,7 @@ namespace Test.Shared.Suites.Services
                 foreach (RecoveryTableKey key in AllKeys())
                 {
                     RecoveryTableRow row = RecoveryDecisionTable.Find(key);
-                    bool stoppedByARun = RecoveryDecisionTable.StoppedStatuses.Contains(key.Status) && key.Cause != RecoveryCauseEnum.NoOp && key.DutyKind != RecoveryDutyKindEnum.Release;
+                    bool stoppedByARun = RecoveryDecisionTable.StoppedStatuses.Contains(key.Status) && key.Cause != RecoveryCauseEnum.NoOp && key.DutyKind != RecoveryDutyKindEnum.Release && key.DutyKind != RecoveryDutyKindEnum.Operate;
                     bool expectHold = stoppedByARun && key.Admission == RecoveryAdmissionStateEnum.Frozen;
                     AssertEqual(expectHold, row.Action == WorkRecoveryActionEnum.HoldWhileFrozen, key + " is held exactly when a freeze holds a stopped stage");
                     if (key.Admission == RecoveryAdmissionStateEnum.Frozen && !stoppedByARun)
@@ -177,6 +177,43 @@ namespace Test.Shared.Suites.Services
                 UnlandedWorkRecovery recovery = new UnlandedWorkRecovery(new Armada.Core.Settings.ArmadaSettings());
                 foreach (RecoveryCauseEnum cause in Enum.GetValues<RecoveryCauseEnum>().Where(c => c != RecoveryCauseEnum.NoOp))
                     AssertEqual(WorkRecoveryActionEnum.Fail, recovery.Decide(mission, cause).Action, cause.ToString());
+            }));
+
+            cases.Add(Case("an_operate_stage_is_never_started_again", "A stopped Operate stage fails whatever stopped it, whatever allowance is left and whether or not a freeze holds it, and an overrun moves it to no other captain, because its commands may have taken effect", () =>
+            {
+                WorkRecoveryActionEnum[] starts = { WorkRecoveryActionEnum.Relaunch, WorkRecoveryActionEnum.Requeue, WorkRecoveryActionEnum.TierUp, WorkRecoveryActionEnum.Reroute, WorkRecoveryActionEnum.HoldWhileFrozen };
+                int seen = 0;
+                foreach (RecoveryTableKey key in AllKeys().Where(k => k.DutyKind == RecoveryDutyKindEnum.Operate))
+                {
+                    seen++;
+                    RecoveryTableRow row = RecoveryDecisionTable.Find(key);
+                    AssertFalse(starts.Contains(row.Action), key + " does not start again: " + row.Name);
+                    bool stopped = RecoveryDecisionTable.StoppedStatuses.Contains(key.Status) && key.Cause != RecoveryCauseEnum.NoOp;
+                    AssertEqual(stopped, row.Name == "operate_never_relaunched", key.ToString());
+                    AssertFalse(row.Name == "release_never_relaunched", "a release settles with its registries, an operation does not");
+                }
+
+                AssertTrue(seen > 0, "the table is asked about Operate stages");
+                Mission mission = new Mission { Status = MissionStatusEnum.InProgress, Duty = DutyEnum.Operate };
+                AssertTrue(RecoveryDecisionTable.RunsOnce(mission));
+                AssertFalse(RecoveryDecisionTable.RunsOnce(new Mission { Duty = DutyEnum.Build }));
+                UnlandedWorkRecovery recovery = new UnlandedWorkRecovery(new Armada.Core.Settings.ArmadaSettings());
+                foreach (RecoveryCauseEnum cause in Enum.GetValues<RecoveryCauseEnum>().Where(c => c != RecoveryCauseEnum.NoOp))
+                {
+                    WorkRecoveryVerdict verdict = recovery.Decide(mission, cause);
+                    AssertEqual(WorkRecoveryActionEnum.Fail, verdict.Action, cause.ToString());
+                    AssertContains("restart the mission yourself", verdict.Reason ?? "", cause.ToString());
+                }
+
+                mission.Status = MissionStatusEnum.WorkProduced;
+                AssertEqual(WorkRecoveryActionEnum.NoAction, recovery.Decide(mission, RecoveryCauseEnum.NoOp).Action, "a run without a diff is no failure");
+
+                mission.Status = MissionStatusEnum.InProgress;
+                StageRerouteOptions free = new StageRerouteOptions { AlternativeEligible = true };
+                StageTimeSettings time = new StageTimeSettings { OverrunAction = StageOverrunActionEnum.RerouteThenTierUp };
+                AssertEqual(WorkRecoveryActionEnum.Fail, recovery.DecideOverrun(mission, time, StageOverrunTriggerEnum.Budget, free, true, DateTime.UtcNow).Action);
+                time.OverrunAction = StageOverrunActionEnum.WarnOnly;
+                AssertEqual(WorkRecoveryActionEnum.NoAction, recovery.DecideOverrun(mission, time, StageOverrunTriggerEnum.Budget, free, true, DateTime.UtcNow).Action, "a warning leaves it running");
             }));
 
             cases.Add(Case("a_review_waiting_on_a_dispute_is_left_alone", "A review that waits for the decision of a dispute (AwaitingAnswer) is never started again, failed or charged by any cause; the decision starts it", () =>
@@ -227,6 +264,7 @@ namespace Test.Shared.Suites.Services
             ["waiting_dock_lost"] = new ExpectedRow(WorkRecoveryActionEnum.NoAction, null),
             ["waiting_no_process"] = new ExpectedRow(WorkRecoveryActionEnum.NoAction, null),
             ["release_never_relaunched"] = new ExpectedRow(WorkRecoveryActionEnum.Fail, "mission.failed"),
+            ["operate_never_relaunched"] = new ExpectedRow(WorkRecoveryActionEnum.Fail, "mission.failed"),
             ["restart_relaunch"] = new ExpectedRow(WorkRecoveryActionEnum.Relaunch, "mission.resumed"),
             ["restart_exhausted"] = new ExpectedRow(WorkRecoveryActionEnum.Fail, "mission.failed"),
             ["stage_failure_relaunch"] = new ExpectedRow(WorkRecoveryActionEnum.Relaunch, "mission.resumed"),

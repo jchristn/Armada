@@ -128,7 +128,7 @@ namespace Test.Shared.Suites.Services
                     string fallback = await MissionPromptBuilder.RenderEmployeePromptBodyAsync(e.Duty, null, new Dictionary<string, string>(), null).ConfigureAwait(false);
                     AssertEqual(e.FallbackPromptSha256, Sha256(fallback), "fallback prompt: " + fallback);
                     AssertEqual(e.Template, MissionPromptBuilder.GetEmployeeTemplateName(e.Duty, e.EmployeeName), "prompt template");
-                    AssertEqual(e.Template, MissionPromptBuilder.GetEmployeeTemplateName(e.EmployeeName), "the template convention agrees");
+                    AssertEqual(e.TemplateOfName ?? e.Template, MissionPromptBuilder.GetEmployeeTemplateName(e.EmployeeName), "the template convention agrees");
 
                     // 2.0.0 adds the directory and Agent Cards to every duty (AG-3.9).
                     string tools = "get_handoff_artifact,search_memory,mission_status,update_vessel_context,find_employees,get_agent_card,consult_employee,get_consult,send_message,escalate,file_finding,dispose_finding,verify_finding,schedule_wake,cancel_wake" + (e.OwnTools.Length > 0 ? "," + e.OwnTools : String.Empty);
@@ -241,7 +241,7 @@ namespace Test.Shared.Suites.Services
             {
                 Duty = DutyEnum.Plan,
                 EmployeeName = "Architect",
-                ContractSha256 = "156c6e0cc033a287d8f5eccca624c0c5216ebd2b7255ad4b90a11e8679253038",
+                ContractSha256 = "d990d6930ddaabb1f891d0e158cec257316c22b0662b3a5f20a9a84588f1c37c",
                 RoleSummarySha256 = "6d0fe703c5e63e9e186e179c90fb74054d0a60c03a36675becca3c8ec5f268fd",
                 FallbackPromptSha256 = "2453bd7519485336c23540ac5518d7eba30d2e48400940ed7d8109bf32bdb12a",
                 EnvelopeSha256 = "d46b783a2df1725c127f6b1c55f23ec709488f4ad732402bab048c1bbef80cff",
@@ -409,6 +409,22 @@ namespace Test.Shared.Suites.Services
                 ReviewsOrPlans = true,
                 Template = "employee.release_engineer",
                 Workspaces = "Scratch,Dock"
+            },
+            new DutyExpectation
+            {
+                Duty = DutyEnum.Operate,
+                Recovery = RecoveryDutyKindEnum.Operate,
+                EmployeeName = "DevOps Engineer",
+                ContractSha256 = "e6b7ad8e8be007b44b89eb19b59fc96cebb733fc8ca064558d16a1f29aa75532",
+                RoleSummarySha256 = "97e66f65eb104e60c5d13588d1261a21a5f88a63558d638ef6ab5c42c04d7715",
+                FallbackPromptSha256 = "210a7bb110823e99741f54ab958611290268caccd85efd2b6278fcc552b033ad",
+                OwnTools = "armada_submit_result",
+                Submits = StageSubmissionKindEnum.Result,
+                Sections = "Commands Run|Outcome|Verification|Residual Risks",
+                ReviewsOrPlans = true,
+                Template = "employee.devops_engineer",
+                TemplateOfName = "employee.dev_ops_engineer",
+                Workspaces = "Dock,Scratch"
             }
         };
 

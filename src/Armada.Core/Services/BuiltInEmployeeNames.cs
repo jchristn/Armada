@@ -64,6 +64,11 @@ namespace Armada.Core.Services
         public const string ReleaseEngineer = "Release Engineer";
 
         /// <summary>
+        /// Built-in employee with the Operate duty.
+        /// </summary>
+        public const string DevOpsEngineer = "DevOps Engineer";
+
+        /// <summary>
         /// Built-in employee with the Specify duty. The name did not change.
         /// </summary>
         public const string ProductManager = "Product Manager";

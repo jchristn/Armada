@@ -86,13 +86,14 @@ CEO
       Code Quality Engineer
       Code Reviewer
     Release Engineer
+    DevOps Engineer
   VP Product
     Product Manager
     UX Designer
     Technical Writer
 ```
 
-You talk to the CEO from the first minute. The CEO, the managers and the Release Engineer hold no authority until you grant it, so what they want to change comes to you as a proposal. What each one does is in [Built-in Employees](#built-in-employees).
+You talk to the CEO from the first minute. The CEO, the managers, the Release Engineer and the DevOps Engineer hold no authority until you grant it, so what they want to change comes to you as a proposal. What each one does is in [Built-in Employees](#built-in-employees).
 
 You can also give one product an executive of its own. The example here is a **VP of Product**: an executive that looks after one product. It decides what to work on next, turns that into missions, follows them, and reports back to you.
 
@@ -661,6 +662,7 @@ Pipelines run work through explicit stages instead of treating every task as one
 | **Code Reviewer** | Judge | Checks the diff against the original mission for completeness, correctness, scope, and style, and returns a verdict |
 | **Technical Writer** | Record | Distills durable memories from the voyage into the vessel context and the memory store. Runs as a non-gating final stage |
 | **Release Engineer** | Release | Prepares releases and publishes what another employee verified, once a person allows it |
+| **DevOps Engineer** | Operate | Builds and pushes images, deploys, operates servers and runs scripts. A failed run waits for a person |
 
 They report to an Engineering Manager, a VP Engineering and a VP Product below the CEO: [the company structure](docs/EMPLOYEES.md#the-company-structure). The seeded pipeline stages still store the employees' 1.x names (Worker, Architect, TestEngineer, Linter, Judge, UsabilityEngineer, Recorder), and those names keep working everywhere: each resolves to the built-in employee that holds the duty.
 

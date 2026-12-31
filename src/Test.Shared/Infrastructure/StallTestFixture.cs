@@ -28,6 +28,11 @@ namespace Test.Shared.Infrastructure
         public AdmiralService Admiral { get; private set; } = null!;
 
         /// <summary>
+        /// The captain service the Admiral uses.
+        /// </summary>
+        public CaptainService Captains { get; private set; } = null!;
+
+        /// <summary>
         /// The process monitor the Admiral was built with (R17-3.1); set its delegates to answer the health check.
         /// </summary>
         public TestAgentProcessMonitor Processes { get; } = new TestAgentProcessMonitor();
@@ -70,6 +75,7 @@ namespace Test.Shared.Infrastructure
             StubGitService git = new StubGitService { IsRepositoryResult = true };
             IDockService docks = new DockService(logging, db, settings, git);
             CaptainService captains = new CaptainService(logging, db, settings, git, docks);
+            fixture.Captains = captains;
             IMissionService missions = new MissionService(logging, db, settings, docks, captains);
             IVoyageService voyages = new VoyageService(logging, db);
             fixture.Admiral = new AdmiralService(logging, db, settings, captains, missions, voyages, docks, hosts: new AdmiralHosts { Processes = fixture.Processes });

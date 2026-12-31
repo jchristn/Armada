@@ -97,6 +97,30 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(measured.Sum("armada.missions.failed") >= 1, "the failure is counted");
             }));
 
+            cases.Add(CaseAsync("stalled_operate_stage_is_not_relaunched", "A stalled Operate stage is stopped and fails with recoveries left, and a relaunch asked for directly starts nothing either", TestTags.Negative, async () =>
+            {
+                foreach (bool direct in new[] { false, true })
+                {
+                    using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
+                    {
+                        ArmadaSettings settings = CreateSettings();
+                        settings.MaxRecoveryAttempts = 2;
+                        StallTestFixture fixture = await StallTestFixture.CreateAsync(testDb.Driver, settings, DateTime.UtcNow.AddMinutes(-(settings.StallThresholdMinutes + 5))).ConfigureAwait(false);
+                        fixture.Mission.Duty = DutyEnum.Operate;
+                        await testDb.Driver.Missions.UpdateAsync(fixture.Mission).ConfigureAwait(false);
+
+                        if (direct) await fixture.Captains.TryRecoverAsync(fixture.Captain, RecoveryCauseEnum.HostLost).ConfigureAwait(false);
+                        else await fixture.Admiral.HealthCheckAsync().ConfigureAwait(false);
+
+                        Mission? mission = await testDb.Driver.Missions.ReadAsync(fixture.Mission.Id).ConfigureAwait(false);
+                        AssertEqual(MissionStatusEnum.Failed, mission!.Status, "direct " + direct);
+                        AssertEqual(0, fixture.Launched.Count, "its commands are not run a second time");
+                        if (direct) AssertContains("never started again on its own", mission.FailureReason ?? "");
+                        else AssertEqual(1, fixture.Stopped.Count, "the stalled process is stopped");
+                    }
+                }
+            }));
+
             cases.Add(CaseAsync("stall_is_judged_from_the_heartbeat_not_last_update", "R17-1.7: a mission whose record was just updated but whose output heartbeat is old is still stalled", TestTags.Reliability, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))

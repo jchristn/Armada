@@ -332,6 +332,14 @@ namespace Armada.Core.Services
 
                 if (mission.Status == MissionStatusEnum.Verifying) return; // A queued/running check owns this captain.
 
+                // Whatever a site decided, no captain starts an operations stage a second time here.
+                if (RecoveryDecisionTable.RunsOnce(mission) && !MissionStateMachine.IsTerminalOrPostWork(mission.Status) && voyage?.Status != VoyageStatusEnum.Cancelled)
+                {
+                    _Logging.Warn(_Header + "mission " + mission.Id + " is an operations stage -- failing it instead of starting it again");
+                    await FinalizeRecoveryFailureAsync(captain, mission, "The stage stopped without a result. It was not run again: " + RecoveryDecisionTable.RunsOnceReason, MissionFailureKindEnum.Infra, token).ConfigureAwait(false);
+                    return;
+                }
+
                 bool voyageCancelled = voyage != null && voyage.Status == VoyageStatusEnum.Cancelled && !mission.IsRescue;
                 bool missionRecoverable =
                     mission.Status == MissionStatusEnum.Assigned ||

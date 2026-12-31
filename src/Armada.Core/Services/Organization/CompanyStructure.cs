@@ -9,8 +9,8 @@ namespace Armada.Core.Services.Organization
 
     /// <summary>
     /// The company structure every tenant starts with: a CEO that people talk to, VP Engineering with an Engineering Manager
-    /// over the engineers and a Release Engineer, and VP Product over the Product Manager, the UX Designer and the Technical
-    /// Writer. The one owner of which built-in employee holds which place, what it is called and what it was called before.
+    /// over the engineers, a Release Engineer and a DevOps Engineer, and VP Product over the Product Manager, the UX Designer
+    /// and the Technical Writer. The one owner of which built-in employee holds which place, what it is called and what it was called before.
     /// Behavior never follows these names: stages resolve by duty (<see cref="DutyCatalog"/>, <see cref="StageEmployeeResolver"/>).
     /// </summary>
     public static class CompanyStructure
@@ -21,6 +21,12 @@ namespace Armada.Core.Services.Organization
         /// Key of the executive's role.
         /// </summary>
         public const string CeoKey = "ceo";
+
+        /// <summary>
+        /// What follows the name of a built-in employee, and before a closing parenthesis or a number, when another employee of
+        /// the tenant has its name: <c>DevOps Engineer (built-in)</c>.
+        /// </summary>
+        public const string BuiltInNameSuffix = " (built-in";
 
         /// <summary>
         /// Prompt template of VP Engineering.
@@ -82,8 +88,8 @@ namespace Armada.Core.Services.Organization
 
         /// <summary>
         /// The employee that holds a role: the oldest built-in executive for the CEO, the built-in employee with the duty for a
-        /// staff role (or, when a person took the duty away, the one still called by the role's previous name), and the
-        /// built-in manager on the role's prompt template for a manager. Active employees come before retired ones.
+        /// staff role (or, when a person took the duty away, the one still called by the role's previous name or created as
+        /// "Name (built-in)" because the name was taken), and the built-in manager on the role's prompt template for a manager. Active employees come before retired ones.
         /// </summary>
         /// <param name="role">Role.</param>
         /// <param name="employees">Employees of one tenant.</param>
@@ -99,7 +105,8 @@ namespace Armada.Core.Services.Organization
             if (role.StaffDuty.HasValue)
             {
                 return staff.FirstOrDefault(e => e.Duties.Contains(role.StaffDuty.Value))
-                    ?? staff.FirstOrDefault(e => LegacyPersonaDuties.Matches(e.Name, role.PreviousName ?? role.Name));
+                    ?? staff.FirstOrDefault(e => LegacyPersonaDuties.Matches(e.Name, role.PreviousName ?? role.Name))
+                    ?? staff.FirstOrDefault(e => e.Name.StartsWith(role.Name + BuiltInNameSuffix, StringComparison.OrdinalIgnoreCase));
             }
 
             return staff.FirstOrDefault(e => String.Equals(e.PromptTemplateName, role.PromptTemplateName, StringComparison.Ordinal));
@@ -137,6 +144,7 @@ namespace Armada.Core.Services.Organization
                     IsExecutive = true
                 },
                 Manager("vp-engineering", BuiltInEmployeeNames.VpEngineering, CeoKey, VpEngineeringTemplate,
+                    "Makes engineering execution predictable, healthy and scalable: hands engineering work to the Engineering Manager, releases to the Release Engineer and operations to the DevOps Engineer.",
                     "Makes engineering execution predictable, healthy and scalable: hands engineering work to the Engineering Manager and the Release Engineer."),
                 Manager("engineering-manager", BuiltInEmployeeNames.EngineeringManager, "vp-engineering", EngineeringManagerTemplate,
                     "Turns product and technical plans into reliable team execution: assigns work to the engineers, the architect, QA, code quality and review."),
@@ -153,6 +161,8 @@ namespace Armada.Core.Services.Organization
                     "Reviews completed mission diffs for correctness and completeness."),
                 Staff("release-engineer", DutyEnum.Release, "vp-engineering", "Release Engineer",
                     "Prepares releases and publishes what another employee verified, only with the release commands it is given.", added: true),
+                Staff("devops-engineer", DutyEnum.Operate, "vp-engineering", "DevOps Engineer",
+                    "Builds and pushes container images, deploys, operates servers and environments, runs scripts, and changes Dockerfiles, compose files, CI and Kubernetes files.", added: true),
                 Manager("vp-product", BuiltInEmployeeNames.VpProduct, CeoKey, VpProductTemplate,
                     "Turns market opportunity and company strategy into a coherent product: hands work to the Product Manager, the UX Designer and the Technical Writer."),
                 Staff("product-manager", DutyEnum.Specify, "vp-product", "Product Manager",
@@ -165,12 +175,13 @@ namespace Armada.Core.Services.Organization
             }.AsReadOnly();
         }
 
-        private static CompanyRole Manager(string key, string name, string managerKey, string template, string description)
+        private static CompanyRole Manager(string key, string name, string managerKey, string template, string description, string? previousDescription = null)
         {
             return new CompanyRole(key, name)
             {
                 Title = name,
                 Description = description,
+                PreviousDescription = previousDescription,
                 Duties = new[] { DutyEnum.Manage },
                 ManagerKey = managerKey,
                 PromptTemplateName = template,

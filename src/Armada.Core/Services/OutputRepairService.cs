@@ -137,6 +137,7 @@ namespace Armada.Core.Services
             RecoveryDecision repair = RecoveryPolicyEngine.Decide(new RecoveryFacts(RecoverySiteEnum.OutputContract)
             {
                 ReviewGated = mission.RequiresReview,
+                RunsOnce = RecoveryDecisionTable.RunsOnce(mission),
                 OutputRepairs = ownCount ? 0 : mission.OutputRepairAttempts
             }, repairPolicy);
             if (repair.First.Action != RecoveryActionEnum.Repair) return false;
@@ -185,6 +186,7 @@ namespace Armada.Core.Services
 
         internal string AppendRepairHistory(string reason, Mission mission)
         {
+            if (RecoveryDecisionTable.RunsOnce(mission)) return reason.TrimEnd().TrimEnd('.') + ". It was not run again: " + RecoveryDecisionTable.RunsOnceReason;
             if (mission.OutputRepairAttempts <= 0)
                 return _Settings.MaxOutputRepairAttempts <= 0 ? reason : reason + " (output repair is unavailable for review-gated stages or was not possible)";
             return reason + " (after " + mission.OutputRepairAttempts + " output-contract repair attempt(s); the stage kept breaking its output format, so check the captain's model and employee template)";

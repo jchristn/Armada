@@ -36,6 +36,8 @@ namespace Test.Shared.Suites.Services
                 Case("upgraded_tenant", "The built-in employees the upgrade left take their place and name in the company structure with their ids, custom ones come under the CEO: tenant-wide ones shared, a person's own not, and no second copy of a built-in", TestTags.Positive, UpgradedAsync),
                 Case("choices_of_a_person_stay", "What a person moved, unshared, gave other duties or made a root stays as it is", TestTags.Negative, ChoicesStayAsync),
                 Case("taken_names", "An employee of the tenant that already has a built-in name keeps it, and the built-in one takes another", TestTags.Negative, TakenNamesAsync),
+                Case("devops_engineer_joins_an_existing_company", "A tenant whose company structure is older gets the DevOps Engineer below VP Engineering once, with VP Engineering's untouched description; a description a person wrote, and other employees, stay", TestTags.Positive, OperateJoinsAsync),
+                Case("devops_engineer_name_taken", "A tenant that has its own DevOps Engineer keeps it as it is; the built-in one takes another name and is not added again after a person changed its duty", TestTags.Negative, OperateNameTakenAsync),
                 Case("later_tenant", "A tenant created with its owner gets its organization at once", TestTags.Positive, LaterTenantAsync),
                 Case("concurrent_seeding", "Two Admirals that seed the same tenant at once leave one organization", TestTags.Reliability, ConcurrentAsync),
                 Case("interrupted_seeding", "A seeding that finds only the executive of another one completes the company structure", TestTags.Reliability, InterruptedAsync)
@@ -139,6 +141,63 @@ namespace Test.Shared.Suites.Services
             AssertEqual(worker.Id, (await NamedAsync(fx, "Software Engineer")).Id);
             AssertEqual(ask.Id, (await NamedAsync(fx, EmployeeSeedService.ExecutiveName)).Id);
             AssertEqual(0, await Seeds(fx).SeedTenantAsync(EmployeeFixture.TenantA), "a second run");
+        }
+
+        // The company structure as it was before the DevOps Engineer: everyone but that role.
+        private static async Task OlderCompanyAsync(EmployeeFixture fx, string? vpDescription)
+        {
+            Dictionary<string, Employee> made = new Dictionary<string, Employee>();
+            foreach (CompanyRole role in CompanyStructure.Roles.Where(r => r.StaffDuty != DutyEnum.Operate))
+            {
+                Employee employee = new Employee(role.Name, role.PromptTemplateName)
+                {
+                    TenantId = EmployeeFixture.TenantA, IsBuiltIn = true, HasOffice = role.IsExecutive, Shared = !role.IsExecutive, Duties = role.Duties.ToList(), Title = role.Title,
+                    Description = role.Key == "vp-engineering" ? vpDescription : role.Description,
+                    ParentEmployeeId = role.ManagerKey == null ? null : made[role.ManagerKey].Id
+                };
+                made[role.Key] = await fx.Db.Employees.CreateAsync(employee, new EmployeeRevision(employee, EmployeeRevisionOriginEnum.Upgrade), null);
+            }
+        }
+
+        private static async Task OperateJoinsAsync(EmployeeFixture fx)
+        {
+            CompanyRole vp = CompanyStructure.Find("vp-engineering")!;
+            await OlderCompanyAsync(fx, vp.PreviousDescription);
+            Dictionary<string, Employee> before = (await fx.Db.Employees.EnumerateAsync(ScopedEnumerationFilter.ForTenant(EmployeeFixture.TenantA))).ToDictionary(e => e.Id);
+            AssertEqual(2, await Seeds(fx).SeedTenantAsync(EmployeeFixture.TenantA), "one employee and one description");
+
+            List<Employee> company = await CompanyAsync(fx, EmployeeFixture.TenantA);
+            Employee added = company.Single(e => !before.ContainsKey(e.Id));
+            AssertEqual("DevOps Engineer", added.Name);
+            AssertEqual(DutyEnum.Operate, added.Duties.Single());
+            AssertEqual("employee.devops_engineer", added.PromptTemplateName);
+            AssertTrue(added.Shared && added.IsBuiltIn && !added.HasOffice);
+            AssertContains("DevOps Engineer", (await NamedAsync(fx, "VP Engineering")).Description ?? "", "the description Armada wrote is brought up to date");
+            foreach (Employee other in company.Where(e => before.ContainsKey(e.Id) && e.Name != "VP Engineering"))
+                AssertEqual(before[other.Id].CurrentRevisionId, other.CurrentRevisionId, other.Name + " is untouched");
+
+            AssertEqual(0, await Seeds(fx).SeedTenantAsync(EmployeeFixture.TenantA), "a second start adds nothing");
+            StageEmployeeResolution stage = await new StageEmployeeResolver(fx.Db).ResolveAsync(new StageEmployeeRequest { TenantId = EmployeeFixture.TenantA, Duty = DutyEnum.Operate });
+            AssertEqual(added.Id, stage.Employee?.Id, "a mission with the duty alone goes to it");
+        }
+
+        private static async Task OperateNameTakenAsync(EmployeeFixture fx)
+        {
+            await OlderCompanyAsync(fx, "Runs our engineering.");
+            Employee own = await fx.HireAsync(fx.AdminA, "DevOps Engineer");
+            AssertEqual(1, await Seeds(fx).SeedTenantAsync(EmployeeFixture.TenantA));
+            Employee kept = await NamedAsync(fx, "DevOps Engineer");
+            AssertEqual(own.Id, kept.Id);
+            AssertEqual(own.CurrentRevisionId, kept.CurrentRevisionId, "it is left as it was");
+            AssertEqual("Runs our engineering.", (await NamedAsync(fx, "VP Engineering")).Description, "a person's text stays");
+            Employee builtIn = await NamedAsync(fx, "DevOps Engineer (built-in)");
+            AssertEqual(DutyEnum.Operate, builtIn.Duties.Single());
+            StageEmployeeResolution stage = await new StageEmployeeResolver(fx.Db).ResolveAsync(new StageEmployeeRequest { TenantId = EmployeeFixture.TenantA, Duty = DutyEnum.Operate });
+            AssertEqual(builtIn.Id, stage.Employee?.Id);
+            AssertEqual(0, await Seeds(fx).SeedTenantAsync(EmployeeFixture.TenantA), "a second start");
+
+            await OkAsync(fx.Employees.UpdateAsync(fx.AdminA, builtIn.Id, new EmployeeUpdateRequest { Duties = new List<DutyEnum> { DutyEnum.General } }));
+            AssertEqual(0, await Seeds(fx).SeedTenantAsync(EmployeeFixture.TenantA), "a person took the duty away, and nobody is added for it");
         }
 
         private static async Task LaterTenantAsync(EmployeeFixture fx)

@@ -8,6 +8,7 @@ class PostEmployeeTemplatesEnumerateDuty(OpenStrEnum):
     JUDGE = "Judge"
     LINT = "Lint"
     MANAGE = "Manage"
+    OPERATE = "Operate"
     PLAN = "Plan"
     RECORD = "Record"
     RELEASE = "Release"

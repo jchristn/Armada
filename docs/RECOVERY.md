@@ -21,6 +21,10 @@ every place that used to decide.
 - **A release stage is never started again as it was.** It may have published already, and that cannot be undone. The stage
   fails, and the release asks every registry what is there before it decides whether anything is left to push. See
   [PUBLISHING.md](PUBLISHING.md#once-and-what-happens-after-a-crash).
+- **An operations stage runs once.** A stage with the duty `Operate` may have pushed an image or changed a server before it
+  stopped, and Armada cannot ask what took effect. So the stage fails, whatever allowance is left, and waits for you: no resume,
+  no output repair, no stronger captain, no rework that would repeat it and no rescue. Check what is in place, then restart it
+  yourself. A stage whose agent never started is not affected; it goes back to the queue.
 - **Work that exists is never thrown away by recovery.** A landing cut off by a restart is resumed in every landing
   mode; when its allowance is used up the work is held as LandingFailed with its branch kept, never discarded.
 
@@ -191,7 +195,7 @@ There is no `Landing` mission status. A landing in flight, or one cut off by a r
 
 | # | Site | Trigger | Handles | Budget | Action | Events; reason |
 |---|---|---|---|---|---|---|
-| B1 | `SCH.TryRejectNoOpCompletionAsync` + `UnlandedWorkRecovery.Decide` (rows `no_op_*`) | completion | work stages (not read-only, not a blocked Test stage); a review, planning or release stage gets no action | `NoOpRedispatchAttempts` vs `MaxNoOpRedispatchAttempts` | Pending on a fresh dock; then A8 (counter reset); else Failed, dependents cancelled | "Unfinished completion: ..." / "No-op completion: ..." |
+| B1 | `SCH.TryRejectNoOpCompletionAsync` + `UnlandedWorkRecovery.Decide` (rows `no_op_*`) | completion | work stages (not read-only, not a blocked Test stage); a review, planning, release or operations stage gets no action | `NoOpRedispatchAttempts` vs `MaxNoOpRedispatchAttempts` | Pending on a fresh dock; then A8 (counter reset); else Failed, dependents cancelled | "Unfinished completion: ..." / "No-op completion: ..." |
 | B2 | `OutputRepairService.TryScheduleOutputRepairAsync` | completion | output contract broken | `MaxOutputRepairAttempts` | Pending | none |
 
 #### C. Host lost
@@ -281,7 +285,7 @@ There is no `Landing` mission status. A landing in flight, or one cut off by a r
 `RecoveryDecisionTable` (Core) is the table as data. A situation is keyed by status, landing mode, cause
 (`RecoveryCauseEnum`: ModelTimeout, ProcessExit, AdmiralRestart, HostLost, NoOp, RemoteUnavailable), whether the cause's allowance is
 left (`RecoveryBudgetStateEnum`), and stage kind (`RecoveryDutyKindEnum`: Work; Review is Judge; Planning is
-Plan, Specify, Record; Release is the Release duty), and whether a freeze holds the stage (`RecoveryAdmissionStateEnum`: Open,
+Plan, Specify, Record; Release is the Release duty, Operate the Operate duty), and whether a freeze holds the stage (`RecoveryAdmissionStateEnum`: Open,
 Frozen), and where the stage works (`WorkspaceKindEnum`: Dock, Scratch, None). The rows above
 `frozen_stage_held` that cover stopped stages, and the two `remote_unavailable` rows, apply only when it is Open; every other row applies to both. The four
 landing rows (`restart_resume_landing`, `restart_requeue_merge_entry`, `restart_landing_held` and
@@ -289,11 +293,12 @@ landing rows (`restart_resume_landing`, `restart_requeue_merge_entry`, `restart_
 all three. Every key matches exactly one row; `Services.RecoveryDecisionTable` fails when it
 does not, and when a new mission status is neither in the table nor listed as needing no recovery.
 
-The other rows for stopped stages do not apply to a stage of kind Release.
+The other rows for stopped stages do not apply to a stage of kind Release or Operate.
 
 | Row | Statuses | Modes | Cause | Allowance | Kind | Action | Event |
 |---|---|---|---|---|---|---|---|
 | release_never_relaunched | stopped | any | AdmiralRestart, stage failures, HostLost, RemoteUnavailable | any | Release | Fail | mission.failed |
+| operate_never_relaunched | stopped | any | AdmiralRestart, stage failures, HostLost, RemoteUnavailable | any | Operate | Fail | mission.failed |
 | restart_requeue_unlaunched | Assigned | any | AdmiralRestart | left | any | Requeue | mission.redispatched |
 | restart_relaunch | InProgress, Testing, Review, Verifying | any | AdmiralRestart | left | any | Relaunch | mission.resumed |
 | restart_exhausted | stopped | any | AdmiralRestart | used up | any | Fail | mission.failed |

@@ -150,7 +150,9 @@ namespace Armada.Core.Services
                         await _Admiral.ProcessExits.HoldFrozenAsync(captain.ForMission(mission), mission, held!, restartVerdict, token).ConfigureAwait(false);
                         continue;
                     }
-                    if (restartVerdict.Action == WorkRecoveryActionEnum.Fail)
+                    // A stage whose agent never launched ran no command, so even one that runs once goes back to the queue.
+                    bool neverLaunched = mission.Status == MissionStatusEnum.Assigned && !mission.ProcessId.HasValue && !mission.StartedUtc.HasValue && !mission.LaunchIntentUtc.HasValue;
+                    if (restartVerdict.Action == WorkRecoveryActionEnum.Fail && !(neverLaunched && RecoveryDecisionTable.RunsOnce(mission)))
                     {
                         await _Admiral.ProcessExits.HandleTerminalProcessExitFailureAsync(captain, mission, mission.Id, restartVerdict.Reason!, RuntimeFailureKindEnum.Transient, token,
                             step: BlackBoxStepEnum.Interrupted).ConfigureAwait(false);

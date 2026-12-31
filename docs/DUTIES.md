@@ -25,6 +25,7 @@ Every duty is one value of `DutyEnum` (`src/Armada.Core/Enums/DutyEnum.cs`) and 
 | `Research` | none | A report | Summary, Report, Sources, Confidence | Work |
 | `Triage` | none | A triage decision | Classification, Priority, Routing | Work |
 | `Release` | Release Engineer | A release | Version, Artifacts, Notes, Evidence | Release |
+| `Operate` | DevOps Engineer | A result | Commands Run, Outcome, Verification, Residual Risks | Operate |
 
 A plan is submitted with `armada_submit_plan`, a result with `armada_submit_result`, a verdict with
 `armada_submit_verdict`, a report with `armada_submit_report`, a triage decision with
@@ -96,6 +97,34 @@ The duties may run in other workspaces than a dock (`Research`: scratch, none or
 `versionReason`, `artifacts`, `tag`, `notes`, `evidence` and `summary`. Armada does not take its word: it asks each
 registry what it holds. A stage of this duty that stops is never started again as it was. See
 [PUBLISHING.md](PUBLISHING.md).
+
+<a id="operate"></a>
+## Operations work
+
+`Operate` builds and pushes container images, deploys, looks after servers and environments, runs scripts, and changes the
+Dockerfiles, compose files, CI and Kubernetes files these need. The built-in DevOps Engineer holds it. Versioned package
+releases stay with `Release`, and application code with `Build`.
+
+```bash
+armada mission create "Push the 2.1.0 images" --vessel shop --duty Operate --description "Run build-all.sh with the tag v2.1.0."
+```
+
+- **Name the tag, target and environment.** The DevOps Engineer runs only what the mission asks for. When one of them is missing
+  or could mean two things, it stops before it changes anything and reports `BLOCKED` with what it needs.
+- **A run that changes no file is a success.** The result says which commands ran, what came of them, how that was verified and
+  what risk is left. An image push, for example, is verified by the digest and platforms of the pushed image.
+- **Nothing runs it twice.** Once its captain has started, a stage that fails, stalls, is interrupted, runs over its time or ends
+  without its completion line fails and waits for a person, because its commands may have taken effect. There is no resume, output
+  repair, tier-up or rescue. A review that rejects the work before it does not start a rework that would repeat it. A mission
+  whose captain never started goes back to the queue. See [RECOVERY.md](RECOVERY.md).
+- **Restart it yourself**, after you read what it reports as pushed or deployed and checked what is there. The next run is told to
+  look at what is in place before it runs anything. An answer to a question that the stage asked also starts a new run.
+- **Workspace:** a dock by default, because it needs the scripts of the repository, or a scratch workspace.
+- **Checks between stages do not run** for it, and it is never moved to a stronger captain.
+
+A captain whose allowed duties are a list takes this work only when `Operate` is on the list. With no such captain the mission
+stays Pending, and its assignment blocker says that the duty is not allowed. See
+[UPGRADING.md](UPGRADING.md#the-devops-engineer).
 
 ## Schemas and checks of an employee
 

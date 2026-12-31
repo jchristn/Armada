@@ -6,6 +6,21 @@ All notable changes to Armada are documented in this file.
 
 ## Unreleased
 
+### A DevOps Engineer for operations work
+
+- **New built-in employee DevOps Engineer** with the new duty `Operate`, below VP Engineering. It builds and pushes container images,
+  deploys, operates servers and environments, runs scripts, and changes Dockerfiles, compose files, CI and Kubernetes files. The
+  Release Engineer keeps versioned package releases, and the Software Engineer application code. See
+  [DUTIES.md](docs/DUTIES.md#operate).
+- A mission, a pipeline stage or a slice of a plan can ask for the duty `Operate`. Its result names the commands run, the outcome,
+  the verification and the residual risks. A run that changes no file is a success.
+- **A failed operations stage is never run again on its own**, because its commands may have taken effect: no resume, output repair,
+  tier-up, rework or rescue. It waits for a person, who restarts it. A stage whose captain never started goes back to the queue.
+- VP Engineering hands operations work to the DevOps Engineer, and the Engineering Manager asks VP Engineering for it.
+- Existing tenants with the company structure get the DevOps Engineer at the first start. Your own employees, your edited templates
+  and an employee you already called DevOps Engineer stay as they are. **If your captains have lists of allowed duties, add
+  `Operate` to at least one.** See [UPGRADING.md](docs/UPGRADING.md#the-devops-engineer).
+
 ### Fixed
 
 - **An employee can use a granted secret in a conversation.** Secrets reached missions only. When a signed-in person asks for it,

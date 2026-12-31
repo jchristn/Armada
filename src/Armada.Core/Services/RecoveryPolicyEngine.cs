@@ -39,7 +39,7 @@ namespace Armada.Core.Services
                     throw new ArgumentException("A no-op completion is decided by UnlandedWorkRecovery, not by the recovery policy engine.", nameof(facts));
                 case RecoverySiteEnum.OutputContract:
                     // A person decides review-gated stages; never re-run behind their back.
-                    if (!facts.ReviewGated && facts.OutputRepairs < p.OutputRepairAttempts) decision.Steps.Add(new RecoveryStep(RecoveryActionEnum.Repair));
+                    if (!facts.ReviewGated && !facts.RunsOnce && facts.OutputRepairs < p.OutputRepairAttempts) decision.Steps.Add(new RecoveryStep(RecoveryActionEnum.Repair));
                     break;
                 case RecoverySiteEnum.JudgeRejection:
                     DecideJudgeRejection(facts, p, decision);
@@ -63,6 +63,9 @@ namespace Armada.Core.Services
                 decision.Steps.Add(new RecoveryStep(RecoveryActionEnum.Redispatch, "interrupted"));
                 return;
             }
+
+            // An operations stage may have changed something already, so a failed one waits for a person.
+            if (facts.RunsOnce) return;
 
             RuntimeFailureKindEnum kind = facts.RuntimeFailureKind ?? RuntimeFailureKindEnum.Unclassified;
             bool transient = kind == RuntimeFailureKindEnum.Transient;

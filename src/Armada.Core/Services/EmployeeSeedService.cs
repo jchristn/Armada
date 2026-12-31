@@ -149,6 +149,14 @@ namespace Armada.Core.Services
                 }
 
                 holders[role.Key] = holder;
+                // A manager whose description Armada wrote takes the present one; a description a person wrote stays.
+                if (role.IsManager && role.PreviousDescription != null && String.Equals(holder.Description, role.PreviousDescription, StringComparison.Ordinal)
+                    && String.Equals(holder.Name, role.Name, StringComparison.Ordinal))
+                {
+                    EmployeeWriteResult described = await _Employees.ReshapeBuiltInAsync(holder.Id, role, null, null, _CompanyReason, token).ConfigureAwait(false);
+                    if (described.Status == EmployeeWriteStatusEnum.Ok) written++;
+                }
+
                 if (holder.ParentEmployeeId != null && !fresh) continue;
                 // A built-in persona of 1.x takes its new name in place, unless someone else's employee has that name already.
                 bool rename = fresh && !String.Equals(holder.Name, role.Name, StringComparison.Ordinal) && LegacyPersonaDuties.Matches(holder.Name, role.PreviousName ?? role.Name);
@@ -219,7 +227,7 @@ namespace Armada.Core.Services
             string name = employee.Name;
             for (int i = 0; i < _MaxNames; i++)
             {
-                if (i > 0) employee.Name = name + (i == 1 ? " (built-in)" : " (built-in " + i + ")");
+                if (i > 0) employee.Name = name + CompanyStructure.BuiltInNameSuffix + (i == 1 ? ")" : " " + i + ")");
                 try
                 {
                     EmployeeWriteResult result = await _Employees.CreateBuiltInAsync(employee, _Reason, token).ConfigureAwait(false);

@@ -103,7 +103,8 @@
               "Converse",
               "Research",
               "Triage",
-              "Release"
+              "Release",
+              "Operate"
             ]
           },
           "uniqueItems": true
@@ -521,7 +522,8 @@
             "Converse",
             "Research",
             "Triage",
-            "Release"
+            "Release",
+            "Operate"
           ]
         },
         "tier": {

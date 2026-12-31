@@ -45,6 +45,27 @@ namespace Test.Shared.Suites.Services
                 AssertEqual("Fail", Plan(facts), "a lost process with a positive exit only fails");
             }));
 
+            cases.Add(Case("a_stage_that_runs_once_only_fails", "A failed operations stage is not resumed, repaired or tiered up, whatever the exit was", TestTags.Negative, () =>
+            {
+                RecoveryPolicy policy = new RecoveryPolicy { MaxResumes = 3, UnclassifiedResumes = 3, OutputRepairAttempts = 3, TierUpAfterResumes = 3 };
+                foreach (RuntimeFailureKindEnum kind in Enum.GetValues<RuntimeFailureKindEnum>())
+                {
+                    RecoveryFacts facts = Exit(kind, 1);
+                    facts.WithinOutageGrace = true;
+                    facts.EndpointBreakerOpen = true;
+                    facts.RepeatedMalformedToolCalls = true;
+                    facts.RepeatedIterationLimit = true;
+                    AssertNotEqual("Fail", RecoveryPolicyEngine.Decide(facts, policy).First.Action.ToString(), "another stage goes on after " + kind);
+                    facts.RunsOnce = true;
+                    AssertEqual(RecoveryActionEnum.Fail, RecoveryPolicyEngine.Decide(facts, policy).First.Action, kind.ToString());
+                }
+
+                RecoveryFacts output = new RecoveryFacts(RecoverySiteEnum.OutputContract);
+                AssertEqual(RecoveryActionEnum.Repair, RecoveryPolicyEngine.Decide(output, policy).First.Action);
+                output.RunsOnce = true;
+                AssertEqual(RecoveryActionEnum.Fail, RecoveryPolicyEngine.Decide(output, policy).First.Action);
+            }));
+
             cases.Add(Case("a_windows_crash_is_no_interruption", "A Windows crash status is read as a negative exit and fails like death by a signal; a killed or lost process redispatches", TestTags.Negative, () =>
             {
                 RecoveryFacts facts = Exit(RuntimeFailureKindEnum.Crash, -1);

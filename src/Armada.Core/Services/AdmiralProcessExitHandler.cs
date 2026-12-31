@@ -321,6 +321,8 @@ namespace Armada.Core.Services
                 // R17-2.6: an interruption that ran out of allowance names the cause and its count.
                 if (interrupted && mission != null && mission.Status != MissionStatusEnum.Cancelled && !_Admiral.WorkRecovery.HasAllowance(mission, RecoveryCauseEnum.ProcessExit))
                     failureReason = ExhaustedInterruptionReason(mission, failureReason);
+                else if (mission != null && RecoveryDecisionTable.RunsOnce(mission))
+                    failureReason = failureReason.TrimEnd().TrimEnd('.') + ". It was not run again: " + RecoveryDecisionTable.RunsOnceReason;
                 await HandleTerminalProcessExitFailureAsync(captain, mission, missionId, failureReason, exitInfo.FailureKind, token,
                     null, quarantine, exitInfo.ProviderError,
                     step: interrupted ? BlackBoxStepEnum.RedispatchExhausted : null, exitCode: exitCode).ConfigureAwait(false);
@@ -357,7 +359,7 @@ namespace Armada.Core.Services
                 return;
             }
 
-            // A Fail is carried out here too (a Release stage whatever allowance is left, AG-8.13: it may have published), so
+            // A Fail is carried out here too (a Release or Operate stage whatever allowance is left, AG-8.13: it may have taken effect), so
             // no caller starts the stage again from an allowance count alone.
             if (held.Action == WorkRecoveryActionEnum.Fail)
             {
@@ -533,6 +535,7 @@ namespace Armada.Core.Services
             {
                 HasMission = mission != null,
                 MissionCancelled = mission?.Status == MissionStatusEnum.Cancelled,
+                RunsOnce = mission != null && RecoveryDecisionTable.RunsOnce(mission),
                 RuntimeFailureKind = exitInfo.FailureKind,
                 ExitCode = exitCode,
                 // An interruption spends only the process-exit allowance (R17-2.4); the owner holds the limit.
@@ -854,6 +857,8 @@ namespace Armada.Core.Services
         internal async Task<bool> TryRerouteAfterLoginSignOutAsync(Captain captain, Mission mission, string missionId, RuntimeExitInfo exitInfo, CancellationToken token)
         {
             if (!RuntimeLoginLaunchFailure.ShouldVerify(captain, exitInfo.FailureKind)) return false;
+            // The process ran, so an operations stage may have changed something: another login does not take it up.
+            if (RecoveryDecisionTable.RunsOnce(mission)) return false;
             ICaptainLoginVerifier? verify = _LoginVerifier;
             if (verify == null) return false;
             if (!_Admiral.WorkRecovery.HasAllowance(mission, RecoveryCauseEnum.ProcessExit)) return false;

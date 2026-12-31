@@ -31,6 +31,13 @@ namespace Armada.Core.Enums
         /// A stage that prepares or publishes a release. A push cannot be undone, so it is never started again as it was (AG-8.13).
         /// </summary>
         [EnumMember(Value = "Release")]
-        Release
+        Release,
+
+        /// <summary>
+        /// A stage that runs operations: a deployment, an image push, a script. Its commands may have taken effect before it
+        /// stopped, so it is never started again on its own and waits for a person.
+        /// </summary>
+        [EnumMember(Value = "Operate")]
+        Operate
     }
 }

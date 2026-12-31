@@ -412,6 +412,24 @@ namespace Armada.Core.Services
             "rely on the vessel model context.\n";
 
         /// <summary>
+        /// Section of VP Engineering's instructions that says who does operations work.
+        /// </summary>
+        private const string _VpEngineeringOperations =
+            "## Handing Out Operations Work\n" +
+            "- Give operations work to the DevOps Engineer (duty Operate), who reports to you: building and pushing container images, deployments, server and environment work, running scripts, and changes to Dockerfiles, compose files, CI and Kubernetes files. Do not send it to the Engineering Manager or a Software Engineer.\n" +
+            "- Name the exact tag, target and environment in the work you hand over. The DevOps Engineer stops when one is missing.\n" +
+            "- Versioned package releases stay with the Release Engineer.\n" +
+            "- Operations work that failed may have taken effect in part, and Armada never runs it again by itself. Read what it reports as pushed or deployed before you ask for another run.\n\n";
+
+        /// <summary>
+        /// Section of the Engineering Manager's instructions that says who does operations work.
+        /// </summary>
+        private const string _EngineeringManagerOperations =
+            "## Operations Work\n" +
+            "- Your engineers write, test and review code. They do not build or push images, deploy, or run operations scripts: that is the duty Operate of the DevOps Engineer, who reports to VP Engineering.\n" +
+            "- When work you are given needs such a step, ask VP Engineering for it and name the exact tag, target and environment. Do not give it to a Software Engineer.\n\n";
+
+        /// <summary>
         /// Default content of the <c>commit.instructions_preamble</c> template: what every commit message a captain
         /// writes must contain. Injected into every mission prompt, whether or not commit trailers are enabled.
         /// </summary>
@@ -474,7 +492,33 @@ namespace Armada.Core.Services
             await UpgradeBuiltInMergeConflictAvoidanceAsync(token).ConfigureAwait(false);
             await UpgradeBuiltInEmployeeVariantsAsync(token).ConfigureAwait(false);
             await UpgradeBuiltInModelContextUpdatesAsync(token).ConfigureAwait(false);
+            await UpgradeBuiltInManagerOperationsAsync(token).ConfigureAwait(false);
             await UpgradeBuiltInEmployeeDirectoryAsync(token).ConfigureAwait(false);
+        }
+
+        private async Task UpgradeBuiltInManagerOperationsAsync(CancellationToken token)
+        {
+            // The managers of engineering were told who does operations work when the DevOps Engineer was added. An untouched
+            // built-in copy picks the section up, with or without the memory section; an edited one is kept.
+            foreach (KeyValuePair<string, string> added in new Dictionary<string, string>
+            {
+                [CompanyStructure.VpEngineeringTemplate] = _VpEngineeringOperations,
+                [CompanyStructure.EngineeringManagerTemplate] = _EngineeringManagerOperations
+            })
+            {
+                token.ThrowIfCancellationRequested();
+                PromptTemplate? existing = await _Database.PromptTemplates.ReadByNameAsync(added.Key, token).ConfigureAwait(false);
+                if (existing == null || !existing.IsBuiltIn || existing.Content.Contains(added.Value.Trim(), StringComparison.Ordinal)) continue;
+                string current = _EmbeddedDefaults[added.Key].Content;
+                string previous = current.Replace(added.Value, String.Empty, StringComparison.Ordinal);
+                string stored = UntouchedForm(existing.Content);
+                bool recalls = stored == UntouchedForm(previous + _MemoryRecallGuidance);
+                if (!recalls && stored != UntouchedForm(previous)) continue;
+                existing.Content = recalls ? current + _MemoryRecallGuidance : current;
+                existing.LastUpdateUtc = DateTime.UtcNow;
+                await _Database.PromptTemplates.UpdateAsync(existing, token).ConfigureAwait(false);
+                _Logging.Debug(_Header + "added the operations section to built-in template '" + added.Key + "'");
+            }
         }
 
         private async Task UpgradeBuiltInModelContextUpdatesAsync(CancellationToken token)
@@ -1055,9 +1099,17 @@ namespace Armada.Core.Services
                 Content = DutyCatalog.ReleasePrompt + "\n\n" + UntrustedContent.EmployeeGuidance + "\n"
             };
 
+            defaults[DutyCatalog.OperateTemplateName] = new EmbeddedTemplate
+            {
+                Name = DutyCatalog.OperateTemplateName,
+                Description = "DevOps engineer employee: builds and pushes images, deploys, operates servers and runs scripts.",
+                Category = "employee",
+                Content = DutyCatalog.OperatePrompt + "\n\n" + UntrustedContent.EmployeeGuidance + "\n"
+            };
+
             // The managers of the company structure, with the instructions of their role templates (examples/employee-templates).
-            defaults[CompanyStructure.VpEngineeringTemplate] = RoleTemplate(CompanyStructure.VpEngineeringTemplate, "vp-engineering", "VP Engineering of the company structure: hands engineering work to the Engineering Manager and the Release Engineer.");
-            defaults[CompanyStructure.EngineeringManagerTemplate] = RoleTemplate(CompanyStructure.EngineeringManagerTemplate, "engineering-manager", "Engineering Manager of the company structure: assigns work to the engineers, the architect, QA, code quality and review.");
+            defaults[CompanyStructure.VpEngineeringTemplate] = RoleTemplate(CompanyStructure.VpEngineeringTemplate, "vp-engineering", "VP Engineering of the company structure: hands engineering work to the Engineering Manager, releases to the Release Engineer and operations to the DevOps Engineer.", _VpEngineeringOperations);
+            defaults[CompanyStructure.EngineeringManagerTemplate] = RoleTemplate(CompanyStructure.EngineeringManagerTemplate, "engineering-manager", "Engineering Manager of the company structure: assigns work to the engineers, the architect, QA, code quality and review.", _EngineeringManagerOperations);
             defaults[CompanyStructure.VpProductTemplate] = RoleTemplate(CompanyStructure.VpProductTemplate, "chief-product-officer", "VP Product of the company structure: hands work to the Product Manager, the UX Designer and the Technical Writer.");
 
             // Structure/layout templates -- control how sections are framed in the CLAUDE.md
@@ -1198,12 +1250,12 @@ namespace Armada.Core.Services
             return defaults;
         }
 
-        private static EmbeddedTemplate RoleTemplate(string name, string role, string description)
+        private static EmbeddedTemplate RoleTemplate(string name, string role, string description, string? guidance = null)
         {
             EmployeeTemplateLibraryEntry entry = Armada.Core.Services.Hiring.EmployeeTemplateLibrary.Find(role)
                 ?? throw new InvalidOperationException("The role template " + role + " is not in the library.");
             string? instructions = Armada.Core.Services.Hiring.EmployeeTemplateMarkdown.Parse(entry.Markdown!).Instructions;
-            return new EmbeddedTemplate { Name = name, Description = description, Category = "employee", Content = (instructions ?? entry.Description ?? description).TrimEnd() + "\n\n" + UntrustedContent.EmployeeGuidance + "\n" };
+            return new EmbeddedTemplate { Name = name, Description = description, Category = "employee", Content = (instructions ?? entry.Description ?? description).TrimEnd() + "\n\n" + guidance + UntrustedContent.EmployeeGuidance + "\n" };
         }
 
         #endregion
