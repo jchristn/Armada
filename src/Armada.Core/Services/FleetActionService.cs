@@ -519,7 +519,8 @@ namespace Armada.Core.Services
             {
                 TenantId = tenantId, UserId = userId, Employee = request.Employee, Duty = request.Duty
             }, token).ConfigureAwait(false);
-            if (!named && request.Duty.HasValue && employee.Employee == null) throw new ArgumentException("Nobody holds the duty " + request.Duty.Value + ". Give it to an employee, or name another duty or an employee.", nameof(request));
+            // Build work without an employee needs no holder: the default pipeline, or a mission of no employee, does it.
+            if (!named && request.Duty.HasValue && request.Duty != DutyEnum.Build && employee.Employee == null) throw new ArgumentException("Nobody holds the duty " + request.Duty.Value + ". Give it to an employee, or name another duty or an employee.", nameof(request));
             // A duty alone names nobody: whoever holds it when a run starts does the work, and the default pipeline's review stays.
             action.EmployeeId = named ? employee.Employee?.Id : null;
             action.EmployeeName = named ? employee.EmployeeName : null;

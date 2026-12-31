@@ -218,6 +218,9 @@ namespace Test.Shared.Suites.Services
                 release.Status = EmployeeStatusEnum.Retired;
                 await EmployeeStore.UpdateAsync(h.Db.Driver.Employees, release, System.Threading.CancellationToken.None).ConfigureAwait(false);
                 await AssertThrowsAsync<ArgumentException>(async () => await h.Service.UpdateActionAsync(h.Admin, action.Id, new FleetActionUpsertRequest { Duty = DutyEnum.Release }).ConfigureAwait(false)).ConfigureAwait(false);
+                using FleetActionTestHarness empty = await FleetActionTestHarness.CreateAsync().ConfigureAwait(false);
+                FleetAction build = await empty.Service.CreateActionAsync(empty.Admin, new FleetActionUpsertRequest { Name = "Fix", Kind = FleetActionKindEnum.Mission, PromptTemplate = "Fix it.", Duty = DutyEnum.Build }).ConfigureAwait(false);
+                AssertEqual(DutyEnum.Build, build.Duty, "software work runs without an employee");
             }));
 
             cases.Add(CaseAsync("applicability_skips_mission_targets", "Update a specific dependency dispatches only to vessels whose manifests mention the package", TestTags.Positive, async () =>
