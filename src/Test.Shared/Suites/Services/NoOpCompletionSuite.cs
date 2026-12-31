@@ -4,6 +4,7 @@ namespace Test.Shared.Suites.Services
     using System.Collections.Generic;
     using System.Diagnostics;
     using System.IO;
+    using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core;
@@ -195,6 +196,27 @@ namespace Test.Shared.Suites.Services
                     AssertContains("(with text): Verification.", (stored.FailureReason ?? "") + ".");
                     AssertEqual(0, stored.OutputRepairAttempts);
                 }
+            }));
+
+            cases.Add(CaseAsync("operate_submission_completes_without_text_sections", "An Operate result handed in through the submit tool completes though the text around it holds no section; a block that the contract refuses does not count", TestTags.Negative, async () =>
+            {
+                string[] headings = { "Commands Run", "Outcome", "Verification", "Residual Risks" };
+                string json = "{\"status\":\"complete\",\"summary\":\"Pushed.\",\"sections\":["
+                    + String.Join(",", headings.Select(h => "{\"heading\":\"" + h + "\",\"body\":\"Pushed shop:v2.1.0 and read its digest back.\"}")) + "]}";
+                StageSubmissionCheck check = StageSubmissionValidator.Check(StageSubmissionKindEnum.Result, DutyEnum.Operate, json, Constants.DefaultMaxHierarchyDepth);
+                AssertTrue(check.Accepted, String.Join("; ", check.Errors));
+                string valid = "Submitted." + StageSubmissionText.Block(check.Submission!, "sbm_operate");
+                string refused = valid.Replace("\"Verification\"", "\"Notes\"");
+                AssertNotEqual(valid, refused, "the block lost a required section");
+
+                Mission accepted = await CompleteStaleBranchAsync(new NoOpStaleBranchCase { EmployeeName = BuiltInEmployeeNames.DevOpsEngineer, CaptureBranchDiff = false, AgentOutput = valid }).ConfigureAwait(false);
+                AssertAccepted(accepted);
+
+                Mission failed = await CompleteStaleBranchAsync(new NoOpStaleBranchCase { EmployeeName = BuiltInEmployeeNames.DevOpsEngineer, CaptureBranchDiff = false, AgentOutput = refused }).ConfigureAwait(false);
+                AssertEqual(MissionStatusEnum.Failed, failed.Status);
+                AssertEqual(MissionFailureKindEnum.InvalidOutput, failed.FailureKind);
+                AssertContains("it lacks the required sections", failed.FailureReason ?? "");
+                AssertEqual(0, failed.OutputRepairAttempts, "no repair turn ran the commands again");
             }));
 
             cases.Add(CaseAsync("build_marker_needs_no_operate_sections", "The section check holds only for work that runs once: a Build stage completes with its marker", TestTags.Positive, async () =>

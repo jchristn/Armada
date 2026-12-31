@@ -118,6 +118,13 @@ namespace Test.Shared.Suites.Services
                 AssertNull(after.LaunchIntentUtc);
             }));
 
+            cases.Add(CaseAsync("operate_launch_without_a_login_on_the_harbor_is_requeued", "An Operate mission whose Harbor answers that the runtime login is not usable goes back to the queue: nothing started", TestTags.Positive, async () =>
+            {
+                Mission after = await LaunchOperateOnHarborAsync(launch => new HarborError { JobId = launch.JobId, Message = "not signed in", Code = HarborError.RuntimeLoginUnavailableCode }).ConfigureAwait(false);
+                AssertEqual(MissionStatusEnum.Pending, after.Status, after.FailureReason);
+                AssertNull(after.LaunchIntentUtc);
+            }));
+
             cases.Add(CaseAsync("operate_launch_lost_on_the_way_to_the_harbor_fails", "An Operate mission whose launch request may or may not have reached the Harbor fails and waits for a person", TestTags.Negative, async () =>
             {
                 Mission after = await LaunchOperateOnHarborAsync(launch => throw new IOException("the link broke")).ConfigureAwait(false);

@@ -50,7 +50,9 @@ namespace Test.Shared.Suites.Services
                 Case("orphaned_operate_launch_intent", "An orphaned Operate launch intent is not proof that no command ran", TestTags.Negative, OrphanIntentAsync),
                 Case("operate_launch_error_after_effect", "An Operate launch callback that changes something and then throws must not return the mission to the queue", TestTags.Negative, LaunchAfterEffectAsync),
                 Case("operate_launch_canceled_after_effect", "An Operate launch that is canceled after its agent may have started fails and is not requeued", TestTags.Negative, (db, token) => LaunchFailureAsync(db, DutyEnum.Operate, new OperationCanceledException("The Admiral is stopping."), false, true, MissionStatusEnum.Failed, token)),
-                Case("operate_launch_shutdown_after_effect", "The same holds when the caller's own token is canceled: the cancellation goes on to the caller", TestTags.Negative, LaunchShutdownAsync),
+                Case("operate_launch_shutdown_after_effect", "The same holds when the caller's own token is canceled: the cancellation goes on to the caller", TestTags.Negative, (db, token) => LaunchShutdownAsync(db, false, token)),
+                Case("operate_launch_shutdown_proven_unstarted", "A shutdown that provably came before the agent started gives the Operate mission back to the queue", TestTags.Positive, (db, token) => LaunchShutdownAsync(db, true, token)),
+                Case("orphan_sweep_leaves_a_launch_in_flight", "The orphan sweep does not fail an Operate stage that this Admiral is still launching: the launch decides", TestTags.Negative, OrphanInFlightAsync),
                 Case("operate_launch_proven_unstarted", "An Operate launch that provably started no agent goes back to the queue", TestTags.Positive, (db, token) => LaunchFailureAsync(db, DutyEnum.Operate, new IOException("no process"), true, true, MissionStatusEnum.Pending, token)),
                 Case("operate_launch_admission_refused", "An Operate mission whose admission is refused before the launcher is called goes back to the queue", TestTags.Positive, (db, token) => LaunchFailureAsync(db, DutyEnum.Operate, new IOException("not reached"), false, false, MissionStatusEnum.Pending, token)),
                 Case("build_launch_error_requeues", "The same unproven launch failure sends Build work back to the queue", TestTags.Positive, (db, token) => LaunchFailureAsync(db, DutyEnum.Build, new IOException("lost answer"), false, true, MissionStatusEnum.Pending, token)),
@@ -253,20 +255,52 @@ namespace Test.Shared.Suites.Services
             else AssertNotNull(after.LaunchIntentUtc);
         }
 
-        private static async Task LaunchShutdownAsync(DatabaseDriver db, CancellationToken token)
+        private static async Task LaunchShutdownAsync(DatabaseDriver db, bool provenUnstarted, CancellationToken token)
         {
             OperateLaunchRig rig = await OperateLaunchRig.CreateAsync(db, Settings(), DutyEnum.Operate, token);
             using CancellationTokenSource stopping = CancellationTokenSource.CreateLinkedTokenSource(token);
             rig.Captains.OnLaunchAgent = (captain, assigned, dock) =>
             {
                 stopping.Cancel();
-                throw new OperationCanceledException(stopping.Token);
+                OperationCanceledException canceled = new OperationCanceledException(stopping.Token);
+                if (provenUnstarted) LaunchEvidence.MarkNotStarted(canceled);
+                throw canceled;
             };
 
             await AssertThrowsAsync<OperationCanceledException>(() => rig.Missions.TryAssignAsync(rig.Mission, rig.Vessel, stopping.Token), "the caller learns of the cancellation");
             Mission after = (await db.Missions.ReadAsync(rig.Mission.Id, token))!;
-            AssertEqual(MissionStatusEnum.Failed, after.Status);
-            AssertNotNull(after.LaunchIntentUtc);
+            AssertEqual(provenUnstarted ? MissionStatusEnum.Pending : MissionStatusEnum.Failed, after.Status, after.FailureReason);
+            AssertEqual(!provenUnstarted, after.LaunchIntentUtc.HasValue, "the intent stays only when an agent may have started");
+        }
+
+        private static async Task OrphanInFlightAsync(DatabaseDriver db, CancellationToken token)
+        {
+            OperateLaunchRig rig = await OperateLaunchRig.CreateAsync(db, Settings(), DutyEnum.Operate, token);
+            LoggingModule logging = LocalLogging.Create();
+            AdmiralService admiral = new AdmiralService(logging, db, rig.Settings, rig.Captains, rig.Missions, new VoyageService(logging, db),
+                new DockService(logging, db, rig.Settings, new StubGitService()));
+            MissionStatusEnum? duringSweep = null;
+            rig.Captains.OnLaunchAgent = async (captain, assigned, dock) =>
+            {
+                // The captain row lost the mission while the launch still runs, and the grace period is over.
+                await db.Captains.TryReleaseFromMissionAsync(rig.Captain.Id, assigned.Id, token);
+                Mission seen = (await db.Missions.ReadAsync(assigned.Id, token))!;
+                AssertNotNull(seen.LaunchIntentUtc, "the sweep meets a recorded launch intent");
+                AssertFalse((await db.Captains.ReadAsync(rig.Captain.Id, token))!.HoldsMission(seen.Id), "the sweep meets an orphan");
+                AssertTrue(rig.Missions.IsLaunchInFlight(seen.Id));
+                seen.LastUpdateUtc = DateTime.UtcNow - AdmiralService.AssignedOrphanRecoveryGracePeriod - TimeSpan.FromMinutes(1);
+
+                await admiral.Recovery.RecoverOrphanedMissionAsync(seen, token);
+
+                duringSweep = (await db.Missions.ReadAsync(assigned.Id, token))!.Status;
+                IOException failure = new IOException("no process");
+                LaunchEvidence.MarkNotStarted(failure);
+                throw failure;
+            };
+
+            AssertFalse(await rig.Missions.TryAssignAsync(rig.Mission, rig.Vessel, token));
+            AssertEqual(MissionStatusEnum.Assigned, duringSweep, "the sweep left the launch alone");
+            AssertEqual(MissionStatusEnum.Pending, (await db.Missions.ReadAsync(rig.Mission.Id, token))!.Status, "the launch proved that nothing ran");
         }
 
         private static async Task TierUpAsync(DatabaseDriver db, CancellationToken token)
