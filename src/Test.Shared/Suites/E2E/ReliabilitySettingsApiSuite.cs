@@ -53,6 +53,10 @@ namespace Test.Shared.Suites.E2E
                         AssertEqual(30, server.Settings.TimeoutScaleReferenceTokensPerSecond, "refused PUT changes nothing");
                         using (HttpResponseMessage badLean = await server.Client.PutAsync("/api/v1/settings", JsonHelper.ToJsonContent(new { PromptVariantLeanMaxContextTokens = -1 }), ct).ConfigureAwait(false))
                             AssertStatusCode(HttpStatusCode.BadRequest, badLean, "negative lean threshold");
+                        foreach (string badMode in new[] { "Sometimes", "", " " })
+                            using (HttpResponseMessage badRouting = await server.Client.PutAsync("/api/v1/settings", JsonHelper.ToJsonContent(new { DispatchRouting = badMode, MaxTierUps = 2 }), ct).ConfigureAwait(false))
+                                AssertStatusCode(HttpStatusCode.BadRequest, badRouting, "dispatch routing \"" + badMode + "\"");
+                        AssertEqual(Armada.Core.Enums.DispatchRoutingModeEnum.RerouteAndWarn, server.Settings.DispatchRouting, "a refused mode changes nothing");
 
                         HttpResponseMessage put = await server.Client.PutAsync("/api/v1/settings", JsonHelper.ToJsonContent(new
                         {
@@ -78,6 +82,9 @@ namespace Test.Shared.Suites.E2E
                         AssertEqual((bool?)true, after.TierUpOnOpenEndpointBreaker, "breaker tier-up on");
                         AssertEqual((Armada.Core.Enums.DispatchRoutingModeEnum?)Armada.Core.Enums.DispatchRoutingModeEnum.WarnOnly, after.DispatchRouting, "dispatch routing updated");
                         AssertEqual(Armada.Core.Enums.DispatchRoutingModeEnum.WarnOnly, server.Settings.DispatchRouting, "applied live");
+                        using (HttpResponseMessage unset = await server.Client.PutAsync("/api/v1/settings", new StringContent("{\"DispatchRouting\":null}", System.Text.Encoding.UTF8, "application/json"), ct).ConfigureAwait(false))
+                            AssertStatusCode(HttpStatusCode.OK, unset, "null mode");
+                        AssertEqual(Armada.Core.Enums.DispatchRoutingModeEnum.WarnOnly, server.Settings.DispatchRouting, "null leaves the mode");
                         AssertTrue(after.RoutingData!.RankByOutcomes, "ranking on");
                         AssertEqual(5, after.RoutingData.MinimumSamples, "minimum samples clamped to 5");
                         AssertEqual(16384, server.Settings.PromptVariantCompactMaxContextTokens, "applied live");

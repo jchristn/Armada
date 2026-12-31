@@ -171,6 +171,28 @@ namespace Test.Shared.Suites.Services
             Row("build_empty", Stays, "", null),
             Row("build_test_sources", Stays, "Add tests for the parser", "Fix the parser class so that it accepts tabs."),
             Row("build_docs_wrong_paths", Stays, "Update the README", null, null, "src/Armada.Core/Services/Readme.cs"),
+            // More of the ways people write the clear cases.
+            Row("script_backticks", "operate.script", "Run `docker compose up -d` on the demo host", null),
+            Row("script_relative", "operate.script", "Run ./build-all.sh v2.1.0", null),
+            Row("deploy_host", "operate.deploy", "Deploy the Admiral to the demo host", null),
+            Row("docs_path", "document.write", "Update docs/REST_API.md", null),
+            Row("docs_typo", "document.write", "Fix a typo in the README", null),
+            Row("coverage", "test.add", "Add test coverage for the vault", null),
+            Row("research_investigate", "research.question", "Investigate which queue library we should use", null),
+            Row("requirements_prd", "specify.requirements", "Write a PRD for billing", null),
+            Row("plan_written", "plan.only", "Create an implementation plan for billing", null),
+            Row("code_review_number", "judge.review", "Review PR #123", null),
+            Row("release_package", "release.versioned", "Publish Armada.Client 2.1.0 to NuGet", null),
+
+            // Sections that do not say what the work is, in the other forms people write them.
+            Row("build_verify_markdown", Stays, "Add a retry button", "Add the button.\n\n## Verification\n1. Run build-all.sh v2.1.0\n2. Deploy v2.1.0 to staging\n\n**Out of scope**\nPush the images to the registry."),
+            Row("build_verify_line", Stays, "Add a retry button", "Add the button.\nVerify: deploy v2.1.0 to staging and run smoke.sh."),
+            Row("build_crlf", Stays, "Add a retry button", "Add the button.\r\n\r\nVERIFY\r\nDeploy v2.1.0 to staging.\r\n"),
+            Row("clear_with_limits", "test.add", "Add unit tests for the parser", "Cover tabs.\n\nLIMITS\n- Do not change the parser class.\n- Fix the code in another mission."),
+            Row("build_tests_and_fix", Stays, "Add regression tests for the login crash", "Fix the crash in the login handler."),
+            Row("build_file_and_fix", Stays, "Pin the base image in the Dockerfile", "Pin it. Also fix the crash in the health check handler."),
+            Row("build_case", Stays, "FIX THE CRASH WHEN BUILD-ALL.SH GETS NO TAG", null),
+            Row("clear_case", "operate.script", "RUN BUILD-ALL.SH V2.1.0", null),
             Row("read_only_script", Stays, "Run build-all.sh v2.1.0", null, "Audit"),
             Row("read_only_tests", Stays, "Add unit tests for the parser", null, "Research")
         };
