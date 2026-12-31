@@ -39,6 +39,7 @@ namespace Test.Shared.Suites.Services
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>
             {
                 Case("existing_company_gets_them_once", "A tenant whose company structure is older gets the three employees and the Technical Writer its duty once, and nothing else changes", TestTags.Positive, JoinsAsync),
+                Case("starts_at_the_same_time", "Upgrade starts at the same time add each employee and the duty once", TestTags.Reliability, ConcurrentAsync),
                 Case("removed_stays_removed", "A duty a person took away is not given back, and no second employee is made for it, over repeated starts", TestTags.Negative, RemovedAsync),
                 Case("customized_stays", "A Technical Writer with a person's description, instructions and further duties keeps them and gets the duty last", TestTags.Negative, CustomizedAsync),
                 Case("own_names_stay", "Employees of the tenant that have the new names keep them, their duties and their work", TestTags.Negative, OwnNamesAsync),
@@ -88,6 +89,21 @@ namespace Test.Shared.Suites.Services
 
             AssertEqual(0, await Seeds(fx).SeedTenantAsync(_Tenant), "a second start");
             AssertEqual(0, await Seeds(fx).SeedTenantAsync(_Tenant), "a third start");
+        }
+
+        private static async Task ConcurrentAsync(EmployeeFixture fx)
+        {
+            await OlderCompanyAsync(fx);
+            EmployeeSeedService seeds = Seeds(fx);
+            int[] written = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => Task.Run(() => seeds.SeedTenantAsync(_Tenant))));
+            AssertEqual(1, written.Count(w => w > 0), "one start did the work: " + String.Join(",", written));
+            List<Employee> after = await AllAsync(fx);
+            foreach (DutyEnum duty in _NewRoles.Append(DutyEnum.Document))
+                AssertEqual(1, after.Count(e => e.Duties.Contains(duty)), "one holds " + duty);
+            Employee writer = after.Single(e => e.Name == "Technical Writer");
+            AssertEqual("Record,Document", String.Join(",", writer.Duties));
+            EnumerationResult<EmployeeRevision> revisions = await fx.Db.EmployeeRevisions.EnumerateAsync(_Tenant, writer.Id, new EnumerationQuery(100));
+            AssertEqual(1, revisions.Objects.Count(r => r.Definition.Duties.Contains(DutyEnum.Document)), "one revision gave it");
         }
 
         private static async Task RemovedAsync(EmployeeFixture fx)

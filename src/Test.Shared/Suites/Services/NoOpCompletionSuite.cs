@@ -237,6 +237,17 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(CaseAsync("security_review_verdict_text_decides_nothing", "A security review that writes a FAIL verdict and an affected case still completes, though the same text from a Judge does not pass", TestTags.Negative, async () =>
+            {
+                string output = _SecuritySections + "## Affected Case\nFile: src/a.cs:1\nScenario: a path outside the folder is read.\n\n[ARMADA:VERDICT] FAIL\n" + NoOpCompletionDetector.CompletionMarker + "\nDone.";
+                Mission review = await CompleteStaleBranchAsync(new NoOpStaleBranchCase { EmployeeName = BuiltInEmployeeNames.SecurityEngineer, Duty = DutyEnum.SecurityReview, CaptureBranchDiff = false, AgentOutput = output }).ConfigureAwait(false);
+                AssertAccepted(review);
+                AssertEqual(0, review.ReworkRound, "it starts no rework");
+
+                Mission judge = await CompleteStaleBranchAsync(new NoOpStaleBranchCase { EmployeeName = BuiltInEmployeeNames.CodeReviewer, Duty = DutyEnum.Judge, CaptureBranchDiff = false, AgentOutput = output }).ConfigureAwait(false);
+                AssertEqual(MissionStatusEnum.Failed, judge.Status, "the text is a verdict when a Judge writes it");
+            }));
+
             cases.Add(CaseAsync("security_and_document_results_need_their_sections", "A security review or a documentation result as text that lacks a section is not accepted: one repair turn, with the section named", TestTags.Negative, async () =>
             {
                 foreach (MissionModeEnum mode in new[] { MissionModeEnum.Implementation, MissionModeEnum.Audit })
