@@ -285,7 +285,7 @@ There is no `Landing` mission status. A landing in flight, or one cut off by a r
 
 `RecoveryDecisionTable` (Core) is the table as data. A situation is keyed by status, landing mode, cause
 (`RecoveryCauseEnum`: ModelTimeout, ProcessExit, AdmiralRestart, HostLost, NoOp, RemoteUnavailable), whether the cause's allowance is
-left (`RecoveryBudgetStateEnum`), and stage kind (`RecoveryDutyKindEnum`: Work; Review is Judge; Planning is
+left (`RecoveryBudgetStateEnum`), and stage kind (`RecoveryDutyKindEnum`: Work; Review is Judge and SecurityReview; Planning is
 Plan, Specify, Record; Release is the Release duty, Operate the Operate duty), and whether a freeze holds the stage (`RecoveryAdmissionStateEnum`: Open,
 Frozen), and where the stage works (`WorkspaceKindEnum`: Dock, Scratch, None). The rows above
 `frozen_stage_held` that cover stopped stages, and the two `remote_unavailable` rows, apply only when it is Open; every other row applies to both. The four

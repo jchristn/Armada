@@ -4,6 +4,7 @@ from ..enums import OpenStrEnum
 class PostExecutivesEnumerateDuty(OpenStrEnum):
     BUILD = "Build"
     CONVERSE = "Converse"
+    DOCUMENT = "Document"
     GENERAL = "General"
     JUDGE = "Judge"
     LINT = "Lint"
@@ -14,6 +15,7 @@ class PostExecutivesEnumerateDuty(OpenStrEnum):
     RELEASE = "Release"
     RESEARCH = "Research"
     REVIEWUSABILITY = "ReviewUsability"
+    SECURITYREVIEW = "SecurityReview"
     SPECIFY = "Specify"
     TEST = "Test"
     TRIAGE = "Triage"

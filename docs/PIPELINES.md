@@ -122,7 +122,10 @@ fields are in [EMPLOYEES.md](EMPLOYEES.md#fields).
 | QA Engineer | Test Engineer | `employee.test_engineer` | Writes tests for changes, follows existing test patterns |
 | Code Quality Engineer | Linter | `employee.linter` | Evaluates changed code and documentation for style and correctness; fixes clear in-scope violations and flags the rest |
 | Code Reviewer | Judge | `employee.judge` | Reviews diffs for correctness, completeness, scope, and style |
-| Technical Writer | Recorder | `employee.recorder` | Distills durable memories (episodic/semantic/procedural) from the voyage into the vessel context and memory store |
+| Technical Writer | Recorder | `employee.recorder` | Distills durable memories (episodic/semantic/procedural) from the voyage into the vessel context and memory store. With the duty `Document` and the template `employee.documentation_writer` it [writes documentation](DUTIES.md#document) instead |
+| Security Engineer | | `employee.security_engineer` | Reviews for security defects and reports findings and fixes. In no built-in pipeline; [its result decides no landing](DUTIES.md#security-review) |
+| Researcher | | `employee.researcher` | Answers a question with a report and its sources. In no built-in pipeline |
+| Triager | | `employee.triager` | Sorts incoming items by priority, duplicates and owner. In no built-in pipeline |
 | Release Engineer | | `employee.release_engineer` | Prepares releases and publishes what another employee verified |
 | DevOps Engineer | | `employee.devops_engineer` | Builds and pushes images, deploys, operates servers and runs scripts. In no built-in pipeline; a stage with the duty `Operate` is [never run twice on its own](DUTIES.md#operate) |
 

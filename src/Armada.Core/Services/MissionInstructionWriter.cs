@@ -201,7 +201,7 @@ namespace Armada.Core.Services
 
             // Employee prompt: choose the template, read its declared slots, fill the description, then render it once.
             // Apply the vessel's project-profile employee override (if any) so per-project customization takes effect.
-            EmployeeOverride? employeeOverride = await ResolveEmployeeOverrideAsync(vessel, mission.EmployeeName, token).ConfigureAwait(false);
+            EmployeeOverride? employeeOverride = await ResolveEmployeeOverrideAsync(vessel, mission, token).ConfigureAwait(false);
             string? employeeTemplateName = await ResolveEmployeeTemplateNameAsync(mission, token).ConfigureAwait(false);
             PromptVariantEnum promptVariant = await ResolvePromptVariantAsync(mission, captain, captainEndpoint, captainProfile, token).ConfigureAwait(false);
             templateParams[EmployeeDirectoryService.PromptParameter] = await RenderDirectorySectionAsync(mission, promptVariant, token).ConfigureAwait(false);
@@ -779,8 +779,8 @@ namespace Armada.Core.Services
                 return null;
             }
 
-            if (employee == null || String.IsNullOrWhiteSpace(employee.PromptTemplateName)) return null;
-            string templateName = employee.PromptTemplateName.Trim();
+            string? templateName = DutyPrompts.TemplateFor(employee, DutyResolver.Of(mission));
+            if (employee == null || templateName == null) return null;
             if (_PromptTemplates == null) return templateName;
 
             PromptTemplate? template = await _PromptTemplates.ResolveAsync(templateName, token).ConfigureAwait(false);
@@ -983,8 +983,9 @@ namespace Armada.Core.Services
         /// vessel's project profile (vessel -> fleet -> global). Best-effort: returns null on any error so
         /// a profile lookup never blocks dispatch.
         /// </summary>
-        private async Task<EmployeeOverride?> ResolveEmployeeOverrideAsync(Vessel vessel, string? employee, CancellationToken token)
+        private async Task<EmployeeOverride?> ResolveEmployeeOverrideAsync(Vessel vessel, Mission mission, CancellationToken token)
         {
+            string? employee = mission.EmployeeName;
             if (vessel == null || String.IsNullOrWhiteSpace(employee)) return null;
 
             try
@@ -1001,7 +1002,10 @@ namespace Armada.Core.Services
                 if (profiles.Count == 0) return null;
 
                 ProjectProfile? profile = ProjectProfileService.SelectForVessel(profiles, vessel);
-                return ProjectProfileService.ResolveEmployeeOverride(profile, employee);
+                EmployeeOverride? found = ProjectProfileService.ResolveEmployeeOverride(profile, employee);
+                if (found == null) return null;
+                // An override is written for the employee's first duty, as its prompt template is.
+                return DutyPrompts.AreFor(await _Context.MissionDispatchPass.PassEmployeeAsync(mission, token).ConfigureAwait(false), DutyResolver.Of(mission)) ? found : null;
             }
             catch (Exception ex)
             {

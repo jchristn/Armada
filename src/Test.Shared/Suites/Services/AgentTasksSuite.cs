@@ -34,6 +34,7 @@ namespace Test.Shared.Suites.Services
                 Case("input_schema_is_checked", "Instructions for an employee with an input schema must be JSON that matches it", TestTags.Negative, InputSchemaAsync),
                 Case("delegation_depth_refused", "An assignment deeper than the limit is refused and recorded as a guard trip", TestTags.Negative, DepthAsync),
                 Case("dispatch_needs_authority", "A mission is dispatched only under the manager's Dispatch, and ends with its voyage", TestTags.Positive, DispatchAsync),
+                Case("writer_is_given_documentation", "A mission a manager gives the Technical Writer is Document work, not a recording", TestTags.Positive, WriterAsync),
                 Case("failed_turn_fails_task", "A turn that fails fails the task it read, once", TestTags.Negative, FailedTurnAsync),
                 Case("question_waits_for_decision", "A question without an A2A binding goes on when its turn's proposal is decided, also by the sweep", TestTags.Positive, DecidedQuestionAsync),
                 Case("question_of_stopped_turn", "A question whose turn is stopped ends; one stopped by a permission prompt is answered by the turn that reads the answer", TestTags.Negative, StoppedQuestionAsync),
@@ -193,6 +194,25 @@ namespace Test.Shared.Suites.Services
             AssertEqual(rig.Fx.Director.Id, notice.EmployeeId);
             AssertEqual("task-done:" + task.Id, notice.DedupeKey);
             AssertEqual(0, await rig.Tasks.SweepAsync(), "a finished task does not change again");
+        }
+
+        private static async Task WriterAsync(Rig rig)
+        {
+            await rig.GiveAsync(rig.Fx.Director, DutyEnum.Manage);
+            Employee writer = (await rig.Db.Employees.ReadAsync(rig.Fx.Builder.Id))!;
+            writer.Name = "Technical Writer";
+            writer.IsBuiltIn = true;
+            writer.Duties = new List<DutyEnum> { DutyEnum.Record, DutyEnum.Document };
+            await EmployeeStore.UpdateAsync(rig.Db.Employees, writer);
+            AuthContext run = rig.Fx.RunOf(rig.Fx.Director);
+            Vessel vessel = rig.Fx.Vessel1;
+            vessel.UserId = run.UserId;
+            await rig.Db.Vessels.UpdateAsync(vessel);
+            await rig.Fx.GrantAsync(rig.Fx.Director, AuthorityKindEnum.Dispatch, null, new AuthorityScope(AuthorityScopeKindEnum.Vessel, AuthorityScope.Any));
+            AssignWorkResult result = await rig.Tasks.AssignAsync(run, new AssignWorkRequest { Employee = "Technical Writer", Kind = AgentTaskKindEnum.Mission, VesselId = vessel.Id, Title = "Guide", Instructions = "Correct the guide." });
+            AgentTask task = result.Task ?? throw new AssertionException("no task: " + result.Message);
+            AssertEqual(DutyEnum.Document, task.Duty);
+            AssertEqual(DutyEnum.Document, (await rig.Db.Missions.ReadAsync(task.MissionId!))!.Duty, "the mission has the same duty");
         }
 
         private static async Task FailedTurnAsync(Rig rig)

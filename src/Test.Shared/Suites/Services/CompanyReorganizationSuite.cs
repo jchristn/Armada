@@ -95,6 +95,7 @@ namespace Test.Shared.Suites.Services
 
             AssertTrue((await service.PlanAsync(_Tenant)).InPlace, "nothing is left to do");
             AssertEqual(ProposalStatusEnum.Stale, (await fx.Db.Proposals.ReadAsync(_Tenant, asked.Id))!.Status, "the open item is closed");
+            AssertEqual(1, await Seeds(fx).SeedTenantAsync(_Tenant), "the Technical Writer gets its second duty");
             AssertEqual(0, await Seeds(fx).SeedTenantAsync(_Tenant), "a restart changes nothing");
         }
 

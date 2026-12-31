@@ -66,7 +66,7 @@ Whoever names a secret here decides where its value goes, so only a signed-in te
 - **Hiring** goes through the hiring service, like any hire: its manager must keep within the Span guard and the
   remote employee within the TreeDepth guard (`Guards.Span`, `Guards.TreeDepth`), both when it is added and when an
   announced draft is accepted. A refusal is `409` with the guard's reason.
-- A remote employee **manages no one**, takes no duty that changes a repository (Build, Test) and runs no turns
+- A remote employee **manages no one**, takes no duty that changes a repository (Build, Test, Document) and runs no turns
   (Manage, Converse). It **receives no Armada secret**: only its own credential.
 
 When the agent cannot be reached, a stage is put back in the queue while the `RemoteUnavailable` allowance lasts

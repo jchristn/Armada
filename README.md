@@ -85,12 +85,15 @@ CEO
       QA Engineer
       Code Quality Engineer
       Code Reviewer
+      Security Engineer
     Release Engineer
     DevOps Engineer
   VP Product
     Product Manager
     UX Designer
     Technical Writer
+    Researcher
+    Triager
 ```
 
 You talk to the CEO from the first minute. The CEO, the managers, the Release Engineer and the DevOps Engineer hold no authority until you grant it, so what they want to change comes to you as a proposal. What each one does is in [Built-in Employees](#built-in-employees).
@@ -660,7 +663,10 @@ Pipelines run work through explicit stages instead of treating every task as one
 | **QA Engineer** | Test | Receives the Software Engineer's diff, finds gaps in coverage, and writes tests |
 | **Code Quality Engineer** | Lint | Checks changed code and docs for style and correctness, fixes clear in-scope violations, and flags the rest |
 | **Code Reviewer** | Judge | Checks the diff against the original mission for completeness, correctness, scope, and style, and returns a verdict |
-| **Technical Writer** | Record | Distills durable memories from the voyage into the vessel context and the memory store. Runs as a non-gating final stage |
+| **Technical Writer** | Record, Document | Distills durable memories from the voyage into the vessel context and the memory store, as a non-gating final stage. Writes and updates documentation when a mission asks for it |
+| **Security Engineer** | SecurityReview | Reviews for security defects and reports findings, exploit paths and fixes. Changes nothing and decides no landing |
+| **Researcher** | Research | Answers a question with a report and its sources |
+| **Triager** | Triage | Sorts an incoming item: priority, duplicates and who should take it |
 | **Release Engineer** | Release | Prepares releases and publishes what another employee verified, once a person allows it |
 | **DevOps Engineer** | Operate | Builds and pushes images, deploys, operates servers and runs scripts. A failed run waits for a person |
 

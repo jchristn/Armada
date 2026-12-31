@@ -430,6 +430,32 @@ namespace Armada.Core.Services
             "- When work you are given needs such a step, ask VP Engineering for it and name the exact tag, target and environment. Do not give it to a Software Engineer.\n\n";
 
         /// <summary>
+        /// Section of the Engineering Manager's instructions that says who reviews security.
+        /// </summary>
+        private const string _EngineeringManagerSecurity =
+            "## Security Reviews\n" +
+            "- Give security reviews to the Security Engineer (duty SecurityReview), who reports to you: threat reviews of a change, of a part of the code, or of dependencies and configuration. An Audit voyage fits a review that changes nothing.\n" +
+            "- The Security Engineer reports findings, exploit paths, recommended fixes and residual risks, and fixes nothing. Give the fixes to a Software Engineer.\n" +
+            "- A security review does not decide whether work lands. The Code Reviewer still judges the work.\n\n";
+
+        /// <summary>
+        /// Section of VP Product's instructions that says who researches, triages and writes documentation.
+        /// </summary>
+        private const string _VpProductStaff =
+            "## Research, Triage and Documentation\n" +
+            "- Give questions about facts, markets, products or a codebase to the Researcher (duty Research), who reports to you and answers with sources.\n" +
+            "- Give incoming bug reports, requests and other items to sort to the Triager (duty Triage), who reports to you and answers with severity, reproduction, duplicates and the likely owner.\n" +
+            "- Give README files, guides, API documents and changelogs to the Technical Writer with the duty Document. The duty Record of the same employee records memories at the end of a voyage; do not ask for it when you want documents.\n\n";
+
+        // What the managers were told since their prompts were first shipped, oldest first.
+        private static readonly Dictionary<string, string[]> _ManagerSections = new Dictionary<string, string[]>(StringComparer.Ordinal)
+        {
+            [CompanyStructure.VpEngineeringTemplate] = new[] { _VpEngineeringOperations },
+            [CompanyStructure.EngineeringManagerTemplate] = new[] { _EngineeringManagerOperations, _EngineeringManagerSecurity },
+            [CompanyStructure.VpProductTemplate] = new[] { _VpProductStaff }
+        };
+
+        /// <summary>
         /// Default content of the <c>commit.instructions_preamble</c> template: what every commit message a captain
         /// writes must contain. Injected into every mission prompt, whether or not commit trailers are enabled.
         /// </summary>
@@ -492,32 +518,33 @@ namespace Armada.Core.Services
             await UpgradeBuiltInMergeConflictAvoidanceAsync(token).ConfigureAwait(false);
             await UpgradeBuiltInEmployeeVariantsAsync(token).ConfigureAwait(false);
             await UpgradeBuiltInModelContextUpdatesAsync(token).ConfigureAwait(false);
-            await UpgradeBuiltInManagerOperationsAsync(token).ConfigureAwait(false);
+            await UpgradeBuiltInManagerSectionsAsync(token).ConfigureAwait(false);
             await UpgradeBuiltInEmployeeDirectoryAsync(token).ConfigureAwait(false);
         }
 
-        private async Task UpgradeBuiltInManagerOperationsAsync(CancellationToken token)
+        private async Task UpgradeBuiltInManagerSectionsAsync(CancellationToken token)
         {
-            // The managers of engineering were told who does operations work when the DevOps Engineer was added. An untouched
-            // built-in copy picks the section up, with or without the memory section; an edited one is kept.
-            foreach (KeyValuePair<string, string> added in new Dictionary<string, string>
-            {
-                [CompanyStructure.VpEngineeringTemplate] = _VpEngineeringOperations,
-                [CompanyStructure.EngineeringManagerTemplate] = _EngineeringManagerOperations
-            })
+            // A manager is told about a new report in a section of its own. An untouched built-in copy, from any release, picks
+            // up the sections it lacks, with or without the memory section; an edited one is kept.
+            foreach (KeyValuePair<string, string[]> manager in _ManagerSections)
             {
                 token.ThrowIfCancellationRequested();
-                PromptTemplate? existing = await _Database.PromptTemplates.ReadByNameAsync(added.Key, token).ConfigureAwait(false);
-                if (existing == null || !existing.IsBuiltIn || existing.Content.Contains(added.Value.Trim(), StringComparison.Ordinal)) continue;
-                string current = _EmbeddedDefaults[added.Key].Content;
-                string previous = current.Replace(added.Value, String.Empty, StringComparison.Ordinal);
+                PromptTemplate? existing = await _Database.PromptTemplates.ReadByNameAsync(manager.Key, token).ConfigureAwait(false);
+                if (existing == null || !existing.IsBuiltIn) continue;
+                string current = _EmbeddedDefaults[manager.Key].Content;
                 string stored = UntouchedForm(existing.Content);
-                bool recalls = stored == UntouchedForm(previous + _MemoryRecallGuidance);
-                if (!recalls && stored != UntouchedForm(previous)) continue;
-                existing.Content = recalls ? current + _MemoryRecallGuidance : current;
-                existing.LastUpdateUtc = DateTime.UtcNow;
-                await _Database.PromptTemplates.UpdateAsync(existing, token).ConfigureAwait(false);
-                _Logging.Debug(_Header + "added the operations section to built-in template '" + added.Key + "'");
+                string earlier = current;
+                for (int known = manager.Value.Length - 1; known >= 0; known--)
+                {
+                    earlier = earlier.Replace(manager.Value[known], String.Empty, StringComparison.Ordinal);
+                    bool recalls = stored == UntouchedForm(earlier + _MemoryRecallGuidance);
+                    if (!recalls && stored != UntouchedForm(earlier)) continue;
+                    existing.Content = recalls ? current + _MemoryRecallGuidance : current;
+                    existing.LastUpdateUtc = DateTime.UtcNow;
+                    await _Database.PromptTemplates.UpdateAsync(existing, token).ConfigureAwait(false);
+                    _Logging.Debug(_Header + "brought built-in template '" + manager.Key + "' up to date with the manager's reports");
+                    break;
+                }
             }
         }
 
@@ -1107,10 +1134,42 @@ namespace Armada.Core.Services
                 Content = DutyCatalog.OperatePrompt + "\n\n" + UntrustedContent.EmployeeGuidance + "\n"
             };
 
+            defaults[DutyCatalog.SecurityReviewTemplateName] = new EmbeddedTemplate
+            {
+                Name = DutyCatalog.SecurityReviewTemplateName,
+                Description = "Security engineer employee: reviews for security defects and reports findings, exploit paths and fixes, without fixing.",
+                Category = "employee",
+                Content = DutyCatalog.SecurityReviewPrompt + "\n\n" + UntrustedContent.EmployeeGuidance + "\n"
+            };
+
+            defaults[DutyCatalog.DocumentTemplateName] = new EmbeddedTemplate
+            {
+                Name = DutyCatalog.DocumentTemplateName,
+                Description = "Technical writer employee, duty Document: writes and updates documentation and checks it against the code.",
+                Category = "employee",
+                Content = DutyCatalog.DocumentPrompt + "\n\n" + UntrustedContent.EmployeeGuidance + "\n"
+            };
+
+            defaults[DutyCatalog.ResearchTemplateName] = new EmbeddedTemplate
+            {
+                Name = DutyCatalog.ResearchTemplateName,
+                Description = "Researcher employee: finds out facts and reports them with sources.",
+                Category = "employee",
+                Content = DutyCatalog.ResearchPrompt + "\n\n" + UntrustedContent.EmployeeGuidance + "\n"
+            };
+
+            defaults[DutyCatalog.TriageTemplateName] = new EmbeddedTemplate
+            {
+                Name = DutyCatalog.TriageTemplateName,
+                Description = "Triager employee: sorts incoming items by severity, reproduction, duplicates and owner.",
+                Category = "employee",
+                Content = DutyCatalog.TriagePrompt + "\n\n" + UntrustedContent.EmployeeGuidance + "\n"
+            };
+
             // The managers of the company structure, with the instructions of their role templates (examples/employee-templates).
             defaults[CompanyStructure.VpEngineeringTemplate] = RoleTemplate(CompanyStructure.VpEngineeringTemplate, "vp-engineering", "VP Engineering of the company structure: hands engineering work to the Engineering Manager, releases to the Release Engineer and operations to the DevOps Engineer.", _VpEngineeringOperations);
-            defaults[CompanyStructure.EngineeringManagerTemplate] = RoleTemplate(CompanyStructure.EngineeringManagerTemplate, "engineering-manager", "Engineering Manager of the company structure: assigns work to the engineers, the architect, QA, code quality and review.", _EngineeringManagerOperations);
-            defaults[CompanyStructure.VpProductTemplate] = RoleTemplate(CompanyStructure.VpProductTemplate, "chief-product-officer", "VP Product of the company structure: hands work to the Product Manager, the UX Designer and the Technical Writer.");
+            defaults[CompanyStructure.EngineeringManagerTemplate] = RoleTemplate(CompanyStructure.EngineeringManagerTemplate, "engineering-manager", "Engineering Manager of the company structure: assigns work to the engineers, the architect, QA, code quality and review, and security reviews to the Security Engineer.", _EngineeringManagerOperations + _EngineeringManagerSecurity);
+            defaults[CompanyStructure.VpProductTemplate] = RoleTemplate(CompanyStructure.VpProductTemplate, "chief-product-officer", "VP Product of the company structure: hands work to the Product Manager, the UX Designer, the Technical Writer, the Researcher and the Triager.", _VpProductStaff);
 
             // Structure/layout templates -- control how sections are framed in the CLAUDE.md
             defaults["mission.captain_instructions_wrapper"] = new EmbeddedTemplate

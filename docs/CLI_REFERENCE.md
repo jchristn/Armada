@@ -1978,7 +1978,7 @@ armada employee hire <name> [options]
 | `name` | Name of the new employee, unique in the tenant |
 | `--captain <ID>` | Preferred captain ID |
 | `--dry-run` | Print what the hire would do, and hire nobody |
-| `--duty <DUTY>` | A duty: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Manage, Research, Triage, Release or Operate; repeat for more |
+| `--duty <DUTY>` | A duty: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Manage, Research, Triage, Release, Operate, SecurityReview or Document; repeat for more |
 | `--instructions-file <PATH>` | A file whose text is the role's instructions |
 | `--manager <NAME>` | Employee ID or name of the manager; with none the employee is at the top of the tree and answers to you |
 | `--reason <TEXT>` | Why, kept on revision 1 |
@@ -3818,7 +3818,7 @@ armada mission create <title> [options]
 | `--branch-strategy <STRATEGY>` | Branch relationship to the parent: New (default), ContinueParent or ForkFromParent |
 | `--captain <CAPTAIN>` | Run on this captain (ID or name); not strict unless --strict |
 | `-d, --description <TEXT>` | Mission description |
-| `--duty <DUTY>` | Kind of work the mission is: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Research, Triage, Release or Operate. Alone, the built-in employee of the duty does it; with --employee, the employee must have the duty |
+| `--duty <DUTY>` | Kind of work the mission is: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Research, Triage, Release, Operate, SecurityReview or Document. Alone, the built-in employee of the duty does it; with --employee, the employee must have the duty |
 | `--employee <EMPLOYEE>` | Employee for the mission, by name or ID (for example Software Engineer, Principal Architect, Code Reviewer). With neither this nor --duty, the mission is build work that names no employee |
 | `--login <LOGIN>` | Run on any captain bound to this runtime login (ID or name); strict unless --no-strict |
 | `--max-files <N>` | Build envelope: most files the mission should change (1-1000; may only tighten the vessel default) |
@@ -6242,7 +6242,7 @@ armada voyage create <title> [options]
 |---|---|
 | `title` | Voyage title |
 | `--captain <CAPTAIN>` | Run on this captain (ID or name); not strict unless --strict |
-| `--duty <DUTY>` | Kind of work every mission is: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Research, Triage, Release or Operate. Alone, the built-in employee of the duty does it; with --employee, the employee must have the duty |
+| `--duty <DUTY>` | Kind of work every mission is: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Research, Triage, Release, Operate, SecurityReview or Document. Alone, the built-in employee of the duty does it; with --employee, the employee must have the duty |
 | `--employee <EMPLOYEE>` | Employee for every mission, by name or ID (for example Code Reviewer). With no pipeline each mission runs as one step with it; a multi-step pipeline picks its own employees |
 | `--login <LOGIN>` | Run on any captain bound to this runtime login (ID or name); strict unless --no-strict |
 | `-m, --mission <TEXT>` | Mission description (repeatable) |

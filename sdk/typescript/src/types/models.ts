@@ -4106,7 +4106,7 @@ export type EmployeePriorityExhaustion = 'Wait' | 'UseEligibleCaptain';
 
 // ---- Employees and the organization (2.0.0) ----
 
-export type Duty = 'General' | 'Plan' | 'Specify' | 'Build' | 'Test' | 'Lint' | 'ReviewUsability' | 'Judge' | 'Record' | 'Manage' | 'Converse' | 'Research' | 'Triage' | 'Release' | 'Operate';
+export type Duty = 'General' | 'Plan' | 'Specify' | 'Build' | 'Test' | 'Lint' | 'ReviewUsability' | 'Judge' | 'Record' | 'Manage' | 'Converse' | 'Research' | 'Triage' | 'Release' | 'Operate' | 'SecurityReview' | 'Document';
 export type EmployeeStatus = 'Active' | 'Frozen' | 'Retired';
 export type EmployeeRevisionOrigin = 'Person' | 'PersonDirected' | 'SelfInitiated' | 'Manifest' | 'Upgrade';
 

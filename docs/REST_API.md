@@ -5007,7 +5007,7 @@ router's eligibility rules right now, and how many of those could start work now
 | Field | Type | Description |
 |---|---|---|
 | `Employee` | string? | Employee id or name, or null for one that does not exist yet |
-| `Duty` | string? | Duty of the work, which decides the captains that may do it. Default: the employee's first duty, or `Build` with no employee |
+| `Duty` | string? | Duty of the work, which decides the captains that may do it. Default: the duty the employee's name stands for, else its first ([EMPLOYEES.md](EMPLOYEES.md#several-duties); the Technical Writer's is `Document`), or `Build` with no employee |
 | `CaptainPriorities` | object[]? | Unsaved matchers to count in place of the stored list, at most 256 |
 | `PriorityAvailability`, `PriorityExhaustion` | string? | Policies to use in place of the stored ones |
 | `VesselId`, `Tier` | string? | Vessel and fallback tier of the work |
@@ -10439,7 +10439,7 @@ change only those. An employee the caller may not see, another tenant's included
 | `OwnerUserId` | Person a root answers to, by default the caller. Not allowed with a manager |
 | `Scope` | `TenantWide` or `UserSpecific`. A caller who is no admin gets `UserSpecific` |
 | `Shared` | Whether every manager may give it work. Admins only |
-| `Duties` | `General`, `Plan`, `Specify`, `Build`, `Test`, `Lint`, `ReviewUsability`, `Judge`, `Record`, `Manage`, `Converse`, `Research`, `Triage`, `Release`, `Operate`. None gives `General`. `Manage` and `Converse` run as turns, not stages |
+| `Duties` | `General`, `Plan`, `Specify`, `Build`, `Test`, `Lint`, `ReviewUsability`, `Judge`, `Record`, `Manage`, `Converse`, `Research`, `Triage`, `Release`, `Operate`, `SecurityReview`, `Document`. None gives `General`. `Manage` and `Converse` run as turns, not stages |
 | `PromptTemplateName` | Prompt template. On create, the default is the template of the first duty |
 | `DefaultCaptainId` | Preferred captain. On update, null clears it |
 | `CaptainPriorities`, `Ladder` | Captain matchers, described below, at most 256 each. `Ladder` runs from the lowest rung up. An empty list clears |
@@ -14513,7 +14513,7 @@ A mission within a VoyageRequest.
 | `CaptainTarget` | [CaptainTarget](#captaintarget)? | null | Captain target for the mission's first stage; wins over `RequestedCaptainId` |
 | `Tier` | string? | null | Required/fallback capability tier (`CaptainTierEnum`) |
 | `Employee` | string? | null | Employee for this mission (`Software Engineer`, `Code Reviewer`, `QA Engineer`, ...). When every mission names one and no pipeline is given, the vessel and fleet default pipelines are skipped and each mission runs as one stage with its employee; a single-stage pipeline takes it; a multi-stage pipeline picks its own employees and ignores it |
-| `Duty` | string? | null | Duty of the work. Null is the first duty of the employee; with no employee, the built-in employee of the duty does it |
+| `Duty` | string? | null | Duty of the work. Null is the duty the employee's name stands for, else its first ([EMPLOYEES.md](EMPLOYEES.md#several-duties); the Technical Writer's is `Document`); with no employee, the built-in employee of the duty does it |
 | `Verifier` | string? | null | Employee (id or name) that does the verifying stages; never the one that builds |
 | `Estimate` | object? | null | Size of the work: `Files`, `Steps`, `ContextTokens`. With one, the voyage is checked first and may be refused with `PlanDoesNotFit` |
 | `WorkspaceKind` | string | `Dock` | `Dock`, `Scratch` or `None` |

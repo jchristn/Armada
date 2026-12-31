@@ -76,7 +76,7 @@ namespace Armada.Core.Services
         /// <exception cref="ArgumentNullException">Thrown when request is null.</exception>
         /// <exception cref="ArgumentException">Thrown when no employee has the id or name assigned, the employee assigned is retired, or
         /// it does not have the duty asked for.</exception>
-        /// <exception cref="NoEmployeeForDutyException">Thrown when the duty has no built-in employee and nobody who could be chosen has it.</exception>
+        /// <exception cref="NoEmployeeForDutyException">Thrown for Research and Triage when nobody who could be chosen has the duty, the built-in employee included.</exception>
         public async Task<StageEmployeeResolution> ResolveAsync(StageEmployeeRequest request, CancellationToken token = default)
         {
             if (request == null) throw new ArgumentNullException(nameof(request));
@@ -97,7 +97,7 @@ namespace Armada.Core.Services
                     throw new ArgumentException("Employee " + facts.Assigned.Name + " is retired and takes no new work. Choose another employee.", nameof(request));
                 if (facts.Assigned != null && request.Duty.HasValue && !facts.Assigned.Duties.Contains(request.Duty.Value))
                     throw new ArgumentException("Employee " + facts.Assigned.Name + " does not have the duty " + request.Duty.Value + ". It has " + String.Join(", ", facts.Assigned.Duties) + ". Choose one of those, another employee, or add the duty to this one.", nameof(request));
-                facts.AssignedDuty ??= DutyOf(facts.AssignedName, facts.Assigned);
+                facts.AssignedDuty ??= await DutyOfRequestAsync(request, facts, token).ConfigureAwait(false);
             }
             else if (request.Stage != null && !request.Duty.HasValue)
             {
@@ -109,10 +109,11 @@ namespace Armada.Core.Services
                 await ReadOrganizationAsync(request, duty.Value, facts, token).ConfigureAwait(false);
             if (facts.Assigned == null && facts.StageEmployee == null && duty.HasValue)
                 facts.BuiltIn = await EmployeeScopeLookup.ReadBuiltInAsync(_Database, request.TenantId, duty.Value, token).ConfigureAwait(false);
-            // Research and Triage have no built-in employee to fall back to, so a person's work looks for a shared one too, and
-            // work that still finds nobody is refused instead of running as no one.
-            bool ownOnly = duty.HasValue && duty.Value != DutyEnum.General && Enum.IsDefined(duty.Value) && DutyCatalog.For(duty.Value).BuiltInEmployeeName == null;
-            if (ownOnly && facts.Assigned == null && facts.StageEmployee == null && facts.Nearest == null && facts.Shared == null && String.IsNullOrEmpty(request.DispatchingEmployeeId))
+            // Tenants had employees of their own for Research and Triage before a built-in one held them, so a person's work goes
+            // to a shared one of those first, and work that finds nobody is refused instead of running as no one.
+            bool ownFirst = duty.HasValue && Enum.IsDefined(duty.Value) && DutyCatalog.For(duty.Value).OwnEmployeeFirst;
+            if (ownFirst && facts.AssignedName == null && facts.Nearest == null && facts.Shared == null && String.IsNullOrEmpty(request.DispatchingEmployeeId)
+                && (facts.StageEmployee == null || (facts.StageEmployee.IsBuiltIn && FoundByNewName(request.Stage!, facts.StageEmployee))))
             {
                 string tenantId = String.IsNullOrEmpty(request.TenantId) ? Constants.DefaultTenantId : request.TenantId;
                 List<Employee> shared = await SharedAsync(tenantId, null, duty!.Value, request.UserId, token).ConfigureAwait(false);
@@ -120,7 +121,7 @@ namespace Armada.Core.Services
             }
 
             StageEmployeeResolution decided = Decide(facts);
-            if (ownOnly && decided.Employee == null) throw new NoEmployeeForDutyException(duty!.Value);
+            if (ownFirst && decided.Employee == null) throw new NoEmployeeForDutyException(duty!.Value);
             return decided;
         }
 
@@ -206,7 +207,12 @@ namespace Armada.Core.Services
             string? idBefore = mission.EmployeeId;
             string? nameBefore = mission.EmployeeName;
             DutyEnum? dutyBefore = mission.Duty;
-            await AssignRequestedAsync(mission, employee ?? (duty == mission.Duty ? mission.EmployeeId ?? mission.EmployeeName : null), duty, token).ConfigureAwait(false);
+            StageEmployeeResolution resolution = await ResolveAsync(new StageEmployeeRequest
+            {
+                TenantId = mission.TenantId, UserId = mission.UserId, Duty = duty, PresentDuty = dutyBefore,
+                Employee = employee ?? (duty == mission.Duty ? mission.EmployeeId ?? mission.EmployeeName : null)
+            }, token).ConfigureAwait(false);
+            resolution.ApplyTo(mission);
             if (WorkerEnvelopeRules.CanChangeMissionEnvelope(mission)) return;
             bool sameEmployee = idBefore != null ? idBefore == mission.EmployeeId : String.Equals(nameBefore, mission.EmployeeName, StringComparison.OrdinalIgnoreCase);
             if (sameEmployee && (dutyBefore == null || dutyBefore == mission.Duty)) return;
@@ -275,8 +281,23 @@ namespace Armada.Core.Services
         internal static DutyEnum DutyOf(string name, Employee? employee)
         {
             DutyEnum named = DutyResolver.OfName(employee?.Name ?? name);
+            // An employee of the tenant's own called Researcher does what it did before the name was a built-in one.
+            if (employee != null && !employee.IsBuiltIn && DutyCatalog.For(named).OwnEmployeeFirst) return employee.Duties.Count == 0 ? DutyEnum.General : employee.Duties[0];
             if (employee == null || employee.Duties.Count == 0 || employee.Duties.Contains(named)) return named;
             return employee.Duties[0];
+        }
+
+        /// <summary>
+        /// The duty of a mission given to an employee with no duty said. A built-in employee that holds a duty with
+        /// <see cref="DutyDefinition.TakesMissionsByName"/> does that one, so a mission for the Technical Writer is
+        /// documentation; its earlier name (Recorder) keeps the duty it stands for. Any other is <see cref="DutyOf"/>.
+        /// </summary>
+        internal static DutyEnum DutyOfMission(string name, Employee employee)
+        {
+            ArgumentNullException.ThrowIfNull(employee);
+            string said = String.Equals(name, employee.Id, StringComparison.Ordinal) ? employee.Name : name;
+            DutyDefinition? preferred = !employee.IsBuiltIn || IsEarlierName(said) ? null : DutyCatalog.Rows.FirstOrDefault(r => r.TakesMissionsByName && employee.Duties.Contains(r.Duty));
+            return preferred?.Duty ?? DutyOf(name, employee);
         }
 
         /// <summary>
@@ -292,6 +313,35 @@ namespace Armada.Core.Services
         #endregion
 
         #region Private-Methods
+
+        // The duty of work that names an employee and no duty. A Record stage, or a mission that has the duty already, keeps it.
+        private async Task<DutyEnum> DutyOfRequestAsync(StageEmployeeRequest request, StageEmployeeFacts facts, CancellationToken token)
+        {
+            string name = facts.AssignedName!;
+            DutyEnum usual = DutyOf(name, facts.Assigned);
+            if (usual == (request.PresentDuty ?? (request.Stage == null ? (DutyEnum?)null : DutyResolver.Of(request.Stage)))) return usual;
+            if (facts.Assigned != null) return DutyOfMission(name, facts.Assigned);
+            // Nobody has the name now: the built-in employee it belongs to does the work, when it still holds the duty.
+            Employee? holder = IsEarlierName(name) ? null : await EmployeeScopeLookup.ReadBuiltInAsync(_Database, request.TenantId, usual, token).ConfigureAwait(false);
+            return holder == null ? usual : DutyOfMission(name, holder);
+        }
+
+        // Whether a stage, which has no id of an employee, finds a built-in one only by a name that was free through 2.1.
+        private static bool FoundByNewName(PipelineStage stage, Employee employee)
+        {
+            return !IsStoredFor(stage, employee) && DutyCatalog.Rows.Any(r => r.NameWasFree && LegacyPersonaDuties.Matches(r.BuiltInEmployeeName, stage.EmployeeName));
+        }
+
+        private static bool IsStoredFor(PipelineStage stage, Employee employee)
+        {
+            return String.Equals(stage.EmployeeId, employee.Id, StringComparison.Ordinal);
+        }
+
+        private static bool IsEarlierName(string name)
+        {
+            string normalized = LegacyPersonaDuties.NormalizeName(name);
+            return DutyCatalog.Rows.Any(r => String.Equals(r.PreviousBuiltInEmployeeName, normalized, StringComparison.OrdinalIgnoreCase));
+        }
 
         // The nearest employee below the one that dispatches with the duty (by levels, then track record, then open work), else a
         // shared one with the duty. Built-in employees and executives are left to the later rules.
@@ -373,6 +423,8 @@ namespace Armada.Core.Services
                 : await EmployeeScopeLookup.ReadAsync(_Database, request.TenantId, stage.EmployeeId, request.UserId, token).ConfigureAwait(false);
             employee ??= await EmployeeScopeLookup.ReadAsync(_Database, request.TenantId, stage.EmployeeName, request.UserId, token).ConfigureAwait(false);
             facts.StageDuty = DutyOfStage(stage, employee);
+            // A stage saved before a built-in employee got this name meant nobody by it, so it keeps going to whoever holds its duty.
+            if (employee != null && employee.IsBuiltIn && FoundByNewName(stage, employee) && !employee.Duties.Contains(facts.StageDuty.Value)) employee = null;
             facts.StageEmployee = employee?.Status == EmployeeStatusEnum.Retired ? null : employee;
         }
 

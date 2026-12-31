@@ -48,5 +48,8 @@ namespace Test.Shared.Infrastructure
 
         /// <summary>Employee name of the stage. Default Worker.</summary>
         public string EmployeeName { get; set; } = LegacyPersonaDuties.Worker;
+
+        /// <summary>Duty of the stage, or null for the one its employee name implies. Default null.</summary>
+        public DutyEnum? Duty { get; set; } = null;
     }
 }

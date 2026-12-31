@@ -467,7 +467,7 @@ namespace Armada.Core.Services
             // Employees: the requested ones, each of whose duty the captain must be allowed; by default the built-in
             // employees of every duty it is allowed.
             List<string>? allowed = captain.AllowedDuties.Count == 0 ? null
-                : captain.AllowedDuties.Select(d => DutyCatalog.For(d).BuiltInEmployeeName).Where(name => name != null).Select(name => name!).ToList();
+                : captain.AllowedDuties.Select(d => DutyCatalog.For(d).BuiltInEmployeeName).Where(name => name != null).Select(name => name!).Distinct(StringComparer.Ordinal).ToList();
             List<string> requested = (options.Employees ?? new List<string>())
                 .Where(p => !String.IsNullOrWhiteSpace(p)).Select(p => LegacyPersonaDuties.NormalizeName(p)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
             foreach (string employee in requested)

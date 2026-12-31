@@ -35,6 +35,8 @@ export const DUTY_TEXT: Record<Duty, string> = keys({
   Triage: 'sorts incoming items and says who should take them',
   Release: 'prepares releases and publishes verified packages',
   Operate: 'builds and pushes images, deploys and runs scripts',
+  SecurityReview: 'reviews for security defects and recommends fixes',
+  Document: 'writes and updates documentation',
 });
 
 /** Navigation tooltips. */
@@ -85,7 +87,7 @@ export const EMPLOYEE_TEXT = keys({
   dutyExplanation: DUTY_EXPLANATION,
   duty: 'Duty',
   dutyHint: 'The kind of work it may be given. Add more duties when you edit the employee.',
-  dutiesHint: 'JSON array of duties: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Manage, Converse, Research, Triage, Release, Operate. A duty is a kind of work the employee may be given.',
+  dutiesHint: 'JSON array of duties: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Manage, Converse, Research, Triage, Release, Operate, SecurityReview, Document. A duty is a kind of work the employee may be given.',
   manager: 'Manager',
   managerHint: 'The employee it reports to. With none, it answers to a person.',
   noManager: 'None (answers to a person)',
@@ -177,7 +179,7 @@ export const CHANGE_TEXT = keys({
   retuneIntro: 'Change how this employee works. Each change becomes a new revision with a diff and your reason, and can be rolled back.',
   retuneSubmit: 'Retune',
   dutiesList: 'Duties',
-  dutiesListHint: 'Comma-separated: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Manage, Converse, Research, Triage, Release, Operate.',
+  dutiesListHint: 'Comma-separated: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Manage, Converse, Research, Triage, Release, Operate, SecurityReview, Document.',
   newInstructionsHint: 'Replaces its instructions. Empty leaves them as they are.',
   additionalInstructions: 'Additional instructions',
   additionalInstructionsHint: 'Added after its instructions. Empty leaves them as they are.',

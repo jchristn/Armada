@@ -22,13 +22,15 @@ namespace Armada.Core.Services
             ["Lint"] = new[] { "Linting", "Runs the linters and formatters of a repository and fixes what they report.", "Fix the lint warnings in the API project." },
             ["ReviewUsability"] = new[] { "Usability review", "Reviews a change as a person using it would, and reports what is hard to understand or to do.", "Review the new onboarding screens for anything confusing." },
             ["Judge"] = new[] { "Judging", "Reviews a change against its mission and gives a verdict: pass, or what has to change.", "Review the change to the payment retry logic." },
-            ["Record"] = new[] { "Recording", "Writes down what was done and learned: release notes, documentation and memories.", "Write the release notes for the work merged this week." },
+            ["Record"] = new[] { "Recording", "Reads what happened in a voyage and records what was learned as memories.", "Record what we learned from the work merged this week." },
             ["Manage"] = new[] { "Managing", "Gives work to the employees below it, follows it and answers their requests.", "Get the reporting bugs fixed by the end of the week." },
             ["Converse"] = new[] { "Conversation", "Talks with people and other employees and turns what they ask for into work.", "What is the team working on today?" },
             ["Research"] = new[] { "Research", "Finds things out and writes a report with sources.", "Compare three job queue libraries for our stack." },
             ["Triage"] = new[] { "Triage", "Sorts incoming issues and incidents by urgency and says who should take each.", "Triage the bugs reported since Monday." },
             ["Release"] = new[] { "Releasing", "Prepares and ships a release: versions, notes, packages and the checks before it.", "Prepare the 2.1.0 release." },
-            ["Operate"] = new[] { "Operations", "Builds and pushes container images, deploys, looks after servers and environments, and runs scripts.", "Build and push the 2.1.0 images with build-all.sh." }
+            ["Operate"] = new[] { "Operations", "Builds and pushes container images, deploys, looks after servers and environments, and runs scripts.", "Build and push the 2.1.0 images with build-all.sh." },
+            ["SecurityReview"] = new[] { "Security review", "Reviews code, configuration and dependencies for security defects and reports findings with the fixes it recommends. It fixes nothing itself.", "Review the sign-in endpoints for ways around authentication." },
+            ["Document"] = new[] { "Documentation", "Writes and updates README files, guides, API documents and changelogs, and checks them against the code.", "Bring the install guide up to date with the current command line options." }
         };
 
         #endregion

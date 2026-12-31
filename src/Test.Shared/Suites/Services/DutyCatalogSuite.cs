@@ -13,6 +13,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Organization;
     using Armada.Core.Services.Releases;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
@@ -57,10 +58,10 @@ namespace Test.Shared.Suites.Services
                 return Task.CompletedTask;
             }));
 
-            cases.Add(Case("every_built_in_employee_is_seeded", "Every built-in employee of the catalog is in the seeded staff", () =>
+            cases.Add(Case("every_built_in_employee_is_seeded", "Every built-in employee of the catalog is in the company structure with the duty", () =>
             {
-                List<DutyEnum> missing = DutyCatalog.Rows.Where(r => r.BuiltInEmployeeName != null && !EmployeeSeedService.Staff.Any(s => s.Duty == r.Duty)).Select(r => r.Duty).ToList();
-                AssertTrue(missing.Count == 0, "Add to EmployeeSeedService.Staff (docs/DUTIES.md, step 3): " + String.Join(", ", missing));
+                List<DutyEnum> missing = DutyCatalog.Rows.Where(r => r.BuiltInEmployeeName != null && !CompanyStructure.Roles.Any(s => s.Name == r.BuiltInEmployeeName && s.Duties.Contains(r.Duty))).Select(r => r.Duty).ToList();
+                AssertTrue(missing.Count == 0, "Add to CompanyStructure.Roles (docs/DUTIES.md, step 3): " + String.Join(", ", missing));
                 return Task.CompletedTask;
             }));
 
@@ -113,8 +114,9 @@ namespace Test.Shared.Suites.Services
 
                     // Only the names of built-in employees imply a duty: those of 1.x, which the upgrade reads, and those of the company
                     // structure. A persona with any other name is custom.
-                    bool named = row.BuiltInEmployeeName != null;
-                    AssertEqual(named ? e.Duty : DutyEnum.General, DutyResolver.OfName(e.EmployeeName), "the duty the name implies");
+                    // A second duty of an employee (Document of the Technical Writer) is not the one its name implies in storage.
+                    bool named = row.BuiltInEmployeeName != null && e.ImpliedByName == null;
+                    AssertEqual(e.ImpliedByName ?? (named ? e.Duty : DutyEnum.General), DutyResolver.OfName(e.EmployeeName), "the duty the name implies");
                     if (named && e.Duty != DutyEnum.General)
                     {
                         AssertEqual(e.EmployeeName, row.PreviousBuiltInEmployeeName ?? row.BuiltInEmployeeName, "built-in employee of 1.x");
@@ -241,7 +243,7 @@ namespace Test.Shared.Suites.Services
             {
                 Duty = DutyEnum.Plan,
                 EmployeeName = "Architect",
-                ContractSha256 = "d990d6930ddaabb1f891d0e158cec257316c22b0662b3a5f20a9a84588f1c37c",
+                ContractSha256 = "8a230c9729bd1f5ca3d9a412a706e654d8f256d914af5c0543b446f18f1ed913",
                 RoleSummarySha256 = "6d0fe703c5e63e9e186e179c90fb74054d0a60c03a36675becca3c8ec5f268fd",
                 FallbackPromptSha256 = "2453bd7519485336c23540ac5518d7eba30d2e48400940ed7d8109bf32bdb12a",
                 EnvelopeSha256 = "d46b783a2df1725c127f6b1c55f23ec709488f4ad732402bab048c1bbef80cff",
@@ -425,6 +427,37 @@ namespace Test.Shared.Suites.Services
                 Template = "employee.devops_engineer",
                 TemplateOfName = "employee.dev_ops_engineer",
                 Workspaces = "Dock,Scratch"
+            },
+            new DutyExpectation
+            {
+                Duty = DutyEnum.SecurityReview,
+                Recovery = RecoveryDutyKindEnum.Review,
+                EmployeeName = "Security Engineer",
+                ContractSha256 = "29babef9a014879ea625b8507d23e48dfb5260ae2b9fe252861aa33423ca369e",
+                RoleSummarySha256 = "e5c6ed7f193cb860aebc714afbe018a8c7571e15acf0117ae68d4317d8bc532f",
+                FallbackPromptSha256 = "53010eb3086be7a9572be0084d4cea0d5ae8ecdd79883227924a0b849d6cf994",
+                OwnTools = "armada_submit_result",
+                Submits = StageSubmissionKindEnum.Result,
+                Sections = "Findings|Exploit Paths|Recommended Fixes|Residual Risks",
+                ReviewsOrPlans = true,
+                ReadsByReference = true,
+                Template = "employee.security_engineer"
+            },
+            new DutyExpectation
+            {
+                Duty = DutyEnum.Document,
+                EmployeeName = "Technical Writer",
+                ImpliedByName = DutyEnum.Record,
+                ContractSha256 = "952849ddfbf87c3b82e460d3a00fa50207d8dab9eea1fc53747376aeeaeb8533",
+                RoleSummarySha256 = "0df69ece691397e66f5b95b2123e845f9cd2e24f0cc1ebad60f4427cc586dbbf",
+                FallbackPromptSha256 = "a6656302cb0906849564d8cfe847fba7094c723cc9876a82f5b98ea5694bb2f9",
+                OwnTools = "armada_submit_result",
+                Submits = StageSubmissionKindEnum.Result,
+                Sections = "Documents Changed|Accuracy Checks|Residual Gaps",
+                ProvenByRepository = true,
+                ReadsByReference = true,
+                Template = "employee.documentation_writer",
+                TemplateOfName = "employee.technical_writer"
             }
         };
 

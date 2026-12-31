@@ -1569,6 +1569,8 @@ namespace Armada.Core.Services
 
         private static DutyEnum? MissionDuty(Employee employee)
         {
+            DutyEnum named = StageEmployeeResolver.DutyOfMission(employee.Id, employee);
+            if (DutyCatalog.For(named).TakesMissionsByName) return named;
             foreach (DutyEnum duty in employee.Duties)
                 if (Enum.IsDefined(duty) && DutyCatalog.For(duty).RunsAs == DutyRunKindEnum.Mission) return duty;
             return null;

@@ -40,7 +40,7 @@ namespace Test.Shared.Suites.Services
         {
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>
             {
-                Case("duty_values_and_json", "Operate is the last duty and moves no other; it is read and written by name, and a captain's allowed duties read as omitted, null, empty or named", TestTags.Positive, (db, token) => { DutyJson(); return Task.CompletedTask; }),
+                Case("duty_values_and_json", "Operate comes after Release and moves no other duty; it is read and written by name, and a captain's allowed duties read as omitted, null, empty or named", TestTags.Positive, (db, token) => { DutyJson(); return Task.CompletedTask; }),
                 Case("submission_sections", "armada_submit_result refuses an Operate result that lacks any one of its four sections and takes a complete one with no version or notes", TestTags.Negative, SubmissionAsync),
                 Case("restart_operate_unlaunched", "An Admiral restart puts an Operate stage whose captain never launched back in the queue", TestTags.Positive, (db, token) => RestartAsync(db, DutyEnum.Operate, _Unlaunched, token)),
                 Case("restart_operate_launch_intent", "An Admiral restart fails an Operate stage whose agent may have started, though no process was recorded", TestTags.Negative, (db, token) => RestartAsync(db, DutyEnum.Operate, _Intent, token)),
@@ -66,9 +66,8 @@ namespace Test.Shared.Suites.Services
         private static void DutyJson()
         {
             DutyEnum[] all = Enum.GetValues<DutyEnum>();
-            AssertEqual(DutyEnum.Operate, all[all.Length - 1], "the last value");
             AssertEqual((int)DutyEnum.Release + 1, (int)DutyEnum.Operate, "right after Release");
-            AssertEqual("General,Plan,Specify,Build,Test,Lint,ReviewUsability,Judge,Record,Manage,Converse,Research,Triage,Release,Operate",
+            AssertEqual("General,Plan,Specify,Build,Test,Lint,ReviewUsability,Judge,Record,Manage,Converse,Research,Triage,Release,Operate,SecurityReview,Document",
                 String.Join(",", all.OrderBy(d => (int)d)), "no earlier value moved");
 
             AssertEqual("\"Operate\"", JsonSerializer.Serialize(DutyEnum.Operate), "written by name");

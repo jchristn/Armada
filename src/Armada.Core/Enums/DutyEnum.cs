@@ -85,6 +85,18 @@ namespace Armada.Core.Enums
         /// Runs operations: builds and pushes container images, deploys, looks after servers and environments, runs scripts,
         /// and changes the files these need. What it did cannot be taken back by running it again.
         /// </summary>
-        Operate
+        Operate,
+
+        /// <summary>
+        /// Reviews code, configuration and dependencies for security defects and reports them. It fixes nothing, and its report
+        /// never decides whether work lands.
+        /// </summary>
+        SecurityReview,
+
+        /// <summary>
+        /// Writes and updates documentation: README, guides, API documents and changelogs. It checks them against the code and
+        /// changes no application code.
+        /// </summary>
+        Document
     }
 }

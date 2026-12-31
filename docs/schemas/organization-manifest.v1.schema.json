@@ -104,7 +104,9 @@
               "Research",
               "Triage",
               "Release",
-              "Operate"
+              "Operate",
+              "SecurityReview",
+              "Document"
             ]
           },
           "uniqueItems": true
@@ -523,7 +525,9 @@
             "Research",
             "Triage",
             "Release",
-            "Operate"
+            "Operate",
+            "SecurityReview",
+            "Document"
           ]
         },
         "tier": {

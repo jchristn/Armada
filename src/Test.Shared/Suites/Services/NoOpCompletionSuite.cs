@@ -31,6 +31,7 @@ namespace Test.Shared.Suites.Services
         #region Private-Members
 
         private const string SuiteId = "Services.NoOpCompletion";
+        private const string _SecuritySections = "## Findings\nOne, high: src/a.cs:1 takes a path from the request.\n\n## Exploit Paths\nGET /file?p=../secret reads it.\n\n## Recommended Fixes\nCheck the path.\n\n## Residual Risks\nNone.\n\n";
         private const string _OperateSections = "## Commands Run\n```bash\n# push\n./build-all.sh v2.1.0\n```\n\n## Outcome\nPushed shop:v2.1.0.\n\n## Verification\nThe digest and platforms match.\n\n## Residual Risks\nNone.\n\n";
         private const string StaleBranch = "feature/stale";
         private const string SeededBranchDiff = "diff --git a/notes.txt b/notes.txt\n+prior\n";
@@ -219,6 +220,54 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(0, failed.OutputRepairAttempts, "no repair turn ran the commands again");
             }));
 
+            cases.Add(CaseAsync("security_review_without_a_diff_completes", "A security review that changed no file completes, as an ordinary mission and in Audit mode", TestTags.Positive, async () =>
+            {
+                foreach (MissionModeEnum mode in new[] { MissionModeEnum.Implementation, MissionModeEnum.Audit })
+                {
+                    Mission stored = await CompleteStaleBranchAsync(new NoOpStaleBranchCase
+                    {
+                        EmployeeName = BuiltInEmployeeNames.SecurityEngineer, Duty = DutyEnum.SecurityReview, CaptureBranchDiff = false, Mode = mode,
+                        AgentOutput = _SecuritySections + NoOpCompletionDetector.CompletionMarker + "\nDone."
+                    }).ConfigureAwait(false);
+                    AssertTrue(String.IsNullOrEmpty(stored.DiffSnapshot), mode + " changed nothing");
+                    // An Audit mission is finished with its report; nothing of it is left to land.
+                    AssertEqual(mode == MissionModeEnum.Audit ? MissionStatusEnum.Complete : MissionStatusEnum.WorkProduced, stored.Status, stored.FailureReason);
+                    AssertNull(stored.FailureKind);
+                    AssertEqual(0, stored.NoOpRedispatchAttempts + stored.OutputRepairAttempts + stored.TierUpCount, mode.ToString());
+                }
+            }));
+
+            cases.Add(CaseAsync("security_and_document_results_need_their_sections", "A security review or a documentation result as text that lacks a section is not accepted: one repair turn, with the section named", TestTags.Negative, async () =>
+            {
+                foreach (MissionModeEnum mode in new[] { MissionModeEnum.Implementation, MissionModeEnum.Audit })
+                {
+                    Mission review = await CompleteStaleBranchAsync(new NoOpStaleBranchCase
+                    {
+                        EmployeeName = BuiltInEmployeeNames.SecurityEngineer, Duty = DutyEnum.SecurityReview, CaptureBranchDiff = false, Mode = mode,
+                        AgentOutput = _SecuritySections.Replace("## Exploit Paths\n", "") + NoOpCompletionDetector.CompletionMarker + "\nDone."
+                    }).ConfigureAwait(false);
+                    AssertNotAcceptedForSection(review, "Exploit Paths");
+                }
+
+                Mission written = await CompleteStaleBranchAsync(new NoOpStaleBranchCase
+                {
+                    EmployeeName = BuiltInEmployeeNames.TechnicalWriter, Duty = DutyEnum.Document, CommitAfterStart = true,
+                    AgentOutput = "## Documents Changed\nadded.txt\n\n## Accuracy Checks\nRan the command.\n\n" + NoOpCompletionDetector.CompletionMarker + "\nDone."
+                }).ConfigureAwait(false);
+                AssertNotAcceptedForSection(written, "Residual Gaps");
+            }));
+
+            cases.Add(CaseAsync("document_run_with_a_commit_completes", "A documentation stage completes with its commit like Build work, and a Record stage of the same employee still needs neither a diff, a section nor a completion line", TestTags.Positive, async () =>
+            {
+                string sections = "## Documents Changed\nadded.txt\n\n## Accuracy Checks\nRan the command.\n\n## Residual Gaps\nNone.\n\n" + NoOpCompletionDetector.CompletionMarker + "\nDone.";
+                Mission stored = await CompleteStaleBranchAsync(new NoOpStaleBranchCase { EmployeeName = BuiltInEmployeeNames.TechnicalWriter, Duty = DutyEnum.Document, CommitAfterStart = true, AgentOutput = sections }).ConfigureAwait(false);
+                AssertAccepted(stored);
+                AssertContains("added.txt", stored.DiffSnapshot ?? "", "the change goes on to review and landing");
+
+                Mission record = await CompleteStaleBranchAsync(new NoOpStaleBranchCase { EmployeeName = BuiltInEmployeeNames.TechnicalWriter, Duty = DutyEnum.Record, CaptureBranchDiff = false, AgentOutput = "Recorded two memories." }).ConfigureAwait(false);
+                AssertAccepted(record);
+            }));
+
             cases.Add(CaseAsync("build_marker_needs_no_operate_sections", "The section check holds only for work that runs once: a Build stage completes with its marker", TestTags.Positive, async () =>
             {
                 AssertAccepted(await CompleteStaleBranchAsync(new NoOpStaleBranchCase { CommitAfterStart = true }).ConfigureAwait(false));
@@ -351,6 +400,14 @@ namespace Test.Shared.Suites.Services
             AssertEqual(0, mission.NoOpRedispatchAttempts);
         }
 
+        // The stage goes back for its one repair turn, or fails; either way the section is named and nothing is accepted.
+        private static void AssertNotAcceptedForSection(Mission stored, string section)
+        {
+            AssertFalse(stored.Status == MissionStatusEnum.WorkProduced || stored.Status == MissionStatusEnum.Complete, stored.Status.ToString());
+            AssertEqual(1, stored.OutputRepairAttempts, "one repair turn: " + stored.Status + " " + stored.FailureReason);
+            AssertContains(section, (stored.FailureReason ?? "") + (MissionNotes.Get(stored, MissionNoteKindEnum.OutputRepair) ?? ""), "the section is named");
+        }
+
         private static async Task<Mission> CompleteStaleBranchAsync(NoOpStaleBranchCase scenario)
         {
             string root = TestTemp.NewDirectory("noop-completion");
@@ -449,6 +506,7 @@ namespace Test.Shared.Suites.Services
                     mission.Status = MissionStatusEnum.InProgress;
                     mission.Mode = scenario.Mode;
                     mission.EmployeeName = scenario.EmployeeName;
+                    mission.Duty = scenario.Duty ?? DutyResolver.OfName(scenario.EmployeeName);
                     mission.VesselId = vessel.Id;
                     mission.CaptainId = captain.Id;
                     mission.DockId = dock.Id;

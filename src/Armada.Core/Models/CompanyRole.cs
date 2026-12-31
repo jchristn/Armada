@@ -41,7 +41,12 @@ namespace Armada.Core.Models
         public string? PreviousDescription { get; init; } = null;
 
         /// <summary>
-        /// Duties of a new holder.
+        /// The description Armada gave before <see cref="PreviousDescription"/>, or null when there was only one.
+        /// </summary>
+        public string? OlderDescription { get; init; } = null;
+
+        /// <summary>
+        /// Duties of a new holder. A staff role's own duty comes first; the seeding gives an existing holder each further one once.
         /// </summary>
         [CollectionBound(CollectionLimits.MaxConfigItems, Reason = "One per DutyEnum value")]
         public IReadOnlyList<DutyEnum> Duties { get; init; } = Array.Empty<DutyEnum>();
@@ -104,6 +109,21 @@ namespace Armada.Core.Models
             if (String.IsNullOrEmpty(name)) throw new ArgumentNullException(nameof(name));
             Key = key;
             Name = name;
+        }
+
+        #endregion
+
+        #region Public-Methods
+
+        /// <summary>
+        /// Whether a description is one Armada wrote before the present one, so the present one replaces it.
+        /// </summary>
+        /// <param name="description">Description of the holder.</param>
+        /// <returns>True for an earlier text of Armada, false for a person's own or none.</returns>
+        public bool WasDescribedAs(string? description)
+        {
+            return description != null
+                && (String.Equals(description, PreviousDescription, StringComparison.Ordinal) || String.Equals(description, OlderDescription, StringComparison.Ordinal));
         }
 
         #endregion

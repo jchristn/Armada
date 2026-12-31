@@ -119,7 +119,7 @@ The exact reason an act was refused. A program that can act on the reason reads 
 | `MemoryPrivateConversation` | A turn of a private conversation never writes shared memory. | Write the note from a shared conversation or a mission. |
 | `MemoryVersionConflict` | The note changed after you read it. | Read it again and apply your change to the version in Data.CurrentVersion. |
 | `NoConversation` | ask_user was called by a run that is no turn of a conversation, such as a mission. | Use escalate to ask the manager. |
-| `NoEmployeeForDuty` | The work asks for a duty no built-in employee holds (Research, Triage), and no employee that could be chosen has it. Data.Duty names it. | Name an employee that has the duty, share one, or hire one. |
+| `NoEmployeeForDuty` | The work asks for Research or Triage, and no employee that could be chosen has the duty, the built-in one included. Data.Duty names it. | Name an employee that has the duty, share one, or hire one. |
 | `NoFittingDuty` | The employee has no duty that does what the request asks: work on a vessel needs a duty that runs missions, and a question needs a duty that runs turns. | Ask another employee, or ask a question without naming a vessel. |
 | `NoLine` | The caller has no line to the employee it addressed. | Go through the common manager the answer names. |
 | `NoMembers` | No captain uses the account whose usage was asked for. | Choose an account a captain uses. |

@@ -101,6 +101,27 @@ reports the rest as findings. Its duty is `Lint`, its template `employee.linter`
 Reads what happened in the voyage and stores what is worth remembering in the vessel's model context and the memory store.
 Its duty is `Record`, its template `employee.recorder`. It is the last stage of `FullPipeline` and `Recorded`.
 
+It also writes documentation, with the duty `Document` and the template `employee.documentation_writer`: README files, guides, API
+documents and changelogs, checked against the code and committed like Build work. A mission that names the Technical Writer
+without a duty is `Document` work. See [Documentation](DUTIES.md#document).
+
+### Security Engineer
+
+Reviews code, configuration and dependencies for security defects, and reports findings, exploit paths, recommended fixes and
+residual risks. Its duty is `SecurityReview`, its template `employee.security_engineer`. It fixes nothing and does not decide
+whether work lands. It is in no built-in pipeline: give it a mission with `--duty SecurityReview`, best with `--mode Audit`, or let
+the Engineering Manager hand it the work. See [Security reviews](DUTIES.md#security-review).
+
+### Researcher
+
+Answers a question with a report, its sources and how sure it is. Its duty is `Research`, its template `employee.researcher`. An
+employee of yours with the duty gets such work first. See [Duties without code](DUTIES.md#duties-without-code).
+
+### Triager
+
+Sorts an incoming item: its kind, its priority, what it repeats and who should take it. Its duty is `Triage`, its template
+`employee.triager`. An employee of yours with the duty gets such work first.
+
 ### Release Engineer
 
 Prepares releases and publishes what another employee verified. Its duty is `Release`, its template `employee.release_engineer`.
@@ -325,7 +346,7 @@ review gate (`requiresReview`, `reviewDenyAction`), which `create_pipeline` take
 ### Allowed duties
 
 `AllowedDuties` on a captain limits what it may do. An empty list, the default, allows every duty. A list does not grow by itself:
-when a release adds a duty, such as `Operate`, add it to the captains that should do it.
+when a release adds a duty, such as `Operate`, `SecurityReview` or `Document`, add it to the captains that should do it.
 
 ```json
 // update_captain
@@ -418,7 +439,7 @@ defaults for all templates. You can customize any template and reset at any time
 
 | Category | Purpose | Examples |
 |---|---|---|
-| **employee** | Core role instructions | `employee.worker`, `employee.architect`, `employee.product_manager`, `employee.usability_engineer`, `employee.judge`, `employee.test_engineer`, `employee.linter`, `employee.recorder`, `employee.release_engineer`, `employee.devops_engineer`, `employee.vp_engineering`, `employee.engineering_manager`, `employee.vp_product` |
+| **employee** | Core role instructions | `employee.worker`, `employee.architect`, `employee.product_manager`, `employee.usability_engineer`, `employee.judge`, `employee.test_engineer`, `employee.linter`, `employee.recorder`, `employee.release_engineer`, `employee.devops_engineer`, `employee.security_engineer`, `employee.documentation_writer`, `employee.researcher`, `employee.triager`, `employee.vp_engineering`, `employee.engineering_manager`, `employee.vp_product` |
 | **mission** | Mission-level rules and constraints | `mission.rules`, `mission.context_conservation`, `mission.merge_conflict_avoidance`, `mission.progress_signals`, `mission.model_context_updates` |
 | **structure** | Layout wrappers for CLAUDE.md sections | `mission.metadata`, `mission.captain_instructions_wrapper`, `mission.project_context_wrapper`, `mission.code_style_wrapper`, `mission.model_context_wrapper`, `mission.playbooks_wrapper`, `mission.existing_instructions_wrapper` |
 | **commit** | Commit message instructions (always sent) and the sentence introducing the Armada trailers (sent only when commit metadata is enabled) | `commit.instructions_preamble`, `commit.trailers_preamble` |

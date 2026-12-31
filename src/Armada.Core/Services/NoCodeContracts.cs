@@ -12,7 +12,7 @@ namespace Armada.Core.Services
     public static class NoCodeContracts
     {
         /// <summary>
-        /// The role word of a duty with no built-in employee, for the launch prompt's opening.
+        /// The role word of a duty whose built-in employee had no name in 1.x, for the launch prompt's opening.
         /// </summary>
         /// <param name="duty">Duty.</param>
         /// <returns>The word.</returns>
@@ -24,6 +24,8 @@ namespace Armada.Core.Services
                 case DutyEnum.Triage: return "triager";
                 case DutyEnum.Release: return "release manager";
                 case DutyEnum.Operate: return "devops engineer";
+                case DutyEnum.SecurityReview: return "security engineer";
+                case DutyEnum.Document: return "technical writer";
                 default: return duty.ToString().ToLowerInvariant();
             }
         }

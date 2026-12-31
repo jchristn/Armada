@@ -20,7 +20,7 @@ namespace Armada.Core.Database
 
         /// <summary>
         /// Adds @employee_id and @duty. A row that names an employee and has no duty of its own takes the duty the name
-        /// stands for, so a duty filter finds it.
+        /// stands for, so a duty filter finds it, unless a tenant may have had an employee of its own by that name.
         /// </summary>
         internal static void Add(DbCommand command, string? employeeId, string? employeeName, DutyEnum? duty)
         {
@@ -55,7 +55,9 @@ namespace Armada.Core.Database
 
         private static DutyEnum? NamedDuty(string? employeeName)
         {
-            return string.IsNullOrWhiteSpace(employeeName) ? null : DutyResolver.OfName(employeeName);
+            if (string.IsNullOrWhiteSpace(employeeName)) return null;
+            DutyEnum duty = DutyResolver.OfName(employeeName);
+            return DutyCatalog.For(duty).NameWasFree ? DutyEnum.General : duty;
         }
     }
 }

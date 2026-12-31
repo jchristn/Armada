@@ -67,7 +67,7 @@ namespace Armada.Core.Services.Hiring
             {
                 Id = BuiltInIdPrefix + member.Duty.ToString().ToLowerInvariant(),
                 // The name requests and manifests give stays that of 1.x: "software-engineer" is a role of the library.
-                Name = EmployeeTemplateMarkdown.NameOf(DutyCatalog.For(member.Duty).PreviousBuiltInEmployeeName ?? member.Name),
+                Name = BuiltInTemplateName(member),
                 Title = member.Name,
                 Description = member.Description,
                 Duties = new List<DutyEnum> { member.Duty },
@@ -129,8 +129,12 @@ namespace Armada.Core.Services.Hiring
             if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
             if (String.IsNullOrWhiteSpace(idOrName)) return null;
             string key = idOrName.Trim();
-            EmployeeTemplate? builtIn = BuiltIn().FirstOrDefault(t => String.Equals(t.Id, key, StringComparison.OrdinalIgnoreCase) || String.Equals(t.Name, key, StringComparison.OrdinalIgnoreCase));
+            List<EmployeeTemplate> shipped = BuiltIn();
+            EmployeeTemplate? builtIn = shipped.FirstOrDefault(t => String.Equals(t.Id, key, StringComparison.OrdinalIgnoreCase));
             if (builtIn != null) return builtIn;
+            builtIn = shipped.FirstOrDefault(t => String.Equals(t.Name, key, StringComparison.OrdinalIgnoreCase));
+            // A template the tenant had before a built-in one took its name keeps it.
+            if (builtIn != null) return await database.EmployeeTemplates.ReadByNameAsync(tenantId, key, token).ConfigureAwait(false) ?? builtIn;
             return key.StartsWith(Constants.EmployeeTemplateIdPrefix, StringComparison.Ordinal)
                 ? await database.EmployeeTemplates.ReadAsync(tenantId, key, token).ConfigureAwait(false) ?? await database.EmployeeTemplates.ReadByNameAsync(tenantId, key, token).ConfigureAwait(false)
                 : await database.EmployeeTemplates.ReadByNameAsync(tenantId, key, token).ConfigureAwait(false);
@@ -291,6 +295,14 @@ namespace Armada.Core.Services.Hiring
         #endregion
 
         #region Private-Methods
+
+        // An employee that had no name in 1.x can share its name with a role of the library, which keeps it.
+        private static string BuiltInTemplateName(BuiltInEmployee member)
+        {
+            string? previous = DutyCatalog.For(member.Duty).PreviousBuiltInEmployeeName;
+            string name = EmployeeTemplateMarkdown.NameOf(previous ?? member.Name);
+            return previous == null && EmployeeTemplateLibrary.Find(name) != null ? name + "-built-in" : name;
+        }
 
         private async Task<List<EmployeeTemplate>> ReadAllAsync(string tenantId, EmployeeTemplateSourceEnum? source, CancellationToken token)
         {

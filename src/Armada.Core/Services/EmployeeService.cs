@@ -595,7 +595,7 @@ namespace Armada.Core.Services
                     }
 
                     if (String.IsNullOrWhiteSpace(employee.Title)) employee.Title = role.Title;
-                    if (String.IsNullOrWhiteSpace(employee.Description) || String.Equals(employee.Description, role.PreviousDescription, StringComparison.Ordinal)) employee.Description = role.Description;
+                    if (String.IsNullOrWhiteSpace(employee.Description) || role.WasDescribedAs(employee.Description)) employee.Description = role.Description;
                     if (role.IsExecutive && employee.Duties.All(d => d == DutyEnum.General)) employee.Duties = role.Duties.ToList();
                 }
 
@@ -621,6 +621,37 @@ namespace Armada.Core.Services
                 {
                     return TreeRefused(ex);
                 }
+            }
+
+            return Conflict(employeeId);
+        }
+
+        /// <summary>
+        /// Give the built-in employee that holds a role a duty the role has now, after the duties it has, and the role's
+        /// description when it still has an earlier one of Armada's. Writes a revision, which is how
+        /// <see cref="EmployeeSeedService"/> knows later that the employee had the duty and a person took it away.
+        /// </summary>
+        /// <param name="employeeId">Employee id.</param>
+        /// <param name="role">Role it holds.</param>
+        /// <param name="duty">Duty to add.</param>
+        /// <param name="reason">Why, recorded on the revision.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The result. NotFound when the employee is gone or not built in; Ok with no revision when it has the duty already.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the employee id or the role is missing.</exception>
+        public async Task<EmployeeWriteResult> AddBuiltInDutyAsync(string employeeId, CompanyRole role, DutyEnum duty, string reason, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(employeeId)) throw new ArgumentNullException(nameof(employeeId));
+            ArgumentNullException.ThrowIfNull(role);
+            for (int attempt = 0; attempt < MaxWriteAttempts; attempt++)
+            {
+                Employee? employee = await _Database.Employees.ReadAsync(employeeId, token).ConfigureAwait(false);
+                if (employee == null || !employee.IsBuiltIn) return EmployeeWriteResult.Fail(EmployeeWriteStatusEnum.NotFound, "Employee not found: " + employeeId + ". List the employees to see their names and ids.");
+                if (employee.Duties.Contains(duty)) return EmployeeWriteResult.Success(employee, null);
+                employee.Duties = new List<DutyEnum>(employee.Duties) { duty };
+                if (role.WasDescribedAs(employee.Description)) employee.Description = role.Description;
+                EmployeeRevision revision = new EmployeeRevision(employee, EmployeeRevisionOriginEnum.Upgrade, await TemplateTextAsync(employee, token).ConfigureAwait(false)) { Reason = reason };
+                if (await _Database.Employees.UpdateAsync(employee, revision, _Tree.MaxDepth, token).ConfigureAwait(false))
+                    return Stored(EmployeeWriteResult.Success(employee, revision), EmployeeChangeKindEnum.Updated);
             }
 
             return Conflict(employeeId);

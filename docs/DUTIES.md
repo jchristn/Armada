@@ -22,10 +22,12 @@ Every duty is one value of `DutyEnum` (`src/Armada.Core/Enums/DutyEnum.cs`) and 
 | `Record` | Technical Writer | Anything. It has no contract | | Planning |
 | `Manage` | CEO, VP Engineering, Engineering Manager, VP Product | Runs as turns, not stages | | |
 | `Converse` | CEO | Runs as turns, not stages | | |
-| `Research` | none | A report | Summary, Report, Sources, Confidence | Work |
-| `Triage` | none | A triage decision | Classification, Priority, Routing | Work |
+| `Research` | Researcher | A report | Summary, Report, Sources, Confidence | Work |
+| `Triage` | Triager | A triage decision | Classification, Priority, Routing | Work |
 | `Release` | Release Engineer | A release | Version, Artifacts, Notes, Evidence | Release |
 | `Operate` | DevOps Engineer | A result | Commands Run, Outcome, Verification, Residual Risks | Operate |
+| `SecurityReview` | Security Engineer | A result | Findings, Exploit Paths, Recommended Fixes, Residual Risks | Review |
+| `Document` | Technical Writer | A result | Documents Changed, Accuracy Checks, Residual Gaps | Work |
 
 A plan is submitted with `armada_submit_plan`, a result with `armada_submit_result`, a verdict with
 `armada_submit_verdict`, a report with `armada_submit_report`, a triage decision with
@@ -40,14 +42,16 @@ and `armada mission create --duty` does not offer them. See [AGENT_TASKS.md](AGE
 The last column decides what Armada may do with a stage that stopped without a result ([RECOVERY.md](RECOVERY.md)). Only
 Work stages tier up to a stronger captain and have their checks run between stages.
 
-Four more properties differ by duty:
+Six more properties differ by duty:
 
 | Property | Duties | Effect |
 |---|---|---|
 | `Verifies` | `Judge` | The stage reviews other work, and its verdict decides whether that work lands |
 | `CanReportBlocked` | `Test`, `Lint`, `ReviewUsability` | The stage may end with `[ARMADA:STAGE-OUTCOME] BLOCKED` and an affected case. The finding goes back to the employee that built it as rework |
-| `ProvenByRepository` | `Build`, `Test` | When the output lacks the completion line, the commits and checks decide |
-| `ReadsPriorStageByReference` | `Build`, `Test`, `Judge` | The prompt may point at the previous stage's output on disk instead of quoting it |
+| `ProvenByRepository` | `Build`, `Test`, `Document` | When the output lacks the completion line, the commits and checks decide |
+| `ReadsPriorStageByReference` | `Build`, `Test`, `Judge`, `SecurityReview`, `Document` | The prompt may point at the previous stage's output on disk instead of quoting it |
+| `ChecksSectionsInText` | `Operate`, `SecurityReview`, `Document` | A result written as text needs every required section too, with text in it, as one sent through the submit tool does |
+| `KeepsPromptApart` | `SecurityReview`, `Document` | Instructions written for another duty never reach the stage, and its own reach no other. See [An employee with several duties](EMPLOYEES.md#several-duties) |
 
 ### Tools
 
@@ -66,13 +70,18 @@ called whether or not it is on the list.
 
 ## Duties without code
 
-`Research` and `Triage` deliver no change to a repository. No built-in employee holds them: give the duty to an
-employee of yours, with a prompt template that says what it looks into or which items it sorts.
+`Research` and `Triage` deliver no change to a repository. The built-in Researcher and Triager hold them. An employee of
+yours can have the duty too, with a prompt template that says what it looks into or which items it sorts.
 
-A mission or stage that asks for one of them without naming an employee goes to the nearest employee with the duty below
-the executive that dispatches, else to a shared employee with the duty. When there is none, the dispatch is refused with
-the code `NoEmployeeForDuty` (400, the duty in `Data.Duty`) and nothing is created. A pipeline may be saved with such a
-stage before you hire; `preview_stage_resolution` shows that nobody would do it.
+**An employee of yours comes first.** A mission or stage that asks for one of the two without naming an employee goes to the
+nearest employee with the duty below the executive that dispatches, else to a shared employee of yours with the duty, else
+to another built-in employee that you gave the duty, and only then to the built-in Researcher or Triager. To have the built-in
+one do a piece of work, name it.
+
+When nobody has the duty, the dispatch is refused with the code `NoEmployeeForDuty` (400, the duty in `Data.Duty`) and nothing
+is created. That happens when you took the duty away from the built-in employee, and in a tenant that kept the flat
+organization of a 2.0 preview. A pipeline may be saved with such a stage; `preview_stage_resolution` shows that nobody would
+do it.
 
 | Submit tool | Field | Rule |
 |---|---|---|
@@ -128,6 +137,46 @@ armada mission create "Push the 2.1.0 images" --vessel shop --duty Operate --des
 A captain whose allowed duties are a list takes this work only when `Operate` is on the list. With no such captain the mission
 stays Pending, and its assignment blocker says that the duty is not allowed. See
 [UPGRADING.md](UPGRADING.md#the-devops-engineer).
+
+<a id="security-review"></a>
+## Security reviews
+
+`SecurityReview` looks for security defects in code, configuration, dependencies and scripts, and reports them. The built-in
+Security Engineer holds it and reports to the Engineering Manager.
+
+```bash
+armada mission create "Review the sign-in endpoints" --vessel shop --duty SecurityReview --mode Audit
+```
+
+- **The report** has the findings with their severity and place, the exploit path of each, the fix it recommends, and the risks
+  that remain. All four sections must be there with text, also when nothing was found. When one is missing, the stage runs once
+  more with the errors quoted and then fails with `InvalidOutput`.
+- **It fixes nothing.** It is told to change no file and to commit nothing, and an empty diff is a success in every mode. Give the
+  fixes to a Software Engineer. The mode `Audit` also makes sure that nothing lands, so it is the best choice for a review on its
+  own.
+- **It does not decide whether work lands.** It is not a `Verifies` duty: its result approves and blocks nothing, and a pipeline
+  that needs a verdict still needs a `Judge` stage.
+- It is in no built-in pipeline. A stage with this duty can stand in a pipeline of yours, before the Code Reviewer for example.
+
+<a id="document"></a>
+## Documentation
+
+`Document` writes and updates README files, guides, API documents and changelogs. The built-in Technical Writer holds it, next to
+`Record`, which stores memories at the end of a voyage. The two share an employee and nothing else: each has its own
+instructions, contract and tools.
+
+```bash
+armada mission create "Bring the install guide up to date" --vessel shop --employee "Technical Writer"
+```
+
+- **It checks the documents against the code**: commands, options, paths, defaults and examples. It does not change application
+  code; a defect it finds is reported under Residual Gaps.
+- **It commits like Build work.** The commits land the same way, checks between stages run, and a stage that fails can go to a
+  stronger captain.
+- **The result** names the documents changed, the checks made and the gaps left, all three with text.
+- **Naming the Technical Writer without a duty means `Document`** for a mission, and for work an employee assigns to it. A `Record`
+  stage of a pipeline, a mission that has the duty `Record` already, and the earlier name `Recorder` keep `Record`. Say
+  `--duty Record` to ask for memories.
 
 ## Schemas and checks of an employee
 
@@ -193,7 +242,8 @@ called Translator.
    workspace. A duty that no built-in employee holds leaves out the first two, and then the template follows the employee's
    name.
 
-3. Add the built-in employee. Name it in `BuiltInEmployeeNames` and in the row (`BuiltInEmployeeName`), give it a line
+3. Add the built-in employee. For a duty that an employee has in addition to its own, as `Document` is for the Technical Writer,
+   add it with `also:` to the line of that employee instead: a new tenant starts with it, and an existing one gets it once. Else name it in `BuiltInEmployeeNames` and in the row (`BuiltInEmployeeName`), give it a line
    `Staff("translator", DutyEnum.Translate, "vp-product", "Translator", "...")` in `CompanyStructure.Roles`, below the manager
    it reports to, and add an `employee.translator` entry to `BuildEmbeddedDefaults` in `PromptTemplateService`, with `Category = "employee"`. Every
    tenant gets the employee at the next start, and battery tasks may name it. Skip this step for a duty that no built-in

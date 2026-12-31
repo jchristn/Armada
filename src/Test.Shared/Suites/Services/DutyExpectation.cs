@@ -78,5 +78,10 @@ namespace Test.Shared.Suites.Services
         /// Whether the duty runs as turns of the employee's own (Manage, Converse) rather than as missions.
         /// </summary>
         public bool RunsAsTurn { get; set; } = false;
+
+        /// <summary>
+        /// The other duty the employee's name implies, or null when it implies this one.
+        /// </summary>
+        public DutyEnum? ImpliedByName { get; init; } = null;
     }
 }

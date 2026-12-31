@@ -501,7 +501,7 @@ namespace Armada.Core.Services
             {
                 Employee? employee = await new StageEmployeeResolver(_Database).ReadForMissionAsync(mission, token).ConfigureAwait(false);
                 string prompt = await MissionPromptBuilder.ResolveEmployeePromptAsync(
-                    DutyResolver.Of(mission), mission.EmployeeName, employee?.PromptTemplateName, new Dictionary<string, string>(), _PromptTemplates, null, token).ConfigureAwait(false);
+                    DutyResolver.Of(mission), mission.EmployeeName, DutyPrompts.TemplateFor(employee, DutyResolver.Of(mission)), new Dictionary<string, string>(), _PromptTemplates, null, token).ConfigureAwait(false);
                 return UnitTestScopeDirective.Resolve(null, prompt);
             }
             catch (Exception ex) when (!(ex is OperationCanceledException))

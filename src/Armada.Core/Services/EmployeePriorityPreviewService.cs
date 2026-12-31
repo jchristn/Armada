@@ -55,7 +55,7 @@ namespace Armada.Core.Services
             CollectionBounds.Validate(request);
             if (request.Duty.HasValue && !Enum.IsDefined(request.Duty.Value)) throw new ArgumentException("Duty is invalid.", nameof(request));
 
-            DutyEnum duty = request.Duty ?? (employee == null || employee.Duties.Count == 0 ? DutyEnum.Build : employee.Duties[0]);
+            DutyEnum duty = request.Duty ?? (employee == null || employee.Duties.Count == 0 ? DutyEnum.Build : StageEmployeeResolver.DutyOfMission(employee.Id, employee));
             Employee effective = new Employee
             {
                 // Captains are still restricted by the name of the built-in employee that holds the duty. An employee

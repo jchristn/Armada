@@ -66,7 +66,8 @@ namespace Test.Shared.Suites.Services
                 foreach (BuiltInEmployee expected in EmployeeSeedService.Staff)
                 {
                     Employee member = staff.Single(e => e.Name == expected.Name);
-                    AssertEqual(expected.Duty, member.Duties.Single());
+                    AssertEqual(String.Join(",", CompanyStructure.ForDuty(expected.Duty)!.Duties), String.Join(",", member.Duties), "duties of " + expected.Name);
+                    AssertEqual(expected.Duty, member.Duties[0]);
                     AssertEqual(expected.PromptTemplateName, member.PromptTemplateName);
                     AssertTrue(member.IsBuiltIn && member.Shared && !member.HasOffice, expected.Name + " is built in, shared and has no office");
                     AssertEqual(EmployeeRevisionOriginEnum.Upgrade, (await fx.Db.EmployeeRevisions.ReadByNumberAsync(tenant.Id, member.Id, 1))!.Origin);

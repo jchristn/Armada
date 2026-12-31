@@ -92,6 +92,9 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(start > 0, name + " has the section");
                 int end = shipped.IndexOf("\n\n", start, StringComparison.Ordinal) + 2;
                 string earlier = shipped.Remove(start, end - start);
+                // The section on security reviews came with the Security Engineer, after this one.
+                int later = earlier.IndexOf("## Security Reviews", StringComparison.Ordinal);
+                if (later > 0) earlier = earlier.Remove(later, earlier.IndexOf("\n\n", later, StringComparison.Ordinal) + 2 - later);
                 AssertFalse(earlier.Contains("duty Operate", StringComparison.Ordinal), "the earlier text says nothing of it");
 
                 stored.Content = earlier;

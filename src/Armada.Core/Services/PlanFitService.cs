@@ -416,9 +416,9 @@ namespace Armada.Core.Services
             ArchitectPlan plan = PlanOf(missions);
             for (int i = 0; !staged && i < plan.Missions.Count; i++)
             {
-                // Without a duty of its own, a single-stage mission has the first duty of the employee it names.
+                // Without a duty of its own, a single-stage mission has the duty the dispatch gives the employee it names.
                 if (plan.Missions[i].Duty == null && missions[i].Employee != null && stageEmployees.TryGetValue(i + 1, out List<Employee>? named) && named[0].Duties.Count > 0)
-                    plan.Missions[i].Duty = named[0].Duties[0].ToString();
+                    plan.Missions[i].Duty = StageEmployeeResolver.DutyOfMission(missions[i].Employee!, named[0]).ToString();
             }
 
             PlanFitReport report = await CheckAsync(scope, plan, token).ConfigureAwait(false);
@@ -522,7 +522,7 @@ namespace Armada.Core.Services
                 {
                     employee = await ReadNamedAsync(scope, employeeRef, token).ConfigureAwait(false);
                     // A built-in name stands for its duty even where the tenant has no such employee, as it does for a stage.
-                    bool builtInName = employee == null && DutyResolver.OfName(employeeRef) == duty && duty != DutyEnum.General;
+                    bool builtInName = employee == null && (DutyResolver.OfName(employeeRef) == duty || Armada.Core.Database.LegacyPersonaDuties.Matches(DutyCatalog.For(duty).BuiltInEmployeeName, employeeRef)) && duty != DutyEnum.General;
                     if ((employee == null && !builtInName) || employee?.Status == EmployeeStatusEnum.Retired)
                         report.Findings.Add(PlanSliceRules.Finding(number, "employee", PlanSliceFindingCodeEnum.UnknownEmployee,
                             "\"" + employeeRef + "\" is " + (employee == null ? "not an employee of this organization" : "retired") + "; name one of the employees listed for the plan, or leave employee out"));

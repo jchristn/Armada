@@ -41,7 +41,7 @@ namespace Test.Shared.Suites.E2E
 
         private async Task ResearchAsync(E2EServerFixture fx, ArmadaClient admin, CancellationToken token)
         {
-            Employee researcher = await EmployeeAsync(admin, "Researcher", DutyEnum.Research).ConfigureAwait(false);
+            Employee researcher = await EmployeeAsync(admin, "Our Researcher", DutyEnum.Research).ConfigureAwait(false);
             researcher = (await fx.Server.Database.Employees.ReadAsync(researcher.Id, token).ConfigureAwait(false))!;
             researcher.OutputChecks = new List<StageOutputCheck> { new StageOutputCheck { Kind = StageOutputCheckKindEnum.ArtifactPresent } };
             await fx.Server.Database.Employees.UpdateAsync(researcher, token).ConfigureAwait(false);
@@ -57,7 +57,7 @@ namespace Test.Shared.Suites.E2E
 
         private async Task TriageAsync(E2EServerFixture fx, ArmadaClient admin, CancellationToken token)
         {
-            Employee triager = await EmployeeAsync(admin, "Triager", DutyEnum.Triage).ConfigureAwait(false);
+            Employee triager = await EmployeeAsync(admin, "Our Triager", DutyEnum.Triage).ConfigureAwait(false);
             Mission done = await RunAsync(fx, admin, triager, WorkspaceKindEnum.None, async (run, mission) =>
             {
                 string accepted = await run.CallToolAsync("armada_submit_triage", "{\"summary\":\"The importer crashes.\",\"classification\":\"bug\",\"priority\":\"high\",\"duplicates\":[],\"routing\":{\"decision\":\"route\",\"target\":\"Engineering\",\"reason\":\"It crashes.\"}}", token).ConfigureAwait(false);
@@ -69,6 +69,9 @@ namespace Test.Shared.Suites.E2E
         private async Task NobodyAsync(E2EServerFixture fx, ArmadaClient admin, CancellationToken token)
         {
             string name = "nobody-" + Guid.NewGuid().ToString("N").Substring(0, 8);
+            Employee builtIn = (await fx.Server.Database.Employees.ReadByNameAsync(Constants.DefaultTenantId, "Triager", token).ConfigureAwait(false))!;
+            AssertEqual(DutyEnum.Triage, builtIn.Duties.Single(), "a new tenant has a Triager");
+            await admin.Employees.UpdateAsync(builtIn.Id, new EmployeeUpdateRequest { Duties = new List<DutyEnum> { DutyEnum.General } }).ConfigureAwait(false);
             HttpResponseMessage mission = await fx.AuthClient.PostAsync("/api/v1/missions", JsonHelper.ToJsonContent(new { Title = name, Description = "Sort it.", Duty = "Triage" }), token).ConfigureAwait(false);
             string answer = await mission.Content.ReadAsStringAsync(token).ConfigureAwait(false);
             AssertEqual(400, (int)mission.StatusCode, answer);
@@ -91,6 +94,7 @@ namespace Test.Shared.Suites.E2E
             AssertContains("NoEmployeeForDuty", await mcp.CallToolAsync("dispatch", "{\"title\":\"" + name + "\",\"vesselId\":\"" + vessel.Id + "\",\"pipelineId\":\"" + pipeline.Id + "\",\"missions\":[{\"title\":\"" + name + "\",\"description\":\"Sort it.\"}]}", token).ConfigureAwait(false));
             AssertFalse((await fx.Server.Database.Missions.EnumerateAsync(token).ConfigureAwait(false)).Any(m => m.Title.Contains(name, StringComparison.Ordinal)), "no mission was made");
             AssertFalse((await fx.Server.Database.Voyages.EnumerateAsync(token).ConfigureAwait(false)).Any(v => v.Title == name), "no voyage was made");
+            await admin.Employees.UpdateAsync(builtIn.Id, new EmployeeUpdateRequest { Duties = new List<DutyEnum> { DutyEnum.Triage } }).ConfigureAwait(false);
         }
 
         private async Task ScaffoldAsync(E2EServerFixture fx, ArmadaClient admin, CancellationToken token)

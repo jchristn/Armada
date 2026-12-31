@@ -34,6 +34,36 @@ namespace Armada.Core.Models
         public string? PromptTemplateName { get; init; } = null;
 
         /// <summary>
+        /// Whether a mission that names the built-in employee, and no duty, has this one. Unset, the duty its name stands for.
+        /// A pipeline stage, and the employee's earlier name, are not affected.
+        /// </summary>
+        public bool TakesMissionsByName { get; init; } = false;
+
+        /// <summary>
+        /// Whether an employee of the tenant's own with the duty comes before the built-in one, also for work a person
+        /// dispatches, and work that finds neither is refused. Set for the duties that had no built-in employee through 2.1.
+        /// </summary>
+        public bool OwnEmployeeFirst { get; init; } = false;
+
+        /// <summary>
+        /// Whether the built-in employee got its name after 2.1, when a tenant may have had an employee of its own by it. The
+        /// name alone then records no duty: the employee it finds says what the work is.
+        /// </summary>
+        public bool NameWasFree { get; init; } = false;
+
+        /// <summary>
+        /// Whether instructions written for another duty never reach a stage of this one, nor its own a stage of another. See
+        /// <see cref="Armada.Core.Services.DutyPrompts"/>.
+        /// </summary>
+        public bool KeepsPromptApart { get; init; } = false;
+
+        /// <summary>
+        /// Whether a result written as text fails without the <see cref="RequiredSections"/>. One that comes through the submit
+        /// tool is always checked.
+        /// </summary>
+        public bool ChecksSectionsInText { get; init; } = false;
+
+        /// <summary>
         /// Prompt used when no template resolves.
         /// </summary>
         public string FallbackPrompt { get; init; } = "You are an Armada captain executing a mission. Follow these instructions carefully.";

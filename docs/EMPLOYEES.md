@@ -100,15 +100,20 @@ At startup Armada makes sure that each tenant has these. They are tenant-wide, a
 | QA Engineer | Engineering Manager | `Test` | `employee.test_engineer` | Test Engineer |
 | Code Quality Engineer | Engineering Manager | `Lint` | `employee.linter` | Linter |
 | Code Reviewer | Engineering Manager | `Judge` | `employee.judge` | Judge |
+| Security Engineer | Engineering Manager | `SecurityReview` | `employee.security_engineer` | |
 | Release Engineer | VP Engineering | `Release` | `employee.release_engineer` | |
 | DevOps Engineer | VP Engineering | `Operate` | `employee.devops_engineer` | |
 | VP Product | CEO | `Manage` | `employee.vp_product` | |
 | Product Manager | VP Product | `Specify` | `employee.product_manager` | Product Manager |
 | UX Designer | VP Product | `ReviewUsability` | `employee.usability_engineer` | Usability Engineer |
-| Technical Writer | VP Product | `Record` | `employee.recorder` | Recorder |
-| (none) | | `General`, `Research`, `Triage` | Give one of these duties to an employee of yours | |
+| Technical Writer | VP Product | `Record`, `Document` | `employee.recorder`, and `employee.documentation_writer` for `Document` | Recorder |
+| Researcher | VP Product | `Research` | `employee.researcher` | |
+| Triager | VP Product | `Triage` | `employee.triager` | |
+| (none) | | `General` | Give this duty to an employee of yours | |
 
-An employee with `Research` or `Triage` submits a report or a triage decision ([DUTIES.md](DUTIES.md)). `Manage` and `Converse`
+The Researcher and the Triager submit a report and a triage decision, and an employee of yours with the duty
+[comes before them](DUTIES.md#duties-without-code). `SecurityReview` is a [security review](DUTIES.md#security-review) that fixes
+nothing, and `Document` is [documentation](DUTIES.md#document). `Manage` and `Converse`
 run turns of their own ([AGENT_TASKS.md](AGENT_TASKS.md)), and `Release` runs the release pipeline
 ([PUBLISHING.md](PUBLISHING.md)). `Operate` is [operations work](DUTIES.md#operate): images, deployments, servers and scripts.
 The managers, the Release Engineer and the DevOps Engineer hold no [authority](AUTHORITY.md) until you grant it, like every
@@ -128,12 +133,15 @@ CEO
       QA Engineer
       Code Quality Engineer
       Code Reviewer
+      Security Engineer
     Release Engineer
     DevOps Engineer
   VP Product
     Product Manager
     UX Designer
     Technical Writer
+    Researcher
+    Triager
 ```
 
 A new tenant gets it when it is created, and an upgrade from 1.x gives it to every tenant: the built-in 1.x personas take
@@ -170,7 +178,8 @@ when the work is created, and the first line that fits decides:
    the duty: fewest levels down first, then the better track record for that duty, then the fewest open missions, then
    the name. Executives, built-in and retired employees are passed over.
 5. Else a shared employee that holds the duty, chosen the same way.
-6. If the work names only a duty, the built-in employee of that duty.
+6. If the work names only a duty, the built-in employee of that duty. For `Research` and `Triage`, a shared employee of yours
+   comes first, also when a person dispatches, and work that finds nobody is refused with `NoEmployeeForDuty`.
 7. The employee of the pipeline stage (a built-in one).
 8. The built-in employee of the stage's duty.
 9. Nobody. Armada then treats the mission as `Build` and routes it like the Software Engineer's.
@@ -185,7 +194,24 @@ To see who would do each stage before you dispatch, preview it: `POST /api/v1/pi
 A retired employee takes no new work. Naming one is an error, and so is an unknown id or an employee that does not hold the
 duty asked for. A stage whose employee has been retired goes to the built-in employee of its duty.
 
-An employee with several duties does the one its name stands for when it holds that duty, otherwise the first in its list.
+<a id="several-duties"></a>
+### An employee with several duties
+
+Work that names an employee and no duty gets the duty its name stands for when it holds that duty, otherwise the first in its
+list. The list has the order of [the table of duties](DUTIES.md#the-duties), however you enter it.
+
+The name Technical Writer stands for `Document`, and its earlier name Recorder for `Record`. A pipeline stage with the duty
+`Record`, or with either name and no duty, is `Record`, and a mission that has that duty already keeps it when you name the
+Technical Writer on it.
+
+An employee has one prompt template. It serves all of its duties, except where a duty
+[keeps its instructions apart](DUTIES.md#the-duties) (`Document` and `SecurityReview`):
+
+- A template that Armada ships is used for its own duty only. The Technical Writer has `employee.recorder`, so its `Document`
+  stages use `employee.documentation_writer`.
+- A template of yours belongs to the first duty in the list. The Technical Writer's is `Record`, so its
+  `Document` stages do not use it while it has both. To change how it writes documents, edit `employee.documentation_writer`.
+- What a project profile adds for an employee follows the same rule.
 
 ## Organization advice
 

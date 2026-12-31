@@ -40,8 +40,29 @@ employee holds it ([DUTIES.md](DUTIES.md#operate)).
   captain has one, no captain may do `Operate` work, and it stays Pending with a blocker that says so. Add `Operate` to at least
   one captain that has the tools the work needs, such as Docker, and the logins. A captain with an empty list takes it as it is.
 - A failed `Operate` mission is never run again on its own. It waits for you, as a failed release does.
-- Clients of 2.1.0 and earlier show the new duty by its plain name, and the typed Python client refuses a value it does not know:
+- Clients of 2.1.0 and earlier show a new duty by its plain name, and the typed Python client refuses a value it does not know:
   update the clients that read employees or missions.
+
+<a id="security-research-triage-and-documentation"></a>
+**The Security Engineer, the Researcher and the Triager, and documentation.** A new duty `SecurityReview` belongs to a new Security
+Engineer below the Engineering Manager. `Research` and `Triage`, which no built-in employee held, now belong to a Researcher and a
+Triager below VP Product. The Technical Writer gets the new duty `Document` ([DUTIES.md](DUTIES.md#document)).
+
+- A tenant with the company structure gets each new employee once, at the first start, and a flat one when it reorganizes. An
+  employee of yours that has one of the names keeps it, and the new one is called `Researcher (built-in)`, for example. When you do
+  not want one, take its duty away: it is not added again.
+- **Your own `Research` and `Triage` employees keep their work.** One that is shared, or below the executive that dispatches, comes
+  before the built-in one, and so does another built-in employee that you gave the duty. An employee of yours that is neither
+  was never found by its duty, and such work was refused; it goes to the built-in one now. Share yours to get it.
+- **`NoEmployeeForDuty` is rarer.** A `Research` or `Triage` mission that was refused because nobody had the duty now runs. It is
+  still refused where the built-in employee does not have the duty, or is not there. Take the duty away to keep the refusal.
+- **The Technical Writer gets `Document` once**, after the duties it has. Remove it and it stays removed. `Record`, its
+  instructions and the pipelines that use it do not change, and a template you made for the Technical Writer stays with `Record`.
+- **A mission that names the Technical Writer without a duty is now documentation work**, not a memory recording. Add
+  `--duty Record` (`Duty` on the API), or name `Recorder`, in scripts that want memories. Pipeline stages are not affected.
+- The instructions of the Engineering Manager and VP Product now name their new reports, unless you edited the template.
+- **Captains with a list of allowed duties** need `SecurityReview`, `Document`, `Research` and `Triage` on at least one list, or that
+  work stays Pending.
 
 
 Back up first (see [Backups during normal operation](#backups-during-normal-operation), or dump a server database),

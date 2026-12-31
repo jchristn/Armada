@@ -45,7 +45,9 @@ namespace Armada.Core.Services
 
         private const string _Reason = "Built in.";
         private const string _CompanyReason = "Placed in the company structure by the upgrade to 2.0.";
+        private const string _DutyReason = "Given a duty that is new in this release.";
         private const int _MaxNames = 100;
+        private const int _RevisionPageSize = 100;
         private readonly string _Header = "[EmployeeSeedService] ";
         private readonly DatabaseDriver _Database;
         private readonly EmployeeService _Employees;
@@ -150,12 +152,15 @@ namespace Armada.Core.Services
 
                 holders[role.Key] = holder;
                 // A manager whose description Armada wrote takes the present one; a description a person wrote stays.
-                if (role.IsManager && role.PreviousDescription != null && String.Equals(holder.Description, role.PreviousDescription, StringComparison.Ordinal)
+                if (role.IsManager && role.WasDescribedAs(holder.Description)
                     && String.Equals(holder.Name, role.Name, StringComparison.Ordinal))
                 {
                     EmployeeWriteResult described = await _Employees.ReshapeBuiltInAsync(holder.Id, role, null, null, _CompanyReason, token).ConfigureAwait(false);
                     if (described.Status == EmployeeWriteStatusEnum.Ok) written++;
                 }
+
+                foreach (DutyEnum duty in role.Duties)
+                    if (await GiveDutyOnceAsync(holder, role, duty, token).ConfigureAwait(false)) written++;
 
                 if (holder.ParentEmployeeId != null && !fresh) continue;
                 // A built-in persona of 1.x takes its new name in place, unless someone else's employee has that name already.
@@ -187,6 +192,26 @@ namespace Armada.Core.Services
             if (refused > 0) _Logging.Warn(_Header + refused + " employees of tenant " + tenantId + " keep no manager, because they could not be placed under " + executive.Name + ": " + why);
             if (written > 0) _Logging.Info(_Header + "created or placed " + written + " employees in tenant " + tenantId);
             return written;
+        }
+
+        // A duty a staff role got after its employee was made (Document for the Technical Writer) is given once: a revision that
+        // ever held it means a person took it away since. The role's own duty is not given back, as before.
+        private async Task<bool> GiveDutyOnceAsync(Employee holder, CompanyRole role, DutyEnum duty, CancellationToken token)
+        {
+            if (role.IsManager || duty == role.StaffDuty || holder.Status == EmployeeStatusEnum.Retired || holder.Duties.Contains(duty)) return false;
+            EnumerationQuery query = new EnumerationQuery(_RevisionPageSize);
+            EnumerationResult<EmployeeRevision> page;
+            do
+            {
+                page = await _Database.EmployeeRevisions.EnumerateAsync(holder.TenantId!, holder.Id, query, token).ConfigureAwait(false);
+                if (page.Objects.Any(r => r.Definition.Duties.Contains(duty))) return false;
+            }
+            while (query.MoveNext(page));
+
+            EmployeeWriteResult given = await _Employees.AddBuiltInDutyAsync(holder.Id, role, duty, _DutyReason, token).ConfigureAwait(false);
+            if (given.Status == EmployeeWriteStatusEnum.Ok) return given.Revision != null;
+            _Logging.Warn(_Header + "could not give built-in employee " + holder.Name + " in tenant " + holder.TenantId + " the duty " + duty + ": " + given.Message);
+            return false;
         }
 
         private static Employee New(CompanyRole role, string tenantId, string? managerId)

@@ -28,6 +28,12 @@ namespace Armada.Core.Models
         public DutyEnum? Duty { get; set; } = null;
 
         /// <summary>
+        /// Duty the work has already, or null. When the employee named has several duties and none is asked for, it keeps this one
+        /// if the employee's name stands for it.
+        /// </summary>
+        public DutyEnum? PresentDuty { get; set; } = null;
+
+        /// <summary>
         /// Pipeline stage, or null for a mission outside a pipeline.
         /// </summary>
         public PipelineStage? Stage { get; set; } = null;

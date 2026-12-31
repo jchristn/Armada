@@ -69,6 +69,21 @@ namespace Armada.Core.Services
         public const string DevOpsEngineer = "DevOps Engineer";
 
         /// <summary>
+        /// Built-in employee with the SecurityReview duty.
+        /// </summary>
+        public const string SecurityEngineer = "Security Engineer";
+
+        /// <summary>
+        /// Built-in employee with the Research duty.
+        /// </summary>
+        public const string Researcher = "Researcher";
+
+        /// <summary>
+        /// Built-in employee with the Triage duty.
+        /// </summary>
+        public const string Triager = "Triager";
+
+        /// <summary>
         /// Built-in employee with the Specify duty. The name did not change.
         /// </summary>
         public const string ProductManager = "Product Manager";
@@ -79,7 +94,7 @@ namespace Armada.Core.Services
         public const string UxDesigner = "UX Designer";
 
         /// <summary>
-        /// Built-in employee with the Record duty.
+        /// Built-in employee with the Record and the Document duty.
         /// </summary>
         public const string TechnicalWriter = "Technical Writer";
     }

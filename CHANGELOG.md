@@ -21,6 +21,23 @@ All notable changes to Armada are documented in this file.
   and an employee you already called DevOps Engineer stay as they are. **If your captains have lists of allowed duties, add
   `Operate` to at least one.** See [UPGRADING.md](docs/UPGRADING.md#the-devops-engineer).
 
+### Built-in owners for security reviews, research, triage and documentation
+
+- **New built-in Security Engineer** with the new duty `SecurityReview`, below the Engineering Manager. It reports findings, exploit
+  paths, recommended fixes and residual risks, fixes nothing, and does not decide whether work lands. It works in the Audit mode.
+  See [DUTIES.md](docs/DUTIES.md#security-review).
+- **New duty `Document` for the Technical Writer**, next to `Record`: it writes and updates README files, guides, API documents and
+  changelogs, checks them against the code and commits them. Each duty has its own instructions, so documentation work is never told
+  to record memories, or the other way round. **A mission that names the Technical Writer without a duty is now `Document`**;
+  the `Recorded` and `FullPipeline` pipelines still run `Record`. See [DUTIES.md](docs/DUTIES.md#document).
+- **New built-in Researcher and Triager** below VP Product hold the duties `Research` and `Triage`, so such work finds somebody
+  without a hire. An employee of yours with the duty still gets it first. `NoEmployeeForDuty` remains for tenants where nobody has
+  the duty.
+- The Engineering Manager and VP Product know their new reports.
+- Existing tenants with the company structure get the three employees, and the Technical Writer its duty, once. Customized
+  employees and templates stay as they are, and what you remove does not come back. **If your captains have lists of allowed
+  duties, add the new ones.** See [UPGRADING.md](docs/UPGRADING.md#security-research-triage-and-documentation).
+
 ### Fixed
 
 - **An employee can use a granted secret in a conversation.** Secrets reached missions only. When a signed-in person asks for it,

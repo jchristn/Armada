@@ -30,7 +30,7 @@ namespace Armada.Core.Services
         /// <summary>
         /// Employees a task may test: the built-in ones.
         /// </summary>
-        public static readonly IReadOnlyList<string> Employees = DutyCatalog.Rows.Where(row => row.BuiltInEmployeeName != null).Select(row => row.BuiltInEmployeeName!).ToList();
+        public static readonly IReadOnlyList<string> Employees = DutyCatalog.Rows.Where(row => row.BuiltInEmployeeName != null).Select(row => row.BuiltInEmployeeName!).Distinct(StringComparer.Ordinal).ToList();
 
         /// <summary>
         /// Judge verdicts a SeededSet grader may expect.

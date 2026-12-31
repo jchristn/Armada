@@ -589,7 +589,7 @@ namespace Armada.Core.Services
                 if (RecoveryDecisionTable.RunsOnce(mission) && ContractRepair.ClassifyCompletionLine(StageSubmissionText.EffectiveOutput(mission)) == ContractRepairKindEnum.CompletionLineMissing)
                     outputProblems.Add("it ended without its completion line, so what it did is not confirmed");
                 // A result that came through the submit tool was checked there; one written as text is checked here.
-                if (RecoveryDecisionTable.RunsOnce(mission))
+                if (DutyCatalog.For(DutyResolver.OfOrBuild(mission)).ChecksSectionsInText)
                 {
                     List<string> missingSections = StageOutputContract.MissingSections(mission.AgentOutput, DutyResolver.OfOrBuild(mission));
                     if (missingSections.Count > 0) outputProblems.Add("it lacks the required sections (with text): " + String.Join(", ", missingSections));

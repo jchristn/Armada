@@ -6,7 +6,7 @@ import type { Duty, Employee } from 'armada-ai-client/types/models';
  */
 
 /** Every duty, in the server's order. */
-export const DUTIES: readonly Duty[] = ['General', 'Plan', 'Specify', 'Build', 'Test', 'Lint', 'ReviewUsability', 'Judge', 'Record', 'Manage', 'Converse', 'Research', 'Triage', 'Release', 'Operate'];
+export const DUTIES: readonly Duty[] = ['General', 'Plan', 'Specify', 'Build', 'Test', 'Lint', 'ReviewUsability', 'Judge', 'Record', 'Manage', 'Converse', 'Research', 'Triage', 'Release', 'Operate', 'SecurityReview', 'Document'];
 
 /** The name of each duty. */
 export const DUTY_LABELS: Record<Duty, string> = {
@@ -25,6 +25,8 @@ export const DUTY_LABELS: Record<Duty, string> = {
   Triage: 'Triage',
   Release: 'Release',
   Operate: 'Operate',
+  SecurityReview: 'Review security',
+  Document: 'Document',
 };
 
 /** What the catalog key of a duty's name starts with. */
@@ -47,6 +49,8 @@ export const DUTY_DESCRIPTIONS: Record<Duty, string> = {
   Triage: 'Sorts an incoming item: how important it is, what it repeats and who should take it. It submits a decision and changes nothing.',
   Release: 'Prepares releases and publishes packages that another employee verified. A person approves every version.',
   Operate: 'Builds and pushes container images, deploys, operates servers and runs scripts. A failed run is never repeated on its own; it waits for a person.',
+  SecurityReview: 'Reviews work for security defects and submits a report of findings, exploit paths and recommended fixes. It changes nothing and does not decide whether the work lands.',
+  Document: 'Writes and updates README files, guides, API documents and changelogs, and checks them against the code.',
 };
 
 /** What a duty is, for the first place a screen names one. */
@@ -64,6 +68,10 @@ export const DUTY_BUILT_IN_EMPLOYEE: Partial<Record<Duty, string>> = {
   Record: 'Technical Writer',
   Release: 'Release Engineer',
   Operate: 'DevOps Engineer',
+  Research: 'Researcher',
+  Triage: 'Triager',
+  SecurityReview: 'Security Engineer',
+  Document: 'Technical Writer',
 };
 
 /** The name each had before the company structure. Pipelines and organizations of before still use them. */

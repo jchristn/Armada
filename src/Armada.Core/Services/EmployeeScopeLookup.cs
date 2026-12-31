@@ -1,12 +1,14 @@
 namespace Armada.Core.Services
 {
     using System;
+    using System.Collections.Generic;
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Organization;
 
     /// <summary>
     /// Reads the employee a mission runs as, honoring tenant and user scope: an employee of the tenant that the user may
@@ -62,9 +64,18 @@ namespace Armada.Core.Services
             string? name = DutyCatalog.For(duty).BuiltInEmployeeName;
             if (name == null) return null;
             string tenant = Tenant(tenantId);
-            Employee? found = await database.Employees.ReadByNameAsync(tenant, name, token).ConfigureAwait(false);
+            Employee? found = null;
+            if (DutyCatalog.For(duty).OwnEmployeeFirst)
+            {
+                // Another built-in employee has this duty only because a person gave it, before or after there was one for it.
+                CompanyRole role = CompanyStructure.ForDuty(duty)!;
+                found = (await WithDutyAsync(database, tenant, duty, token).ConfigureAwait(false)).OrderBy(e => CompanyStructure.IsNamedFor(role, e)).FirstOrDefault();
+                return found == null || !Visible(found, null) ? null : found;
+            }
+
+            found = await database.Employees.ReadByNameAsync(tenant, name, token).ConfigureAwait(false);
             if (found == null || !found.IsBuiltIn || !found.Duties.Contains(duty))
-                found = (await database.Employees.EnumerateAsync(ScopedEnumerationFilter.ForTenant(tenant), new EmployeeCriteria { Duty = duty, IsBuiltIn = true, ExcludeRetired = true }, token).ConfigureAwait(false)).FirstOrDefault();
+                found = (await WithDutyAsync(database, tenant, duty, token).ConfigureAwait(false)).FirstOrDefault();
             return found == null || found.Status == EmployeeStatusEnum.Retired || !Visible(found, null) ? null : found;
         }
 
@@ -84,6 +95,11 @@ namespace Armada.Core.Services
         #endregion
 
         #region Private-Methods
+
+        private static async Task<List<Employee>> WithDutyAsync(DatabaseDriver database, string tenant, DutyEnum duty, CancellationToken token)
+        {
+            return await database.Employees.EnumerateAsync(ScopedEnumerationFilter.ForTenant(tenant), new EmployeeCriteria { Duty = duty, IsBuiltIn = true, ExcludeRetired = true }, token).ConfigureAwait(false);
+        }
 
         private static string Tenant(string? tenantId)
         {
