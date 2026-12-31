@@ -652,7 +652,12 @@ namespace Test.Shared.Suites.Services
             Row("qa10_1", "operate.script", "Run build-all.sh v2.1.0 at fc33a0fb2 and verify the pushed images", "Set TAG=v2.1.0 before the run."),
             Row("qa10_2", "operate.deploy", "Deploy v2.1.0 to staging", "Use kubectl."),
             Row("qa10_3", "mixed.build_operate", "Run build-all.sh v2.1.0", "Fix it first."),
-            Row("qa10_4", "mixed.build_operate", "Restart the staging server", "Rewrite the shutdown.")
+            Row("qa10_4", "mixed.build_operate", "Restart the staging server", "Rewrite the shutdown."),
+
+            // An answer that is taken into the software.
+            Row("qa11_1", Stays, "Research which queue fits", "Hook it up."),
+            Row("qa11_2", Stays, "Research which queue fits", "Wire it in."),
+            Row("qa11_3", Stays, "Triage the open bugs", "Implement the easy ones.")
         };
 
         /// <summary>
