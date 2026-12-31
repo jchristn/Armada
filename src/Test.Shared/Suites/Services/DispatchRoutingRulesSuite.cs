@@ -664,7 +664,19 @@ namespace Test.Shared.Suites.Services
             Row("qa12_1", Stays, "Add tests for the importer", "The importer needs a streaming mode."),
             Row("qa12_2", "test.add", "Add tests for the importer", "Cover empty files."),
             Row("qa12_3", Stays, "Write requirements for the export", "Adopt them in the exporter."),
-            Row("qa12_4", "mixed.build_operate", "Run build-all.sh v2.1.0", "The script fails on arm64 with docker buildx. Fix it first.")
+            Row("qa12_4", "mixed.build_operate", "Run build-all.sh v2.1.0", "The script fails on arm64 with docker buildx. Fix it first."),
+
+            // The subject or object of the brief is what the duty covers, next to software that only mentions it.
+            Row("qa13_1", "test.add", "Add tests for the importer", "The tests cover plain and streaming mode."),
+            Row("qa13_2", "test.add", "Add tests for the importer", "Add a fixture with an empty file."),
+            Row("qa13_3", "document.write", "Update the README", "The README needs an entry for the --json option."),
+            Row("qa13_4", "document.write", "Update the README", "Add an entry for the --json option."),
+            Row("qa13_5", "operate.script", "Run migrate.sh", "The output goes to the log."),
+            Row("qa13_6", "operate.deploy", "Deploy v2.1.0 to staging", "The images are in the registry."),
+            Row("qa13_7", "security.review", "Security review of the login code", "Recommend a fix for each finding."),
+            Row("qa13_8", "research.question", "Research which queue fits", "Recommend one and list the open questions."),
+            Row("qa13_9", "triage.items", "Triage the open bugs", "Mark duplicates and set a severity."),
+            Row("qa13_10", "mixed.build_operate", "Deploy v2.1.0 to staging", "Fix the login bug first.")
         };
 
         /// <summary>
