@@ -277,7 +277,14 @@ namespace Test.Shared.Suites.Services
                 new MissionDescription("Add support for release notes", "Let the operator type notes for a release."),
                 new MissionDescription("Add regression tests for the login crash", "Fix the crash in the login handler and add a test that covers it."),
                 new MissionDescription("Update the Dockerfile", "Change src/Program.cs to read PORT and set it in the Dockerfile."),
-                new MissionDescription("Run the setup script", "Docks ignore it today.")
+                new MissionDescription("Run the setup script", "Docks ignore it today."),
+                new MissionDescription("Add unit tests for the scheduler", "Make the scheduler skip disabled captains first."),
+                new MissionDescription("Add test coverage to the voyage report", "Show the coverage percent of each mission."),
+                new MissionDescription("Add runbooks with parameters", "An operator fills them in before a run."),
+                new MissionDescription("Run setup.sh and show the output in the mission log", "Today the output is lost."),
+                new MissionDescription("Create a billing plan for teams", ""),
+                new MissionDescription("Create a release branch", ""),
+                new MissionDescription("Review changes inline", "")
             })
             {
                 Voyage kept = await w.VoyageAsync(software);

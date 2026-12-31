@@ -244,7 +244,11 @@ the crash when build-all.sh gets no tag` is not rerouted. Neither is work on sof
   `Upgrade the server to .NET 10` stays.
 - A script counts when the title names its file, or a target for it. How a script runs, as in `Run setup.sh in a sandbox`, stays.
 - Documentation counts when a document is what is written. `Add a tutorial to the dashboard` stays.
-- A brief that also changes code keeps the work with the Software Engineer, even when the same sentence asks for a test or a document.
+- A brief that also changes something else keeps the work with the Software Engineer, even when the same sentence asks for a test or a
+  document. Only changes of the duty's own subject count as its work, so `Add unit tests for the scheduler` with the brief `Make the
+  scheduler skip disabled captains first` stays.
+- A feature named after a duty's subject stays, such as `Add test coverage to the voyage report` or `Lint code in the editor`. So does work
+  whose brief says how the software behaves: what it should do, what it does today, or what a user or a captain does with it.
 
 A read-only mission (Audit or Research) is never sent to a duty that runs or
 writes something. The rules read English only.

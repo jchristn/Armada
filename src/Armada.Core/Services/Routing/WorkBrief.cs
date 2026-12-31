@@ -3,6 +3,8 @@ namespace Armada.Core.Services.Routing
     using System;
     using System.Collections.Generic;
     using System.Text.RegularExpressions;
+    using Armada.Core.Services.Chat;
+    using Armada.Core.Services.Untrusted;
 
     /// <summary>
     /// The part of a mission brief that says what the work is: the sentences outside code blocks and outside the sections on
@@ -32,6 +34,9 @@ namespace Armada.Core.Services.Routing
         private static readonly Regex _SentenceEnd = WorkRule.Pattern(@"[.!?;]\s+");
         private static readonly Regex _Lead = WorkRule.Pattern(@"^((and|then|next|finally|first|second|third|afterwards|after that|when done|also|please|now|just|you must|we need to|i need you to|your task is to|step \d+)[,:]?\s+)+");
         private static readonly Regex _Negated = WorkRule.Pattern(@"^(do not|don't|never|no|avoid|without|nothing|\w+ (no|nothing|neither))\b");
+
+        // "When no flag is given, print the help" asks for something, though a word before "no" often forbids.
+        private static readonly Regex _Condition = WorkRule.Pattern("^(when|if|while|once|unless|with) ");
         private readonly List<string> _Sentences = new List<string>();
 
         #endregion
@@ -41,6 +46,8 @@ namespace Armada.Core.Services.Routing
         internal WorkBrief(string? text)
         {
             string value = text ?? String.Empty;
+            // Armada's own words around outside text, as in the digest of a trigger, say nothing about the work.
+            value = value.Replace(UntrustedContent.EmployeeGuidance, String.Empty).Replace(ChatWakePrompt.Guidance, String.Empty);
             if (value.Length > MaxLength) value = value.Substring(0, MaxLength);
             bool code = false;
             bool ignored = false;
@@ -122,7 +129,7 @@ namespace Armada.Core.Services.Routing
             foreach (string part in _SentenceEnd.Split(paragraph))
             {
                 string sentence = Clean(part);
-                if (sentence.Length > 0 && !_Negated.IsMatch(sentence)) _Sentences.Add(sentence);
+                if (sentence.Length > 0 && (!_Negated.IsMatch(sentence) || _Condition.IsMatch(sentence))) _Sentences.Add(sentence);
             }
         }
 
