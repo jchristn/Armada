@@ -565,7 +565,27 @@ namespace Test.Shared.Suites.Services
             Row("qa4_13", Stays, "Update the manual dispatch flow", null),
             Row("qa4_14", Stays, "Push the images to the registry after a landing", null),
             Row("qa4_15", Stays, "Compare the available models", null),
-            Row("qa4_16", "operate.script", "Run build-all.sh v2.2.0 and verify the pushed images", "You are on the build host.\nRun build-all.sh v2.2.0 from the repo root.\n\nVERIFY\n- docker buildx imagetools inspect each image\n\nLIMITS\nDo not change code.")
+            Row("qa4_16", "operate.script", "Run build-all.sh v2.2.0 and verify the pushed images", "You are on the build host.\nRun build-all.sh v2.2.0 from the repo root.\n\nVERIFY\n- docker buildx imagetools inspect each image\n\nLIMITS\nDo not change code."),
+
+            // Ordinary dispatches written without a look at the rules.
+            Row("qa5_1", Stays, "Fix flaky tests in the queue suite", "They fail because the queue uses the wall clock. Inject a clock."),
+            Row("qa5_2", Stays, "Write tests for the importer", "The importer currently loses the last line; the tests must pass."),
+            Row("qa5_3", Stays, "Add unit tests for the retry helper", "Also bump the retry limit from 3 to 5."),
+            Row("qa5_4", Stays, "Add tests for tenants", "Tenants with no users are deleted at midnight."),
+            Row("qa5_5", Stays, "Add contract tests for plugins", "Plugin authors run them against their own plugin."),
+            Row("qa5_6", Stays, "Update the changelog", "Then make the version command print the commit."),
+            Row("qa5_7", Stays, "Update the user guide", "Rename the Fleet menu to Vessels first."),
+            Row("qa5_8", Stays, "Update the Dockerfile", "The server ignores SIGTERM, so shutdown takes ten seconds. Trap it in Program.cs."),
+            Row("qa5_9", Stays, "Pin the base image in the Dockerfile", "Teach the publisher to resolve digests."),
+            Row("qa5_10", Stays, "Review UX of the settings page", "Then move the save button to the top."),
+            Row("qa5_11", Stays, "What happens when a dock is full?", "Nothing today. Queue the mission."),
+            Row("qa5_12", Stays, "Rotate API keys", "Tenants rotate their own keys."),
+            Row("qa5_13", Stays, "Upgrade Postgres driver to 9.0", null),
+            Row("qa5_14", Stays, "Audit security events", null),
+            Row("qa5_15", "operate.script", "Run ./scripts/backup.sh on the production host", "Report the size of the backup."),
+            Row("qa5_16", "operate.files", "Bump the Node version in the Dockerfile", null),
+            Row("qa5_17", "test.add", "Write regression tests for the landing race", "Tests only. Do not change production code."),
+            Row("qa5_18", "mixed.build_operate", "Change the base image, fix the server startup and push the v2.3.0 images", null)
         };
 
         /// <summary>
