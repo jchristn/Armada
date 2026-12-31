@@ -10,6 +10,7 @@ from ..types import UNSET, Unset
 from ..wire import camel_names
 
 if TYPE_CHECKING:
+    from ..models.routing_advice import RoutingAdvice
     from ..models.stage_resolution_line import StageResolutionLine
 
 
@@ -20,6 +21,7 @@ _WIRE_NAMES = camel_names(
     "PipelineName",
     "Stages",
     "DispatchingEmployeeId",
+    "RoutingAdvice",
 )
 
 
@@ -31,15 +33,19 @@ class StageResolutionPreview:
         pipeline_name (str):
         stages (list[StageResolutionLine]):
         dispatching_employee_id (None | str | Unset):
+        routing_advice (None | RoutingAdvice | Unset):
     """
 
     pipeline_id: str
     pipeline_name: str
     stages: list[StageResolutionLine]
     dispatching_employee_id: None | str | Unset = UNSET
+    routing_advice: None | RoutingAdvice | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        from ..models.routing_advice import RoutingAdvice  # noqa: PLC0415
+
         pipeline_id = self.pipeline_id
 
         pipeline_name = self.pipeline_name
@@ -55,6 +61,14 @@ class StageResolutionPreview:
         else:
             dispatching_employee_id = self.dispatching_employee_id
 
+        routing_advice: dict[str, Any] | None | Unset
+        if isinstance(self.routing_advice, Unset):
+            routing_advice = UNSET
+        elif isinstance(self.routing_advice, RoutingAdvice):
+            routing_advice = self.routing_advice.to_dict()
+        else:
+            routing_advice = self.routing_advice
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -66,11 +80,14 @@ class StageResolutionPreview:
         )
         if dispatching_employee_id is not UNSET:
             field_dict["DispatchingEmployeeId"] = dispatching_employee_id
+        if routing_advice is not UNSET:
+            field_dict["RoutingAdvice"] = routing_advice
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.routing_advice import RoutingAdvice  # noqa: PLC0415
         from ..models.stage_resolution_line import StageResolutionLine  # noqa: PLC0415
 
         d = {_WIRE_NAMES.get(key, key): value for key, value in src_dict.items()}
@@ -94,11 +111,29 @@ class StageResolutionPreview:
 
         dispatching_employee_id = _parse_dispatching_employee_id(d.pop("DispatchingEmployeeId", UNSET))
 
+        def _parse_routing_advice(data: object) -> None | RoutingAdvice | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                routing_advice_type_0 = RoutingAdvice.from_dict(data)
+
+                return routing_advice_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | RoutingAdvice | Unset, data)
+
+        routing_advice = _parse_routing_advice(d.pop("RoutingAdvice", UNSET))
+
         stage_resolution_preview = cls(
             pipeline_id=pipeline_id,
             pipeline_name=pipeline_name,
             stages=stages,
             dispatching_employee_id=dispatching_employee_id,
+            routing_advice=routing_advice,
         )
 
         stage_resolution_preview.additional_properties = d

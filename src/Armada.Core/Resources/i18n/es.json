@@ -167,6 +167,15 @@
     "Organize": "Organizar"
   },
   "phrases": {
+    "Who does the work": "Quién hace el trabajo",
+    "Whether the text of the mission asks for work of another employee. Dispatch never refuses a mission because of it.": "Si el texto de la misión pide trabajo de otro empleado. El envío nunca rechaza una misión por ello.",
+    "Rerouted": "Redirigida",
+    "This work names nobody and clearly belongs to another duty, so it goes to the employee with that duty instead of the default.": "Este trabajo no nombra a nadie y pertenece claramente a otra función, así que va al empleado con esa función en lugar del predeterminado.",
+    "Better elsewhere": "Mejor en otro lugar",
+    "The work stays where it is. Another employee or another way to start it suits it better.": "El trabajo se queda donde está. Otro empleado u otra forma de iniciarlo le conviene más.",
+    "Work sent to the wrong employee": "Trabajo enviado al empleado equivocado",
+    "Reroute and warn": "Redirigir y avisar",
+    "What a dispatch does when it names nobody and its text clearly asks for work of another duty, such as running a script. A named employee, duty or pipeline is always kept, with a warning.": "Qué hace un envío cuando no nombra a nadie y su texto pide claramente trabajo de otra función, como ejecutar un script. Un empleado, una función o un pipeline nombrado siempre se mantiene, con un aviso.",
     "Questions": "Preguntas",
     "Answer every question with a choice or text (up to 4000 characters).": "Responde cada pregunta con una opci\u00f3n o texto (hasta 4000 caracteres).",
     "No answer was returned. Try again.": "No se recibi\u00f3 respuesta. Int\u00e9ntalo de nuevo.",

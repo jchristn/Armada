@@ -43,6 +43,18 @@ namespace Armada.Core.Models
         public string? PipelineName { get; set; } = null;
 
         /// <summary>
+        /// Whether nobody named the pipeline above: Armada chose it. A request never carries it.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public bool PipelineIsDefault { get; set; } = false;
+
+        /// <summary>
+        /// Whether the routing check leaves these missions alone, as it does for the updates of a propagation. A request never carries it.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public bool SkipRoutingCheck { get; set; } = false;
+
+        /// <summary>
         /// Playbooks applied to every mission.
         /// </summary>
         [CollectionBound(CollectionLimits.MaxConfigItems)]

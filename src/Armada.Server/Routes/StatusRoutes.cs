@@ -940,6 +940,7 @@ namespace Armada.Server.Routes
                 if (body.FirstResponseTimeoutMs.HasValue) _settings.FirstResponseTimeoutMs = body.FirstResponseTimeoutMs.Value == 0 ? null : body.FirstResponseTimeoutMs.Value;
                 if (body.StageBudgetMinutes.HasValue) _settings.StageBudgetMinutes = body.StageBudgetMinutes.Value == 0 ? null : body.StageBudgetMinutes.Value;
                 if (body.StageOverrunAction.HasValue) _settings.StageOverrunAction = body.StageOverrunAction.Value;
+                if (body.DispatchRouting.HasValue) _settings.DispatchRouting = body.DispatchRouting.Value;
                 if (body.FirstResponseTimeoutsPerOverrun.HasValue) _settings.FirstResponseTimeoutsPerOverrun = body.FirstResponseTimeoutsPerOverrun.Value;
                 if (body.FirstResponseObservationWindow.HasValue) _settings.FirstResponseObservationWindow = body.FirstResponseObservationWindow.Value;
                 if (body.StageDurationObservationWindow.HasValue) _settings.StageDurationObservationWindow = body.StageDurationObservationWindow.Value;
@@ -1262,6 +1263,7 @@ namespace Armada.Server.Routes
                 FirstResponseTimeoutMs = _settings.FirstResponseTimeoutMs,
                 StageBudgetMinutes = _settings.StageBudgetMinutes,
                 StageOverrunAction = _settings.StageOverrunAction,
+                DispatchRouting = _settings.DispatchRouting,
                 FirstResponseTimeoutsPerOverrun = _settings.FirstResponseTimeoutsPerOverrun,
                 FirstResponseObservationWindow = _settings.FirstResponseObservationWindow,
                 StageDurationObservationWindow = _settings.StageDurationObservationWindow,

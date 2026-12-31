@@ -8,6 +8,7 @@ import type {
   MissionOverlapKind,
   MissionOverlapPreview,
   MissionOverlapWarning,
+  RoutingAdvice,
 } from 'armada-ai-client/types/blackbox';
 
 /**
@@ -15,24 +16,25 @@ import type {
  * and brief lint warnings, the combined timeline, and the voyage cascade graph as a list.
  */
 
-/** Overlap warnings and brief lint findings, from a create response (mission or voyage) or an overlap preview. */
+/** Routing advice, overlap warnings and brief lint findings, from a create response (mission or voyage) or an overlap preview. */
 export interface DispatchWarnings {
   overlap: MissionOverlapWarning[];
   lint: BriefLintFinding[];
+  routing: RoutingAdvice[];
 }
 
-/** The warnings dispatch returned on a created mission or voyage (both fields are transient and often absent). */
-export function dispatchWarningsOf(created: { overlapWarnings?: MissionOverlapWarning[] | null; briefLintWarnings?: BriefLintFinding[] | null } | null | undefined): DispatchWarnings {
-  return { overlap: created?.overlapWarnings ?? [], lint: created?.briefLintWarnings ?? [] };
+/** The warnings dispatch returned on a created mission or voyage (the fields are transient and often absent). */
+export function dispatchWarningsOf(created: { overlapWarnings?: MissionOverlapWarning[] | null; briefLintWarnings?: BriefLintFinding[] | null; routingAdvice?: RoutingAdvice | RoutingAdvice[] | null } | null | undefined): DispatchWarnings {
+  return { overlap: created?.overlapWarnings ?? [], lint: created?.briefLintWarnings ?? [], routing: [created?.routingAdvice ?? []].flat() };
 }
 
-/** The warnings an overlap preview found (its overlaps and its brief lint). */
+/** The warnings an overlap preview found (its overlaps, its brief lint and its routing advice). */
 export function previewWarnings(preview: MissionOverlapPreview | null | undefined): DispatchWarnings {
-  return { overlap: preview?.warnings ?? [], lint: preview?.briefLint?.findings ?? [] };
+  return { overlap: preview?.warnings ?? [], lint: preview?.briefLint?.findings ?? [], routing: preview?.routingAdvice ? [preview.routingAdvice] : [] };
 }
 
 export function warningCount(warnings: DispatchWarnings | null | undefined): number {
-  return warnings ? warnings.overlap.length + warnings.lint.length : 0;
+  return warnings ? warnings.overlap.length + warnings.lint.length + warnings.routing.length : 0;
 }
 
 /** Whether a preview is worth asking for: a vessel and some brief text. */
@@ -123,5 +125,5 @@ export function cascadeNodeName(graph: BlackBoxCascadeGraph, missionId: string):
 
 /** The first warning's message, for a toast where there is no room for the list. */
 export function firstWarningMessage(warnings: DispatchWarnings): string {
-  return warnings.overlap[0]?.message ?? warnings.lint[0]?.message ?? '';
+  return warnings.routing[0]?.message ?? warnings.overlap[0]?.message ?? warnings.lint[0]?.message ?? '';
 }

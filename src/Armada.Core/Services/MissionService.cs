@@ -443,7 +443,10 @@ namespace Armada.Core.Services
             _Context.MissionWaitCoordinator = new MissionWaitCoordinator(this, _Context);
             _Context.ArchitectSizingService = new ArchitectSizingService(_Context);
             _Context.SliceFit = new Armada.Core.Services.Routing.PlanSliceFitSource(_Context.Database);
-            _Context.PlanFit = new PlanFitService(_Context.Database, _Context.Settings.Concurrency.MaxHierarchyDepth);
+            _Context.PlanFit = new PlanFitService(_Context.Database, _Context.Settings.Concurrency.MaxHierarchyDepth)
+            {
+                Router = new Armada.Core.Services.Routing.DispatchRouter(_Context.Database, _Context.Settings, _Context.Logging)
+            };
             _Context.PromptSizeRecorder = new PromptSizeRecorder(_Context.Database, _Context.Logging);
             _Context.OutputRepairService = new OutputRepairService(this, _Context);
             _Context.EmployeePriorityPreviewService = new EmployeePriorityPreviewService(_Context);

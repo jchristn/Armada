@@ -12,6 +12,7 @@ from ..wire import camel_names
 if TYPE_CHECKING:
     from ..models.brief_lint_result import BriefLintResult
     from ..models.mission_overlap_warning import MissionOverlapWarning
+    from ..models.routing_advice import RoutingAdvice
 
 
 T = TypeVar("T", bound="MissionOverlapPreview")
@@ -30,6 +31,7 @@ _WIRE_NAMES = camel_names(
     "ActiveMissionsTruncated",
     "SuggestedDependsOnMissionId",
     "BriefLint",
+    "RoutingAdvice",
 )
 
 
@@ -50,6 +52,7 @@ class MissionOverlapPreview:
         active_missions_truncated (bool):
         suggested_depends_on_mission_id (None | str | Unset):
         brief_lint (BriefLintResult | None | Unset):
+        routing_advice (None | RoutingAdvice | Unset):
     """
 
     vessel_id: str
@@ -65,10 +68,12 @@ class MissionOverlapPreview:
     active_missions_truncated: bool
     suggested_depends_on_mission_id: None | str | Unset = UNSET
     brief_lint: BriefLintResult | None | Unset = UNSET
+    routing_advice: None | RoutingAdvice | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         from ..models.brief_lint_result import BriefLintResult  # noqa: PLC0415
+        from ..models.routing_advice import RoutingAdvice  # noqa: PLC0415
 
         vessel_id = self.vessel_id
 
@@ -109,6 +114,14 @@ class MissionOverlapPreview:
         else:
             brief_lint = self.brief_lint
 
+        routing_advice: dict[str, Any] | None | Unset
+        if isinstance(self.routing_advice, Unset):
+            routing_advice = UNSET
+        elif isinstance(self.routing_advice, RoutingAdvice):
+            routing_advice = self.routing_advice.to_dict()
+        else:
+            routing_advice = self.routing_advice
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -130,6 +143,8 @@ class MissionOverlapPreview:
             field_dict["SuggestedDependsOnMissionId"] = suggested_depends_on_mission_id
         if brief_lint is not UNSET:
             field_dict["BriefLint"] = brief_lint
+        if routing_advice is not UNSET:
+            field_dict["RoutingAdvice"] = routing_advice
 
         return field_dict
 
@@ -137,6 +152,7 @@ class MissionOverlapPreview:
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.brief_lint_result import BriefLintResult  # noqa: PLC0415
         from ..models.mission_overlap_warning import MissionOverlapWarning  # noqa: PLC0415
+        from ..models.routing_advice import RoutingAdvice  # noqa: PLC0415
 
         d = {_WIRE_NAMES.get(key, key): value for key, value in src_dict.items()}
         vessel_id = d.pop("VesselId")
@@ -194,6 +210,23 @@ class MissionOverlapPreview:
 
         brief_lint = _parse_brief_lint(d.pop("BriefLint", UNSET))
 
+        def _parse_routing_advice(data: object) -> None | RoutingAdvice | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                routing_advice_type_0 = RoutingAdvice.from_dict(data)
+
+                return routing_advice_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | RoutingAdvice | Unset, data)
+
+        routing_advice = _parse_routing_advice(d.pop("RoutingAdvice", UNSET))
+
         mission_overlap_preview = cls(
             vessel_id=vessel_id,
             serialize_overlapping_missions=serialize_overlapping_missions,
@@ -208,6 +241,7 @@ class MissionOverlapPreview:
             active_missions_truncated=active_missions_truncated,
             suggested_depends_on_mission_id=suggested_depends_on_mission_id,
             brief_lint=brief_lint,
+            routing_advice=routing_advice,
         )
 
         mission_overlap_preview.additional_properties = d

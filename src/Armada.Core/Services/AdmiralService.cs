@@ -12,6 +12,7 @@ namespace Armada.Core.Services
     using Armada.Core.Models;
     using Armada.Core.Services.Hosting;
     using Armada.Core.Services.Interfaces;
+    using Armada.Core.Services.Routing;
     using Armada.Core.Settings;
 
     /// <summary>
@@ -487,10 +488,15 @@ namespace Armada.Core.Services
 
             mission.OverlapWarnings = null;
             mission.BriefLintWarnings = null;
+            mission.RoutingAdvice = null;
+            DispatchRoute route = await _VoyageCreation.RouteMissionAsync(caller, mission, token).ConfigureAwait(false);
             Vessel? dispatchVessel = String.IsNullOrEmpty(mission.VesselId) ? null : await _Database.Vessels.ReadAsync(mission.VesselId, token).ConfigureAwait(false);
             mission.WorkerEnvelope = WorkerEnvelopeRules.ValidateMissionEnvelope(dispatchVessel?.WorkerEnvelope, mission.WorkerEnvelope);
             await new MissionHierarchyValidator(_Database, _Settings).NormalizeAsync(mission, false, null, token).ConfigureAwait(false);
             MissionDispatchAdvice? advice = dispatchVessel != null ? await _VoyageCreation.AdviseAsync(mission, dispatchVessel, token).ConfigureAwait(false) : null;
+            // A review can only follow inside a voyage, so rerouted work that needs one gets a voyage when it joins none.
+            if (route.Review != null && String.IsNullOrEmpty(mission.VoyageId))
+                mission.VoyageId = (await _VoyageCreation.CreateAsync(caller, new VoyageCreationRequest { Title = mission.Title, Description = mission.Description, VesselId = mission.VesselId, AllowBareVoyage = true }, token).ConfigureAwait(false)).Id;
             Voyage? joined = String.IsNullOrEmpty(mission.VoyageId) ? null : await _Database.Voyages.ReadAsync(mission.VoyageId, token).ConfigureAwait(false);
             if (joined != null) await _VoyageCreation.Terms.RequireOwnLineageAsync(caller, joined.LineageId, "Voyage " + joined.Id, token).ConfigureAwait(false);
             (await _VoyageCreation.Terms.SettleAsync(caller, joined, dispatchVessel, token).ConfigureAwait(false)).ApplyTo(mission);
@@ -502,6 +508,8 @@ namespace Armada.Core.Services
             ScratchWorkspaceRequest? workspaceRequest = mission.Workspace;
             if (_ScratchWorkspaces != null) await _ScratchWorkspaces.ValidateRequestAsync(mission, token).ConfigureAwait(false);
             mission = await _Database.Missions.CreateAsync(mission, token).ConfigureAwait(false);
+            if (route.Review != null) await _VoyageCreation.AddReviewAsync(mission, route.Review, token).ConfigureAwait(false);
+            await _VoyageCreation.Router.RecordAsync(mission, route.Advice, token).ConfigureAwait(false);
             if (advice?.SerializedAfterMissionId != null) await EndedDependencyRelease.RecordChainAsync(_Database, mission, token).ConfigureAwait(false);
             if (workspaceRequest != null && _ScratchWorkspaces != null)
             {
@@ -537,6 +545,7 @@ namespace Armada.Core.Services
             }
 
             VoyageCreationService.ApplyAdvice(mission, advice, null, null);
+            mission.RoutingAdvice = route.Advice;
             return mission;
         }
 

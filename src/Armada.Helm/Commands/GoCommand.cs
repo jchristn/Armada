@@ -111,6 +111,7 @@ namespace Armada.Helm.Commands
             AnsiConsole.MarkupLine($"  Missions: [bold]{missions.Count}[/]");
             if (target.Target != null)
                 AnsiConsole.MarkupLine($"  Target:   {Markup.Escape(CaptainTargetText.Describe(target.Target, target.DisplayName))}");
+            voyage.RoutingAdvice?.ForEach(BlackBoxInsightRendering.Routing);
             if (tasks.Count > 1)
             {
                 for (int i = 0; i < tasks.Count; i++)
@@ -160,6 +161,7 @@ namespace Armada.Helm.Commands
                 }).ConfigureAwait(false);
                 if (result?.Mission == null) return 1;
                 AnsiConsole.MarkupLine("[green]Dispatched[/] [bold]" + Markup.Escape(result.Mission.Id) + "[/] (" + workspace.ToString().ToLowerInvariant() + " workspace) " + Markup.Escape(task));
+                BlackBoxInsightRendering.Routing(result.Mission.RoutingAdvice);
             }
 
             await WriteFreezeNoticeAsync().ConfigureAwait(false);

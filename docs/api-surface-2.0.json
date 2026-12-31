@@ -25307,8 +25307,38 @@
           "required": false
         },
         {
+          "name": "duty",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "employee",
+          "type": "string",
+          "required": false
+        },
+        {
           "name": "excludeMissionId",
           "type": "string",
+          "required": false
+        },
+        {
+          "name": "mode",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "ownedPaths",
+          "type": "array<string>",
+          "required": false
+        },
+        {
+          "name": "pipeline",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "standalone",
+          "type": "boolean",
           "required": false
         },
         {
@@ -25320,9 +25350,14 @@
           "name": "vesselId",
           "type": "string",
           "required": true
+        },
+        {
+          "name": "workspaceKind",
+          "type": "string",
+          "required": false
         }
       ],
-      "description": "Before dispatching a mission, preview what it would overlap on a vessel: its likely files (scoped-files directive plus repository paths in the brief that exist in the vessel), the active missions whose files it shares, black box conflict hotspots and directories reserved by active missions, strongest first (at most 50), the mission dispatch would chain it after when the vessel has serializeOverlappingMissions (suggestedDependsOnMissionId), and the brief lint findings. Read-only: nothing is dispatched. dispatch and create_mission return the same warnings as overlapWarnings.",
+      "description": "Before dispatching a mission, preview what it would overlap on a vessel: its likely files (scoped-files directive plus repository paths in the brief that exist in the vessel), the active missions whose files it shares, black box conflict hotspots and directories reserved by active missions, strongest first (at most 50), the mission dispatch would chain it after when the vessel has serializeOverlappingMissions (suggestedDependsOnMissionId), the brief lint findings, and whether the dispatch would reroute the work or warn (routingAdvice). Read-only: nothing is dispatched. dispatch and create_mission return the same as overlapWarnings and routingAdvice.",
       "experimental": false
     },
     {
@@ -25546,6 +25581,11 @@
       "resource": "Pipeline:Read",
       "arguments": [
         {
+          "name": "description",
+          "type": "string",
+          "required": false
+        },
+        {
           "name": "dispatchingEmployee",
           "type": "string",
           "required": false
@@ -25561,12 +25601,32 @@
           "required": false
         },
         {
+          "name": "mode",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "ownedPaths",
+          "type": "array<string>",
+          "required": false
+        },
+        {
           "name": "pipeline",
           "type": "string",
           "required": true
+        },
+        {
+          "name": "pipelineIsDefault",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": false
         }
       ],
-      "description": "Say who would do each stage of a pipeline if it were dispatched now, and why: the employee assigned, the one the stage names, the nearest employee with the duty below the employee that dispatches, a shared employee with the duty, or the built-in one. Changes nothing.",
+      "description": "Say who would do each stage of a pipeline if it were dispatched now, and why: the employee assigned, the one the stage names, the nearest employee with the duty below the employee that dispatches, a shared employee with the duty, or the built-in one. Given a title or description it also says whether the dispatch would reroute the work. Changes nothing.",
       "experimental": false
     },
     {
@@ -62361,6 +62421,22 @@
         },
         {
           "kind": "option",
+          "name": "duty",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "employee",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
           "name": "exclude-mission",
           "short": null,
           "valueKind": "scalar",
@@ -62373,6 +62449,30 @@
           "short": null,
           "valueKind": "flag",
           "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "mode",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "owned-path",
+          "short": null,
+          "valueKind": "vector",
+          "type": "String[]",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "pipeline",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
           "required": false
         },
         {
@@ -64759,6 +64859,18 @@
       "enumValues": [
         "Local",
         "Split"
+      ]
+    },
+    {
+      "key": "dispatchRouting",
+      "type": "enum DispatchRoutingModeEnum (RerouteAndWarn|WarnOnly|Off)",
+      "default": "\"RerouteAndWarn\"",
+      "experimental": false,
+      "enumName": "DispatchRoutingModeEnum",
+      "enumValues": [
+        "RerouteAndWarn",
+        "WarnOnly",
+        "Off"
       ]
     },
     {

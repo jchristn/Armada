@@ -1,7 +1,7 @@
 // Mission and voyage black box DTOs (src/Armada.Core/Models/BlackBox*.cs), camelized by api/client.ts. The REST
 // routes are in src/Armada.Server/Routes/BlackBoxRoutes.cs; the record schema is docs/BLACKBOX_SCHEMA.md.
 
-import type { PageParams, PageReply } from './models.ts';
+import type { Duty, MissionMode, PageParams, PageReply, WorkspaceKind } from './models.ts';
 
 export type BlackBoxSubjectType = 'Mission' | 'Voyage' | 'Unknown';
 export type BlackBoxResolution = 'Open' | 'Resolved' | 'Duplicate' | 'WontFix' | 'ArmadaFixed' | 'Unknown';
@@ -780,6 +780,26 @@ export interface MissionOverlapWarning {
   message: string;
 }
 
+export type RoutingAdviceAction = 'Rerouted' | 'Warned';
+
+/** What the dispatch check found when a mission asks for work of another duty than the one that would do it (RoutingAdvice). */
+export interface RoutingAdvice {
+  action: RoutingAdviceAction;
+  /** The rule that matched, such as operate.script. */
+  ruleId: string;
+  missionId?: string | null;
+  fromEmployee?: string | null;
+  fromDuty?: Duty | null;
+  /** The better employee; null when nobody holds the duty. */
+  toEmployee?: string | null;
+  toEmployeeId?: string | null;
+  toDuty?: Duty | null;
+  /** Who reviews rerouted work, when a review follows it. */
+  reviewEmployee?: string | null;
+  reason: string;
+  message: string;
+}
+
 /** One brief lint finding (BriefLintFinding): BRIEF-DEP-001, BRIEF-NOOP-001, BRIEF-PATH-001, BRIEF-PATH-002. */
 export interface BriefLintFinding {
   ruleId: string;
@@ -810,6 +830,16 @@ export interface MissionOverlapPreviewRequest {
   description?: string | null;
   dependsOnMissionId?: string | null;
   excludeMissionId?: string | null;
+  /** The rest of the dispatch, for its routing advice. */
+  mode?: MissionMode | null;
+  ownedPaths?: string[] | null;
+  /** Employee, duty and pipeline the dispatch names; leave out what it leaves to the default. */
+  employee?: string | null;
+  duty?: Duty | null;
+  pipeline?: string | null;
+  workspaceKind?: WorkspaceKind | null;
+  /** True for a mission created on its own, outside a voyage. */
+  standalone?: boolean;
 }
 
 export interface MissionOverlapPreview {
@@ -826,6 +856,8 @@ export interface MissionOverlapPreview {
   activeMissionsCompared: number;
   activeMissionsTruncated: boolean;
   briefLint?: BriefLintResult | null;
+  /** Where the dispatch would go instead, or who suits it better. */
+  routingAdvice?: RoutingAdvice | null;
 }
 
 /** A soft directory reservation: an active mission working in a conflict hotspot directory. */

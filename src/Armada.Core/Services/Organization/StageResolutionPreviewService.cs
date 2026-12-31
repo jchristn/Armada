@@ -19,6 +19,7 @@ namespace Armada.Core.Services.Organization
         #region Private-Members
 
         private readonly DatabaseDriver _Database;
+        private readonly Armada.Core.Services.Routing.DispatchRouter _Router;
 
         #endregion
 
@@ -28,10 +29,12 @@ namespace Armada.Core.Services.Organization
         /// Instantiate.
         /// </summary>
         /// <param name="database">Database driver.</param>
+        /// <param name="settings">Settings, or null for the defaults.</param>
         /// <exception cref="ArgumentNullException">Thrown when database is null.</exception>
-        public StageResolutionPreviewService(DatabaseDriver database)
+        public StageResolutionPreviewService(DatabaseDriver database, Armada.Core.Settings.ArmadaSettings? settings = null)
         {
             _Database = database ?? throw new ArgumentNullException(nameof(database));
+            _Router = new Armada.Core.Services.Routing.DispatchRouter(database, settings ?? new Armada.Core.Settings.ArmadaSettings());
         }
 
         #endregion
@@ -73,7 +76,27 @@ namespace Armada.Core.Services.Organization
 
             StageEmployeeResolver resolver = new StageEmployeeResolver(_Database);
             StageResolutionPreview preview = new StageResolutionPreview { PipelineId = found.Id, PipelineName = found.Name, DispatchingEmployeeId = dispatcherId };
-            foreach (PipelineStage stage in found.Stages.OrderBy(s => s.Order))
+            List<PipelineStage> stages = found.Stages.OrderBy(s => s.Order).ToList();
+            string? employee = String.IsNullOrWhiteSpace(request.Employee) ? null : request.Employee.Trim();
+            DutyEnum? duty = request.Duty;
+            if (!String.IsNullOrWhiteSpace(request.Title) || !String.IsNullOrWhiteSpace(request.Description))
+            {
+                await resolver.RequireTakesMissionsAsync(tenantId, caller.UserId, employee, token).ConfigureAwait(false);
+                Armada.Core.Services.Routing.DispatchRoute route = await _Router.DecideAsync(new Armada.Core.Services.Routing.DispatchRoutingRequest
+                {
+                    TenantId = tenantId, UserId = caller.UserId, DispatchingEmployeeId = dispatcherId, Title = request.Title, Description = request.Description, Mode = request.Mode,
+                    OwnedPaths = request.OwnedPaths, Employee = employee, Duty = duty, Pipeline = found, PipelineNamed = !request.PipelineIsDefault
+                }, token).ConfigureAwait(false);
+                preview.RoutingAdvice = route.Advice;
+                if (route.Duty.HasValue)
+                {
+                    // The work leaves the pipeline: one stage, or the work and its review.
+                    stages = route.Stages.Count > 0 ? route.Stages : new List<PipelineStage> { new PipelineStage { Order = 1, Duty = route.Duty } };
+                    duty = route.Stages.Count > 0 ? null : route.Duty;
+                }
+            }
+
+            foreach (PipelineStage stage in stages)
             {
                 StageEmployeeResolution resolution;
                 try
@@ -82,8 +105,8 @@ namespace Armada.Core.Services.Organization
                     {
                         TenantId = tenantId,
                         UserId = caller.UserId,
-                        Employee = String.IsNullOrWhiteSpace(request.Employee) ? null : request.Employee.Trim(),
-                        Duty = request.Duty,
+                        Employee = employee,
+                        Duty = duty,
                         Stage = stage,
                         DispatchingEmployeeId = dispatcherId
                     }, token).ConfigureAwait(false);
@@ -91,7 +114,7 @@ namespace Armada.Core.Services.Organization
                 catch (NoEmployeeForDutyException ex)
                 {
                     // The preview says which stage nobody would do; the dispatch is what is refused.
-                    preview.Stages.Add(new StageResolutionLine { Order = stage.Order, Duty = ex.Duty, EmployeeName = stage.EmployeeName, Source = StageEmployeeSourceEnum.None, Explanation = ex.Message });
+                    preview.Stages.Add(new StageResolutionLine { Order = stage.Order, Duty = ex.Duty, EmployeeName = null, Source = StageEmployeeSourceEnum.None, Explanation = ex.Message });
                     continue;
                 }
 
@@ -100,9 +123,10 @@ namespace Armada.Core.Services.Organization
                     Order = stage.Order,
                     Duty = resolution.Duty,
                     EmployeeId = resolution.Employee?.Id,
-                    EmployeeName = resolution.EmployeeName,
+                    // A name that belongs to nobody would read as if somebody did the stage.
+                    EmployeeName = resolution.Employee?.Name,
                     Source = resolution.Source,
-                    Explanation = resolution.Explanation
+                    Explanation = resolution.Employee == null && resolution.EmployeeName != null ? "Nobody" + resolution.Explanation.Substring(resolution.EmployeeName.Length) : resolution.Explanation
                 });
             }
 

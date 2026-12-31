@@ -1,6 +1,8 @@
 namespace Armada.Server.Mcp
 {
     using System;
+    using System.Collections.Generic;
+    using Armada.Core.Enums;
 
     /// <summary>
     /// Arguments of the black box insight MCP tools (preview_mission_overlap, list_vessel_reservations,
@@ -33,6 +35,27 @@ namespace Armada.Server.Mcp
 
         /// <summary>Active mission to leave out (msn_ prefix).</summary>
         public string? ExcludeMissionId { get; set; } = null;
+
+        /// <summary>Mode the mission would have.</summary>
+        public MissionModeEnum? Mode { get; set; } = null;
+
+        /// <summary>Files it may change.</summary>
+        public List<string>? OwnedPaths { get; set; } = null;
+
+        /// <summary>Employee the dispatch would name.</summary>
+        public string? Employee { get; set; } = null;
+
+        /// <summary>Duty the dispatch would name.</summary>
+        public DutyEnum? Duty { get; set; } = null;
+
+        /// <summary>Pipeline the dispatch would name.</summary>
+        public string? Pipeline { get; set; } = null;
+
+        /// <summary>Workspace the mission would have.</summary>
+        public WorkspaceKindEnum? WorkspaceKind { get; set; } = null;
+
+        /// <summary>Whether create_mission would create it.</summary>
+        public bool Standalone { get; set; } = false;
 
         /// <summary>Rule filter.</summary>
         public string? RuleId { get; set; } = null;

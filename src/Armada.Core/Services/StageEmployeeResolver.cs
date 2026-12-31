@@ -75,7 +75,7 @@ namespace Armada.Core.Services
         /// <returns>The decision. A built-in name that matches no employee is kept as a name, with no employee.</returns>
         /// <exception cref="ArgumentNullException">Thrown when request is null.</exception>
         /// <exception cref="ArgumentException">Thrown when no employee has the id or name assigned, the employee assigned is retired, or
-        /// it does not have the duty asked for.</exception>
+        /// it does not have the duty asked for, or all its duties run as turns.</exception>
         /// <exception cref="NoEmployeeForDutyException">Thrown for Research and Triage when nobody who could be chosen has the duty, the built-in employee included.</exception>
         public async Task<StageEmployeeResolution> ResolveAsync(StageEmployeeRequest request, CancellationToken token = default)
         {
@@ -95,9 +95,13 @@ namespace Armada.Core.Services
                     throw new ArgumentException("Employee " + facts.AssignedName + " was not found. List the employees to see their names and ids.", nameof(request));
                 if (facts.Assigned?.Status == EmployeeStatusEnum.Retired)
                     throw new ArgumentException("Employee " + facts.Assigned.Name + " is retired and takes no new work. Choose another employee.", nameof(request));
+                if (facts.Assigned != null) RequireTakesMissions(facts.Assigned);
                 if (facts.Assigned != null && request.Duty.HasValue && !facts.Assigned.Duties.Contains(request.Duty.Value))
                     throw new ArgumentException("Employee " + facts.Assigned.Name + " does not have the duty " + request.Duty.Value + ". It has " + String.Join(", ", facts.Assigned.Duties) + ". Choose one of those, another employee, or add the duty to this one.", nameof(request));
                 facts.AssignedDuty ??= await DutyOfRequestAsync(request, facts, token).ConfigureAwait(false);
+                // An employee that manages and also builds does the mission under a duty that runs as one.
+                if (facts.Assigned != null && Enum.IsDefined(facts.AssignedDuty.Value) && DutyCatalog.For(facts.AssignedDuty.Value).RunsAs == DutyRunKindEnum.Turn && facts.Assigned.Duties.Count > 0)
+                    facts.AssignedDuty = facts.Assigned.Duties.First(d => !Enum.IsDefined(d) || DutyCatalog.For(d).RunsAs != DutyRunKindEnum.Turn);
             }
             else if (request.Stage != null && !request.Duty.HasValue)
             {
@@ -255,6 +259,30 @@ namespace Armada.Core.Services
         #endregion
 
         #region Internal-Methods
+
+        /// <summary>
+        /// Refuse an employee whose duties all run as turns, such as a manager: it does no mission, so a mission that names it
+        /// would go to somebody else.
+        /// </summary>
+        /// <exception cref="ArgumentException">Thrown when the employee takes no missions.</exception>
+        internal static void RequireTakesMissions(Employee employee)
+        {
+            ArgumentNullException.ThrowIfNull(employee);
+            if (employee.Duties.Count == 0 || employee.Duties.Any(d => !Enum.IsDefined(d) || DutyCatalog.For(d).RunsAs != DutyRunKindEnum.Turn)) return;
+            throw new ArgumentException("Employee " + employee.Name + " takes no missions: it has only the duties " + String.Join(", ", employee.Duties)
+                + ", which run as turns. Give it the work with assign_work, or name one of its reports.", "employee");
+        }
+
+        /// <summary>
+        /// Refuse a mission that names an employee that takes no missions, also where a pipeline of several stages would ignore the name.
+        /// </summary>
+        /// <exception cref="ArgumentException">Thrown when the employee takes no missions.</exception>
+        internal async Task RequireTakesMissionsAsync(string? tenantId, string? userId, string? employee, CancellationToken token)
+        {
+            if (String.IsNullOrWhiteSpace(employee)) return;
+            Employee? named = await EmployeeScopeLookup.ReadAsync(_Database, tenantId, employee.Trim(), userId, token).ConfigureAwait(false);
+            if (named != null) RequireTakesMissions(named);
+        }
 
         /// <summary>
         /// The decision for facts already read.

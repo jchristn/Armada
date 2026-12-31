@@ -883,7 +883,8 @@ calls them without a proposal.
   the vessel's active missions, the directories the black box marks as conflict hotspots and the directories active
   missions reserve. The warnings come back as `OverlapWarnings` on `POST /api/v1/missions`, `POST /api/v1/voyages`,
   MCP `create_mission` and `dispatch`. Preview them first with `POST /api/v1/vessels/{id}/overlap-preview` or
-  `preview_mission_overlap`.
+  `preview_mission_overlap`. The preview also says whether the dispatch would go to
+  [another employee](DUTIES.md#dispatch-routing).
 - **Chaining overlapping missions.** Set `serializeOverlappingMissions` on the vessel (REST, `add_vessel`,
   `update_vessel`) and a mission that overlaps an active one is dispatched with `DependsOnMissionId` set to it, so it
   starts after that mission lands. A dependency you set yourself is never replaced. When the mission it waits for fails or
@@ -969,6 +970,7 @@ armada blackbox nearby <entryId> [--max-results N] [--skip N | --continuation-to
 armada blackbox recovery-stats [--rule BBX-LAND-001] [--vessel vsl_...]
 armada voyage cascade <voyageId>              (also: armada blackbox cascade <voyageId>)
 armada vessel overlap-preview <vessel> --brief "<text>" | --brief-file <path|-> [--title] [--depends-on] [--exclude-mission]
+    [--mode] [--owned-path] [--employee] [--duty] [--pipeline]
 armada vessel reservations <vessel>
 armada vessel doctor <vessel> [--window-days 30]
 armada vessel update <vessel> --serialize-overlapping-missions true|false

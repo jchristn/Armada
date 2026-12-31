@@ -407,7 +407,7 @@ export default function PipelineDetail() {
               <CaptainTargetPicker idPrefix="pipeline-run" compact value={runTarget} onChange={setRunTarget} captains={captains} logins={logins}
                 employee={pipeline.stages.slice().sort((a, b) => a.order - b.order)[0]?.employeeName} vesselId={runVesselId || undefined} disabled={running} showValidation={runTargetTried} />
             </div>
-            <DispatchPreview compact vesselId={runVesselId} title={runTitle} description={runDescription} enabled={!running} />
+            <DispatchPreview compact vesselId={runVesselId} title={runTitle} description={runDescription} routing={{ pipeline: pipeline?.name }} enabled={!running} />
             <div className="modal-actions">
               <button type="submit" className="btn btn-primary" disabled={running || !runVesselId} title={t('Create the voyage now. Its first stage mission is queued for a captain right away; this starts real agent work.')}>{running ? t('Launching...') : t('Launch Voyage')}</button>
               <button type="button" className="btn" onClick={() => setShowRun(false)}>{t('Cancel')}</button>

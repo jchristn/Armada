@@ -5,6 +5,7 @@ namespace Armada.Tui.Screens.Operations
     using System.Linq;
     using System.Threading.Tasks;
     using Armada.Client.Localization;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Tui.Services;
 
@@ -38,8 +39,11 @@ namespace Armada.Tui.Screens.Operations
         /// <param name="screen">Screen (calls and the viewer).</param>
         /// <param name="vesselId">Vessel, or null or empty.</param>
         /// <param name="missions">Missions (title, description).</param>
+        /// <param name="pipeline">Pipeline the dispatch names, or null for the default.</param>
+        /// <param name="mode">Mission mode.</param>
+        /// <param name="standalone">True for a mission created on its own.</param>
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
-        public static void Run(OpsScreen screen, string? vesselId, IReadOnlyList<KeyValuePair<string, string>> missions)
+        public static void Run(OpsScreen screen, string? vesselId, IReadOnlyList<KeyValuePair<string, string>> missions, string? pipeline = null, MissionModeEnum mode = MissionModeEnum.Implementation, bool standalone = false)
         {
             if (screen == null) throw new ArgumentNullException(nameof(screen));
             if (missions == null) throw new ArgumentNullException(nameof(missions));
@@ -62,6 +66,9 @@ namespace Armada.Tui.Screens.Operations
                         MissionOverlapPreviewRequest request = new MissionOverlapPreviewRequest();
                         request.Title = Blank(m.Key);
                         request.Description = Blank(m.Value);
+                        request.Pipeline = Blank(pipeline);
+                        request.Mode = mode;
+                        request.Standalone = standalone;
                         MissionOverlapPreview? preview = await c.BlackBoxInsights.PreviewMissionOverlapAsync(vessel, request, t).ConfigureAwait(false);
                         BriefLintResult? lint = preview?.BriefLint;
                         if (lint == null) lint = await LintAsync(c, m, vessel, t).ConfigureAwait(false);
@@ -86,15 +93,16 @@ namespace Armada.Tui.Screens.Operations
         /// <param name="screen">Screen.</param>
         /// <param name="overlaps">Overlap warnings, or null.</param>
         /// <param name="lint">Brief lint findings, or null.</param>
+        /// <param name="routing">Routing advice, or null.</param>
         /// <returns>True when there were warnings.</returns>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="screen"/> is null.</exception>
-        public static bool ShowWarnings(OpsScreen screen, IReadOnlyList<MissionOverlapWarning>? overlaps, IReadOnlyList<BriefLintFinding>? lint)
+        public static bool ShowWarnings(OpsScreen screen, IReadOnlyList<MissionOverlapWarning>? overlaps, IReadOnlyList<BriefLintFinding>? lint, IReadOnlyList<RoutingAdvice>? routing = null)
         {
             if (screen == null) throw new ArgumentNullException(nameof(screen));
-            string? text = BlackBoxInsightText.DispatchWarnings(overlaps, lint, screen.Context.Loc);
+            string? text = BlackBoxInsightText.DispatchWarnings(overlaps, lint, screen.Context.Loc, routing);
             if (text == null) return false;
             int count = (overlaps?.Count ?? 0) + (lint?.Count ?? 0);
-            screen.Toast(NotificationSeverityEnum.Warning, screen.Tr("Dispatched with {{count}} black box warning(s).", LocalizationArgs.Of("count", count)));
+            if (count > 0) screen.Toast(NotificationSeverityEnum.Warning, screen.Tr("Dispatched with {{count}} black box warning(s).", LocalizationArgs.Of("count", count)));
             screen.ShowText(screen.Tr(WarningsTitle), text);
             return true;
         }

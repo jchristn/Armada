@@ -594,6 +594,18 @@ namespace Armada.Core.Models
         public List<BriefLintFinding>? BriefLintWarnings { get; set; } = null;
 
         /// <summary>
+        /// Where the dispatch sent this mission, or should have been sent, because of what its text asks for, or null. Returned by the dispatch responses only; never stored.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public RoutingAdvice? RoutingAdvice { get; set; } = null;
+
+        /// <summary>
+        /// Set by Armada for missions of its own (releases, scaffolds), whose employee is not a matter of their text. Never sent or stored.
+        /// </summary>
+        [JsonIgnore]
+        public bool SkipRoutingCheck { get; set; } = false;
+
+        /// <summary>
         /// The target-branch commit the mission's dock started from (recorded at assignment), or null when unknown.
         /// The base for "what moved on the target since this mission started".
         /// </summary>

@@ -1,6 +1,7 @@
 namespace Armada.Helm.Commands
 {
     using System;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
     using Spectre.Console;
 
@@ -29,6 +30,16 @@ namespace Armada.Helm.Commands
                 AnsiConsole.MarkupLine("  [gold1]" + Markup.Escape(f.Severity.ToString()) + "[/] [bold]" + Markup.Escape(f.RuleId) + "[/]" + Markup.Escape(where) + ": " + Markup.Escape(f.Message));
                 if (!String.IsNullOrEmpty(f.Suggestion)) AnsiConsole.MarkupLine("    [dim]" + Markup.Escape(f.Suggestion!) + "[/]");
             }
+        }
+
+        /// <summary>
+        /// Print where a dispatch was rerouted to, or who suits it better. Nothing for null.
+        /// </summary>
+        /// <param name="advice">Routing advice.</param>
+        public static void Routing(RoutingAdvice? advice)
+        {
+            if (advice == null) return;
+            AnsiConsole.MarkupLine("  " + (advice.Action == RoutingAdviceActionEnum.Rerouted ? "[dodgerblue1]Rerouted:[/] " : "[gold1]Better elsewhere:[/] ") + Markup.Escape(advice.Message));
         }
 
         /// <summary>

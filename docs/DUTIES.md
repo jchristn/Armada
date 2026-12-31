@@ -207,6 +207,59 @@ No check needs a repository. A submission that does not match `ResultSchema` is 
 stage fails a check, the stage runs once more with the errors quoted (`MaxOutputRepairAttempts`), and then fails with
 `InvalidOutput`. A stage with a review gate is not run again: its review shows what failed.
 
+<a id="dispatch-routing"></a>
+## Work sent to the wrong employee
+
+A dispatch that names nobody goes to the default pipeline, and so to the Software Engineer, whatever it asks for. Before a
+mission is created, Armada therefore reads what it asks for and compares that with who would do it.
+
+- **You named nobody** (no employee, no duty, no pipeline) and the work is a clear case of another duty: the whole mission goes to
+  the employee with that duty, as one stage. The default pipeline of the vessel or its fleet does not count as named.
+- **You named an employee, a duty, a pipeline or a verifier:** your choice stays. The answer names the better employee and the reason.
+- **Armada never refuses a dispatch because of this check.** When nobody you may use holds the duty, the default stays, with a warning.
+
+| The mission asks to | Rule | What happens when nobody is named |
+|---|---|---|
+| Build or push container images, run a script, deploy, or look after a server | `operate.images`, `operate.script`, `operate.deploy`, `operate.server` | Goes to `Operate` |
+| Change only Dockerfiles, compose files, CI or Kubernetes files | `operate.files` | Goes to `Operate`, and a `Judge` stage reviews the change |
+| Only add tests | `test.add` | Goes to `Test` |
+| Only fix lint or style | `lint.fix` | Goes to `Lint` |
+| Only write documentation | `document.write` | Goes to `Document` |
+| Review security | `security.review` | Goes to `SecurityReview` |
+| Review usability or accessibility | `usability.review` | Goes to `ReviewUsability` |
+| Answer a research question | `research.question` | Goes to `Research` |
+| Triage items | `triage.items` | Goes to `Triage` |
+| Write requirements | `specify.requirements` | Goes to `Specify` |
+| Review code | `judge.review` | Stays, with a warning. A `Judge` stage reviews the stage before it, and a mission on its own has none |
+| Only make a plan | `plan.only` | Stays, with a warning. A `Plan` stage fans out into more work |
+| Publish a versioned package release | `release.versioned` | Stays, with a warning. Start a [release](PUBLISHING.md#the-release-pipeline) instead |
+| Change code and also push images or deploy | `mixed.build_operate` | Stays, with a warning. Split it into a Build mission and an Operate mission |
+
+**How it decides.** Fixed rules read the title, the brief, the mode and the owned paths. No model is asked, and nothing leaves the
+server. The title counts most. The brief can only confirm it or make it unclear, and decides alone only when the title names no act.
+Code blocks, quotes and the sections on verification, limits and what not to do are ignored. Anything unclear stays software work: `Fix
+the crash when build-all.sh gets no tag` is not rerouted. A read-only mission (Audit or Research) is never sent to a duty that runs or
+writes something. The rules read English only.
+
+**What it cannot do.** The text only picks a duty. The employee is found as if you had named that duty: one you may use, with the same
+permission, approval, captain, fit and workspace checks after it.
+
+**Where it applies.** Every dispatch: REST, MCP, the CLI, chat, planning, fleet actions, standing orders and triggers. A trigger always
+names its pipeline, so it only warns. Later pipeline stages, plan slices that carry a duty, rework, rescues, releases, propagations,
+scaffolding and model evaluations are not checked.
+
+**Where you see it.** The answer to the dispatch carries `RoutingAdvice`, next to the overlap warnings, and so do the
+[previews](EMPLOYEES.md#who-does-a-stage). Each one is also recorded as the event `mission.routing_advice`.
+
+Set `DispatchRouting` in `settings.json`, with `PUT /api/v1/settings`, or on the dashboard under **Settings > Server**, section
+**Reliability and Routing**:
+
+| Value | Effect |
+|---|---|
+| `RerouteAndWarn` (default) | As described above |
+| `WarnOnly` | Never reroutes. Clear cases only warn |
+| `Off` | Does not check |
+
 ## Where duties are used
 
 - An employee holds `Duties`, at least one. See [EMPLOYEES.md](EMPLOYEES.md).

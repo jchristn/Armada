@@ -119,6 +119,7 @@ namespace Armada.Helm.Commands
                 AnsiConsole.MarkupLine($"  [dodgerblue1]Target:[/] {Markup.Escape(CaptainTargetText.Describe(created.CaptainTarget ?? target.Target, target.DisplayName))}");
             if (!string.IsNullOrEmpty(result!.Warning))
                 AnsiConsole.MarkupLine($"  [gold1]Warning:[/] {Markup.Escape(result.Warning)}");
+            BlackBoxInsightRendering.Routing(created.RoutingAdvice);
             AnsiConsole.MarkupLine($"  Run [green]armada watch[/] to monitor progress.");
             return 0;
         }

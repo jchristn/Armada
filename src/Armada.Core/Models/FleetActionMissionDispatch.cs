@@ -36,6 +36,11 @@ namespace Armada.Core.Models
         public string? PipelineId { get; set; } = null;
 
         /// <summary>
+        /// Whether nobody named the pipeline: the runner chose it for a read-only action.
+        /// </summary>
+        public bool PipelineIsDefault { get; set; } = false;
+
+        /// <summary>
         /// Optional employee name.
         /// </summary>
         public string? EmployeeName { get; set; } = null;

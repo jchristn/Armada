@@ -23,7 +23,7 @@ namespace Armada.Core.Models
         public string? EmployeeId { get; set; } = null;
 
         /// <summary>
-        /// Name of that employee, or the name the stage gives when no employee has it.
+        /// Name of that employee, or null when none would.
         /// </summary>
         public string? EmployeeName { get; set; } = null;
 

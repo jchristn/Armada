@@ -47,6 +47,12 @@ namespace Armada.Core.Services
         public EmployeeInboxService? Inbox { get; set; } = null;
 
         /// <summary>
+        /// The routing check of a dispatch, so that a preview of slices a dispatch would reroute fits them to the employee they go to.
+        /// Null leaves them with the default.
+        /// </summary>
+        public Armada.Core.Services.Routing.DispatchRouter? Router { get; set; } = null;
+
+        /// <summary>
         /// The envelope service the check reads employee envelopes through.
         /// </summary>
         public EmployeeEnvelopeService Envelopes { get; }
@@ -111,6 +117,8 @@ namespace Armada.Core.Services
             if (!String.IsNullOrWhiteSpace(request.Executive)) scope.ExecutiveId = (await _Employees.RequireVisibleAsync(caller, request.Executive, token).ConfigureAwait(false)).Id;
             else if (CallerKinds.IsRun(caller)) scope.ExecutiveId = caller.EmployeeId;
 
+            // The slices of a Plan stage fan out as planned; those of a conversation are dispatched, and a dispatch may reroute one.
+            if (String.IsNullOrEmpty(caller.MissionId) && Router != null && scope.Vessel != null) await RouteSlicesAsync(scope, request.Plan, token).ConfigureAwait(false);
             PlanFitReport report = await CheckAsync(scope, request.Plan, token).ConfigureAwait(false);
             AddContractErrors(request.Plan, report);
             Summarize(report);
@@ -597,6 +605,18 @@ namespace Armada.Core.Services
         #endregion
 
         #region Private-Methods
+
+        private async Task RouteSlicesAsync(PlanFitScope scope, ArchitectPlan plan, CancellationToken token)
+        {
+            foreach (ArchitectPlanMission slice in plan.Missions.Where(m => String.IsNullOrWhiteSpace(m.Duty) && String.IsNullOrWhiteSpace(m.Employee) && String.IsNullOrWhiteSpace(m.Verifier)))
+            {
+                Armada.Core.Services.Routing.DispatchRoute route = await Router!.DecideAsync(new Armada.Core.Services.Routing.DispatchRoutingRequest
+                {
+                    TenantId = scope.TenantId, UserId = scope.OwnerUserId, DispatchingEmployeeId = scope.ExecutiveId, Title = slice.Title, Description = slice.Description, OwnedPaths = slice.OwnedPaths
+                }, token).ConfigureAwait(false);
+                if (route.Duty.HasValue) slice.Duty = route.Duty.Value.ToString();
+            }
+        }
 
         // An employee as the stage resolver will see it: another person's private one is not there.
         private async Task<Employee?> ReadNamedAsync(PlanFitScope scope, string reference, CancellationToken token)

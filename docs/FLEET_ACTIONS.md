@@ -32,6 +32,8 @@ Concurrency means something different here. A captain voyage can take an hour, s
 
 The `Employee` field (Mission actions) is applied at dispatch. Without a pipeline, each vessel's mission runs as a single stage with that employee; the vessel and fleet default pipelines are skipped, because naming an employee is an explicit choice. With a single-stage pipeline, the employee replaces the stage's employee and the stage's review settings still apply. A multi-stage pipeline decides its own employees, and `Employee` is ignored. Use a pipeline when you need a particular employee sequence.
 
+An action that names neither an employee nor a pipeline and clearly asks for other work than software, such as running a script, goes to the employee with that duty instead of the default pipeline. The event `mission.routing_advice` of the mission says so. See [DUTIES.md](DUTIES.md#dispatch-routing).
+
 ## Templates
 
 Command text, prompt templates, and applicability checks are rendered per vessel from a small, fixed set of variables. There is no expression language and no code execution, just substitution.

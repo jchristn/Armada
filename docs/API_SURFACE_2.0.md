@@ -34,7 +34,7 @@ Client contract version: `2.1` (reported as `ContractVersion` by
 | WebSocket commands | 748 | 0 |
 | WebSocket event types | 119 | 0 |
 | CLI commands | 352 | 0 |
-| Settings keys | 566 | 12 |
+| Settings keys | 567 | 12 |
 | A2A protocol endpoints | 15 | 0 |
 
 ## REST API
@@ -1220,13 +1220,13 @@ Arguments are camelCase; `*` marks a required argument. See [MCP_API.md](MCP_API
 | `preview_freeze` | Authenticated | `scope*: string`, `scopeId: string`, `tenantId: string` |  |
 | `preview_hire` | Authenticated | `authority: array<object>`, `captainPriorities: array<object>`, `defaultCaptainId: string`, `description: string`, `duties: array<string>`, `instructions: string`, `name*: string`, `parentEmployeeId: string`, `promptTemplateName: string`, `reason: string`, `templateId: string`, `title: string` |  |
 | `preview_manifest` | Authenticated | `grantAuthority: boolean`, `manifest*: string`, `only: array<string>` |  |
-| `preview_mission_overlap` | Authenticated | `dependsOnMissionId: string`, `description: string`, `excludeMissionId: string`, `title: string`, `vesselId*: string` |  |
+| `preview_mission_overlap` | Authenticated | `dependsOnMissionId: string`, `description: string`, `duty: string`, `employee: string`, `excludeMissionId: string`, `mode: string`, `ownedPaths: array<string>`, `pipeline: string`, `standalone: boolean`, `title: string`, `vesselId*: string`, `workspaceKind: string` |  |
 | `preview_move` | Authenticated | `employeeId*: string`, `managerId: string`, `ownerUserId: string`, `reason: string` |  |
 | `preview_release` | Authenticated | `employeeId: string`, `vesselId*: string` |  |
 | `preview_retire` | Authenticated | `employeeId*: string`, `reason: string`, `successorId: string` |  |
 | `preview_retune` | Authenticated | `additionalInstructions: string`, `confirmationMessageId: string`, `duties: array<string>`, `employeeId*: string`, `evidence: array<string>`, `fleetId: string`, `instructions: string`, `promptTemplateName: string`, `reason: string`, `routing: object`, `skillIds: array<string>`, `trial: object`, `turnSettings: object`, `vesselId: string` |  |
 | `preview_secret_grant` | Authenticated | `delegable: boolean`, `deliveryMode: string`, `employeeId*: string`, `expiresUtc: string`, `fileName: string`, `harborId: string`, `scopes*: array<object>`, `secret*: string`, `sourceGrantId: string`, `toolServerId: string`, `variableName: string` |  |
-| `preview_stage_resolution` | Authenticated | `dispatchingEmployee: string`, `duty: string`, `employeeId: string`, `pipeline*: string` |  |
+| `preview_stage_resolution` | Authenticated | `description: string`, `dispatchingEmployee: string`, `duty: string`, `employeeId: string`, `mode: string`, `ownedPaths: array<string>`, `pipeline*: string`, `pipelineIsDefault: boolean`, `title: string` |  |
 | `preview_vessel_scaffold` | Authenticated | `account*: string`, `defaultBranch: string`, `description: string`, `fleetId*: string`, `instructions: string`, `name*: string`, `template: string`, `visibility: string` |  |
 | `preview_workflow_profile` | Authenticated | `vesselId*: string`, `workflowProfileId: string` |  |
 | `probe_registry` | Authenticated | `registryId*: string` |  |
@@ -1845,7 +1845,7 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada vessel history` | `<vessel>*` | `--all`, `--before`, `--branch\|-b`, `--from`, `--heatmap`, `--json`, `--limit\|-n`, `--profile`, `--server`, `--to`, `--token`, `--verbose` |
 | `armada vessel import` | `<paths>` | `--apply`, `--captain`, `--categorize`, `--depth`, `--dry-run`, `--fleet\|-f`, `--json`, `--profile`, `--prompt-file`, `--root\|-r`, `--server`, `--token`, `--verbose`, `--yes\|-y` |
 | `armada vessel list` |  | `--continuation-token`, `--fleet\|-f`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada vessel overlap-preview` | `<vessel>*` | `--brief`, `--brief-file`, `--depends-on`, `--exclude-mission`, `--json`, `--profile`, `--server`, `--title`, `--token`, `--verbose` |
+| `armada vessel overlap-preview` | `<vessel>*` | `--brief`, `--brief-file`, `--depends-on`, `--duty`, `--employee`, `--exclude-mission`, `--json`, `--mode`, `--owned-path`, `--pipeline`, `--profile`, `--server`, `--title`, `--token`, `--verbose` |
 | `armada vessel remove` | `<vessel>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose`, `--yes\|-y` |
 | `armada vessel reservations` | `<vessel>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
 | `armada vessel scaffold` | `<account/name>*` | `--branch\|-b`, `--description\|-d`, `--dry-run`, `--fleet\|-f`, `--instructions-file`, `--json`, `--profile`, `--server`, `--template\|-t`, `--token`, `--verbose`, `--visibility` |
@@ -2007,6 +2007,7 @@ install with the home directory written as `~`; defaults are not frozen (see COM
 | `databasePath` | string | `"~/.armada/armada.db"` |  |
 | `defaultRuntime` | string | `null` |  |
 | `deploymentMode` | enum DeploymentModeEnum (Local\|Split) | `"Local"` | experimental |
+| `dispatchRouting` | enum DispatchRoutingModeEnum (RerouteAndWarn\|WarnOnly\|Off) | `"RerouteAndWarn"` |  |
 | `docksDirectory` | string | `"~/.armada/docks"` |  |
 | `evaluation` | object |  |  |
 | `evaluation.batteryDirectory` | string | `null` |  |

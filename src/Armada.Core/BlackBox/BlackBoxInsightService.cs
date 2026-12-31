@@ -75,7 +75,9 @@ namespace Armada.Core.BlackBox
             Vessel vessel = await ReadVesselAsync(caller, vesselId, token).ConfigureAwait(false);
             MissionOverlapPreviewRequest r = request ?? new MissionOverlapPreviewRequest();
             if (String.IsNullOrWhiteSpace(r.Title) && String.IsNullOrWhiteSpace(r.Description)) throw new ArgumentException("Give the mission's title or description.");
-            return await _Analyzer.PreviewAsync(vessel, r.Title, r.Description, Blank(r.DependsOnMissionId), Blank(r.ExcludeMissionId), token).ConfigureAwait(false);
+            MissionOverlapPreview preview = await _Analyzer.PreviewAsync(vessel, r.Title, r.Description, Blank(r.DependsOnMissionId), Blank(r.ExcludeMissionId), token).ConfigureAwait(false);
+            preview.RoutingAdvice = await PreviewRoutingAsync(caller, vessel, r, token).ConfigureAwait(false);
+            return preview;
         }
 
         /// <summary>
@@ -656,6 +658,44 @@ namespace Armada.Core.BlackBox
         #endregion
 
         #region Private-Methods
+
+        // The same question the dispatch asks, with the pipeline it would run.
+        private async Task<RoutingAdvice?> PreviewRoutingAsync(AuthContext caller, Vessel vessel, MissionOverlapPreviewRequest request, CancellationToken token)
+        {
+            bool personNamed = !String.IsNullOrWhiteSpace(request.Employee) || request.Duty.HasValue;
+            string? named = Blank(request.Pipeline);
+            Pipeline? pipeline = null;
+            if (!request.Standalone)
+            {
+                if (named != null)
+                {
+                    pipeline = await _Database.Pipelines.ReadAsync(named, token).ConfigureAwait(false) ?? await _Database.Pipelines.ReadByNameAsync(named, token).ConfigureAwait(false);
+                    if (pipeline == null || !ScopedVisibility.CanView(caller, pipeline.Scope, pipeline.TenantId, pipeline.UserId)) throw new KeyNotFoundException("Pipeline not found: " + named + ".");
+                }
+                else if (!personNamed)
+                {
+                    Fleet? fleet = String.IsNullOrEmpty(vessel.FleetId) ? null : await _Database.Fleets.ReadAsync(vessel.FleetId, token).ConfigureAwait(false);
+                    pipeline = String.IsNullOrEmpty(vessel.DefaultPipelineId) ? null : await _Database.Pipelines.ReadAsync(vessel.DefaultPipelineId, token).ConfigureAwait(false);
+                    if (pipeline == null && !String.IsNullOrEmpty(fleet?.DefaultPipelineId)) pipeline = await _Database.Pipelines.ReadAsync(fleet.DefaultPipelineId, token).ConfigureAwait(false);
+                }
+            }
+
+            return (await new Armada.Core.Services.Routing.DispatchRouter(_Database, _Settings, _Logging).DecideAsync(new Armada.Core.Services.Routing.DispatchRoutingRequest
+            {
+                TenantId = vessel.TenantId,
+                UserId = caller.UserId,
+                DispatchingEmployeeId = Armada.Core.Authorization.CallerKinds.IsRun(caller) ? caller.EmployeeId : null,
+                Title = request.Title,
+                Description = request.Description,
+                Mode = request.Mode,
+                OwnedPaths = request.OwnedPaths,
+                WorkspaceKind = request.WorkspaceKind,
+                Employee = Blank(request.Employee),
+                Duty = request.Duty,
+                Pipeline = pipeline,
+                PipelineNamed = pipeline != null && named != null
+            }, token).ConfigureAwait(false)).Advice;
+        }
 
         private static void RequireCaller(AuthContext caller)
         {

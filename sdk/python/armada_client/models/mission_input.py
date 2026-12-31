@@ -28,6 +28,7 @@ if TYPE_CHECKING:
     from ..models.mission_overlap_warning_input import MissionOverlapWarningInput
     from ..models.mission_playbook_snapshot_input import MissionPlaybookSnapshotInput
     from ..models.mission_wait_interval_input import MissionWaitIntervalInput
+    from ..models.routing_advice_input import RoutingAdviceInput
     from ..models.runtime_activity_input import RuntimeActivityInput
     from ..models.scratch_workspace_request_input import ScratchWorkspaceRequestInput
     from ..models.selected_playbook_input import SelectedPlaybookInput
@@ -124,6 +125,7 @@ _WIRE_NAMES = camel_names(
     "LastBlackBoxEntryId",
     "OverlapWarnings",
     "BriefLintWarnings",
+    "RoutingAdvice",
     "StartCommit",
     "WaitForVoyageWorkers",
     "RequiresReview",
@@ -238,6 +240,7 @@ class MissionInput:
         last_black_box_entry_id (None | str | Unset):
         overlap_warnings (list[MissionOverlapWarningInput] | None | Unset):
         brief_lint_warnings (list[BriefLintFindingInput] | None | Unset):
+        routing_advice (None | RoutingAdviceInput | Unset):
         start_commit (None | str | Unset):
         wait_for_voyage_workers (bool | Unset):
         requires_review (bool | Unset):
@@ -347,6 +350,7 @@ class MissionInput:
     last_black_box_entry_id: None | str | Unset = UNSET
     overlap_warnings: list[MissionOverlapWarningInput] | None | Unset = UNSET
     brief_lint_warnings: list[BriefLintFindingInput] | None | Unset = UNSET
+    routing_advice: None | RoutingAdviceInput | Unset = UNSET
     start_commit: None | str | Unset = UNSET
     wait_for_voyage_workers: bool | Unset = UNSET
     requires_review: bool | Unset = UNSET
@@ -372,6 +376,7 @@ class MissionInput:
     def to_dict(self) -> dict[str, Any]:
         from ..models.captain_target_input import CaptainTargetInput  # noqa: PLC0415
         from ..models.mission_assignment_blocker_input import MissionAssignmentBlockerInput  # noqa: PLC0415
+        from ..models.routing_advice_input import RoutingAdviceInput  # noqa: PLC0415
         from ..models.runtime_activity_input import RuntimeActivityInput  # noqa: PLC0415
         from ..models.scratch_workspace_request_input import ScratchWorkspaceRequestInput  # noqa: PLC0415
         from ..models.worker_envelope_input import WorkerEnvelopeInput  # noqa: PLC0415
@@ -845,6 +850,14 @@ class MissionInput:
         else:
             brief_lint_warnings = self.brief_lint_warnings
 
+        routing_advice: dict[str, Any] | None | Unset
+        if isinstance(self.routing_advice, Unset):
+            routing_advice = UNSET
+        elif isinstance(self.routing_advice, RoutingAdviceInput):
+            routing_advice = self.routing_advice.to_dict()
+        else:
+            routing_advice = self.routing_advice
+
         start_commit: None | str | Unset
         if isinstance(self.start_commit, Unset):
             start_commit = UNSET
@@ -1153,6 +1166,8 @@ class MissionInput:
             field_dict["OverlapWarnings"] = overlap_warnings
         if brief_lint_warnings is not UNSET:
             field_dict["BriefLintWarnings"] = brief_lint_warnings
+        if routing_advice is not UNSET:
+            field_dict["RoutingAdvice"] = routing_advice
         if start_commit is not UNSET:
             field_dict["StartCommit"] = start_commit
         if wait_for_voyage_workers is not UNSET:
@@ -1205,6 +1220,7 @@ class MissionInput:
         from ..models.mission_overlap_warning_input import MissionOverlapWarningInput  # noqa: PLC0415
         from ..models.mission_playbook_snapshot_input import MissionPlaybookSnapshotInput  # noqa: PLC0415
         from ..models.mission_wait_interval_input import MissionWaitIntervalInput  # noqa: PLC0415
+        from ..models.routing_advice_input import RoutingAdviceInput  # noqa: PLC0415
         from ..models.runtime_activity_input import RuntimeActivityInput  # noqa: PLC0415
         from ..models.scratch_workspace_request_input import ScratchWorkspaceRequestInput  # noqa: PLC0415
         from ..models.selected_playbook_input import SelectedPlaybookInput  # noqa: PLC0415
@@ -1993,6 +2009,23 @@ class MissionInput:
 
         brief_lint_warnings = _parse_brief_lint_warnings(d.pop("BriefLintWarnings", UNSET))
 
+        def _parse_routing_advice(data: object) -> None | RoutingAdviceInput | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                routing_advice_type_0 = RoutingAdviceInput.from_dict(data)
+
+                return routing_advice_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | RoutingAdviceInput | Unset, data)
+
+        routing_advice = _parse_routing_advice(d.pop("RoutingAdvice", UNSET))
+
         def _parse_start_commit(data: object) -> None | str | Unset:
             if data is None:
                 return data
@@ -2318,6 +2351,7 @@ class MissionInput:
             last_black_box_entry_id=last_black_box_entry_id,
             overlap_warnings=overlap_warnings,
             brief_lint_warnings=brief_lint_warnings,
+            routing_advice=routing_advice,
             start_commit=start_commit,
             wait_for_voyage_workers=wait_for_voyage_workers,
             requires_review=requires_review,

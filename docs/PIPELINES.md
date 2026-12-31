@@ -175,6 +175,11 @@ ResolvePipelineAsync(pipelineId, vessel)
     |  Checks: explicit param -> vessel default -> fleet default -> null
     |
     v
+DispatchRouter.DecideAsync(mission), for each mission
+    |  Names nobody and clearly belongs to another duty: leaves the default pipeline and runs as one stage
+    |  Named somebody: keeps the choice, with a warning
+    |
+    v
 Is pipeline null or a single Build stage?
     |-- YES --> Standard dispatch (one Build mission per description)
     |-- NO  --> Multi-stage pipeline dispatch
@@ -240,6 +245,11 @@ replaces the stage employee.
 
 4. Return null (falls back to WorkerOnly behavior)
 ```
+
+**Work that belongs to another duty:** a default pipeline applies only to work that suits it. A mission that names no employee, duty or
+pipeline and clearly asks for other work, such as running a script, runs as one stage with the employee that has that duty. A pipeline
+you name always runs, with a warning in `RoutingAdvice`. In a dispatch with several missions, each one is decided on its own. See
+[DUTIES.md](DUTIES.md#dispatch-routing).
 
 **Unknown explicit pipeline:** a `pipelineId` or `pipeline` that matches no pipeline is an error, not a fallback. `POST /api/v1/voyages` returns `404 Not Found` (`Error: NotFound`), the MCP `dispatch` tool returns an `InvalidArgument` error with code `PipelineNotFound`, and a Mission fleet action skips the vessel with `DispatchRejected`. The vessel and fleet defaults apply only when no pipeline is named.
 

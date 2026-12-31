@@ -577,6 +577,7 @@ async function voyageForm(store: OpsStore, details: DetailPanelManager): Promise
       // The voyage's CaptainTarget is the default for every mission that names neither a target nor a captain.
       const request = { title: values.title.trim(), description: values.description?.trim() || undefined, vesselId: values.vesselId, missions, ...(captainTarget ? { captainTarget } : {}) };
       const voyage = await createVoyage(request as Parameters<typeof createVoyage>[0]);
+      for (const advice of voyage.routingAdvice ?? []) void vscode.window.showWarningMessage(`Armada: ${advice.message}`);
       return { result: voyage.id };
     } catch (err) {
       return { error: describeError(err) };

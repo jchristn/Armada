@@ -11,6 +11,7 @@ namespace Armada.Core.Services
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Interfaces;
+    using Armada.Core.Services.Routing;
     using Armada.Core.Settings;
     using SyslogLogging;
 
@@ -60,6 +61,11 @@ namespace Armada.Core.Services
         /// </summary>
         public PlanFitService PlanFit { get; }
 
+        /// <summary>
+        /// Finds missions meant for another employee than the one that would do them.
+        /// </summary>
+        public DispatchRouter Router { get; }
+
         #endregion
 
         #region Private-Members
@@ -97,6 +103,7 @@ namespace Armada.Core.Services
             Lineages = (missions as MissionService)?.Lineages ?? new LineageContext(database, settings, logging);
             Terms = new DispatchTermsService(database, settings);
             PlanFit = new PlanFitService(database, settings.Concurrency.MaxHierarchyDepth);
+            Router = new DispatchRouter(database, settings, logging);
         }
 
         #endregion
@@ -259,6 +266,61 @@ namespace Armada.Core.Services
             }
         }
 
+        /// <summary>
+        /// Where a mission created on its own goes. A rerouted one gets its employee and duty here.
+        /// </summary>
+        internal async Task<DispatchRoute> RouteMissionAsync(AuthContext? caller, Mission mission, CancellationToken token)
+        {
+            if (mission.IsEvaluation || mission.SkipRoutingCheck) return new DispatchRoute();
+            string? dispatcherId = caller != null && Armada.Core.Authorization.CallerKinds.IsRun(caller) ? caller.EmployeeId : null;
+            DispatchRoute route = await Router.DecideAsync(new DispatchRoutingRequest
+            {
+                TenantId = mission.TenantId,
+                UserId = mission.UserId,
+                DispatchingEmployeeId = dispatcherId,
+                Title = mission.Title,
+                Description = mission.Description,
+                Mode = mission.Mode,
+                OwnedPaths = String.IsNullOrEmpty(mission.OwnedPathsJson) ? null : System.Text.Json.JsonSerializer.Deserialize<List<string>>(mission.OwnedPathsJson),
+                WorkspaceKind = mission.WorkspaceKind,
+                Employee = mission.EmployeeId ?? mission.EmployeeName,
+                Duty = mission.Duty,
+                CanBeReviewed = String.IsNullOrEmpty(mission.ParentMissionId)
+            }, token).ConfigureAwait(false);
+            if (route.Advice != null) route.Advice.MissionId = mission.Id;
+            if (route.Duty.HasValue)
+            {
+                StageEmployeeResolution resolution = await new StageEmployeeResolver(_Database).ResolveAsync(new StageEmployeeRequest
+                {
+                    TenantId = mission.TenantId, UserId = mission.UserId, Duty = route.Duty, DispatchingEmployeeId = dispatcherId
+                }, token).ConfigureAwait(false);
+                resolution.ApplyTo(mission);
+            }
+
+            return route;
+        }
+
+        /// <summary>
+        /// Create the review of a rerouted mission, in the mission's voyage, before the mission can start.
+        /// </summary>
+        internal async Task AddReviewAsync(Mission mission, PipelineStage stage, CancellationToken token)
+        {
+            StageEmployeeResolution reviewer = await new StageEmployeeResolver(_Database).ResolveAsync(new StageEmployeeRequest
+            {
+                TenantId = mission.TenantId, UserId = mission.UserId, Stage = stage
+            }, token).ConfigureAwait(false);
+            string title = mission.Title.Length > 60 ? mission.Title.Substring(0, 60).TrimEnd() + "..." : mission.Title;
+            Mission review = new Mission("[" + reviewer.EmployeeName + "] " + title, mission.Description)
+            {
+                TenantId = mission.TenantId, UserId = mission.UserId, VoyageId = mission.VoyageId, VesselId = mission.VesselId, DependsOnMissionId = mission.Id,
+                Mode = mission.Mode, WorkspaceKind = mission.WorkspaceKind, OwnedPathsJson = mission.OwnedPathsJson, ReviewDenyAction = stage.ReviewDenyAction
+            };
+            reviewer.ApplyTo(review);
+            LineageContext.Inherit(mission, new List<Mission> { review });
+            await _Database.Missions.CreateAsync(review, token).ConfigureAwait(false);
+            _Logging.Info(_Header + "created mission " + review.Id + " to review rerouted mission " + mission.Id);
+        }
+
         internal static void ApplyAdvice(Mission mission, MissionDispatchAdvice? advice, List<MissionOverlapWarning>? voyageWarnings, List<BriefLintFinding>? voyageLint)
         {
             if (advice == null) return;
@@ -385,6 +447,15 @@ namespace Armada.Core.Services
 
             // Pipeline: explicit, else vessel default, else fleet default, else one Worker stage. When no pipeline is named
             // and every mission names its own employee (a Mission fleet action), each runs as one stage with that employee.
+            StageEmployeeResolver employees = new StageEmployeeResolver(_Database);
+            string? dispatcherId = caller != null && Armada.Core.Authorization.CallerKinds.IsRun(caller) ? caller.EmployeeId : null;
+            foreach (MissionDescription described in missions)
+                await employees.RequireTakesMissionsAsync(vessel.TenantId, caller?.UserId ?? vessel.UserId, described.Employee, token).ConfigureAwait(false);
+            // Work that names nobody and clearly belongs to another duty is given that duty here, so everything below treats it
+            // as if the caller had named it.
+            List<DispatchRoute> routes = await RouteAsync(caller, request, vessel, missions, pipelineId, dispatcherId, token).ConfigureAwait(false);
+            missions = missions.Select((md, index) => routes[index].Duty.HasValue ? md.WithDuty(routes[index].Duty!.Value) : md).ToList();
+            if (request.PipelineIsDefault && routes.Count > 0 && routes.All(r => r.Duty.HasValue)) pipelineId = null;
             bool employeeDispatch = String.IsNullOrWhiteSpace(pipelineId) && missions.All(md => !String.IsNullOrWhiteSpace(md.Employee) || md.Duty.HasValue);
             Pipeline? pipeline = employeeDispatch ? null : await ResolvePipelineAsync(pipelineId, vessel, token).ConfigureAwait(false);
             if (Armada.Core.Services.Releases.ReleasePipeline.Is(pipeline)) throw new ArgumentException(Armada.Core.Services.Releases.ReleasePipeline.DispatchRefusal, nameof(request));
@@ -394,26 +465,29 @@ namespace Armada.Core.Services
             // given, whose employee a description may override. Otherwise every description becomes a chain of stages.
             bool staged = stages.Count > 1 || (stages.Count == 1 && DutyResolver.Of(stages[0]!) != DutyEnum.Build);
             if (!staged && stages.Count == 0) stages.Add(null);
+            // A rerouted mission leaves the pipeline of the others and runs as one stage, or as the work and its review.
+            List<PipelineStage?> single = new List<PipelineStage?> { null };
+            List<List<PipelineStage?>> stagesOf = routes.Select(r => !r.Duty.HasValue ? stages : r.Stages.Count == 0 ? single : r.Stages.Select(s => (PipelineStage?)s).ToList()).ToList();
+            List<bool> stagedOf = routes.Select(r => r.Duty.HasValue ? r.Stages.Count > 0 : staged).ToList();
 
             // Who does each stage is decided before anything is written, so an employee that cannot take the work creates
             // nothing. The stages of a multi-stage pipeline decide their own employees.
-            StageEmployeeResolver employees = new StageEmployeeResolver(_Database);
-            string? dispatcherId = caller != null && Armada.Core.Authorization.CallerKinds.IsRun(caller) ? caller.EmployeeId : null;
             if (pipeline != null && pipeline.IsComposed)
                 await Armada.Core.Services.Routing.PipelineComposer.RequireRunnableAsync(employees, pipeline, vessel.TenantId, caller?.UserId ?? vessel.UserId, caller?.EmployeeId, token).ConfigureAwait(false);
             Dictionary<string, StageEmployeeResolution> resolved = new Dictionary<string, StageEmployeeResolution>(StringComparer.Ordinal);
-            foreach (MissionDescription described in missions)
+            for (int index = 0; index < missions.Count; index++)
             {
-                foreach (PipelineStage? stage in stages)
+                MissionDescription described = missions[index];
+                foreach (PipelineStage? stage in stagesOf[index])
                 {
-                    string key = EmployeeKey(described, stage, staged);
+                    string key = EmployeeKey(described, stage, stagedOf[index]);
                     if (resolved.ContainsKey(key)) continue;
                     resolved[key] = await employees.ResolveAsync(new StageEmployeeRequest
                     {
                         TenantId = vessel.TenantId,
                         UserId = caller?.UserId ?? vessel.UserId,
-                        Employee = staged ? null : described.Employee,
-                        Duty = staged ? null : described.Duty,
+                        Employee = stagedOf[index] ? null : described.Employee,
+                        Duty = stagedOf[index] ? null : described.Duty,
                         Stage = stage,
                         DispatchingEmployeeId = dispatcherId
                     }, token).ConfigureAwait(false);
@@ -422,11 +496,13 @@ namespace Armada.Core.Services
 
             // A workspace request that cannot be met creates nothing either.
             ScratchWorkspaceService scratch = new ScratchWorkspaceService(_Database, _Settings, _Logging);
-            foreach (MissionDescription described in missions.Where(m => m.Workspace != null))
+            for (int index = 0; index < missions.Count; index++)
             {
+                MissionDescription described = missions[index];
+                if (described.Workspace == null) continue;
                 await scratch.ValidateRequestAsync(new Mission(described.Title, described.Description)
                 {
-                    TenantId = vessel.TenantId, WorkspaceKind = described.WorkspaceKind, Workspace = described.Workspace, EmployeeId = resolved[EmployeeKey(described, stages[0], staged)].Employee?.Id
+                    TenantId = vessel.TenantId, WorkspaceKind = described.WorkspaceKind, Workspace = described.Workspace, EmployeeId = resolved[EmployeeKey(described, stagesOf[index][0], stagedOf[index])].Employee?.Id
                 }, token).ConfigureAwait(false);
             }
 
@@ -436,7 +512,7 @@ namespace Armada.Core.Services
             for (int index = 0; index < missions.Count; index++)
             {
                 DutyEnum sliceDuty = missions[index].Duty ?? DutyEnum.Build;
-                StageEmployeeResolution? own = stages.Select(stage => resolved[EmployeeKey(missions[index], stage, staged)]).FirstOrDefault(r => !staged || r.Duty == sliceDuty);
+                StageEmployeeResolution? own = stagesOf[index].Select(stage => resolved[EmployeeKey(missions[index], stage, stagedOf[index])]).FirstOrDefault(r => !stagedOf[index] || r.Duty == sliceDuty);
                 if (own?.Employee == null) continue;
                 // Others may stand for the work only when the duty found the employee, not when someone named it.
                 bool byDuty = own.Source == StageEmployeeSourceEnum.Subtree || own.Source == StageEmployeeSourceEnum.Shared;
@@ -459,7 +535,7 @@ namespace Armada.Core.Services
             voyage.MaxArchitectSlices = pipeline?.MaxArchitectSlices;
             voyage.MaxParallelSlices = pipeline?.MaxParallelSlices;
             voyage.PipelineId = pipeline?.Id;
-            LineagePosition position = await AttachAsync(caller, voyage, request, missions.Count * stages.Count, token).ConfigureAwait(false);
+            LineagePosition position = await AttachAsync(caller, voyage, request, stagesOf.Sum(s => s.Count), token).ConfigureAwait(false);
             LineageContext.Apply(position, voyage);
             DispatchTerms terms = await Terms.SettleAsync(caller, voyage, vessel, token).ConfigureAwait(false);
             terms.ApplyTo(voyage);
@@ -480,12 +556,14 @@ namespace Armada.Core.Services
                 List<MissionOverlapWarning> voyageWarnings = new List<MissionOverlapWarning>();
                 List<BriefLintFinding> voyageLint = new List<BriefLintFinding>();
                 List<DispatchAssignment> assigned = new List<DispatchAssignment>();
+                List<Mission> advised = new List<Mission>();
                 for (int index = 0; index < missions.Count; index++)
                 {
                     MissionDescription md = missions[index];
                     string baseTitle = md.Title.Length > 60 ? md.Title.Substring(0, 60).TrimEnd() + "..." : md.Title;
                     string? previousMissionId = null;
-                    foreach (PipelineStage? stage in stages)
+                    staged = stagedOf[index];
+                    foreach (PipelineStage? stage in stagesOf[index])
                     {
                         bool first = previousMissionId == null;
                         StageEmployeeResolution resolution = resolved[EmployeeKey(md, stage, staged)];
@@ -561,6 +639,12 @@ namespace Armada.Core.Services
                             if (advice?.SerializedAfterMissionId != null) overlapChained.Add(mission);
                             roots[index] = mission;
                             firstStages.Add(mission);
+                            mission.RoutingAdvice = routes[index].Advice;
+                            if (mission.RoutingAdvice != null)
+                            {
+                                mission.RoutingAdvice.MissionId = mission.Id;
+                                advised.Add(mission);
+                            }
                         }
 
                         chain.Add(mission);
@@ -572,13 +656,14 @@ namespace Armada.Core.Services
 
                 await _Database.Missions.CreateChainAsync(chain, Array.Empty<MissionDependencyUpdate>(), token).ConfigureAwait(false);
                 CrashPoints.Hit(CrashPointNames.VoyageMissionCreated);
+                foreach (Mission mission in advised) await Router.RecordAsync(mission, mission.RoutingAdvice, token).ConfigureAwait(false);
                 foreach (Mission mission in overlapChained) await EndedDependencyRelease.RecordChainAsync(_Database, mission, token).ConfigureAwait(false);
                 foreach (Mission mission in chain)
                 {
                     if (mission.Workspace != null) await scratch.RecordRequestAsync(mission, token).ConfigureAwait(false);
                     await PersistMissionPlaybooksAsync(mission, voyage.SelectedPlaybooks, token).ConfigureAwait(false);
                     _Logging.Info(_Header + "created mission " + mission.Id + ": " + mission.Title
-                        + (staged ? " (employee " + mission.EmployeeName + (String.IsNullOrEmpty(mission.DependsOnMissionId) ? "" : ", depends on " + mission.DependsOnMissionId) + ")" : ""));
+                        + (mission.EmployeeName != null ? " (employee " + mission.EmployeeName + (String.IsNullOrEmpty(mission.DependsOnMissionId) ? "" : ", depends on " + mission.DependsOnMissionId) + ")" : ""));
                 }
 
                 if (fit != null) await PlanFit.RecordDispatchAsync(caller, voyage, fit, sliceMissions, token).ConfigureAwait(false);
@@ -609,6 +694,7 @@ namespace Armada.Core.Services
 
                 voyage.OverlapWarnings = voyageWarnings.Count > 0 ? voyageWarnings.Take(BlackBoxInsightLimits.MaxOverlapWarnings).ToList() : null;
                 voyage.BriefLintWarnings = voyageLint.Count > 0 ? voyageLint.Take(BlackBoxInsightLimits.MaxLintFindings).ToList() : null;
+                voyage.RoutingAdvice = advised.Count > 0 ? advised.Select(m => m.RoutingAdvice!).Take(RoutingAdvice.MaxAdvice).ToList() : null;
                 voyage.Assigned = assigned;
                 return voyage;
             }
@@ -616,6 +702,43 @@ namespace Armada.Core.Services
             {
                 _Creating.TryRemove(voyage.Id, out _);
             }
+        }
+
+        // Evaluations, Armada's own work and the slices of a plan that carry a duty are placed by whoever made them.
+        private async Task<List<DispatchRoute>> RouteAsync(AuthContext? caller, VoyageCreationRequest request, Vessel vessel, List<MissionDescription> missions, string? pipelineId, string? dispatcherId, CancellationToken token)
+        {
+            List<DispatchRoute> routes = new List<DispatchRoute>();
+            if (request.IsEvaluation || request.SkipRoutingCheck || _Settings.DispatchRouting == DispatchRoutingModeEnum.Off)
+            {
+                routes.AddRange(missions.Select(m => new DispatchRoute()));
+                return routes;
+            }
+
+            Pipeline? pipeline = await ResolvePipelineAsync(pipelineId, vessel, token).ConfigureAwait(false);
+            // The default pipeline is skipped when every mission says who does it.
+            if (String.IsNullOrWhiteSpace(pipelineId) && missions.All(md => !String.IsNullOrWhiteSpace(md.Employee) || md.Duty.HasValue)) pipeline = null;
+            foreach (MissionDescription described in missions)
+            {
+                bool slice = described.Duty.HasValue && (described.Estimate != null || !String.IsNullOrWhiteSpace(described.Verifier));
+                routes.Add(slice ? new DispatchRoute() : await Router.DecideAsync(new DispatchRoutingRequest
+                {
+                    TenantId = vessel.TenantId,
+                    UserId = caller?.UserId ?? vessel.UserId,
+                    DispatchingEmployeeId = dispatcherId,
+                    Title = described.Title,
+                    Description = described.Description,
+                    Mode = described.Mode,
+                    OwnedPaths = described.OwnedPaths,
+                    WorkspaceKind = described.WorkspaceKind,
+                    Employee = described.Employee,
+                    Duty = described.Duty,
+                    Verifier = described.Verifier,
+                    Pipeline = pipeline,
+                    PipelineNamed = !String.IsNullOrWhiteSpace(pipelineId) && !request.PipelineIsDefault
+                }, token).ConfigureAwait(false));
+            }
+
+            return routes;
         }
 
         private Task<LineagePosition> AttachAsync(AuthContext? caller, Voyage voyage, VoyageCreationRequest request, int missions, CancellationToken token)

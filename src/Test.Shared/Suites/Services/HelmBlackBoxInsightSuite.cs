@@ -184,14 +184,20 @@ namespace Test.Shared.Suites.Services
                 {
                     using (RecordingAdmiralStub stub = VesselStub())
                     {
-                        stub.Replies["POST /api/v1/vessels/vsl_1/overlap-preview"] = StubAdmiralReply.Json("{\"VesselId\":\"vsl_1\",\"LikelyFiles\":[\"src/a.cs\"],\"LikelyFileCount\":1,\"WarningCount\":1,"
+                        stub.Replies["POST /api/v1/vessels/vsl_1/overlap-preview"] = StubAdmiralReply.Json("{\"VesselId\":\"vsl_1\",\"LikelyFiles\":[\"src/a.cs\"],\"LikelyFileCount\":1,\"WarningCount\":1,\"RoutingAdvice\":{\"Action\":\"Warned\",\"RuleId\":\"operate.script\",\"Message\":\"DevOps Engineer suits it better\"},"
                             + "\"Warnings\":[{\"Kind\":\"ActiveMission\",\"OverlappingMissionId\":\"msn_busy\",\"OverlappingMissionStatus\":\"InProgress\",\"FileCount\":1,\"Message\":\"Both touch src/a.cs\"}],\"SuggestedDependsOnMissionId\":\"msn_busy\",\"ActiveMissionsCompared\":2,"
                             + "\"BriefLint\":{\"FindingCount\":1,\"Clean\":false,\"PathsChecked\":true,\"Findings\":[{\"RuleId\":\"BRIEF-DEP-001\",\"Severity\":\"Warning\",\"Message\":\"Dependency language without a dependency\",\"Excerpt\":\"after mission 2 lands\"}]}}");
-                        HelmCliRun run = await Run(stub, "vessel", "overlap-preview", "my-repo", "--brief-file", file, "--title", "Fix a").ConfigureAwait(false);
+                        HelmCliRun run = await Run(stub, "vessel", "overlap-preview", "my-repo", "--brief-file", file, "--title", "Fix a", "--employee", "Software Engineer", "--duty", "Build", "--pipeline", "Reviewed", "--mode", "Audit", "--owned-path", "src/a.cs").ConfigureAwait(false);
                         Ok(run);
                         MissionOverlapPreviewRequest sent = Body<MissionOverlapPreviewRequest>(stub, "POST", "/api/v1/vessels/vsl_1/overlap-preview");
                         AssertEqual("Touch only src/a.cs after mission 2 lands", sent.Description, "brief from the file");
                         AssertEqual("Fix a", sent.Title, "title");
+                        AssertEqual("Software Engineer", sent.Employee, "employee");
+                        AssertEqual(DutyEnum.Build, sent.Duty, "duty");
+                        AssertEqual("Reviewed", sent.Pipeline, "pipeline");
+                        AssertEqual(MissionModeEnum.Audit, sent.Mode, "mode");
+                        AssertEqual("src/a.cs", sent.OwnedPaths!.Single(), "owned paths");
+                        AssertContains("DevOps Engineer suits it better", run.Output, "routing advice");
                         AssertContains("nothing was dispatched", run.Output, "preview notice");
                         AssertContains("msn_busy", run.Output, "overlap");
                         AssertContains("BRIEF-DEP-001", run.Output, "lint");

@@ -317,7 +317,7 @@ namespace Armada.Tui.Screens.Operations
                 VoyageTitle.Value = "";
                 Description.Text = "";
                 LastVoyageId = voyage?.Id;
-                if (voyage != null) BlackBoxDispatchPreview.ShowWarnings(this, voyage.OverlapWarnings, voyage.BriefLintWarnings);
+                if (voyage != null) BlackBoxDispatchPreview.ShowWarnings(this, voyage.OverlapWarnings, voyage.BriefLintWarnings, voyage.RoutingAdvice);
                 if (voyage != null && !String.IsNullOrEmpty(voyage.Id))
                 {
                     string target = "/voyages/" + Uri.EscapeDataString(voyage.Id);
@@ -341,8 +341,7 @@ namespace Armada.Tui.Screens.Operations
         public void Preview()
         {
             string prompt = Description.Text.Trim();
-            string title = VoyageTitle.Value.Trim().Length > 0 ? VoyageTitle.Value.Trim() : Truncate(prompt, 80);
-            BlackBoxDispatchPreview.Run(this, Vessel.Value, new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>(title, prompt) });
+            BlackBoxDispatchPreview.Run(this, Vessel.Value, new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>(Truncate(prompt, 80), prompt) }, _Composed != null && Pipeline.Value == _Composed.Name ? _Composed.Id : Pipeline.Value);
         }
 
         /// <inheritdoc />

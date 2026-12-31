@@ -253,7 +253,7 @@ namespace Armada.Server.Mcp
             McpEmployeeTools.Register(register, employees, treeOperations);
             McpHiringTools.Register(register, hiring);
             McpOrganizationChangeTools.Register(register, treeOperations, retunes, trials);
-            McpPlanFitTools.Register(register, (missionService as MissionService)?.PlanFit ?? new PlanFitService(database, (settings ?? new ArmadaSettings()).Concurrency.MaxHierarchyDepth));
+            McpPlanFitTools.Register(register, (missionService as MissionService)?.PlanFit ?? new PlanFitService(database, (settings ?? new ArmadaSettings()).Concurrency.MaxHierarchyDepth) { Router = new Armada.Core.Services.Routing.DispatchRouter(database, settings ?? new ArmadaSettings()) });
             if (freezes == null || lineages == null)
             {
                 freezes ??= new FreezeService(database, logging ?? new SyslogLogging.LoggingModule(), guardContext);
@@ -279,7 +279,7 @@ namespace Armada.Server.Mcp
             McpOrganizationTools.Register(register,
                 manifests ?? new Armada.Core.Services.Organization.OrganizationManifestService(database, employees, authorityGrants, new Armada.Core.Services.Authority.AuthorityService(database), treeOperations),
                 advice ?? Armada.Core.Services.Organization.SpanLimitAdvice.Registered(Armada.Core.Services.Organization.AgentCardLintAdvice.Registered(new Armada.Core.Services.Organization.OrganizationAdviceService(database), new AgentCardService(database, settings)), settings ?? new ArmadaSettings()),
-                new Armada.Core.Services.Organization.StageResolutionPreviewService(database));
+                new Armada.Core.Services.Organization.StageResolutionPreviewService(database, settings));
             McpCompanyStructureTools.Register(register, new Armada.Core.Services.Organization.CompanyReorganizationService(database, employees, null, logging));
             McpRoutingTools.Register(register, assignments ?? new Armada.Core.Services.Routing.AssignmentExplainer(database), new Armada.Core.Services.Routing.PipelineComposer(database), new Armada.Core.Services.Routing.PipelineSuggester(database));
             McpFleetTools.Register(register, database);
@@ -423,7 +423,7 @@ namespace Armada.Server.Mcp
                 EmployeeService catalogEmployees = new EmployeeService(database, new OrganizationTreeService(database));
                 TrialService catalogTrials = new TrialService(database, catalogEmployees, settings ?? new ArmadaSettings());
                 McpOrganizationChangeTools.Register(register, new TreeOperationService(database, catalogEmployees, settings), new RetuneService(database, catalogEmployees, settings ?? new ArmadaSettings()) { Trials = catalogTrials }, catalogTrials);
-                McpPlanFitTools.Register(register, new PlanFitService(database, (settings ?? new ArmadaSettings()).Concurrency.MaxHierarchyDepth));
+                McpPlanFitTools.Register(register, new PlanFitService(database, (settings ?? new ArmadaSettings()).Concurrency.MaxHierarchyDepth) { Router = new Armada.Core.Services.Routing.DispatchRouter(database, settings ?? new ArmadaSettings()) });
             });
             RegisterCatalogGroup("Armada MCP / Employees", register =>
             {

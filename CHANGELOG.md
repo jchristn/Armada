@@ -6,6 +6,22 @@ All notable changes to Armada are documented in this file.
 
 ## Unreleased
 
+### Work sent to the wrong employee is found at dispatch
+
+- **A dispatch that names nobody goes to the right employee.** When its text clearly asks for work of another duty, such as
+  `Run build-all.sh v2.1.0 and verify the pushed images`, the whole mission runs as one stage with the employee that has the duty,
+  instead of the default pipeline. Changes of only Dockerfiles, CI or Kubernetes files also get a review.
+- A named employee, duty or pipeline is always kept, with a warning that names the better employee and the reason. Mixed work, plans,
+  code reviews and versioned releases also stay, and the warning says how to start them. No dispatch is refused because of this check.
+- The answer to the dispatch carries `RoutingAdvice`. The dashboard, terminal UI, CLI, VS Code and mobile app show it, both previews
+  return it, and the event `mission.routing_advice` records it.
+- **New setting `DispatchRouting`:** `RerouteAndWarn` (default), `WarnOnly` or `Off`. See
+  [DUTIES.md](docs/DUTIES.md#dispatch-routing).
+- **A mission that names an employee with only the duties `Manage` or `Converse` is now refused**, with the advice to use `assign_work` or
+  to name one of its reports. Before, the employee was dropped without notice and the default did the work. Stored pipelines and
+  missions keep working.
+- The preview of who does each stage shows nobody when nobody has the duty. Before, it also named the Software Engineer.
+
 ### A DevOps Engineer for operations work
 
 - **New built-in employee DevOps Engineer** with the new duty `Operate`, below VP Engineering. It builds and pushes container images,

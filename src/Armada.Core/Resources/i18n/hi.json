@@ -102,6 +102,15 @@
     "Organize": "व्यवस्थित करें"
   },
   "phrases": {
+    "Who does the work": "काम कौन करता है",
+    "Whether the text of the mission asks for work of another employee. Dispatch never refuses a mission because of it.": "क्या मिशन का पाठ किसी दूसरे कर्मचारी का काम माँगता है। इस कारण डिस्पैच कभी किसी मिशन को अस्वीकार नहीं करता।",
+    "Rerouted": "दूसरी ओर भेजा गया",
+    "This work names nobody and clearly belongs to another duty, so it goes to the employee with that duty instead of the default.": "यह काम किसी का नाम नहीं लेता और स्पष्ट रूप से किसी दूसरे दायित्व का है, इसलिए यह डिफ़ॉल्ट के बजाय उस दायित्व वाले कर्मचारी को जाता है।",
+    "Better elsewhere": "कहीं और बेहतर",
+    "The work stays where it is. Another employee or another way to start it suits it better.": "काम जहाँ है वहीं रहता है। कोई दूसरा कर्मचारी या इसे शुरू करने का दूसरा तरीका इसके लिए बेहतर है।",
+    "Work sent to the wrong employee": "गलत कर्मचारी को भेजा गया काम",
+    "Reroute and warn": "दूसरी ओर भेजें और चेतावनी दें",
+    "What a dispatch does when it names nobody and its text clearly asks for work of another duty, such as running a script. A named employee, duty or pipeline is always kept, with a warning.": "जब डिस्पैच किसी का नाम नहीं लेता और उसका पाठ स्पष्ट रूप से किसी दूसरे दायित्व का काम माँगता है, जैसे स्क्रिप्ट चलाना, तब वह क्या करता है। नामित कर्मचारी, दायित्व या पाइपलाइन हमेशा रखी जाती है, चेतावनी के साथ।",
     "Questions": "\u092a\u094d\u0930\u0936\u094d\u0928",
     "Answer every question with a choice or text (up to 4000 characters).": "\u0939\u0930 \u092a\u094d\u0930\u0936\u094d\u0928 \u0915\u093e \u0909\u0924\u094d\u0924\u0930 \u0935\u093f\u0915\u0932\u094d\u092a \u092f\u093e \u092a\u093e\u0920 \u0938\u0947 \u0926\u0947\u0902 (4000 \u0905\u0915\u094d\u0937\u0930 \u0924\u0915)\u0964",
     "No answer was returned. Try again.": "\u0915\u094b\u0908 \u0909\u0924\u094d\u0924\u0930 \u0928\u0939\u0940\u0902 \u092e\u093f\u0932\u093e\u0964 \u092b\u093f\u0930 \u0938\u0947 \u0915\u094b\u0936\u093f\u0936 \u0915\u0930\u0947\u0902\u0964",

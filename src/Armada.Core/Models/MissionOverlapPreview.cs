@@ -90,6 +90,12 @@ namespace Armada.Core.Models
         /// </summary>
         public BriefLintResult? BriefLint { get; set; } = null;
 
+        /// <summary>
+        /// What a dispatch of the mission would do because of what its text asks for: reroute it, or warn. Null for nothing.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public RoutingAdvice? RoutingAdvice { get; set; } = null;
+
         #endregion
 
         #region Private-Members

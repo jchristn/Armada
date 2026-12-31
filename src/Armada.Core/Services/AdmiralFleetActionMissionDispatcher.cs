@@ -106,6 +106,9 @@ namespace Armada.Core.Services
                 VesselId = dispatch.Vessel.Id,
                 Missions = missions,
                 PipelineId = dispatch.PipelineId,
+                PipelineIsDefault = dispatch.PipelineIsDefault,
+                // Only the updates of a propagation bring their lineage; their employee is not a matter of their text.
+                SkipRoutingCheck = dispatch.Lineage != null,
                 LandingMode = dispatch.LandingMode,
                 ApprovalOptions = dispatch.ApprovalOptions,
                 Lineage = dispatch.Lineage

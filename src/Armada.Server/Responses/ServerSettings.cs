@@ -220,6 +220,11 @@ namespace Armada.Server.Responses
         public StageOverrunActionEnum StageOverrunAction { get; set; }
 
         /// <summary>
+        /// What a dispatch does with work meant for another employee: RerouteAndWarn, WarnOnly or Off.
+        /// </summary>
+        public DispatchRoutingModeEnum DispatchRouting { get; set; }
+
+        /// <summary>
         /// First-response timeouts on one captain for one stage that count as an overrun (R17-4.5).
         /// </summary>
         public int FirstResponseTimeoutsPerOverrun { get; set; } = 0;

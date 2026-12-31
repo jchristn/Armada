@@ -102,6 +102,15 @@
     "Organize": "Susun"
   },
   "phrases": {
+    "Who does the work": "Siapa yang membuat kerja",
+    "Whether the text of the mission asks for work of another employee. Dispatch never refuses a mission because of it.": "Sama ada teks misi meminta kerja pekerja lain. Penghantaran tidak pernah menolak misi kerana hal ini.",
+    "Rerouted": "Dialihkan",
+    "This work names nobody and clearly belongs to another duty, so it goes to the employee with that duty instead of the default.": "Kerja ini tidak menamakan sesiapa dan jelas milik tugas jawatan lain, jadi ia pergi kepada pekerja dengan tugas jawatan itu dan bukan kepada lalai.",
+    "Better elsewhere": "Lebih sesuai di tempat lain",
+    "The work stays where it is. Another employee or another way to start it suits it better.": "Kerja kekal di tempatnya. Pekerja lain atau cara lain untuk memulakannya lebih sesuai.",
+    "Work sent to the wrong employee": "Kerja dihantar kepada pekerja yang salah",
+    "Reroute and warn": "Alihkan dan beri amaran",
+    "What a dispatch does when it names nobody and its text clearly asks for work of another duty, such as running a script. A named employee, duty or pipeline is always kept, with a warning.": "Apa yang dibuat oleh penghantaran apabila ia tidak menamakan sesiapa dan teksnya jelas meminta kerja tugas jawatan lain, seperti menjalankan skrip. Pekerja, tugas jawatan atau pipeline yang dinamakan sentiasa dikekalkan, dengan amaran.",
     "Questions": "Soalan",
     "Answer every question with a choice or text (up to 4000 characters).": "Jawab setiap soalan dengan pilihan atau teks (sehingga 4000 aksara).",
     "No answer was returned. Try again.": "Tiada jawapan diterima. Cuba lagi.",

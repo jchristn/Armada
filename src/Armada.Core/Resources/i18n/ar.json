@@ -102,6 +102,15 @@
     "Organize": "تنظيم"
   },
   "phrases": {
+    "Who does the work": "من ينفذ العمل",
+    "Whether the text of the mission asks for work of another employee. Dispatch never refuses a mission because of it.": "ما إذا كان نص المهمة يطلب عمل موظف آخر. لا يرفض الإرسال أي مهمة بسبب ذلك.",
+    "Rerouted": "أعيد توجيهها",
+    "This work names nobody and clearly belongs to another duty, so it goes to the employee with that duty instead of the default.": "لا يحدد هذا العمل أحدا وينتمي بوضوح إلى واجب آخر، لذلك يذهب إلى الموظف صاحب ذلك الواجب بدلا من الافتراضي.",
+    "Better elsewhere": "أنسب في مكان آخر",
+    "The work stays where it is. Another employee or another way to start it suits it better.": "يبقى العمل في مكانه. يناسبه أكثر موظف آخر أو طريقة أخرى لبدئه.",
+    "Work sent to the wrong employee": "عمل أرسل إلى الموظف الخطأ",
+    "Reroute and warn": "إعادة التوجيه والتحذير",
+    "What a dispatch does when it names nobody and its text clearly asks for work of another duty, such as running a script. A named employee, duty or pipeline is always kept, with a warning.": "ما يفعله الإرسال عندما لا يحدد أحدا ويطلب نصه بوضوح عملا من واجب آخر، مثل تشغيل برنامج نصي. يحتفظ دائما بالموظف أو الواجب أو مسار العمل المحدد، مع تحذير.",
     "Questions": "\u0627\u0644\u0623\u0633\u0626\u0644\u0629",
     "Answer every question with a choice or text (up to 4000 characters).": "\u0623\u062c\u0628 \u0639\u0646 \u0643\u0644 \u0633\u0624\u0627\u0644 \u0628\u062e\u064a\u0627\u0631 \u0623\u0648 \u0646\u0635 (\u062d\u062a\u0649 4000 \u062d\u0631\u0641).",
     "No answer was returned. Try again.": "\u0644\u0645 \u064a\u0635\u0644 \u0631\u062f. \u062d\u0627\u0648\u0644 \u0645\u0631\u0629 \u0623\u062e\u0631\u0649.",

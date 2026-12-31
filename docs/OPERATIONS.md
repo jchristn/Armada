@@ -899,6 +899,7 @@ Server settings (`settings.json`, `PUT /api/v1/settings`, dashboard **Settings >
 | `FirstResponseTimeoutMs` | null | 1000 to 1800000 | Server-wide first-response timeout; `0` in a settings update clears it |
 | `StageBudgetMinutes` | null | 1 to 1440 | Server-wide stage budget; `0` clears it |
 | `StageOverrunAction` | `RerouteThenTierUp` | | Server default overrun action |
+| `DispatchRouting` | `RerouteAndWarn` | | What a dispatch does with work that belongs to another duty: `RerouteAndWarn`, `WarnOnly` or `Off`. See [DUTIES.md](DUTIES.md#dispatch-routing) |
 | `FirstResponseTimeoutsPerOverrun` | 2 | 1 to 10 | First-response timeouts on one captain before the stage overruns |
 | `FirstResponseObservationWindow` | 50 | 5 to 1000 | Recent attempts read for the observed first response |
 | `StageDurationObservationWindow` | 50 | 5 to 1000 | Completed stages per captain and employee read for the observed stage speed (routing tie-break, `Fastest`, the *slow* chip; see CAPTAIN_ROUTING.md, Speed) |

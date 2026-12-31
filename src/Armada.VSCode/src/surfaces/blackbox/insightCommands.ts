@@ -183,7 +183,9 @@ export class InsightCommands {
       await this.openMarkdown(renderOverlapMarkdown(preview, vessel.name ?? vessel.id, title.trim()));
       const overlaps = preview.warningCount ?? preview.warnings?.length ?? 0;
       const lint = preview.briefLint?.findingCount ?? preview.briefLint?.findings?.length ?? 0;
+      if (preview.routingAdvice) void vscode.window.showWarningMessage(`Armada: ${preview.routingAdvice.message}`);
       if (!overlaps && !lint) {
+        if (preview.routingAdvice) return 'shown';
         void vscode.window.showInformationMessage(`Armada: ${tf('No overlap or brief lint warnings for this mission on {{name}}.', { name: vessel.name ?? vessel.id })}`);
         return 'clean';
       }

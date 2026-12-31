@@ -1,4 +1,4 @@
-import type { BlackBoxConflictingMission, BlackBoxFinding, BlackBoxProposedChange, BlackBoxRecoveryPath, BriefLintFinding, MissionOverlapWarning } from './blackbox.ts';
+import type { BlackBoxConflictingMission, BlackBoxFinding, BlackBoxProposedChange, BlackBoxRecoveryPath, BriefLintFinding, MissionOverlapWarning, RoutingAdvice } from './blackbox.ts';
 export interface RunApprovalOptions {
   approveAll: boolean;
   timeoutSeconds: number;
@@ -1260,6 +1260,8 @@ export interface Mission {
   overlapWarnings?: MissionOverlapWarning[] | null;
   /** Brief lint findings dispatch returned for this mission (transient; only on the create response). */
   briefLintWarnings?: BriefLintFinding[] | null;
+  /** Set when the mission was rerouted or another employee suits it better (transient; only on the create response). */
+  routingAdvice?: RoutingAdvice | null;
   id: string;
   tenantId: string | null;
   userId?: string | null;
@@ -1739,6 +1741,8 @@ export interface Voyage {
   overlapWarnings?: MissionOverlapWarning[] | null;
   /** Brief lint findings dispatch returned for the voyage's missions (transient; only on the create response). */
   briefLintWarnings?: BriefLintFinding[] | null;
+  /** Missions that were rerouted or that another employee suits better (transient; only on the create response). */
+  routingAdvice?: RoutingAdvice[] | null;
   id: string;
   tenantId: string | null;
   title: string;
@@ -9966,6 +9970,13 @@ export interface StageResolutionPreviewRequest {
   /** Employee assigned to the work. */
   employee?: string | null;
   duty?: Duty | null;
+  /** The mission, to see whether its dispatch would be rerouted. */
+  title?: string | null;
+  description?: string | null;
+  mode?: MissionMode | null;
+  ownedPaths?: string[] | null;
+  /** True when the pipeline is only the default of the vessel or its fleet. */
+  pipelineIsDefault?: boolean;
 }
 
 export interface StageResolutionLine {
@@ -9982,6 +9993,7 @@ export interface StageResolutionPreview {
   pipelineName: string;
   dispatchingEmployeeId: string | null;
   stages: StageResolutionLine[];
+  routingAdvice?: RoutingAdvice | null;
 }
 
 /** How large a slice is expected to be (AG-6.2). */

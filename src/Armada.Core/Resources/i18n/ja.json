@@ -82,6 +82,15 @@
     "Organize": "整理"
   },
   "phrases": {
+    "Who does the work": "作業の担当者",
+    "Whether the text of the mission asks for work of another employee. Dispatch never refuses a mission because of it.": "ミッションの文章が別の従業員の作業を求めているかどうか。これを理由にディスパッチがミッションを拒否することはありません。",
+    "Rerouted": "振り替え済み",
+    "This work names nobody and clearly belongs to another duty, so it goes to the employee with that duty instead of the default.": "この作業は担当者を指定しておらず、明らかに別の職務のものなので、既定の担当者ではなくその職務を持つ従業員に渡されます。",
+    "Better elsewhere": "別の担当が適任",
+    "The work stays where it is. Another employee or another way to start it suits it better.": "作業は今の担当のままです。別の従業員、または別の開始方法のほうが適しています。",
+    "Work sent to the wrong employee": "誤った従業員に送られた作業",
+    "Reroute and warn": "振り替えて警告",
+    "What a dispatch does when it names nobody and its text clearly asks for work of another duty, such as running a script. A named employee, duty or pipeline is always kept, with a warning.": "担当者の指定がなく、文章が明らかに別の職務の作業 (スクリプトの実行など) を求めているときのディスパッチの動作。指定された従業員、職務、パイプラインは常に維持され、警告が付きます。",
     "Questions": "\u8cea\u554f",
     "Answer every question with a choice or text (up to 4000 characters).": "\u5404\u8cea\u554f\u306b\u9078\u629e\u307e\u305f\u306f\u30c6\u30ad\u30b9\u30c8\uff08\u6700\u59274000\u6587\u5b57\uff09\u3067\u56de\u7b54\u3057\u3066\u304f\u3060\u3055\u3044\u3002",
     "No answer was returned. Try again.": "\u5fdc\u7b54\u304c\u3042\u308a\u307e\u305b\u3093\u3002\u3082\u3046\u4e00\u5ea6\u304a\u8a66\u3057\u304f\u3060\u3055\u3044\u3002",

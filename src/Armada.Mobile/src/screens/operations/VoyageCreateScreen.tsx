@@ -6,6 +6,7 @@ import {
   buildVoyageCreateRequest,
   emptyVoyageForm,
   newVoyageMissionRow,
+  parseOwnedPaths,
   validateVoyageForm,
   voyageWideAssignments,
   type VoyageFormState,
@@ -31,8 +32,10 @@ import { DispatchWarningsSheet, OverlapPreviewPanel, useOverlapPreview } from '.
 import { dispatchWarningsOf, warningCount, type DispatchWarnings } from '../blackbox/insightModel';
 
 /** The live overlap and brief check of one mission row. */
-function MissionRowPreview({ vesselId, title, description, testID }: { vesselId: string; title: string; description: string; testID: string }) {
-  const state = useOverlapPreview(vesselId, title, description);
+function MissionRowPreview({ vesselId, mission, pipeline, testID }: { vesselId: string; mission: VoyageMissionRow; pipeline: string; testID: string }) {
+  const state = useOverlapPreview(vesselId, mission.title, mission.description, {
+    mode: mission.mode || null, ownedPaths: parseOwnedPaths(mission.ownedPaths), employee: mission.employee || null, duty: mission.employee ? mission.duty : null, pipeline: pipeline || null,
+  });
   return <OverlapPreviewPanel state={state} testID={testID} />;
 }
 
@@ -257,7 +260,7 @@ export function VoyageCreateScreen() {
               ) : (
                 <Button label={t('Choose who runs this mission')} variant="ghost" icon="person-outline" onPress={() => updateMission(i, { targetDraft: emptyTargetDraft('captain') })} testID={`voyage-mission-target-add-${i}`} />
               )}
-              <MissionRowPreview vesselId={form.vesselId} title={m.title} description={m.description} testID={`voyage-mission-preview-${i}`} />
+              <MissionRowPreview vesselId={form.vesselId} mission={m} pipeline={form.pipeline} testID={`voyage-mission-preview-${i}`} />
             </View>
           ))}
           {form.missions.length === 0 ? (

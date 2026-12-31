@@ -95,15 +95,19 @@ beforeEach(() => {
 
 describe('black box insight model', () => {
   it('reads dispatch warnings from a create response or a preview, and counts them', () => {
-    expect(dispatchWarningsOf(null)).toEqual({ overlap: [], lint: [] });
-    expect(dispatchWarningsOf({ id: 'vyg_1' } as Voyage)).toEqual({ overlap: [], lint: [] });
+    expect(dispatchWarningsOf(null)).toEqual({ overlap: [], lint: [], routing: [] });
+    expect(dispatchWarningsOf({ id: 'vyg_1' } as Voyage)).toEqual({ overlap: [], lint: [], routing: [] });
     const created = dispatchWarningsOf({ overlapWarnings: PREVIEW_WITH_WARNINGS.warnings, briefLintWarnings: PREVIEW_WITH_WARNINGS.briefLint!.findings });
     expect(warningCount(created)).toBe(2);
     expect(firstWarningMessage(created)).toBe('Overlaps msn_busy on 1 file');
-    expect(firstWarningMessage({ overlap: [], lint: created.lint })).toBe('Mentions another mission without a dependency');
+    expect(firstWarningMessage({ overlap: [], lint: created.lint, routing: [] })).toBe('Mentions another mission without a dependency');
     expect(warningCount(previewWarnings(PREVIEW_WITH_WARNINGS))).toBe(2);
     expect(warningCount(previewWarnings(null))).toBe(0);
     expect(warningCount(null)).toBe(0);
+    const advice = { action: 'Rerouted' as const, ruleId: 'operate.script', reason: 'r', message: 'Sent to DevOps Engineer (Operate)' };
+    expect(dispatchWarningsOf({ routingAdvice: advice }).routing).toEqual([advice]);
+    expect(warningCount(dispatchWarningsOf({ routingAdvice: [advice, advice] }))).toBe(2);
+    expect(previewWarnings({ ...PREVIEW_WITH_WARNINGS, routingAdvice: advice }).routing).toEqual([advice]);
   });
 
   it('previews only with a vessel and some text, and labels the overlap kinds', () => {
@@ -304,7 +308,7 @@ describe('dispatch warnings', () => {
     await act(async () => { jest.advanceTimersByTime(OVERLAP_PREVIEW_DEBOUNCE_MS); });
     await act(async () => { await Promise.resolve(); });
     expect(api.previewMissionOverlap).toHaveBeenCalledTimes(1);
-    expect(api.previewMissionOverlap).toHaveBeenCalledWith('vsl_a', { title: '', description: 'Change src/auth.ts after mission 2 lands' });
+    expect(api.previewMissionOverlap).toHaveBeenCalledWith('vsl_a', { title: 'Change src/auth.ts after mission 2 lands', description: 'Change src/auth.ts after mission 2 lands', pipeline: null });
     expect(screen.getByTestId('dispatch-overlap-preview')).toHaveTextContent(/2 warning\(s\)/);
     expect(screen.getByTestId('dispatch-overlap-preview-list-overlap-0')).toHaveTextContent(/Overlaps msn_busy on 1 file/);
     expect(screen.getByTestId('dispatch-overlap-preview-list-lint-0')).toHaveTextContent(/BRIEF-DEP-001/);

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import type { BriefLintFinding, MissionOverlapKind, MissionOverlapWarning } from 'armada-ai-client/types/blackbox';
+import type { BriefLintFinding, MissionOverlapKind, MissionOverlapWarning, RoutingAdvice } from 'armada-ai-client/types/blackbox';
 import { useLocale } from '../../context/LocaleContext';
 import { useDispatchPreview, type DispatchPreviewInput } from '../../lib/dispatchPreview';
 import LoadingIndicator from '../shared/LoadingIndicator';
@@ -24,6 +24,7 @@ const KIND_TOOLTIP: Record<MissionOverlapKind, string> = {
 export interface DispatchWarningListProps {
   overlapWarnings?: MissionOverlapWarning[] | null;
   briefLintWarnings?: BriefLintFinding[] | null;
+  routingAdvice?: RoutingAdvice[] | null;
   /** Total overlaps when the list was cut (the preview keeps the strongest 50). */
   overlapTotal?: number;
   /** The mission dispatch would chain after (preview with serializeOverlappingMissions). */
@@ -31,14 +32,30 @@ export interface DispatchWarningListProps {
   serializeOverlappingMissions?: boolean;
 }
 
-/** Overlap warnings and brief lint findings, as returned by dispatch or the preview. Renders nothing when both are empty. */
-export function DispatchWarningList({ overlapWarnings, briefLintWarnings, overlapTotal, suggestedDependsOnMissionId, serializeOverlappingMissions }: DispatchWarningListProps) {
+/** Routing advice, overlap warnings and brief lint findings, as returned by dispatch or the preview. Renders nothing when all are empty. */
+export function DispatchWarningList({ overlapWarnings, briefLintWarnings, routingAdvice, overlapTotal, suggestedDependsOnMissionId, serializeOverlappingMissions }: DispatchWarningListProps) {
   const { t } = useLocale();
   const overlaps = overlapWarnings ?? [];
   const lint = briefLintWarnings ?? [];
-  if (overlaps.length === 0 && lint.length === 0) return null;
+  const routing = routingAdvice ?? [];
+  if (overlaps.length === 0 && lint.length === 0 && routing.length === 0) return null;
   return (
     <div className="dispatch-warnings" data-testid="dispatch-warnings">
+      {routing.length > 0 && (
+        <div role="group" aria-label={t('Who does the work')}>
+          <h5 title={t('Whether the text of the mission asks for work of another employee. Dispatch never refuses a mission because of it.')}>{t('Who does the work')} <span className="text-dim">({routing.length})</span></h5>
+          <ul className="blackbox-list">
+            {routing.map((a, i) => (
+              <li key={`${a.ruleId}|${a.missionId ?? ''}|${i}`} data-routing-action={a.action}>
+                {a.action === 'Rerouted'
+                  ? <span className="blackbox-chip" title={t('This work names nobody and clearly belongs to another duty, so it goes to the employee with that duty instead of the default.')}>{t('Rerouted')}</span>
+                  : <span className="blackbox-chip blackbox-chip-warning" title={t('The work stays where it is. Another employee or another way to start it suits it better.')}>{t('Better elsewhere')}</span>}{' '}
+                <span>{a.message}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {overlaps.length > 0 && (
         <div role="group" aria-label={t('Overlap warnings')}>
           <h5 title={t('Work on this vessel that this mission is likely to collide with. Dispatch still goes ahead.')}>
@@ -109,6 +126,7 @@ export default function DispatchPreview({ compact, ...input }: DispatchPreviewPr
   const preview = state.preview;
   const lint = state.lint?.findings ?? [];
   const overlaps = preview?.warnings ?? [];
+  const routing = preview?.routingAdvice ? [preview.routingAdvice] : [];
   return (
     <section className={`dispatch-preview${compact ? ' dispatch-preview-compact' : ''}`} aria-label={t('Dispatch preview')} aria-live="polite" data-testid="dispatch-preview">
       <div className="dispatch-preview-head">
@@ -116,7 +134,7 @@ export default function DispatchPreview({ compact, ...input }: DispatchPreviewPr
         {state.status === 'loading' && <LoadingIndicator label={t('Checking for overlaps...')} />}
       </div>
       {state.status === 'error' && <div className="text-dim" role="alert">{t('The preview is not available: {{message}}', { message: state.error })}</div>}
-      {state.status === 'ready' && overlaps.length === 0 && lint.length === 0 && (
+      {state.status === 'ready' && overlaps.length === 0 && lint.length === 0 && routing.length === 0 && (
         <div className="text-dim">{input.vesselId ? t('No overlaps or brief warnings found.') : t('No brief warnings found. Choose a vessel to check for overlaps too.')}</div>
       )}
       {state.status === 'ready' && preview && preview.likelyFileCount > 0 && (
@@ -127,6 +145,7 @@ export default function DispatchPreview({ compact, ...input }: DispatchPreviewPr
           overlapWarnings={overlaps}
           overlapTotal={preview?.warningCount}
           briefLintWarnings={lint}
+          routingAdvice={routing}
           suggestedDependsOnMissionId={preview?.suggestedDependsOnMissionId}
           serializeOverlappingMissions={preview?.serializeOverlappingMissions}
         />
@@ -136,16 +155,16 @@ export default function DispatchPreview({ compact, ...input }: DispatchPreviewPr
 }
 
 /** The warnings a create response carried, shown after dispatch (on the voyage page or the missions list). */
-export function DispatchWarningsBanner({ overlapWarnings, briefLintWarnings, onDismiss }: { overlapWarnings?: MissionOverlapWarning[] | null; briefLintWarnings?: BriefLintFinding[] | null; onDismiss?: () => void }) {
+export function DispatchWarningsBanner({ overlapWarnings, briefLintWarnings, routingAdvice, onDismiss }: { overlapWarnings?: MissionOverlapWarning[] | null; briefLintWarnings?: BriefLintFinding[] | null; routingAdvice?: RoutingAdvice[] | null; onDismiss?: () => void }) {
   const { t } = useLocale();
-  if (!overlapWarnings?.length && !briefLintWarnings?.length) return null;
+  if (!overlapWarnings?.length && !briefLintWarnings?.length && !routingAdvice?.length) return null;
   return (
     <section className="dispatch-preview dispatch-warnings-banner" role="status" aria-label={t('Dispatch warnings')} data-testid="dispatch-warnings-banner">
       <div className="dispatch-preview-head">
         <strong title={t('Dispatch went ahead; these are the overlaps and brief problems it found.')}>{t('Dispatch warnings')}</strong>
         {onDismiss && <button type="button" className="btn btn-sm" onClick={onDismiss} title={t('Hide these warnings.')}>{t('Dismiss')}</button>}
       </div>
-      <DispatchWarningList overlapWarnings={overlapWarnings} briefLintWarnings={briefLintWarnings} />
+      <DispatchWarningList overlapWarnings={overlapWarnings} briefLintWarnings={briefLintWarnings} routingAdvice={routingAdvice} />
     </section>
   );
 }

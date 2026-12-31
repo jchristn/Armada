@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..models.dispatch_routing_mode_enum import DispatchRoutingModeEnum
 from ..models.landing_mode_enum import LandingModeEnum
 from ..models.stage_overrun_action_enum import StageOverrunActionEnum
 from ..types import UNSET, Unset
@@ -82,6 +83,7 @@ _WIRE_NAMES = camel_names(
     "FirstResponseTimeoutMs",
     "StageBudgetMinutes",
     "StageOverrunAction",
+    "DispatchRouting",
     "FirstResponseTimeoutsPerOverrun",
     "FirstResponseObservationWindow",
     "StageDurationObservationWindow",
@@ -148,6 +150,7 @@ class SettingsUpdateRequest:
         first_response_timeout_ms (int | None | Unset):
         stage_budget_minutes (int | None | Unset):
         stage_overrun_action (None | StageOverrunActionEnum | Unset):
+        dispatch_routing (DispatchRoutingModeEnum | None | Unset):
         first_response_timeouts_per_overrun (int | None | Unset):
         first_response_observation_window (int | None | Unset):
         stage_duration_observation_window (int | None | Unset):
@@ -209,6 +212,7 @@ class SettingsUpdateRequest:
     first_response_timeout_ms: int | None | Unset = UNSET
     stage_budget_minutes: int | None | Unset = UNSET
     stage_overrun_action: None | StageOverrunActionEnum | Unset = UNSET
+    dispatch_routing: DispatchRoutingModeEnum | None | Unset = UNSET
     first_response_timeouts_per_overrun: int | None | Unset = UNSET
     first_response_observation_window: int | None | Unset = UNSET
     stage_duration_observation_window: int | None | Unset = UNSET
@@ -559,6 +563,14 @@ class SettingsUpdateRequest:
         else:
             stage_overrun_action = self.stage_overrun_action
 
+        dispatch_routing: None | str | Unset
+        if isinstance(self.dispatch_routing, Unset):
+            dispatch_routing = UNSET
+        elif isinstance(self.dispatch_routing, DispatchRoutingModeEnum):
+            dispatch_routing = self.dispatch_routing.value
+        else:
+            dispatch_routing = self.dispatch_routing
+
         first_response_timeouts_per_overrun: int | None | Unset
         if isinstance(self.first_response_timeouts_per_overrun, Unset):
             first_response_timeouts_per_overrun = UNSET
@@ -734,6 +746,8 @@ class SettingsUpdateRequest:
             field_dict["StageBudgetMinutes"] = stage_budget_minutes
         if stage_overrun_action is not UNSET:
             field_dict["StageOverrunAction"] = stage_overrun_action
+        if dispatch_routing is not UNSET:
+            field_dict["DispatchRouting"] = dispatch_routing
         if first_response_timeouts_per_overrun is not UNSET:
             field_dict["FirstResponseTimeoutsPerOverrun"] = first_response_timeouts_per_overrun
         if first_response_observation_window is not UNSET:
@@ -1361,6 +1375,23 @@ class SettingsUpdateRequest:
 
         stage_overrun_action = _parse_stage_overrun_action(d.pop("StageOverrunAction", UNSET))
 
+        def _parse_dispatch_routing(data: object) -> DispatchRoutingModeEnum | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                dispatch_routing_type_0 = DispatchRoutingModeEnum(data)
+
+                return dispatch_routing_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(DispatchRoutingModeEnum | None | Unset, data)
+
+        dispatch_routing = _parse_dispatch_routing(d.pop("DispatchRouting", UNSET))
+
         def _parse_first_response_timeouts_per_overrun(data: object) -> int | None | Unset:
             if data is None:
                 return data
@@ -1551,6 +1582,7 @@ class SettingsUpdateRequest:
             first_response_timeout_ms=first_response_timeout_ms,
             stage_budget_minutes=stage_budget_minutes,
             stage_overrun_action=stage_overrun_action,
+            dispatch_routing=dispatch_routing,
             first_response_timeouts_per_overrun=first_response_timeouts_per_overrun,
             first_response_observation_window=first_response_observation_window,
             stage_duration_observation_window=stage_duration_observation_window,

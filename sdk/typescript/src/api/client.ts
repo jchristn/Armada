@@ -2394,6 +2394,13 @@ export const previewMissionOverlap = (vesselId: string, request: MissionOverlapP
     Description: request.description ?? null,
     ...(request.dependsOnMissionId ? { DependsOnMissionId: request.dependsOnMissionId } : {}),
     ...(request.excludeMissionId ? { ExcludeMissionId: request.excludeMissionId } : {}),
+    ...(request.mode ? { Mode: request.mode } : {}),
+    ...(request.ownedPaths?.length ? { OwnedPaths: request.ownedPaths } : {}),
+    ...(request.employee ? { Employee: request.employee } : {}),
+    ...(request.duty ? { Duty: request.duty } : {}),
+    ...(request.pipeline ? { Pipeline: request.pipeline } : {}),
+    ...(request.workspaceKind ? { WorkspaceKind: request.workspaceKind } : {}),
+    ...(request.standalone ? { Standalone: true } : {}),
   });
 /** One page of the vessel's soft directory reservations (active missions in conflict hotspot directories). */
 export const listVesselReservations = (vesselId: string, params?: PageParams) =>

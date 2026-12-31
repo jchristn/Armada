@@ -7,6 +7,7 @@ from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
 from ..models.duty_enum import DutyEnum
+from ..models.mission_mode_enum import MissionModeEnum
 from ..types import UNSET, Unset
 from ..wire import camel_names
 
@@ -16,6 +17,11 @@ _WIRE_NAMES = camel_names(
     "DispatchingEmployee",
     "Employee",
     "Duty",
+    "Title",
+    "Description",
+    "Mode",
+    "OwnedPaths",
+    "PipelineIsDefault",
 )
 
 
@@ -26,11 +32,21 @@ class StageResolutionPreviewRequest:
         dispatching_employee (None | str | Unset):
         employee (None | str | Unset):
         duty (DutyEnum | None | Unset):
+        title (None | str | Unset):
+        description (None | str | Unset):
+        mode (MissionModeEnum | Unset):
+        owned_paths (list[str] | None | Unset):
+        pipeline_is_default (bool | Unset):
     """
 
     dispatching_employee: None | str | Unset = UNSET
     employee: None | str | Unset = UNSET
     duty: DutyEnum | None | Unset = UNSET
+    title: None | str | Unset = UNSET
+    description: None | str | Unset = UNSET
+    mode: MissionModeEnum | Unset = UNSET
+    owned_paths: list[str] | None | Unset = UNSET
+    pipeline_is_default: bool | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -54,6 +70,33 @@ class StageResolutionPreviewRequest:
         else:
             duty = self.duty
 
+        title: None | str | Unset
+        if isinstance(self.title, Unset):
+            title = UNSET
+        else:
+            title = self.title
+
+        description: None | str | Unset
+        if isinstance(self.description, Unset):
+            description = UNSET
+        else:
+            description = self.description
+
+        mode: str | Unset = UNSET
+        if not isinstance(self.mode, Unset):
+            mode = self.mode.value
+
+        owned_paths: list[str] | None | Unset
+        if isinstance(self.owned_paths, Unset):
+            owned_paths = UNSET
+        elif isinstance(self.owned_paths, list):
+            owned_paths = self.owned_paths
+
+        else:
+            owned_paths = self.owned_paths
+
+        pipeline_is_default = self.pipeline_is_default
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update({})
@@ -63,6 +106,16 @@ class StageResolutionPreviewRequest:
             field_dict["Employee"] = employee
         if duty is not UNSET:
             field_dict["Duty"] = duty
+        if title is not UNSET:
+            field_dict["Title"] = title
+        if description is not UNSET:
+            field_dict["Description"] = description
+        if mode is not UNSET:
+            field_dict["Mode"] = mode
+        if owned_paths is not UNSET:
+            field_dict["OwnedPaths"] = owned_paths
+        if pipeline_is_default is not UNSET:
+            field_dict["PipelineIsDefault"] = pipeline_is_default
 
         return field_dict
 
@@ -105,10 +158,59 @@ class StageResolutionPreviewRequest:
 
         duty = _parse_duty(d.pop("Duty", UNSET))
 
+        def _parse_title(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        title = _parse_title(d.pop("Title", UNSET))
+
+        def _parse_description(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        description = _parse_description(d.pop("Description", UNSET))
+
+        _mode = d.pop("Mode", UNSET)
+        mode: MissionModeEnum | Unset
+        if isinstance(_mode, Unset):
+            mode = UNSET
+        else:
+            mode = MissionModeEnum(_mode)
+
+        def _parse_owned_paths(data: object) -> list[str] | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, list):
+                    raise TypeError()
+                owned_paths_type_0 = cast(list[str], data)
+
+                return owned_paths_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(list[str] | None | Unset, data)
+
+        owned_paths = _parse_owned_paths(d.pop("OwnedPaths", UNSET))
+
+        pipeline_is_default = d.pop("PipelineIsDefault", UNSET)
+
         stage_resolution_preview_request = cls(
             dispatching_employee=dispatching_employee,
             employee=employee,
             duty=duty,
+            title=title,
+            description=description,
+            mode=mode,
+            owned_paths=owned_paths,
+            pipeline_is_default=pipeline_is_default,
         )
 
         stage_resolution_preview_request.additional_properties = d

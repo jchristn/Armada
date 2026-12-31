@@ -284,7 +284,7 @@ namespace Armada.Tui.Screens.Operations
             {
                 Submitting = false;
                 Toast(NotificationSeverityEnum.Success, Tr("Voyage \"{{title}}\" created.", LocalizationArgs.Of("title", title)));
-                if (v != null) BlackBoxDispatchPreview.ShowWarnings(this, v.OverlapWarnings, v.BriefLintWarnings);
+                if (v != null) BlackBoxDispatchPreview.ShowWarnings(this, v.OverlapWarnings, v.BriefLintWarnings, v.RoutingAdvice);
                 if (v != null && !String.IsNullOrEmpty(v.Id)) Context.Navigate("/voyages/" + Uri.EscapeDataString(v.Id));
             }, null, ex =>
             {
@@ -350,7 +350,7 @@ namespace Armada.Tui.Screens.Operations
         {
             List<KeyValuePair<string, string>> missions = new List<KeyValuePair<string, string>>();
             for (int i = 0; i < MissionTitles.Count; i++) missions.Add(new KeyValuePair<string, string>(MissionTitles[i].Value, MissionDescriptions[i].Text));
-            BlackBoxDispatchPreview.Run(this, Vessel.Value, missions);
+            BlackBoxDispatchPreview.Run(this, Vessel.Value, missions, Pipeline.Value);
         }
 
         /// <inheritdoc />

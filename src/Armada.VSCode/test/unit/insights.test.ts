@@ -132,6 +132,13 @@ describe('insight Markdown', () => {
     assert.match(md, /serializes overlapping missions/);
   });
 
+  it('says where the work would go', () => {
+    const advice = { Action: 'Rerouted', RuleId: 'operate.script', Reason: 'r', Message: 'Sent to DevOps Engineer' };
+    const md = renderOverlapMarkdown(fromServer<MissionOverlapPreview>({ VesselId: 'vsl_a', Warnings: [], WarningCount: 0, RoutingAdvice: advice }), 'alpha', '');
+    assert.match(md, /\*\*Rerouted\*\*: Sent to DevOps Engineer/);
+    assert.doesNotMatch(renderOverlapMarkdown(PREVIEW, 'alpha', 'Login'), /Rerouted|Better elsewhere/);
+  });
+
   it('renders a clean preview', () => {
     const md = renderOverlapMarkdown(fromServer<MissionOverlapPreview>({ VesselId: 'vsl_a', Warnings: [], WarningCount: 0, BriefLint: { Findings: [], FindingCount: 0, Clean: true }, TrackedFilesKnown: false }), 'alpha', '');
     assert.match(md, /No overlaps with active missions/);

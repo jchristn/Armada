@@ -28,6 +28,7 @@ if TYPE_CHECKING:
     from ..models.mission_overlap_warning import MissionOverlapWarning
     from ..models.mission_playbook_snapshot import MissionPlaybookSnapshot
     from ..models.mission_wait_interval import MissionWaitInterval
+    from ..models.routing_advice import RoutingAdvice
     from ..models.runtime_activity import RuntimeActivity
     from ..models.scratch_workspace_request import ScratchWorkspaceRequest
     from ..models.selected_playbook import SelectedPlaybook
@@ -131,6 +132,7 @@ _WIRE_NAMES = camel_names(
     "LastBlackBoxEntryId",
     "OverlapWarnings",
     "BriefLintWarnings",
+    "RoutingAdvice",
     "StartCommit",
     "ReviewComment",
     "ReviewedByUserId",
@@ -245,6 +247,7 @@ class Mission:
         last_black_box_entry_id (None | str | Unset):
         overlap_warnings (list[MissionOverlapWarning] | None | Unset):
         brief_lint_warnings (list[BriefLintFinding] | None | Unset):
+        routing_advice (None | RoutingAdvice | Unset):
         start_commit (None | str | Unset):
         review_comment (None | str | Unset):
         reviewed_by_user_id (None | str | Unset):
@@ -354,6 +357,7 @@ class Mission:
     last_black_box_entry_id: None | str | Unset = UNSET
     overlap_warnings: list[MissionOverlapWarning] | None | Unset = UNSET
     brief_lint_warnings: list[BriefLintFinding] | None | Unset = UNSET
+    routing_advice: None | RoutingAdvice | Unset = UNSET
     start_commit: None | str | Unset = UNSET
     review_comment: None | str | Unset = UNSET
     reviewed_by_user_id: None | str | Unset = UNSET
@@ -372,6 +376,7 @@ class Mission:
     def to_dict(self) -> dict[str, Any]:
         from ..models.captain_target import CaptainTarget  # noqa: PLC0415
         from ..models.mission_assignment_blocker import MissionAssignmentBlocker  # noqa: PLC0415
+        from ..models.routing_advice import RoutingAdvice  # noqa: PLC0415
         from ..models.runtime_activity import RuntimeActivity  # noqa: PLC0415
         from ..models.scratch_workspace_request import ScratchWorkspaceRequest  # noqa: PLC0415
         from ..models.worker_envelope import WorkerEnvelope  # noqa: PLC0415
@@ -855,6 +860,14 @@ class Mission:
         else:
             brief_lint_warnings = self.brief_lint_warnings
 
+        routing_advice: dict[str, Any] | None | Unset
+        if isinstance(self.routing_advice, Unset):
+            routing_advice = UNSET
+        elif isinstance(self.routing_advice, RoutingAdvice):
+            routing_advice = self.routing_advice.to_dict()
+        else:
+            routing_advice = self.routing_advice
+
         start_commit: None | str | Unset
         if isinstance(self.start_commit, Unset):
             start_commit = UNSET
@@ -1115,6 +1128,8 @@ class Mission:
             field_dict["OverlapWarnings"] = overlap_warnings
         if brief_lint_warnings is not UNSET:
             field_dict["BriefLintWarnings"] = brief_lint_warnings
+        if routing_advice is not UNSET:
+            field_dict["RoutingAdvice"] = routing_advice
         if start_commit is not UNSET:
             field_dict["StartCommit"] = start_commit
         if review_comment is not UNSET:
@@ -1153,6 +1168,7 @@ class Mission:
         from ..models.mission_overlap_warning import MissionOverlapWarning  # noqa: PLC0415
         from ..models.mission_playbook_snapshot import MissionPlaybookSnapshot  # noqa: PLC0415
         from ..models.mission_wait_interval import MissionWaitInterval  # noqa: PLC0415
+        from ..models.routing_advice import RoutingAdvice  # noqa: PLC0415
         from ..models.runtime_activity import RuntimeActivity  # noqa: PLC0415
         from ..models.scratch_workspace_request import ScratchWorkspaceRequest  # noqa: PLC0415
         from ..models.selected_playbook import SelectedPlaybook  # noqa: PLC0415
@@ -1939,6 +1955,23 @@ class Mission:
 
         brief_lint_warnings = _parse_brief_lint_warnings(d.pop("BriefLintWarnings", UNSET))
 
+        def _parse_routing_advice(data: object) -> None | RoutingAdvice | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                routing_advice_type_0 = RoutingAdvice.from_dict(data)
+
+                return routing_advice_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | RoutingAdvice | Unset, data)
+
+        routing_advice = _parse_routing_advice(d.pop("RoutingAdvice", UNSET))
+
         def _parse_start_commit(data: object) -> None | str | Unset:
             if data is None:
                 return data
@@ -2228,6 +2261,7 @@ class Mission:
             last_black_box_entry_id=last_black_box_entry_id,
             overlap_warnings=overlap_warnings,
             brief_lint_warnings=brief_lint_warnings,
+            routing_advice=routing_advice,
             start_commit=start_commit,
             review_comment=review_comment,
             reviewed_by_user_id=reviewed_by_user_id,

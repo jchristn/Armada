@@ -198,6 +198,13 @@ namespace Armada.Core.Models
         public List<BriefLintFinding>? BriefLintWarnings { get; set; } = null;
 
         /// <summary>
+        /// Missions the dispatch sent to another employee, or warns about, because of what their text asks for (at most 50), or null. Returned by the dispatch responses only; never stored.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        [CollectionBound(Armada.Core.Models.RoutingAdvice.MaxAdvice, Reason = "The first 50 missions; the event of each mission has the rest")]
+        public List<RoutingAdvice>? RoutingAdvice { get; set; } = null;
+
+        /// <summary>
         /// Who does each mission, the first 100, or null. Returned by the dispatch responses only; never stored.
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

@@ -446,6 +446,12 @@ namespace Armada.Core.Settings
         public StageOverrunActionEnum StageOverrunAction { get; set; } = StageOverrunActionEnum.RerouteThenTierUp;
 
         /// <summary>
+        /// What a dispatch does with work whose text clearly asks for another duty than the one that would do it. Default
+        /// <see cref="DispatchRoutingModeEnum.RerouteAndWarn"/>.
+        /// </summary>
+        public DispatchRoutingModeEnum DispatchRouting { get; set; } = DispatchRoutingModeEnum.RerouteAndWarn;
+
+        /// <summary>
         /// Stage attempts the observed first-response p50 and p95 are computed over, per captain and per endpoint
         /// (R17-4.7). Default 50; minimum 5; maximum 1,000.
         /// </summary>

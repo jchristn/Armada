@@ -189,10 +189,12 @@ mission says which rule chose the employee, for example "Area Tester (Test): the
 employee that dispatches, 2 levels below Area Lead."
 
 To see who would do each stage before you dispatch, preview it: `POST /api/v1/pipelines/{name}/resolution/preview`
-(`preview_stage_resolution` on MCP and the WebSocket) with an optional `DispatchingEmployee`.
+(`preview_stage_resolution` on MCP and the WebSocket) with an optional `DispatchingEmployee`. Add the title and the brief of the
+mission to see whether its dispatch would go to [another employee](DUTIES.md#dispatch-routing).
 
 A retired employee takes no new work. Naming one is an error, and so is an unknown id or an employee that does not hold the
-duty asked for. A stage whose employee has been retired goes to the built-in employee of its duty.
+duty asked for. An employee that has only `Manage` or `Converse` takes no missions, so naming it is an error too: give it the work with
+`assign_work`, or name one of its reports. A stage whose employee has been retired goes to the built-in employee of its duty.
 
 <a id="several-duties"></a>
 ### An employee with several duties

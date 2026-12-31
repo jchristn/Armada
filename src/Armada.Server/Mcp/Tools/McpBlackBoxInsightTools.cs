@@ -44,7 +44,7 @@ namespace Armada.Server.Mcp.Tools
 
             register(
                 "preview_mission_overlap",
-                "Before dispatching a mission, preview what it would overlap on a vessel: its likely files (scoped-files directive plus repository paths in the brief that exist in the vessel), the active missions whose files it shares, black box conflict hotspots and directories reserved by active missions, strongest first (at most 50), the mission dispatch would chain it after when the vessel has serializeOverlappingMissions (suggestedDependsOnMissionId), and the brief lint findings. Read-only: nothing is dispatched. dispatch and create_mission return the same warnings as overlapWarnings.",
+                "Before dispatching a mission, preview what it would overlap on a vessel: its likely files (scoped-files directive plus repository paths in the brief that exist in the vessel), the active missions whose files it shares, black box conflict hotspots and directories reserved by active missions, strongest first (at most 50), the mission dispatch would chain it after when the vessel has serializeOverlappingMissions (suggestedDependsOnMissionId), the brief lint findings, and whether the dispatch would reroute the work or warn (routingAdvice). Read-only: nothing is dispatched. dispatch and create_mission return the same as overlapWarnings and routingAdvice.",
                 new
                 {
                     type = "object",
@@ -54,7 +54,14 @@ namespace Armada.Server.Mcp.Tools
                         title = new { type = "string", description = "Mission title" },
                         description = new { type = "string", description = "Mission brief" },
                         dependsOnMissionId = new { type = "string", description = "Dependency the mission already has, if any (msn_ prefix)" },
-                        excludeMissionId = new { type = "string", description = "Active mission to leave out of the comparison (msn_ prefix)" }
+                        excludeMissionId = new { type = "string", description = "Active mission to leave out of the comparison (msn_ prefix)" },
+                        mode = new { type = "string", @enum = Enum.GetNames<MissionModeEnum>(), description = "Mode the mission would have" },
+                        ownedPaths = new { type = "array", items = new { type = "string" }, description = "Files it may change" },
+                        employee = new { type = "string", description = "Employee the dispatch would name" },
+                        duty = new { type = "string", @enum = Enum.GetNames<DutyEnum>(), description = "Duty the dispatch would name" },
+                        pipeline = new { type = "string", description = "Pipeline (id or name) the dispatch would name. Default: the vessel's" },
+                        workspaceKind = McpWorkspaceSchema.Kind(),
+                        standalone = new { type = "boolean", description = "True for create_mission, which runs no pipeline" }
                     },
                     required = new[] { "vesselId" }
                 },
@@ -63,7 +70,14 @@ namespace Armada.Server.Mcp.Tools
                     Title = a.Title,
                     Description = a.Description,
                     DependsOnMissionId = a.DependsOnMissionId,
-                    ExcludeMissionId = a.ExcludeMissionId
+                    ExcludeMissionId = a.ExcludeMissionId,
+                    Mode = a.Mode ?? MissionModeEnum.Implementation,
+                    OwnedPaths = a.OwnedPaths,
+                    Employee = a.Employee,
+                    Duty = a.Duty,
+                    Pipeline = a.Pipeline,
+                    WorkspaceKind = a.WorkspaceKind ?? WorkspaceKindEnum.Dock,
+                    Standalone = a.Standalone
                 }))));
 
             register(

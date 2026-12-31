@@ -35,6 +35,42 @@ namespace Armada.Core.Models
         /// </summary>
         public string? ExcludeMissionId { get; set; } = null;
 
+        /// <summary>
+        /// Mode the mission would have.
+        /// </summary>
+        public MissionModeEnum Mode { get; set; } = MissionModeEnum.Implementation;
+
+        /// <summary>
+        /// Files the mission may change, or null.
+        /// </summary>
+        [CollectionBound(CollectionLimits.MaxConfigItems)]
+        public List<string>? OwnedPaths { get; set; } = null;
+
+        /// <summary>
+        /// Employee (id or name) the dispatch would name, or null.
+        /// </summary>
+        public string? Employee { get; set; } = null;
+
+        /// <summary>
+        /// Duty the dispatch would name, or null.
+        /// </summary>
+        public DutyEnum? Duty { get; set; } = null;
+
+        /// <summary>
+        /// Pipeline (id or name) the dispatch would name, or null for the default of the vessel.
+        /// </summary>
+        public string? Pipeline { get; set; } = null;
+
+        /// <summary>
+        /// True for a mission created on its own, which runs in no pipeline.
+        /// </summary>
+        public bool Standalone { get; set; } = false;
+
+        /// <summary>
+        /// Workspace the mission would have.
+        /// </summary>
+        public WorkspaceKindEnum WorkspaceKind { get; set; } = WorkspaceKindEnum.Dock;
+
         #endregion
 
         #region Constructors-and-Factories

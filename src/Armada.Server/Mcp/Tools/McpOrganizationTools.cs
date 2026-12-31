@@ -112,7 +112,7 @@ namespace Armada.Server.Mcp.Tools
                 });
 
             register("preview_stage_resolution",
-                "Say who would do each stage of a pipeline if it were dispatched now, and why: the employee assigned, the one the stage names, the nearest employee with the duty below the employee that dispatches, a shared employee with the duty, or the built-in one. Changes nothing.",
+                "Say who would do each stage of a pipeline if it were dispatched now, and why: the employee assigned, the one the stage names, the nearest employee with the duty below the employee that dispatches, a shared employee with the duty, or the built-in one. Given a title or description it also says whether the dispatch would reroute the work. Changes nothing.",
                 new
                 {
                     type = "object",
@@ -121,7 +121,12 @@ namespace Armada.Server.Mcp.Tools
                         pipeline = new { type = "string", description = "Pipeline name or id" },
                         dispatchingEmployee = new { type = "string", description = "Employee id or name whose dispatch to preview; a run defaults to itself" },
                         employeeId = new { type = "string", description = "Employee assigned to the work, as on a dispatch" },
-                        duty = new { type = "string", @enum = Enum.GetNames<DutyEnum>(), description = "Duty assigned to the work" }
+                        duty = new { type = "string", @enum = Enum.GetNames<DutyEnum>(), description = "Duty assigned to the work" },
+                        title = new { type = "string", description = "Title of the mission; with it or description the answer has routingAdvice, as a dispatch does" },
+                        description = new { type = "string", description = "Brief of the mission" },
+                        mode = new { type = "string", @enum = Enum.GetNames<MissionModeEnum>() },
+                        ownedPaths = new { type = "array", items = new { type = "string" } },
+                        pipelineIsDefault = new { type = "boolean", description = "True when the dispatch would not name this pipeline, the vessel's or fleet's default" }
                     },
                     required = new[] { "pipeline" }
                 },
@@ -129,7 +134,8 @@ namespace Armada.Server.Mcp.Tools
                 {
                     OrganizationManifestArgs request = Read(args);
                     if (String.IsNullOrWhiteSpace(request.Pipeline)) return McpToolError.InvalidArgument("pipeline is required");
-                    StageResolutionPreviewRequest preview = new StageResolutionPreviewRequest { DispatchingEmployee = request.DispatchingEmployee, Employee = request.EmployeeId, Duty = request.Duty };
+                    StageResolutionPreviewRequest preview = new StageResolutionPreviewRequest { DispatchingEmployee = request.DispatchingEmployee, Employee = request.EmployeeId, Duty = request.Duty,
+                        Title = request.Title, Description = request.Description, Mode = request.Mode ?? MissionModeEnum.Implementation, OwnedPaths = request.OwnedPaths, PipelineIsDefault = request.PipelineIsDefault };
                     return await stages.PreviewAsync(McpToolHelpers.ResolveCallerContext(), request.Pipeline, preview, McpToolHelpers.CallToken).ConfigureAwait(false);
                 });
         }

@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..models.dispatch_routing_mode_enum import DispatchRoutingModeEnum
 from ..models.landing_mode_enum import LandingModeEnum
 from ..models.stage_overrun_action_enum import StageOverrunActionEnum
 from ..types import UNSET, Unset
@@ -76,6 +77,7 @@ _WIRE_NAMES = camel_names(
     "MaxAdmiralRestartRecoveries",
     "MaxHostLostRecoveries",
     "StageOverrunAction",
+    "DispatchRouting",
     "FirstResponseTimeoutsPerOverrun",
     "FirstResponseObservationWindow",
     "StageDurationObservationWindow",
@@ -150,6 +152,7 @@ class ServerSettings:
         max_admiral_restart_recoveries (int):
         max_host_lost_recoveries (int):
         stage_overrun_action (StageOverrunActionEnum):
+        dispatch_routing (DispatchRoutingModeEnum):
         first_response_timeouts_per_overrun (int):
         first_response_observation_window (int):
         stage_duration_observation_window (int):
@@ -219,6 +222,7 @@ class ServerSettings:
     max_admiral_restart_recoveries: int
     max_host_lost_recoveries: int
     stage_overrun_action: StageOverrunActionEnum
+    dispatch_routing: DispatchRoutingModeEnum
     first_response_timeouts_per_overrun: int
     first_response_observation_window: int
     stage_duration_observation_window: int
@@ -327,6 +331,8 @@ class ServerSettings:
         max_host_lost_recoveries = self.max_host_lost_recoveries
 
         stage_overrun_action = self.stage_overrun_action.value
+
+        dispatch_routing = self.dispatch_routing.value
 
         first_response_timeouts_per_overrun = self.first_response_timeouts_per_overrun
 
@@ -439,6 +445,7 @@ class ServerSettings:
                 "MaxAdmiralRestartRecoveries": max_admiral_restart_recoveries,
                 "MaxHostLostRecoveries": max_host_lost_recoveries,
                 "StageOverrunAction": stage_overrun_action,
+                "DispatchRouting": dispatch_routing,
                 "FirstResponseTimeoutsPerOverrun": first_response_timeouts_per_overrun,
                 "FirstResponseObservationWindow": first_response_observation_window,
                 "StageDurationObservationWindow": stage_duration_observation_window,
@@ -577,6 +584,8 @@ class ServerSettings:
 
         stage_overrun_action = StageOverrunActionEnum(d.pop("StageOverrunAction"))
 
+        dispatch_routing = DispatchRoutingModeEnum(d.pop("DispatchRouting"))
+
         first_response_timeouts_per_overrun = d.pop("FirstResponseTimeoutsPerOverrun")
 
         first_response_observation_window = d.pop("FirstResponseObservationWindow")
@@ -694,6 +703,7 @@ class ServerSettings:
             max_admiral_restart_recoveries=max_admiral_restart_recoveries,
             max_host_lost_recoveries=max_host_lost_recoveries,
             stage_overrun_action=stage_overrun_action,
+            dispatch_routing=dispatch_routing,
             first_response_timeouts_per_overrun=first_response_timeouts_per_overrun,
             first_response_observation_window=first_response_observation_window,
             stage_duration_observation_window=stage_duration_observation_window,

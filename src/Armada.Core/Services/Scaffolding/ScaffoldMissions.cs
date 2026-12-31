@@ -45,7 +45,8 @@ namespace Armada.Core.Services.Scaffolding
                 UserId = scaffold.UserId,
                 RequestedByEmployeeId = scaffold.EmployeeId,
                 LineageId = scaffold.LineageId,
-                WorkspaceKind = WorkspaceKindEnum.Scratch
+                WorkspaceKind = WorkspaceKindEnum.Scratch,
+                SkipRoutingCheck = true
             };
             await new StageEmployeeResolver(_Database).AssignDutyAsync(mission, DutyEnum.Build, token).ConfigureAwait(false);
 

@@ -62,5 +62,30 @@ namespace Armada.Server.Mcp
         /// Duty assigned in a stage preview.
         /// </summary>
         public DutyEnum? Duty { get; set; } = null;
+
+        /// <summary>
+        /// Title of the mission in a stage preview.
+        /// </summary>
+        public string? Title { get; set; } = null;
+
+        /// <summary>
+        /// Brief of the mission in a stage preview.
+        /// </summary>
+        public string? Description { get; set; } = null;
+
+        /// <summary>
+        /// Mode of the mission in a stage preview.
+        /// </summary>
+        public MissionModeEnum? Mode { get; set; } = null;
+
+        /// <summary>
+        /// Files the mission in a stage preview may change.
+        /// </summary>
+        public List<string>? OwnedPaths { get; set; } = null;
+
+        /// <summary>
+        /// Whether the pipeline of a stage preview is only the default.
+        /// </summary>
+        public bool PipelineIsDefault { get; set; } = false;
     }
 }

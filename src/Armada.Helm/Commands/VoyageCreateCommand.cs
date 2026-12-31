@@ -98,6 +98,7 @@ namespace Armada.Helm.Commands
                 AnsiConsole.MarkupLine($"  [dodgerblue1]{missions.Count} mission(s)[/] queued.");
                 if (target.Target != null)
                     AnsiConsole.MarkupLine($"  [dodgerblue1]Target:[/] {Markup.Escape(CaptainTargetText.Describe(target.Target, target.DisplayName))}");
+                voyage.RoutingAdvice?.ForEach(BlackBoxInsightRendering.Routing);
                 AnsiConsole.MarkupLine($"  Run [green]armada watch[/] to monitor progress.");
             }
 

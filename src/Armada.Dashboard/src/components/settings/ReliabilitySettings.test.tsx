@@ -52,6 +52,21 @@ describe('ReliabilitySettings', () => {
     expect(notify).toHaveBeenCalledWith('success', 'Reliability settings saved and applied.');
   });
 
+  it('chooses what happens to work sent to the wrong employee', async () => {
+    render(<ReliabilitySettings settings={{ dispatchRouting: 'RerouteAndWarn' }} locked={false} onSaved={vi.fn()} notify={vi.fn()} />);
+    const select = screen.getByLabelText('Work sent to the wrong employee');
+    expect(select).toHaveValue('RerouteAndWarn');
+    fireEvent.change(select, { target: { value: 'WarnOnly' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save Reliability Settings' }));
+    await waitFor(() => expect(updateSettings).toHaveBeenCalledWith(expect.objectContaining({ dispatchRouting: 'WarnOnly' })));
+  });
+
+  it('leaves the dispatch setting out for a server that does not have it', () => {
+    render(<ReliabilitySettings settings={{}} locked={false} onSaved={vi.fn()} notify={vi.fn()} />);
+    expect(screen.queryByLabelText('Work sent to the wrong employee')).toBeNull();
+    expect(reliabilityPayload(toReliabilityDraft({}))).not.toHaveProperty('dispatchRouting');
+  });
+
   it('builds a payload with every 1.5.0 setting', () => {
     const body = reliabilityPayload(toReliabilityDraft({}));
     expect(Object.keys(body).sort()).toEqual([

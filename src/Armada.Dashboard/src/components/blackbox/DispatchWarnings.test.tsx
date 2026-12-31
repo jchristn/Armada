@@ -3,8 +3,8 @@ import { MemoryRouter } from 'react-router-dom';
 import DispatchPreview, { DispatchWarningList, DispatchWarningsBanner } from './DispatchWarnings';
 import { lintMissionBrief, previewMissionOverlap } from 'armada-ai-client';
 import { translateTemplate } from '../../i18n/runtime';
-import { dispatchWarningsFrom, dispatchWarningsFromState } from '../../lib/dispatchPreview';
-import type { MissionOverlapPreview, MissionOverlapWarning } from 'armada-ai-client/types/blackbox';
+import { dispatchWarningCount, dispatchWarningsFrom, dispatchWarningsFromState } from '../../lib/dispatchPreview';
+import type { MissionOverlapPreview, MissionOverlapWarning, RoutingAdvice } from 'armada-ai-client/types/blackbox';
 
 vi.mock('armada-ai-client', () => ({ previewMissionOverlap: vi.fn(), lintMissionBrief: vi.fn() }));
 const localeValue = {
@@ -81,6 +81,29 @@ describe('dispatch warnings helpers', () => {
   });
 });
 
+const REROUTED: RoutingAdvice = { action: 'Rerouted', ruleId: 'operate.script', toEmployee: 'DevOps Engineer', toDuty: 'Operate', reason: 'r', message: 'Sent to DevOps Engineer (Operate)' };
+
+describe('routing advice', () => {
+  const WARNED: RoutingAdvice = { action: 'Warned', ruleId: 'release.versioned', reason: 'r', message: 'Start a release for it' };
+
+  it('says where the work went and who suits it better, also without other warnings', () => {
+    renderIn(<DispatchWarningsBanner routingAdvice={[REROUTED, WARNED]} />);
+    expect(screen.getByRole('group', { name: 'Who does the work' })).toBeInTheDocument();
+    expect(screen.getByText('Rerouted')).toBeInTheDocument();
+    expect(screen.getByText('Sent to DevOps Engineer (Operate)')).toBeInTheDocument();
+    expect(screen.getByText('Better elsewhere')).toBeInTheDocument();
+    expect(screen.getByText('Start a release for it')).toBeInTheDocument();
+  });
+
+  it('reads the advice of a mission and of a voyage and counts it', () => {
+    expect(dispatchWarningsFrom({ routingAdvice: REROUTED })?.routingAdvice).toEqual([REROUTED]);
+    const voyage = dispatchWarningsFrom({ routingAdvice: [REROUTED, WARNED], overlapWarnings: [HOTSPOT] });
+    expect(dispatchWarningCount(voyage)).toBe(3);
+    expect(dispatchWarningsFromState({ dispatchWarnings: voyage })?.routingAdvice).toHaveLength(2);
+    expect(dispatchWarningCount(null)).toBe(0);
+  });
+});
+
 describe('DispatchPreview', () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -108,6 +131,16 @@ describe('DispatchPreview', () => {
     expect(vi.mocked(previewMissionOverlap).mock.calls[0]).toEqual(['vsl_1', { title: 'T', description: 'ab', dependsOnMissionId: undefined, excludeMissionId: undefined }]);
     expect(screen.getByText('Shares 8 files with msn_2')).toBeInTheDocument();
     expect(screen.getByText(/1 likely files compared with 3 active missions/)).toBeInTheDocument();
+  });
+
+  it('previews with what the dispatch names and shows where the work would go', async () => {
+    vi.mocked(previewMissionOverlap).mockResolvedValue(preview({ routingAdvice: REROUTED }));
+    renderIn(<DispatchPreview vesselId="vsl_1" title="Run build-all.sh" description="" routing={{ pipeline: 'Reviewed', mode: 'Audit' }} />);
+    await act(async () => { vi.advanceTimersByTime(700); });
+    await act(async () => { await Promise.resolve(); });
+    expect(vi.mocked(previewMissionOverlap).mock.calls[0][1]).toMatchObject({ pipeline: 'Reviewed', mode: 'Audit' });
+    expect(screen.getByText('Sent to DevOps Engineer (Operate)')).toBeInTheDocument();
+    expect(screen.queryByText('No overlaps or brief warnings found.')).toBeNull();
   });
 
   it('lints only when no vessel is chosen, and reports a clean brief', async () => {

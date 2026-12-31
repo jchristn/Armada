@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from ..models.captain_assignment_override import CaptainAssignmentOverride
     from ..models.dispatch_assignment import DispatchAssignment
     from ..models.mission_overlap_warning import MissionOverlapWarning
+    from ..models.routing_advice import RoutingAdvice
     from ..models.run_approval_options import RunApprovalOptions
     from ..models.selected_playbook import SelectedPlaybook
 
@@ -55,6 +56,7 @@ _WIRE_NAMES = camel_names(
     "LastBlackBoxEntryId",
     "OverlapWarnings",
     "BriefLintWarnings",
+    "RoutingAdvice",
     "Assigned",
 )
 
@@ -93,6 +95,7 @@ class Voyage:
         last_black_box_entry_id (None | str | Unset):
         overlap_warnings (list[MissionOverlapWarning] | None | Unset):
         brief_lint_warnings (list[BriefLintFinding] | None | Unset):
+        routing_advice (list[RoutingAdvice] | None | Unset):
         assigned (list[DispatchAssignment] | None | Unset):
     """
 
@@ -126,6 +129,7 @@ class Voyage:
     last_black_box_entry_id: None | str | Unset = UNSET
     overlap_warnings: list[MissionOverlapWarning] | None | Unset = UNSET
     brief_lint_warnings: list[BriefLintFinding] | None | Unset = UNSET
+    routing_advice: list[RoutingAdvice] | None | Unset = UNSET
     assigned: list[DispatchAssignment] | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
@@ -294,6 +298,18 @@ class Voyage:
         else:
             brief_lint_warnings = self.brief_lint_warnings
 
+        routing_advice: list[dict[str, Any]] | None | Unset
+        if isinstance(self.routing_advice, Unset):
+            routing_advice = UNSET
+        elif isinstance(self.routing_advice, list):
+            routing_advice = []
+            for routing_advice_type_0_item_data in self.routing_advice:
+                routing_advice_type_0_item = routing_advice_type_0_item_data.to_dict()
+                routing_advice.append(routing_advice_type_0_item)
+
+        else:
+            routing_advice = self.routing_advice
+
         assigned: list[dict[str, Any]] | None | Unset
         if isinstance(self.assigned, Unset):
             assigned = UNSET
@@ -361,6 +377,8 @@ class Voyage:
             field_dict["OverlapWarnings"] = overlap_warnings
         if brief_lint_warnings is not UNSET:
             field_dict["BriefLintWarnings"] = brief_lint_warnings
+        if routing_advice is not UNSET:
+            field_dict["RoutingAdvice"] = routing_advice
         if assigned is not UNSET:
             field_dict["Assigned"] = assigned
 
@@ -372,6 +390,7 @@ class Voyage:
         from ..models.captain_assignment_override import CaptainAssignmentOverride  # noqa: PLC0415
         from ..models.dispatch_assignment import DispatchAssignment  # noqa: PLC0415
         from ..models.mission_overlap_warning import MissionOverlapWarning  # noqa: PLC0415
+        from ..models.routing_advice import RoutingAdvice  # noqa: PLC0415
         from ..models.run_approval_options import RunApprovalOptions  # noqa: PLC0415
         from ..models.selected_playbook import SelectedPlaybook  # noqa: PLC0415
 
@@ -637,6 +656,28 @@ class Voyage:
 
         brief_lint_warnings = _parse_brief_lint_warnings(d.pop("BriefLintWarnings", UNSET))
 
+        def _parse_routing_advice(data: object) -> list[RoutingAdvice] | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, list):
+                    raise TypeError()
+                routing_advice_type_0 = []
+                _routing_advice_type_0 = data
+                for routing_advice_type_0_item_data in _routing_advice_type_0:
+                    routing_advice_type_0_item = RoutingAdvice.from_dict(routing_advice_type_0_item_data)
+
+                    routing_advice_type_0.append(routing_advice_type_0_item)
+
+                return routing_advice_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(list[RoutingAdvice] | None | Unset, data)
+
+        routing_advice = _parse_routing_advice(d.pop("RoutingAdvice", UNSET))
+
         def _parse_assigned(data: object) -> list[DispatchAssignment] | None | Unset:
             if data is None:
                 return data
@@ -690,6 +731,7 @@ class Voyage:
             last_black_box_entry_id=last_black_box_entry_id,
             overlap_warnings=overlap_warnings,
             brief_lint_warnings=brief_lint_warnings,
+            routing_advice=routing_advice,
             assigned=assigned,
         )
 

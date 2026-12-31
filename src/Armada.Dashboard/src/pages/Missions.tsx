@@ -467,7 +467,7 @@ export default function Missions() {
       />
 
       <ErrorModal error={error} onClose={() => setError('')} />
-      {createdWarnings && <DispatchWarningsBanner overlapWarnings={createdWarnings.overlapWarnings} briefLintWarnings={createdWarnings.briefLintWarnings} onDismiss={() => setCreatedWarnings(null)} />}
+      {createdWarnings && <DispatchWarningsBanner overlapWarnings={createdWarnings.overlapWarnings} briefLintWarnings={createdWarnings.briefLintWarnings} routingAdvice={createdWarnings.routingAdvice} onDismiss={() => setCreatedWarnings(null)} />}
 
       {/* Create Modal */}
       {showForm && (
@@ -482,7 +482,7 @@ export default function Missions() {
                 {vessels.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
               </select>
             </label>
-            <DispatchPreview compact vesselId={formData.vesselId} title={formData.title} description={formData.description} enabled={!saving} />
+            <DispatchPreview compact vesselId={formData.vesselId} title={formData.title} description={formData.description} routing={{ mode: formData.mode, employee: formData.employee || null, duty: formData.employee ? formData.duty : null, standalone: true }} enabled={!saving} />
             <label title={t(MISSION_EMPLOYEE_TIP)}>{t('Employee')}
               <EmployeeSelect employees={employees} value={formData.employee} emptyLabel={t('Default (Software Engineer)')} title={t(MISSION_EMPLOYEE_TIP)}
                 onChange={name => setFormData({ ...formData, employee: name, duty: null })} />

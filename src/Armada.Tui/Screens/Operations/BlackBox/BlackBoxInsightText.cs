@@ -24,13 +24,18 @@ namespace Armada.Tui.Screens.Operations
         /// <param name="overlaps">Overlap warnings, or null.</param>
         /// <param name="lint">Brief lint findings, or null.</param>
         /// <param name="loc">Localizer.</param>
+        /// <param name="routing">Routing advice, or null.</param>
         /// <returns>Text, or null.</returns>
-        public static string? DispatchWarnings(IReadOnlyList<MissionOverlapWarning>? overlaps, IReadOnlyList<BriefLintFinding>? lint, ITextLocalizer loc)
+        public static string? DispatchWarnings(IReadOnlyList<MissionOverlapWarning>? overlaps, IReadOnlyList<BriefLintFinding>? lint, ITextLocalizer loc, IReadOnlyList<RoutingAdvice>? routing = null)
         {
             int o = overlaps?.Count ?? 0;
             int l = lint?.Count ?? 0;
-            if (o == 0 && l == 0) return null;
+            int r = routing?.Count ?? 0;
+            if (o == 0 && l == 0 && r == 0) return null;
             List<string> lines = new List<string>();
+            foreach (RoutingAdvice a in routing ?? Array.Empty<RoutingAdvice>()) lines.Add(Routing(a, loc));
+            if (o == 0 && l == 0) return String.Join("\n", lines);
+            if (r > 0) lines.Add("");
             lines.Add(loc.T("The dispatch went ahead. Black box prevention found:"));
             if (o > 0)
             {
@@ -47,6 +52,17 @@ namespace Armada.Tui.Screens.Operations
             }
 
             return String.Join("\n", lines);
+        }
+
+        /// <summary>
+        /// Where a mission was rerouted to, or who suits it better, as a line.
+        /// </summary>
+        /// <param name="advice">Advice.</param>
+        /// <param name="loc">Localizer.</param>
+        /// <returns>Line.</returns>
+        public static string Routing(RoutingAdvice advice, ITextLocalizer loc)
+        {
+            return loc.T(advice.Action == RoutingAdviceActionEnum.Rerouted ? "Rerouted" : "Better elsewhere") + ": " + advice.Message;
         }
 
         /// <summary>
@@ -96,6 +112,12 @@ namespace Armada.Tui.Screens.Operations
         {
             List<string> lines = new List<string>();
             lines.Add(loc.T("Preview only: nothing was dispatched."));
+            if (preview?.RoutingAdvice != null)
+            {
+                lines.Add("");
+                lines.Add(Routing(preview.RoutingAdvice, loc));
+            }
+
             if (preview != null)
             {
                 lines.Add("");

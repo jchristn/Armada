@@ -6123,7 +6123,12 @@ armada vessel overlap-preview <vessel> [options]
 | `--brief <TEXT>` | The mission brief (description) text |
 | `--brief-file <PATH>` | Read the brief from a file (- reads stdin) |
 | `--depends-on <MISSION>` | The mission this one would depend on (msn_ ID) |
+| `--duty <DUTY>` | Duty the dispatch would name |
+| `--employee <EMPLOYEE>` | Employee the dispatch would name, by name or ID |
 | `--exclude-mission <MISSION>` | Leave this mission out of the comparison (msn_ ID, for a mission being edited) |
+| `--mode <MODE>` | Mode the mission would have: Implementation (default), Audit or Research |
+| `--owned-path <PATH>` | Path the mission may change (repeatable) |
+| `--pipeline <PIPELINE>` | Pipeline the dispatch would name, by name or ID |
 | `--title <TITLE>` | Mission title |
 
 ```bash

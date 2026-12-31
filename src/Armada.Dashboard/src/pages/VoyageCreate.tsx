@@ -17,7 +17,7 @@ import { useNotifications } from '../context/NotificationContext';
 import PlaybookSelector from '../components/shared/PlaybookSelector';
 import { sortByName } from '../lib/sortByName';
 import { findLandingMode, getVoyageLandingModes } from '../lib/vesselForm';
-import { buildVoyageCreateRequest, newVoyageMissionRow, removeVoyageMissionRow, validateVoyageForm, voyageWideAssignments, type VoyageMissionRow } from '../lib/voyageForm';
+import { buildVoyageCreateRequest, newVoyageMissionRow, parseOwnedPaths, removeVoyageMissionRow, validateVoyageForm, voyageWideAssignments, type VoyageMissionRow } from '../lib/voyageForm';
 import CaptainTargetPicker from '../components/targets/CaptainTargetPicker';
 import { emptyTargetDraft, targetDraftError, type CaptainTargetDraft } from '../lib/captainTarget';
 
@@ -273,7 +273,7 @@ export default function VoyageCreate() {
                   <button type="button" className="btn-sm" onClick={() => updateMissionTarget(i, emptyTargetDraft('captain'))} title={t('Choose who runs the first step of this mission instead of the voyage choice above.')}>{t('Choose who runs this mission')}</button>
                 )}
               </div>
-              <DispatchPreview compact vesselId={vesselId} title={m.title} description={m.description} enabled={!submitting} />
+              <DispatchPreview compact vesselId={vesselId} title={m.title} description={m.description} routing={{ mode: m.mode || null, ownedPaths: parseOwnedPaths(m.ownedPaths), employee: m.employee || null, duty: m.employee ? m.duty : null, pipeline: selectedPipeline || null }} enabled={!submitting} />
             </div>
           ))}
 

@@ -453,6 +453,12 @@ namespace Test.Shared.Suites.Tui
                 AssertNull(BlackBoxInsightText.EntityRoute("bbn_1"), "a note has no screen");
                 AssertNull(BlackBoxInsightText.EntityRoute(null), "null");
                 AssertNull(BlackBoxInsightText.DispatchWarnings(null, new List<BriefLintFinding>(), new LocalizationService()), "no warnings");
+                List<RoutingAdvice> routing = new List<RoutingAdvice>
+                {
+                    new RoutingAdvice { Action = RoutingAdviceActionEnum.Rerouted, Message = "Sent to DevOps Engineer (Operate)" }, new RoutingAdvice { Message = "Start a release for it" }
+                };
+                AssertEqual("Rerouted: Sent to DevOps Engineer (Operate)\nBetter elsewhere: Start a release for it", BlackBoxInsightText.DispatchWarnings(null, null, new LocalizationService(), routing), "routing advice alone");
+                AssertContains("Rerouted: Sent to DevOps Engineer (Operate)", BlackBoxInsightText.Preview(new MissionOverlapPreview { RoutingAdvice = routing[0] }, null, new LocalizationService()), "routing advice in the preview");
                 AssertContains("chained after it", BlackBoxInsightText.Overlap(new MissionOverlapWarning { OverlappingMissionId = "msn_1", Serialized = true }, new LocalizationService()), "serialized");
             }));
 

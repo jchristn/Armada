@@ -10,6 +10,9 @@ export interface RoutingDataSettingsData {
   halfLifeDays?: number;
 }
 
+/** What a dispatch does with work that clearly belongs to another employee. */
+export type DispatchRoutingMode = 'RerouteAndWarn' | 'WarnOnly' | 'Off';
+
 /** The 1.5.0 reliability settings carried by GET and PUT /api/v1/settings. */
 export interface ReliabilitySettingsData {
   timeoutScaleReferenceTokensPerSecond?: number;
@@ -22,6 +25,8 @@ export interface ReliabilitySettingsData {
   judgeReworkRounds?: number;
   maxTierUps?: number;
   tierUpOnOpenEndpointBreaker?: boolean;
+  /** Absent on older servers. */
+  dispatchRouting?: DispatchRoutingMode;
   routingData?: RoutingDataSettingsData | null;
 }
 
@@ -47,6 +52,8 @@ export const RELIABILITY_LIMITS: Record<ReliabilityNumberField, { min: number; m
 
 export type ReliabilityDraft = Record<ReliabilityNumberField, string> & {
   tierUpOnOpenEndpointBreaker: boolean;
+  /** Null when the server does not have the setting. */
+  dispatchRouting: DispatchRoutingMode | null;
   rankByOutcomes: boolean;
   suggestTiers: boolean;
 };
@@ -68,6 +75,7 @@ export function toReliabilityDraft(s: ReliabilitySettingsData | null | undefined
     minimumSamples: num('minimumSamples', r.minimumSamples),
     halfLifeDays: num('halfLifeDays', r.halfLifeDays),
     tierUpOnOpenEndpointBreaker: v.tierUpOnOpenEndpointBreaker ?? false,
+    dispatchRouting: v.dispatchRouting ?? null,
     rankByOutcomes: r.rankByOutcomes ?? false,
     suggestTiers: r.suggestTiers ?? false,
   };
@@ -98,6 +106,7 @@ export function reliabilityPayload(d: ReliabilityDraft): ReliabilitySettingsData
     judgeReworkRounds: Number(d.judgeReworkRounds),
     maxTierUps: Number(d.maxTierUps),
     tierUpOnOpenEndpointBreaker: d.tierUpOnOpenEndpointBreaker,
+    ...(d.dispatchRouting ? { dispatchRouting: d.dispatchRouting } : {}),
     routingData: {
       rankByOutcomes: d.rankByOutcomes,
       suggestTiers: d.suggestTiers,
@@ -131,6 +140,7 @@ export default function ReliabilitySettings({ settings, locked, onSaved, notify 
 
   useEffect(() => { if (!dirty) setDraft(toReliabilityDraft(settings)); }, [settings, dirty]);
 
+  const routingHelp = t('What a dispatch does when it names nobody and its text clearly asks for work of another duty, such as running a script. A named employee, duty or pipeline is always kept, with a warning.');
   const errors = validateReliabilityDraft(draft);
   const valid = Object.keys(errors).length === 0;
 
@@ -197,6 +207,16 @@ export default function ReliabilitySettings({ settings, locked, onSaved, notify 
           {numberInput('mergeQueueLeaseSeconds', t('Merge queue lease (seconds)'), t('Lifetime of the merge queue processing lease.'))}
           {numberInput('minimumSamples', t('Outcome samples needed'), t('Attempts a model needs for an employee before its results rank it or suggest a tier.'))}
           {numberInput('halfLifeDays', t('Outcome half-life (days)'), t('Days after which an attempt counts half as much as a new one.'))}
+          {draft.dispatchRouting && (
+            <div className="form-group">
+              <label htmlFor="reliability-dispatchRouting" title={routingHelp}>{t('Work sent to the wrong employee')}</label>
+              <select id="reliability-dispatchRouting" title={routingHelp} value={draft.dispatchRouting} onChange={(e) => set('dispatchRouting', e.target.value as DispatchRoutingMode)}>
+                <option value="RerouteAndWarn">{t('Reroute and warn')}</option>
+                <option value="WarnOnly">{t('Warn only')}</option>
+                <option value="Off">{t('Off')}</option>
+              </select>
+            </div>
+          )}
           {checkbox('tierUpOnOpenEndpointBreaker', t('Tier up when the endpoint breaker is open'), t('A transient failure on a captain whose endpoint circuit breaker is open moves the work to a stronger captain right away instead of resuming it.'))}
           {checkbox('rankByOutcomes', t('Rank captains by outcomes'), t('Within a tier, captains whose model has enough recorded results for the employee are tried most successful first. Off by default because it slows dispatch: in benchmarks, admitting 100 missions took about 29% longer at the median and 74% longer at p95.'))}
           {checkbox('suggestTiers', t('Suggest model profile tiers'), t('Raise a tier suggestion in Needs You from outcome data. A suggestion changes nothing until an administrator applies it.'))}

@@ -1188,6 +1188,7 @@ namespace Armada.Core.Services
                     Title = title,
                     Prompt = prompt,
                     PipelineId = validation.ResolvedPipelineId ?? pipelineId,
+                    PipelineIsDefault = String.IsNullOrWhiteSpace(run.PipelineId),
                     EmployeeName = run.EmployeeName,
                     EmployeeId = run.EmployeeId,
                     Duty = run.Duty,

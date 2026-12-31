@@ -187,7 +187,7 @@ namespace Armada.Core.Services.Releases
 
         private static Mission New(ReleaseRun run, string title, string text)
         {
-            return new Mission(title, text) { TenantId = run.TenantId, UserId = run.UserId, LineageId = run.LineageId };
+            return new Mission(title, text) { TenantId = run.TenantId, UserId = run.UserId, LineageId = run.LineageId, SkipRoutingCheck = true };
         }
 
         private async Task<Mission> StartAsync(ReleaseRun run, Mission mission, CancellationToken token)

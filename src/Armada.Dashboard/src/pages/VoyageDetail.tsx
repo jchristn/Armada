@@ -295,7 +295,7 @@ export default function VoyageDetail() {
       <VoyageBlockerBanner report={blockers} captains={captains} onChanged={() => { void loadVoyage(); }} onError={setError} />
 
       {dispatchWarnings && (
-        <DispatchWarningsBanner overlapWarnings={dispatchWarnings.overlapWarnings} briefLintWarnings={dispatchWarnings.briefLintWarnings} onDismiss={() => setDispatchWarnings(null)} />
+        <DispatchWarningsBanner overlapWarnings={dispatchWarnings.overlapWarnings} briefLintWarnings={dispatchWarnings.briefLintWarnings} routingAdvice={dispatchWarnings.routingAdvice} onDismiss={() => setDispatchWarnings(null)} />
       )}
 
       {/* Action buttons */}

@@ -11,6 +11,7 @@ import type {
   BriefLintFinding,
   MissionOverlapPreview,
   MissionOverlapWarning,
+  RoutingAdvice,
 } from 'armada-ai-client/types/blackbox';
 import type { EnumerationResult } from 'armada-ai-client/types/models';
 import { entryLabel, formatDate } from '../../util/format';
@@ -129,6 +130,7 @@ export function renderOverlapMarkdown(preview: MissionOverlapPreview, vesselLabe
   if (preview.trackedFilesKnown === false) lines.push('', `> ${t('The vessel has no local repository on the Admiral, so brief paths could not be checked.')}`);
   if (preview.serializeOverlappingMissions) lines.push('', `> ${t('This vessel serializes overlapping missions: dispatch will chain the mission after the overlapping one.')}`);
   if (preview.suggestedDependsOnMissionId) lines.push('', tf('Suggested dependency: {{id}}.', { id: code(preview.suggestedDependsOnMissionId) }));
+  if (preview.routingAdvice) lines.push('', `> ${routingLine(preview.routingAdvice)}`);
   lines.push('', `## ${tf('Overlap warnings ({{count}})', { count: preview.warningCount ?? warnings.length })}`, '');
   if (!warnings.length) lines.push(`_${t('No overlaps with active missions, reservations or hotspots.')}_`);
   else for (const w of warnings) lines.push(`- ${overlapLine(w)}`);
@@ -141,6 +143,11 @@ export function renderOverlapMarkdown(preview: MissionOverlapPreview, vesselLabe
     for (const f of likely) lines.push(`- ${code(f)}`);
   }
   return lines.join('\n') + '\n';
+}
+
+/** Where a mission was rerouted to, or who suits it better, as one line. */
+export function routingLine(a: RoutingAdvice): string {
+  return `**${a.action === 'Rerouted' ? t('Rerouted') : t('Better elsewhere')}**: ${inline(a.message)}`;
 }
 
 /** One overlap warning as one line. */

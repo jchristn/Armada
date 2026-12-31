@@ -43,6 +43,7 @@ namespace Test.Shared.Suites.E2E
                         AssertEqual((int?)65536, before.PromptVariantLeanMaxContextTokens, "lean default");
                         AssertEqual((int?)3, before.MergeQueueRequeueLimit, "requeue default");
                         AssertEqual((int?)1, before.MergeQueueBatchSize, "batch default");
+                        AssertEqual((Armada.Core.Enums.DispatchRoutingModeEnum?)Armada.Core.Enums.DispatchRoutingModeEnum.RerouteAndWarn, before.DispatchRouting, "dispatch routing default");
                         AssertNotNull(before.RoutingData, "routing data returned");
                         AssertFalse(before.RoutingData!.RankByOutcomes, "ranking off by default");
                         AssertFalse(before.RoutingData.SuggestTiers, "tier suggestions off by default");
@@ -63,6 +64,7 @@ namespace Test.Shared.Suites.E2E
                             JudgeReworkRounds = 3,
                             MaxTierUps = 9,
                             TierUpOnOpenEndpointBreaker = true,
+                            DispatchRouting = "WarnOnly",
                             RoutingData = new { RankByOutcomes = true, SuggestTiers = true, MinimumSamples = 1, HalfLifeDays = 30 }
                         }), ct).ConfigureAwait(false);
                         AssertStatusCode(HttpStatusCode.OK, put, "PUT settings");
@@ -74,6 +76,8 @@ namespace Test.Shared.Suites.E2E
                         AssertEqual((int?)4, after.MergeQueueBatchSize, "batch updated");
                         AssertEqual((int?)5, after.MaxTierUps, "tier-ups clamped to 5");
                         AssertEqual((bool?)true, after.TierUpOnOpenEndpointBreaker, "breaker tier-up on");
+                        AssertEqual((Armada.Core.Enums.DispatchRoutingModeEnum?)Armada.Core.Enums.DispatchRoutingModeEnum.WarnOnly, after.DispatchRouting, "dispatch routing updated");
+                        AssertEqual(Armada.Core.Enums.DispatchRoutingModeEnum.WarnOnly, server.Settings.DispatchRouting, "applied live");
                         AssertTrue(after.RoutingData!.RankByOutcomes, "ranking on");
                         AssertEqual(5, after.RoutingData.MinimumSamples, "minimum samples clamped to 5");
                         AssertEqual(16384, server.Settings.PromptVariantCompactMaxContextTokens, "applied live");
@@ -82,6 +86,7 @@ namespace Test.Shared.Suites.E2E
                         ArmadaSettings reloaded = await ArmadaSettings.LoadAsync(Path.Combine(dataDir, "settings.json")).ConfigureAwait(false);
                         AssertEqual(20, reloaded.TimeoutScaleReferenceTokensPerSecond, "persisted rate");
                         AssertEqual(4, reloaded.MergeQueueBatchSize, "persisted batch");
+                        AssertEqual(Armada.Core.Enums.DispatchRoutingModeEnum.WarnOnly, reloaded.DispatchRouting, "persisted dispatch routing");
                         AssertTrue(reloaded.RoutingData.SuggestTiers, "persisted routing data");
                     }
                 },

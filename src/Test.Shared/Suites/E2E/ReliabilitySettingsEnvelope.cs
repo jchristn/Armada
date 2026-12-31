@@ -57,6 +57,11 @@ namespace Test.Shared.Suites.E2E
         /// <summary>Tier up on an open endpoint breaker.</summary>
         public bool? TierUpOnOpenEndpointBreaker { get; set; }
 
+        /// <summary>
+        /// DispatchRouting.
+        /// </summary>
+        public Armada.Core.Enums.DispatchRoutingModeEnum? DispatchRouting { get; set; }
+
         /// <summary>Routing from outcome data.</summary>
         public RoutingDataSettings? RoutingData { get; set; }
     }

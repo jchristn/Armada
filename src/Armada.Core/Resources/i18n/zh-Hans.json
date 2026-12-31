@@ -105,6 +105,15 @@
     "Organize": "整理"
   },
   "phrases": {
+    "Who does the work": "由谁来做这项工作",
+    "Whether the text of the mission asks for work of another employee. Dispatch never refuses a mission because of it.": "任务的文字是否要求另一名员工的工作。派发绝不会因此拒绝任务。",
+    "Rerouted": "已改派",
+    "This work names nobody and clearly belongs to another duty, so it goes to the employee with that duty instead of the default.": "这项工作没有指定任何人，并且明显属于另一项职责，因此交给拥有该职责的员工，而不是默认员工。",
+    "Better elsewhere": "其他人更合适",
+    "The work stays where it is. Another employee or another way to start it suits it better.": "工作保持不变。另一名员工或另一种启动方式更合适。",
+    "Work sent to the wrong employee": "工作派给了错误的员工",
+    "Reroute and warn": "改派并警告",
+    "What a dispatch does when it names nobody and its text clearly asks for work of another duty, such as running a script. A named employee, duty or pipeline is always kept, with a warning.": "当派发没有指定任何人，而其文字明显要求另一项职责的工作（例如运行脚本）时会怎么做。指定的员工、职责或流水线始终保留，并附上警告。",
     "Questions": "\u95ee\u9898",
     "Answer every question with a choice or text (up to 4000 characters).": "\u8bf7\u7528\u9009\u9879\u6216\u6587\u672c\uff08\u6700\u591a4000\u4e2a\u5b57\u7b26\uff09\u56de\u7b54\u6bcf\u4e2a\u95ee\u9898\u3002",
     "No answer was returned. Try again.": "\u672a\u6536\u5230\u56de\u590d\u3002\u8bf7\u91cd\u8bd5\u3002",

@@ -477,6 +477,7 @@ if TYPE_CHECKING:
     from .directory_reach import DirectoryReach
     from .directory_reach_enum import DirectoryReachEnum
     from .dispatch_assignment import DispatchAssignment
+    from .dispatch_routing_mode_enum import DispatchRoutingModeEnum
     from .dispute import Dispute
     from .dispute_decision_enum import DisputeDecisionEnum
     from .dispute_decision_request import DisputeDecisionRequest
@@ -1524,6 +1525,9 @@ if TYPE_CHECKING:
     from .reviewer_battery_run import ReviewerBatteryRun
     from .reviewer_detection import ReviewerDetection
     from .revision_effect import RevisionEffect
+    from .routing_advice import RoutingAdvice
+    from .routing_advice_action_enum import RoutingAdviceActionEnum
+    from .routing_advice_input import RoutingAdviceInput
     from .routing_chooser_enum import RoutingChooserEnum
     from .routing_data_settings import RoutingDataSettings
     from .routing_data_settings_input import RoutingDataSettingsInput
@@ -2448,6 +2452,7 @@ _MODULES = {
     "DirectoryReach": ".directory_reach",
     "DirectoryReachEnum": ".directory_reach_enum",
     "DispatchAssignment": ".dispatch_assignment",
+    "DispatchRoutingModeEnum": ".dispatch_routing_mode_enum",
     "Dispute": ".dispute",
     "DisputeDecisionEnum": ".dispute_decision_enum",
     "DisputeDecisionRequest": ".dispute_decision_request",
@@ -3483,6 +3488,9 @@ _MODULES = {
     "ReviewerBatteryRun": ".reviewer_battery_run",
     "ReviewerDetection": ".reviewer_detection",
     "RevisionEffect": ".revision_effect",
+    "RoutingAdvice": ".routing_advice",
+    "RoutingAdviceActionEnum": ".routing_advice_action_enum",
+    "RoutingAdviceInput": ".routing_advice_input",
     "RoutingChooserEnum": ".routing_chooser_enum",
     "RoutingDataSettings": ".routing_data_settings",
     "RoutingDataSettingsInput": ".routing_data_settings_input",
@@ -4406,6 +4414,7 @@ __all__ = (
     "DirectoryReach",
     "DirectoryReachEnum",
     "DispatchAssignment",
+    "DispatchRoutingModeEnum",
     "Dispute",
     "DisputeDecisionEnum",
     "DisputeDecisionRequest",
@@ -5441,6 +5450,9 @@ __all__ = (
     "ReviewerBatteryRun",
     "ReviewerDetection",
     "RevisionEffect",
+    "RoutingAdvice",
+    "RoutingAdviceActionEnum",
+    "RoutingAdviceInput",
     "RoutingChooserEnum",
     "RoutingDataSettings",
     "RoutingDataSettingsInput",

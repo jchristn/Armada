@@ -54,7 +54,7 @@ function MissionForm({ kind, initial, vessels, busy, onClose, onSubmit }: {
   const set = (patch: Partial<MissionFormValues>) => setValues((v) => ({ ...v, ...patch }));
   const valid = missionFormValid(values, kind === 'create');
   // Create only: the live overlap and brief check (edit has no vessel to compare against).
-  const preview = useOverlapPreview(kind === 'create' ? values.vesselId : '', values.title, values.description);
+  const preview = useOverlapPreview(kind === 'create' ? values.vesselId : '', values.title, values.description, { mode: values.mode, standalone: true });
   return (
     <View>
       <TextField label={t('Title')} value={values.title} onChangeText={(title) => set({ title })} testID={`mission-${kind}-title`} />

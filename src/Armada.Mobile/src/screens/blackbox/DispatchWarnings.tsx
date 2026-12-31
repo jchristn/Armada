@@ -2,7 +2,7 @@ import { useRouter, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { previewMissionOverlap } from 'armada-ai-client';
-import type { MissionOverlapPreview } from 'armada-ai-client/types/blackbox';
+import type { MissionOverlapPreview, MissionOverlapPreviewRequest } from 'armada-ai-client/types/blackbox';
 import { AppText, BottomSheet, Button, ListRow, StatusBadge } from '../../components/ui';
 import { errorMessage } from '../../data/errors';
 import { useLocale } from '../../i18n/LocaleContext';
@@ -20,34 +20,44 @@ export interface OverlapPreviewState {
 
 /**
  * A debounced overlap preview (POST /api/v1/vessels/{id}/overlap-preview, which includes the brief lint) of the brief
- * being written; nothing runs without a vessel and some text. Stale responses are dropped.
+ * being written, with what else decides where the dispatch goes; nothing runs without a vessel and some text. Stale responses are dropped.
  */
-export function useOverlapPreview(vesselId: string, title: string, description: string, delayMs = OVERLAP_PREVIEW_DEBOUNCE_MS): OverlapPreviewState {
+export function useOverlapPreview(vesselId: string, title: string, description: string, routing: Pick<MissionOverlapPreviewRequest, 'mode' | 'ownedPaths' | 'employee' | 'duty' | 'pipeline' | 'standalone'> = {}, delayMs = OVERLAP_PREVIEW_DEBOUNCE_MS): OverlapPreviewState {
   // The last settled preview and the brief it was for; anything else is still loading (or disabled).
   const [settled, setSettled] = useState<{ key: string; preview: MissionOverlapPreview | null; error: string | null } | null>(null);
   const enabled = canPreview(vesselId, title, description);
-  const key = JSON.stringify([vesselId, title, description]);
+  const routingKey = JSON.stringify(routing);
+  const key = JSON.stringify([vesselId, title, description, routingKey]);
   useEffect(() => {
     if (!enabled) return undefined;
     let cancelled = false;
     const timer = setTimeout(() => {
-      previewMissionOverlap(vesselId, { title, description })
+      previewMissionOverlap(vesselId, { title, description, ...(JSON.parse(routingKey) as MissionOverlapPreviewRequest) })
         .then((preview) => { if (!cancelled) setSettled({ key, preview, error: null }); })
         .catch((e: unknown) => { if (!cancelled) setSettled({ key, preview: null, error: errorMessage(e, 'Request failed.') }); });
     }, delayMs);
     return () => { cancelled = true; clearTimeout(timer); };
-  }, [enabled, key, vesselId, title, description, delayMs]);
+  }, [enabled, key, vesselId, title, description, routingKey, delayMs]);
   if (!enabled) return { preview: null, loading: false, error: null };
   if (settled?.key !== key) return { preview: settled?.preview ?? null, loading: true, error: null };
   return { preview: settled.preview, loading: false, error: settled.error };
 }
 
-/** Overlap warnings (each linked to the overlapping mission) and brief lint findings, as rows. */
+/** Routing advice, overlap warnings (each linked to the overlapping mission) and brief lint findings, as rows. */
 export function DispatchWarningList({ warnings, testID = 'dispatch-warnings' }: { warnings: DispatchWarnings; testID?: string }) {
   const { t } = useLocale();
   const router = useRouter();
   return (
     <View testID={testID}>
+      {warnings.routing.map((a, index) => (
+        <ListRow
+          key={`routing-${index}`}
+          testID={`${testID}-routing-${index}`}
+          icon="swap-horizontal-outline"
+          title={a.message}
+          subtitle={a.action === 'Rerouted' ? t('Rerouted') : t('Better elsewhere')}
+        />
+      ))}
       {warnings.overlap.map((w, index) => (
         <ListRow
           key={`overlap-${index}`}

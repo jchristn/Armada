@@ -73,7 +73,7 @@ export function DispatchForm({ prefill, header, testID = 'dispatch-screen', sche
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
   // Warnings the dispatch returned: shown in a sheet before the new voyage opens.
   const [created, setCreated] = useState<{ voyageId: string; warnings: DispatchWarnings } | null>(null);
-  const overlapPreview = useOverlapPreview(vesselId, '', prompt);
+  const overlapPreview = useOverlapPreview(vesselId, prompt.trim().substring(0, 80), prompt, { pipeline: selectedPipeline || null });
   const mounted = useRef(true);
   useEffect(() => () => { mounted.current = false; }, []);
 
