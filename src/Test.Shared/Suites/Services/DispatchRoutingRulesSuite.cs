@@ -585,7 +585,18 @@ namespace Test.Shared.Suites.Services
             Row("qa5_15", "operate.script", "Run ./scripts/backup.sh on the production host", "Report the size of the backup."),
             Row("qa5_16", "operate.files", "Bump the Node version in the Dockerfile", null),
             Row("qa5_17", "test.add", "Write regression tests for the landing race", "Tests only. Do not change production code."),
-            Row("qa5_18", "mixed.build_operate", "Change the base image, fix the server startup and push the v2.3.0 images", null)
+            Row("qa5_18", "mixed.build_operate", "Change the base image, fix the server startup and push the v2.3.0 images", null),
+
+            // Briefs that ask for software in passing, and operations briefs with ordinary steps.
+            Row("qa6_1", Stays, "Add tests for the new CSV export", "The export does not exist yet. It takes a voyage id and streams rows."),
+            Row("qa6_2", Stays, "Write tests for the rate limiter", "There is none yet; write one with a token bucket and test it."),
+            Row("qa6_3", Stays, "Improve test coverage of the landing code", "While there, simplify the retry loop."),
+            Row("qa6_4", Stays, "Update the README", "Mention the new --json flag, and add that flag to the list command."),
+            Row("qa6_5", Stays, "Fix lint warnings in the dashboard", "Replace moment with date-fns."),
+            Row("qa6_6", Stays, "Update docker-compose.yml", "The server reads the new REDIS_URL variable."),
+            Row("qa6_7", Stays, "Security review of the vault", "Encrypt values at rest."),
+            Row("qa6_8", "operate.script", "Run build-all.sh v2.1.0 at fc33a0fb2 and verify the pushed images", "Check out commit fc33a0fb2 in a clean worktree. Run ./build-all.sh v2.1.0. Record the digest of each image."),
+            Row("qa6_9", "operate.images", "Build and push the v2.1.0 images", "For linux/amd64 and linux/arm64.")
         };
 
         /// <summary>
