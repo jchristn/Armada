@@ -628,7 +628,25 @@ namespace Test.Shared.Suites.Services
             Row("qa8_3", Stays, "Fix lint errors in the parser", "While at it, speed up the parser."),
             Row("qa8_4", Stays, "Deploy previews for pull requests", "Give each pull request its own URL."),
             Row("qa8_5", Stays, "Run scripts in a sandbox", "Isolate each script from the host."),
-            Row("qa8_6", Stays, "Restart captains after a crash", "Wait ten seconds between attempts.")
+            Row("qa8_6", Stays, "Restart captains after a crash", "Wait ten seconds between attempts."),
+
+            // Operations work whose brief holds ordinary steps of operations.
+            Row("qa9_1", "operate.script", "Run build-all.sh v2.1.0 at fc33a0fb2 and verify the pushed images", "Log in to Docker Hub first."),
+            Row("qa9_2", "operate.script", "Run build-all.sh v2.1.0 at fc33a0fb2 and verify the pushed images", "Export TAG=v2.1.0."),
+            Row("qa9_3", "operate.script", "Run build-all.sh v2.1.0 at fc33a0fb2 and verify the pushed images", "Clone the repository into a temporary directory."),
+            Row("qa9_4", "operate.script", "Run build-all.sh v2.1.0 at fc33a0fb2 and verify the pushed images", "Start Docker Desktop if it is not running."),
+            Row("qa9_5", "operate.script", "Run build-all.sh v2.1.0 at fc33a0fb2 and verify the pushed images", "Free disk space with docker system prune."),
+            Row("qa9_6", "operate.script", "Run build-all.sh v2.1.0 at fc33a0fb2 and verify the pushed images", "Report the digests."),
+            Row("qa9_7", "operate.deploy", "Deploy v2.1.0 to staging", "Apply the manifests with kubectl."),
+            Row("qa9_8", "operate.deploy", "Deploy v2.1.0 to staging", "Set the replica count to 3."),
+            Row("qa9_9", "operate.deploy", "Deploy v2.1.0 to staging", "Update the image tag to v2.1.0."),
+            Row("qa9_10", "operate.deploy", "Deploy v2.1.0 to staging", "Run the database migrations first."),
+            Row("qa9_11", "operate.deploy", "Deploy v2.1.0 to staging", "Create the namespace if it is missing."),
+            Row("qa9_12", "operate.deploy", "Deploy v2.1.0 to staging", "Roll back if the health check fails."),
+            Row("qa9_13", "operate.images", "Build and push the v2.1.0 images", "Create the tags v2.1.0 and latest."),
+            Row("qa9_14", "operate.server", "Restart the staging server", "Use systemctl."),
+            Row("qa9_15", "operate.server", "Restart the staging server", "Drain the connections first."),
+            Row("qa9_16", "operate.server", "Restart the staging server", "Clear the cache directory first.")
         };
 
         /// <summary>
