@@ -285,7 +285,36 @@ namespace Test.Shared.Suites.Services
             Row("lint_tool", Stays, "Fix the linter", null),
             Row("lint_before", Stays, "Lint the code before landing", null),
             Row("security_on_push", Stays, "Scan the code for secrets on push", null),
-            Row("tests_gate", Stays, "Add smoke tests to the landing gate", null)
+            Row("tests_gate", Stays, "Add smoke tests to the landing gate", null),
+
+            // Further wordings: features that sound like another duty, briefs that add a fix, and briefs that add nothing.
+            Row("qa_server_tray", Stays, "Restart the Admiral from the tray menu", null),
+            Row("qa_server_uninstall", Stays, "Stop the Harbor service on uninstall", null),
+            Row("qa_server_seed", Stays, "Provision a staging environment for new tenants", null),
+            Row("qa_server_dependencies", Stays, "Upgrade production dependencies to React 19", null),
+            Row("qa_server_tenants", Stays, "Scale production to multiple tenants", null),
+            Row("qa_deploy_page", Stays, "Deploy v2 of the settings page", null),
+            Row("qa_deploy_captains", Stays, "Deploy captains to the demo host", null),
+            Row("qa_images_on_landing", Stays, "Push the image to the registry when a mission lands", null),
+            Row("qa_script_docks", Stays, "Run post-create.sh for new docks", null),
+            Row("qa_script_dashboard", Stays, "Run helm upgrade from the dashboard", null),
+            Row("qa_files_provider", Stays, "Add GitHub Actions as a CI provider", null),
+            Row("qa_files_generator", Stays, "Add a Dockerfile generator", null),
+            Row("qa_docs_retry", Stays, "Add manual retry", null),
+            Row("qa_docs_incidents", Stays, "Create runbooks from incidents", null),
+            Row("qa_docs_editing", Stays, "Add release notes editing", null),
+            Row("qa_security_stage", Stays, "Run a security review after each landing", null),
+            Row("qa_research_chat", Stays, "Research mode for chat", null),
+            Row("qa_triage_model", Stays, "Triage incoming email with a model", null),
+            Row("qa_brief_lint_strict", Stays, "Fix lint errors", "Enable strict mode and fix what it reports."),
+            Row("qa_brief_triage_fix", Stays, "Triage the open bugs", "Fix the easy ones."),
+            Row("qa_brief_research_integrate", Stays, "Compare the options for sending email", "Pick one and integrate it."),
+            Row("qa_brief_security_fix", Stays, "Security review of the login flow", "Review it and fix what you find."),
+            Row("qa_brief_requirements_page", Stays, "Write the requirements for team billing", "Then implement the billing page."),
+            Row("qa_mixed_script", "mixed.build_operate", "Run build-all.sh v2.1.0", "Make the server listen on port 80 first."),
+            Row("qa_security_report", "security.review", "Security review of the login flow", "Record every finding. Do not change code."),
+            Row("qa_research_report", "research.question", "Which vector database fits our size?", "Compare cost and write a report."),
+            Row("qa_script_variable", "operate.script", "Run build-all.sh v2.1.0", "Set TAG to v2.1.0 first.")
         };
 
         /// <summary>
