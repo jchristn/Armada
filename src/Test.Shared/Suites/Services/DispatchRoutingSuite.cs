@@ -201,6 +201,9 @@ namespace Test.Shared.Suites.Services
                 new[] { "operate.script", _Title, "Use docker buildx." },
                 new[] { "operate.script", _Title, "Set DOCKER_BUILDKIT=1 first." },
                 new[] { "operate.script", _Title, "Create a clean checkout at fc33a0fb2 first." },
+                new[] { "operate.script", _Title, "Use the existing buildx builder." },
+                new[] { "operate.script", _Title, "Create a clean worktree first." },
+                new[] { "operate.script", _Title, "Create a buildx builder first." },
                 new[] { "operate.deploy", "Deploy v2.1.0 to staging", "Use helm upgrade. Report the rollout status." },
                 new[] { "operate.images", "Build and push the v2.1.0 images", "Use build-all.sh." }
             })
@@ -216,6 +219,7 @@ namespace Test.Shared.Suites.Services
             foreach (MissionDescription repair in new[]
             {
                 new MissionDescription("Run build-all.sh v2.1.0", "Fix it first."),
+                new MissionDescription("Run build-all.sh v2.1.0", "Set DOCKER_BUILDKIT=1 first. Fix it first."),
                 new MissionDescription("Restart the staging server", "Rewrite the shutdown.")
             })
             {
@@ -332,7 +336,9 @@ namespace Test.Shared.Suites.Services
                 new MissionDescription("Update the README", "The CLI needs a --json option, with a README entry."),
                 new MissionDescription("Run migrate.sh", "The admiral calls it at boot."),
                 new MissionDescription("Deploy to staging", "Every merge to main goes to staging without a person."),
+                new MissionDescription("Deploy to staging", "Every merge to main goes to staging without a click."),
                 new MissionDescription("Research which cache to use", "Pick one and hook it up to sessions."),
+                new MissionDescription("Research which queue fits", "Apply the result."),
                 new MissionDescription("Security review of the login code", "Apply the fixes."),
                 new MissionDescription("Triage the open bugs", "Apply the fixes.")
             })

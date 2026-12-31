@@ -697,7 +697,12 @@ namespace Test.Shared.Suites.Services
             Row("qa15_5", "operate.script", "Run build-all.sh v2.1.0 at fc33a0fb2 and verify the pushed images", "Create a clean worktree first."),
             Row("qa15_6", "operate.script", "Run build-all.sh v2.1.0 at fc33a0fb2 and verify the pushed images", "Create a buildx builder first."),
             Row("qa15_7", "operate.deploy", "Deploy v2.1.0 to staging", "Use helm upgrade. Report the rollout status."),
-            Row("qa15_8", "operate.images", "Build and push the v2.1.0 images", "Use build-all.sh.")
+            Row("qa15_8", "operate.images", "Build and push the v2.1.0 images", "Use build-all.sh."),
+
+            // A step next to a real change does not hide the change, and applying a label is not a change.
+            Row("qa16_1", "mixed.build_operate", "Run build-all.sh v2.1.0", "Set DOCKER_BUILDKIT=1 first. Fix it first."),
+            Row("qa16_2", "mixed.build_operate", "Restart the staging server", "Create a clean checkout first. Rewrite the shutdown."),
+            Row("qa16_3", "triage.items", "Triage the open bugs", "Apply the priority labels.")
         };
 
         /// <summary>
