@@ -43,6 +43,7 @@ namespace Test.Shared.Suites.Services
                 Case("named_is_kept", "A named employee, duty or verifier is kept and a warning names the better employee; a named employee that holds the duty gets none", TestTags.Positive, NamedAsync),
                 Case("every_duty", "Each clear case goes to the holder of its duty", TestTags.Positive, EveryDutyAsync),
                 Case("warn_only_kinds", "Mixed work, a plan, a release and a code review stay and say what to do instead", TestTags.Positive, WarnOnlyKindsAsync),
+                Case("steps_and_repairs", "A brief that names a step of operations is rerouted; one that repairs the script or the server is only warned about; one that takes the answer into the software gets no advice", TestTags.Negative, StepsAndRepairsAsync),
                 Case("files_get_a_review", "A change of only operations files goes to Operate with a review after it, from a voyage and from a single mission", TestTags.Positive, FilesAsync),
                 Case("per_mission", "In one dispatch the operations mission leaves the default pipeline and the software mission keeps it", TestTags.Positive, PerMissionAsync),
                 Case("no_holder", "Without a holder the caller may use, also when another tenant or user has one, the default stays and a warning says so", TestTags.Negative, NoHolderAsync),
@@ -187,6 +188,31 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(RoutingAdviceActionEnum.Warned, voyage.RoutingAdvice!.Single().Action, item.Key);
                 AssertContains(item.Value, voyage.RoutingAdvice!.Single().Message);
             }
+        }
+
+        private static async Task StepsAndRepairsAsync(World w, CancellationToken ct)
+        {
+            Voyage step = await w.VoyageAsync(new MissionDescription("Deploy v2.1.0 to staging", "Use kubectl."));
+            AssertEqual(DutyEnum.Operate, (await w.StagesAsync(step)).Single().Duty, "step");
+            AssertEqual("operate.deploy", step.RoutingAdvice!.Single().RuleId);
+
+            foreach (MissionDescription repair in new[]
+            {
+                new MissionDescription("Run build-all.sh v2.1.0", "Fix it first."),
+                new MissionDescription("Restart the staging server", "Rewrite the shutdown.")
+            })
+            {
+                Voyage voyage = await w.VoyageAsync(repair);
+                Mission mission = (await w.StagesAsync(voyage)).Single();
+                AssertTrue(mission.Duty == null || mission.Duty == DutyEnum.Build, repair.Title + " stays, was " + mission.Duty);
+                AssertEqual(RoutingAdviceActionEnum.Warned, voyage.RoutingAdvice!.Single().Action, repair.Title);
+                AssertEqual("mixed.build_operate", voyage.RoutingAdvice!.Single().RuleId);
+            }
+
+            Voyage software = await w.VoyageAsync(new MissionDescription("Research which queue fits", "Integrate it."));
+            Mission build = (await w.StagesAsync(software)).Single();
+            AssertTrue(build.Duty == null || build.Duty == DutyEnum.Build, "software stays, was " + build.Duty);
+            AssertNull(software.RoutingAdvice, "software");
         }
 
         private static async Task FilesAsync(World w, CancellationToken ct)
