@@ -45,6 +45,17 @@ namespace Armada.Core.Services.Routing
         private static readonly Regex _Results = WorkRule.Pattern(@"\b(reports?|summary|comparisons?|recommendations?|findings?|requirements?|spec|specification|stor(y|ies)|criteria|prd|brief|notes?|documents?|proposal|labels?|priorit(y|ies)|severity|duplicates?|tickets?|issues?|reviews?|audit|scope|questions?|answers?|options?|a (short |ranked |full )?list)\b");
         private static readonly Regex _Views = WorkRule.Pattern(@"\b(views?|filters?|lists? view|tabs?|forms?)\b");
 
+        // A tool, a script that is used, a variable of the environment and a place to work in are steps of operations. A checkout has
+        // to end the object: "Create a checkout flow" is software, and so is a script that is told to use another tool.
+        private static readonly Regex _Variable = new Regex(@"\b[A-Z_][A-Z0-9_]*=\S*", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
+        private static readonly Regex _UsesTool = WorkRule.Pattern(@"^use .*(\b(docker|buildx|builders?|helm|kubectl|checkout|worktree)\b|\.(sh|bat|cmd|ps1)\b)");
+        private static readonly Regex _Workplace = WorkRule.Pattern(@"\b(docker|buildx|builders?|helm|kubectl|checkouts?|worktrees?)( (first|again|now|beforehand))?$");
+        private static readonly Regex _InSource = WorkRule.Pattern(@"\b(in|into|inside|within) (the )?(\S+ )?\S*(" + _Source + ")");
+
+        // The answer of a review, of research, of a triage or of requirements is taken into the software. A label is not.
+        private static readonly Regex _TakesIn = WorkRule.Pattern(@"(^|,\s*|\b(and|then) )(apply|implement|adopt|integrate|hook|wire) \S");
+        private static readonly Regex _AppliesResult = WorkRule.Pattern(@"^apply ([\w-]+ ){0,3}(labels?|priorit(y|ies)|severity|severities|criteria|checklist|scale|rubric)( (to|for|from|of|in) [^,]*)?$");
+
         // Never the duty's own act, except for an example in a document.
         private static readonly Regex _Shows = WorkRule.Pattern("^(show|hide|display|return|render|send) ");
         private static readonly Regex _ShowsExample = WorkRule.Pattern(@"^show (an |one |the )?(examples?|how)\b");
@@ -60,6 +71,10 @@ namespace Armada.Core.Services.Routing
         private static readonly Regex _Always = WorkRule.Pattern(@"\b((once|twice) (a|an|per)|every|each|per) (second|minute|hour|day|night|week|month|commit|push|landing|time)\b|\bwhile (typing|editing|\w+ing)\b|\bas (you|they|the user) types?\b|\bon (save|startup|click|hover|login)\b|\bautomatically\b");
         private static readonly Regex _Actor = WorkRule.Pattern(@"^((the|a|an|each|every|all|our|any) )?([\w-]+ ){0,2}(operators?|users?|tenants?|customers?|admins?|captains?|employees?|missions?|voyages?|vessels?|fleets?|docks?|pipelines?|stages?|judge|router|scheduler|dispatcher|dashboard|editor|page|screen|button|dialog|app|cli|tui|parser|handler|endpoint|api|system|software|feature) (\w+)( |$)");
         private static readonly Regex _ServerActor = WorkRule.Pattern(@"^((the|our) )?(server|admiral|service|harbor) (\w+)( |$)");
+        private static readonly Regex _ProductActor = WorkRule.Pattern(@"^(((the|our|a|an|each|every|any) )?(server|admiral|service|harbor|installer|proxy|publisher)|(each|every|any) (merge|commit|push|landing|release|pull request|change)( (to|into|on|of|from|in) (the )?[\w./-]+)?) (?<verb>\w+s)( (?<next>\w+))?( |$)");
+        private static readonly Regex _AfterNoun = WorkRule.Pattern("^(is|are|was|were|has|have|had)$");
+        private static readonly Regex _PartOfAll = WorkRule.Pattern("^(all|most|many|some|each|none|both|half|part|one|two|any) of ");
+        private static readonly Regex _Coordinated = WorkRule.Pattern(@"^(only )?[\w-]+ (and|or) [\w-]+ $");
         private static readonly Regex _NoAct = WorkRule.Pattern("^(is|are|was|were|has|have|had|did|and|or|of|in|on|for|to|from|with|that|which|\\w+ed|\\w+ing|went|broke|stopped|ran|got)$");
         private static readonly Regex _Past = WorkRule.Pattern(@"\b(was|were|had|did)\b");
         private static readonly Regex _We = WorkRule.Pattern("^(we|you|i) ");
@@ -83,6 +98,8 @@ namespace Armada.Core.Services.Routing
         /// <returns>True when it does.</returns>
         internal static bool IsCode(string clause, DutyEnum? target)
         {
+            if (TakesIn(clause, target)) return true;
+            if (target == DutyEnum.Operate) clause = _Variable.Replace(clause, "variable");
             if (_Feature.IsMatch(clause)) return true;
             bool fixes = _Fix.IsMatch(clause);
             bool names = (_Change.IsMatch(clause) || (target == null && _Reads.IsMatch(clause))) && _Named.IsMatch(clause);
@@ -110,9 +127,31 @@ namespace Armada.Core.Services.Routing
                     if ((fixes || names) && _HardNamed.IsMatch(changed)) return true;
                     return !(_Files.IsMatch(changed) || _FilePronoun.IsMatch(clause) || (_FileParts.IsMatch(changed) && !_Rewrites.IsMatch(clause)) || (_InFiles.IsMatch(rest) && !_HardNamed.IsMatch(changed)));
                 case DutyEnum.Operate:
-                    return fixes || names || _Rewrites.IsMatch(clause) || !_Operations.IsMatch(changed.Trim());
+                    return fixes || names || _Rewrites.IsMatch(clause) || !(_Operations.IsMatch(changed.Trim()) || IsOperationsStep(clause, changed.Trim()));
                 default:
                     return fixes || _ProductNamed.IsMatch(clause) || _SourceNamed.IsMatch(clause) || _Views.IsMatch(changed) || !_Results.IsMatch(changed);
+            }
+        }
+
+        /// <summary>
+        /// Whether the clause takes the answer of a review, of research, of a triage or of requirements into the software.
+        /// </summary>
+        /// <param name="clause">The clause.</param>
+        /// <param name="target">Duty of the work, or null for work on operations files.</param>
+        /// <returns>True when it does.</returns>
+        internal static bool TakesIn(string clause, DutyEnum? target)
+        {
+            switch (target)
+            {
+                case DutyEnum.SecurityReview:
+                case DutyEnum.ReviewUsability:
+                case DutyEnum.Judge:
+                case DutyEnum.Research:
+                case DutyEnum.Triage:
+                case DutyEnum.Specify:
+                    return _TakesIn.IsMatch(clause) && !_AppliesResult.IsMatch(clause);
+                default:
+                    return false;
             }
         }
 
@@ -148,12 +187,18 @@ namespace Armada.Core.Services.Routing
 
             // Tests, documents, lint and operations files are changes of the repository, so nothing but them may be asked for.
             if (target == null || target == DutyEnum.Test || target == DutyEnum.Document || target == DutyEnum.Lint)
-                return !(subject.Success || _Past.IsMatch(clause) || _DutyVerb.IsMatch(clause) || (target == DutyEnum.Test && _TestCase.IsMatch(clause)));
+                return !(IsAbout(clause, own) || _Past.IsMatch(clause) || _DutyVerb.IsMatch(clause) || (target == DutyEnum.Test && _TestCase.IsMatch(clause)));
 
             Match actor = _Actor.Match(clause);
             if (actor.Success && !_NoAct.IsMatch(actor.Groups[5].Value)) return true;
             if (_SoftwareVerb.IsMatch(clause)) return target != DutyEnum.Operate || !subject.Success;
-            if (target == DutyEnum.Operate) return false;
+            if (target == DutyEnum.Operate)
+            {
+                // "The admiral calls it at boot", but not "The admiral images are in the registry".
+                Match product = _ProductActor.Match(clause);
+                return product.Success && !_NoAct.IsMatch(product.Groups["verb"].Value) && !_AfterNoun.IsMatch(product.Groups["next"].Value);
+            }
+
             Match server = _ServerActor.Match(clause);
             if (server.Success && !_NoAct.IsMatch(server.Groups[4].Value)) return true;
             Match imperative = _Imperative.Match(clause);
@@ -163,6 +208,24 @@ namespace Armada.Core.Services.Routing
         #endregion
 
         #region Private-Methods
+
+        // Whether what the duty covers is the subject of the clause or the object of its verb. In "The importer needs a streaming
+        // mode, plus tests" it only follows them.
+        private static bool IsAbout(string clause, Regex own)
+        {
+            string text = _PartOfAll.Replace(clause, String.Empty);
+            Match end = _ObjectEnd.Match(text);
+            if (own.IsMatch(end.Success ? text.Substring(0, end.Index) : text)) return true;
+            // "Unit and integration tests for the parser"
+            Match subject = own.Match(text);
+            return subject.Success && _Coordinated.IsMatch(text.Substring(0, subject.Index));
+        }
+
+        private static bool IsOperationsStep(string clause, string changed)
+        {
+            if (_ProductNamed.IsMatch(clause) || _InSource.IsMatch(clause)) return false;
+            return _UsesTool.IsMatch(clause) || _Workplace.IsMatch(changed);
+        }
 
         private static Regex Own(DutyEnum? target)
         {

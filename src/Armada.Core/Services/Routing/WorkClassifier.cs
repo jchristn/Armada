@@ -326,8 +326,8 @@ namespace Armada.Core.Services.Routing
                 for (int i = 0; i < asked.Count; i++)
                 {
                     // "Fix errors in the parser" looks like a name, but in a brief it is an act, and so is "Show a spinner". A patch
-                    // is a step of operations work only.
-                    bool changed = (_BuildVerb.IsMatch(asked[i]) && !_Ensures.IsMatch(asked[i])) || (target != DutyEnum.Operate && _Patches.IsMatch(asked[i]));
+                    // is a step of operations work only, and "Apply the fixes" takes a review into the software.
+                    bool changed = (_BuildVerb.IsMatch(asked[i]) && !_Ensures.IsMatch(asked[i])) || (target != DutyEnum.Operate && _Patches.IsMatch(asked[i])) || WorkChange.TakesIn(asked[i], target);
                     WorkRule? rule = changed && (rules[i] == null || rules[i]!.Kind == WorkKindEnum.Neutral) ? _Build : rules[i];
                     if (rule == null) continue;
                     if (rule.Kind != WorkKindEnum.Build ? act : asked[i].IndexOf(' ') < 0 || changes(asked[i] + within, target)) steps.Add(rule);

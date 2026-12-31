@@ -196,6 +196,23 @@ namespace Test.Shared.Suites.Services
             AssertEqual(DutyEnum.Operate, (await w.StagesAsync(step)).Single().Duty, "step");
             AssertEqual("operate.deploy", step.RoutingAdvice!.Single().RuleId);
 
+            foreach (string[] row in new[]
+            {
+                new[] { "operate.script", _Title, "Use docker buildx." },
+                new[] { "operate.script", _Title, "Set DOCKER_BUILDKIT=1 first." },
+                new[] { "operate.script", _Title, "Create a clean checkout at fc33a0fb2 first." },
+                new[] { "operate.deploy", "Deploy v2.1.0 to staging", "Use helm upgrade. Report the rollout status." },
+                new[] { "operate.images", "Build and push the v2.1.0 images", "Use build-all.sh." }
+            })
+            {
+                Voyage voyage = await w.VoyageAsync(new MissionDescription(row[1], row[2]));
+                Mission mission = (await w.StagesAsync(voyage)).Single();
+                AssertEqual(DutyEnum.Operate, mission.Duty, row[2]);
+                AssertEqual(BuiltInEmployeeNames.DevOpsEngineer, mission.EmployeeName, row[2]);
+                AssertEqual(RoutingAdviceActionEnum.Rerouted, voyage.RoutingAdvice!.Single().Action, row[2]);
+                AssertEqual(row[0], voyage.RoutingAdvice!.Single().RuleId, row[2]);
+            }
+
             foreach (MissionDescription repair in new[]
             {
                 new MissionDescription("Run build-all.sh v2.1.0", "Fix it first."),
@@ -310,7 +327,14 @@ namespace Test.Shared.Suites.Services
                 new MissionDescription("Run setup.sh and show the output in the mission log", "Today the output is lost."),
                 new MissionDescription("Create a billing plan for teams", ""),
                 new MissionDescription("Create a release branch", ""),
-                new MissionDescription("Review changes inline", "")
+                new MissionDescription("Review changes inline", ""),
+                new MissionDescription("Add tests for the importer", "The importer needs a streaming mode, plus tests."),
+                new MissionDescription("Update the README", "The CLI needs a --json option, with a README entry."),
+                new MissionDescription("Run migrate.sh", "The admiral calls it at boot."),
+                new MissionDescription("Deploy to staging", "Every merge to main goes to staging without a person."),
+                new MissionDescription("Research which cache to use", "Pick one and hook it up to sessions."),
+                new MissionDescription("Security review of the login code", "Apply the fixes."),
+                new MissionDescription("Triage the open bugs", "Apply the fixes.")
             })
             {
                 Voyage kept = await w.VoyageAsync(software);

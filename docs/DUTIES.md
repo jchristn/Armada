@@ -249,6 +249,11 @@ the crash when build-all.sh gets no tag` is not rerouted. Neither is work on sof
   scheduler skip disabled captains first` stays.
 - A feature named after a duty's subject stays, such as `Add test coverage to the voyage report` or `Lint code in the editor`. So does work
   whose brief says how the software behaves: what it should do, what it does today, or what a user or a captain does with it.
+- For tests, documents, lint and operations files, a sentence counts as the duty's work only when it is about the duty's subject. `The
+  importer needs a streaming mode, plus tests` stays.
+- A review, research, a triage or requirements whose brief also takes the answer into the software stays: `Apply the fixes`, `Hook it up`.
+- For operations work, a brief may name a tool or a script to use, set a variable such as `DOCKER_BUILDKIT=1`, or ask for a clean
+  checkout, worktree or builder. `Fix it first` is a change, so it only gets the warning about mixed work.
 
 A read-only mission (Audit or Research) is never sent to a duty that runs or
 writes something. The rules read English only.

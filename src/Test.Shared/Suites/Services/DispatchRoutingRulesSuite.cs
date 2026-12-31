@@ -676,7 +676,28 @@ namespace Test.Shared.Suites.Services
             Row("qa13_7", "security.review", "Security review of the login code", "Recommend a fix for each finding."),
             Row("qa13_8", "research.question", "Research which queue fits", "Recommend one and list the open questions."),
             Row("qa13_9", "triage.items", "Triage the open bugs", "Mark duplicates and set a severity."),
-            Row("qa13_10", "mixed.build_operate", "Deploy v2.1.0 to staging", "Fix the login bug first.")
+            Row("qa13_10", "mixed.build_operate", "Deploy v2.1.0 to staging", "Fix the login bug first."),
+
+            // What the duty covers is only mentioned, the sentence says how the product works, or the answer is taken into the software.
+            Row("qa14_1", Stays, "Add tests for the importer", "The importer needs a streaming mode, plus tests."),
+            Row("qa14_2", Stays, "Update the README", "The CLI needs a --json option, with a README entry."),
+            Row("qa14_3", Stays, "Run migrate.sh", "The admiral calls it at boot."),
+            Row("qa14_4", Stays, "Deploy to staging", "Every merge to main goes to staging without a person."),
+            Row("qa14_5", Stays, "Deploy to staging", "Every merge to main goes to staging without a click."),
+            Row("qa14_6", Stays, "Research which cache to use", "Pick one and hook it up to sessions."),
+            Row("qa14_7", Stays, "Research which queue fits", "Apply the result."),
+            Row("qa14_8", Stays, "Security review of the login code", "Apply the fixes."),
+            Row("qa14_9", Stays, "Triage the open bugs", "Apply the fixes."),
+
+            // Using a tool, setting a variable and making a checkout or a builder are steps of operations.
+            Row("qa15_1", "operate.script", "Run build-all.sh v2.1.0 at fc33a0fb2 and verify the pushed images", "Use docker buildx."),
+            Row("qa15_2", "operate.script", "Run build-all.sh v2.1.0 at fc33a0fb2 and verify the pushed images", "Set DOCKER_BUILDKIT=1 first."),
+            Row("qa15_3", "operate.script", "Run build-all.sh v2.1.0 at fc33a0fb2 and verify the pushed images", "Use the existing buildx builder."),
+            Row("qa15_4", "operate.script", "Run build-all.sh v2.1.0 at fc33a0fb2 and verify the pushed images", "Create a clean checkout at fc33a0fb2 first."),
+            Row("qa15_5", "operate.script", "Run build-all.sh v2.1.0 at fc33a0fb2 and verify the pushed images", "Create a clean worktree first."),
+            Row("qa15_6", "operate.script", "Run build-all.sh v2.1.0 at fc33a0fb2 and verify the pushed images", "Create a buildx builder first."),
+            Row("qa15_7", "operate.deploy", "Deploy v2.1.0 to staging", "Use helm upgrade. Report the rollout status."),
+            Row("qa15_8", "operate.images", "Build and push the v2.1.0 images", "Use build-all.sh.")
         };
 
         /// <summary>
