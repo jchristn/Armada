@@ -50,6 +50,7 @@ namespace Test.Shared.Suites.Services
                 Case("writer_without_a_duty", "Naming the Technical Writer without a duty means Document for a mission, and Record for the name Recorder, a stage or a mission that has it", TestTags.Positive, WriterDutyAsync),
                 Case("recorded_pipelines_unchanged", "The Recorded and FullPipeline pipelines still end with a Record stage of the Technical Writer", TestTags.Positive, PipelinesAsync),
                 Case("prompt_follows_the_duty", "A Document stage gets the documentation instructions and no word of recording, a Record stage the reverse, with shipped, own and profile instructions", TestTags.Positive, PromptAsync),
+                Case("document_with_model_context", "A Document stage reads enabled vessel context without being told to record new memory, while Record keeps its instructions", TestTags.Negative, DocumentWithModelContextAsync),
                 Case("template_of_a_duty", "Which template an employee with several duties uses, duty by duty", TestTags.Positive, TemplateRulesAsync),
                 Case("security_review_decides_nothing", "SecurityReview is no verifying duty, takes no verdict and is told to fix nothing", TestTags.Negative, SecurityRulesAsync),
                 Case("managers_know_their_reports", "The managers' instructions name the new reports; an untouched stored copy of any release upgrades once, an edited one stays", TestTags.Positive, ManagersAsync),
@@ -328,6 +329,29 @@ namespace Test.Shared.Suites.Services
             document = await InstructionsAsync(fx, templates, vessel, await NamedAsync(fx, "Technical Writer"), DutyEnum.Document);
             AssertContains("OUR HOUSE", document, "with Document alone, the person's instructions are for it");
             AssertContains("REMEMBER THE PROFILE", document);
+        }
+
+        private static async Task DocumentWithModelContextAsync(EmployeeFixture fx)
+        {
+            await Seeds(fx).SeedTenantAsync(_Tenant);
+            PromptTemplateService templates = new PromptTemplateService(fx.Db, LocalLogging.Create());
+            await templates.SeedDefaultsAsync();
+            Employee writer = await NamedAsync(fx, "Technical Writer");
+            Vessel created = await fx.Db.Vessels.CreateAsync(new Vessel("docs-with-context", "https://example.invalid/docs.git")
+            {
+                TenantId = _Tenant, EnableModelContext = true, ModelContext = "The documentation describes the public CLI."
+            });
+            Vessel vessel = (await fx.Db.Vessels.ReadAsync(created.Id))!;
+            AssertTrue(vessel.EnableModelContext, "the enabled setting survives storage");
+            string record = await InstructionsAsync(fx, templates, vessel, writer, DutyEnum.Record);
+            AssertContains(_RecordText, record);
+            AssertContains("update_vessel_context", record, "Record keeps its memory instructions");
+
+            string document = await InstructionsAsync(fx, templates, vessel, writer, DutyEnum.Document);
+            AssertContains(_DocumentText, document);
+            AssertContains("## Recall Existing Memory", document, "reading existing context remains available");
+            AssertFalse(document.Contains("call `update_vessel_context` with `modelContext`", StringComparison.Ordinal),
+                "Document must not be instructed to record vessel memory when model context is enabled");
         }
 
         private static Task TemplateRulesAsync(EmployeeFixture fx)
