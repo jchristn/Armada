@@ -2704,7 +2704,8 @@ namespace Armada.Core.Database.Postgresql.Queries
                 Armada.Core.Database.StandingOrderConversationSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql),
                 Armada.Core.Database.ConversationFoldersSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql),
                 Armada.Core.Database.ConversationQuestionsSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql),
-                Armada.Core.Database.MessageOriginSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql)
+                Armada.Core.Database.MessageOriginSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql),
+                Armada.Core.Database.DispatchWorkerSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql)
             };
         }
 

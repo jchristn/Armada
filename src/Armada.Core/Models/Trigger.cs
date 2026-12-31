@@ -82,9 +82,20 @@ namespace Armada.Core.Models
         public string? StandingOrderId { get; set; } = null;
 
         /// <summary>
-        /// The pipeline it dispatches (ppl_ prefix), for the Pipeline target.
+        /// The pipeline it dispatches (ppl_ prefix), for the Pipeline target. Null when the target names an employee or a duty instead.
         /// </summary>
         public string? PipelineId { get; set; } = null;
+
+        /// <summary>
+        /// The employee that does the dispatched work (emp_ prefix) of a Pipeline target, instead of a pipeline. <see cref="EmployeeId"/> is
+        /// the employee the trigger acts as.
+        /// </summary>
+        public string? WorkEmployeeId { get; set; } = null;
+
+        /// <summary>
+        /// The duty of the dispatched work. With no <see cref="WorkEmployeeId"/>, whoever holds the duty does it.
+        /// </summary>
+        public DutyEnum? WorkDuty { get; set; } = null;
 
         /// <summary>
         /// The vessel a Pipeline target dispatches at, and the vessel an intake rule's objectives belong to.

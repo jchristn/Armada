@@ -105,7 +105,7 @@ namespace Test.Shared.Suites.Tui
                     Choose(form, "What should it do?", "Pipeline");
                     Choose(form, "What should it listen to?", "Chat");
                     AssertEqual(nameof(TriggerTargetKindEnum.Employee), target.Value, "a chosen pipeline gives way to an employee");
-                    AssertFalse(TuiOutsideFixtures.Field<SelectField<string>>(form, "Pipeline").Visible, "and its field goes");
+                    AssertFalse(TuiOutsideFixtures.Field<SelectField<string>>(form, "Who does the work").Visible, "and its field goes");
                     Choose(form, "Which channel?", "chl_ops");
                     Choose(form, "What should it do?", "Employee");
                     Choose(form, "Employee", "emp_ada");
@@ -121,6 +121,35 @@ namespace Test.Shared.Suites.Tui
                     AssertEqual(0, sent.EventTypes!.Count, "no events");
                     AssertTrue(String.IsNullOrEmpty(sent.ChatSender), "everybody whom the link allows");
                 }
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "worker_choice", "A trigger that dispatches work names an employee, a duty or a pipeline in one field, and says it before it is made", () =>
+            {
+                StubHttpHandler stub = TuiStandingFixtures.Server();
+                stub.Page("/api/v1/employees/enumerate", TuiStandingFixtures.List(TuiStandingFixtures.Ada(), TuiStandingFixtures.DevOps()));
+                using TuiTestHost host = TuiEntityFixtures.Open(stub, "/organization?tab=orders&view=triggers");
+                AssertTrue(host.WaitForText("Storefront issues"), "listed\n" + host.Screen());
+                host.Press("n");
+                FormModal form = TuiOutsideFixtures.Form(host);
+                Choose(form, "What should it listen to?", "Webhook");
+                TuiOutsideFixtures.Field<InputField>(form, "Name").Value = "Images";
+                Choose(form, "What should it do?", "Pipeline");
+                Choose(form, "Employee", "emp_ada");
+                Choose(form, "Vessel", "vsl_web");
+                SelectField<string> worker = TuiOutsideFixtures.Field<SelectField<string>>(form, "Who does the work");
+                AssertEqual("employee:emp_ops,duty:Operate,pipeline:ppl_fix", String.Join(",", worker.Options.Select(o => o.Value)), "an employee that only manages takes no work");
+                host.Press("ctrl+s");
+                AssertTrue(host.PumpUntil(() => form.Error == "Choose who does the work and the vessel."), "worker: " + form.Error);
+                Choose(form, "Who does the work", "employee:emp_ops");
+                host.Press("ctrl+s");
+                AssertTrue(host.WaitForText("Create this trigger?"), "confirmation\n" + host.Screen());
+                TuiCase.Contains(TuiOutsideFixtures.Flat(host), "DevOps Engineer, storefront", "who and where");
+                host.Press("y");
+                TuiEntityFixtures.WaitFor(host, () => stub.CountFor("POST", Triggers) == 1, "sent");
+                TriggerWriteRequest sent = stub.LastBody<TriggerWriteRequest>("POST", Triggers);
+                AssertEqual("emp_ops", sent.WorkEmployee, "who does the work");
+                AssertEqual("emp_ada", sent.Employee, "who it acts as");
+                AssertTrue(String.IsNullOrEmpty(sent.Pipeline), "no pipeline");
             }));
 
             cases.Add(TuiCase.Sync(Suite, "fire_log", "The log says what arrived, what came of it and, for a refused one, what to do", () =>

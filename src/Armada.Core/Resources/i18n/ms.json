@@ -20756,7 +20756,15 @@
     "New Folder Here": "Folder baharu di sini",
     "New Conversation Here": "Perbualan baharu di sini",
     "Move to Folder": "Alih ke folder",
-    "Take Out of Folder": "Keluarkan daripada folder"
+    "Take Out of Folder": "Keluarkan daripada folder",
+    "Who does the work (optional)": "Siapa yang membuat kerja (pilihan)",
+    "Choose who does the work and the vessel.": "Pilih siapa yang membuat kerja dan vesel.",
+    "Whoever holds the duty": "Sesiapa yang memegang tugas jawatan itu",
+    "Dispatch work": "Hantar kerja",
+    "An employee or a duty does the work in one stage. Only a pipeline adds stages, such as a review.": "Seorang pekerja atau tugas jawatan membuat kerja dalam satu peringkat. Hanya pipeline menambah peringkat, seperti semakan.",
+    "The default pipeline of the vessel": "Pipeline lalai vesel",
+    "The employee, the duty or the pipeline that does the missions. Vessel default uses the pipeline set on the vessel or fleet.": "Pekerja, tugas jawatan atau pipeline yang membuat misi. Lalai vesel menggunakan pipeline yang ditetapkan pada vesel atau flit.",
+    "With a duty and no employee, whoever holds the duty does the work and the default pipeline still reviews it. An employee works alone. A pipeline of several stages ignores both.": "Dengan tugas jawatan dan tanpa pekerja, sesiapa yang memegang tugas itu membuat kerja dan pipeline lalai masih menyemaknya. Seorang pekerja bekerja sendirian. Pipeline berbilang peringkat mengabaikan kedua-duanya."
   },
   "sections": {}
 }

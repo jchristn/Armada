@@ -151,6 +151,7 @@ namespace Armada.Core.Services
             },
             new DutyDefinition(DutyEnum.Build)
             {
+                KeepsDefaultReview = true,
                 BuiltInEmployeeName = BuiltInEmployeeNames.SoftwareEngineer,
                 PreviousBuiltInEmployeeName = LegacyPersonaDuties.Worker,
                 PromptTemplateName = "employee.worker",
@@ -162,6 +163,7 @@ namespace Armada.Core.Services
             },
             new DutyDefinition(DutyEnum.Test)
             {
+                KeepsDefaultReview = true,
                 BuiltInEmployeeName = BuiltInEmployeeNames.QaEngineer,
                 PreviousBuiltInEmployeeName = LegacyPersonaDuties.TestEngineer,
                 PromptTemplateName = "employee.test_engineer",
@@ -175,6 +177,7 @@ namespace Armada.Core.Services
             },
             new DutyDefinition(DutyEnum.Lint)
             {
+                KeepsDefaultReview = true,
                 BuiltInEmployeeName = BuiltInEmployeeNames.CodeQualityEngineer,
                 PreviousBuiltInEmployeeName = LegacyPersonaDuties.Linter,
                 PromptTemplateName = "employee.linter",
@@ -186,6 +189,7 @@ namespace Armada.Core.Services
             },
             new DutyDefinition(DutyEnum.ReviewUsability)
             {
+                KeepsDefaultReview = true,
                 BuiltInEmployeeName = BuiltInEmployeeNames.UxDesigner,
                 PreviousBuiltInEmployeeName = LegacyPersonaDuties.UsabilityEngineer,
                 PromptTemplateName = "employee.usability_engineer",
@@ -299,6 +303,7 @@ namespace Armada.Core.Services
             // After Record: the name Technical Writer stands for the first of its duties in this table.
             new DutyDefinition(DutyEnum.Document)
             {
+                KeepsDefaultReview = true,
                 BuiltInEmployeeName = BuiltInEmployeeNames.TechnicalWriter,
                 TakesMissionsByName = true,
                 PromptTemplateName = DocumentTemplateName,

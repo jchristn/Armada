@@ -713,7 +713,7 @@ namespace Test.Shared.Suites.Services
             return new TestCaseDescriptor(SuiteId, id, name, body, tags: new List<string> { tag, TestTags.Database });
         }
 
-        private sealed class World
+        internal sealed class World
         {
             public EmployeeFixture Fx = null!;
             public ArmadaSettings Settings = null!;

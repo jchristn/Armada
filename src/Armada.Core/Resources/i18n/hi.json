@@ -20756,7 +20756,15 @@
     "New Folder Here": "यहाँ नया फ़ोल्डर",
     "New Conversation Here": "यहाँ नई बातचीत",
     "Move to Folder": "फ़ोल्डर में ले जाएँ",
-    "Take Out of Folder": "फ़ोल्डर से निकालें"
+    "Take Out of Folder": "फ़ोल्डर से निकालें",
+    "Who does the work (optional)": "काम कौन करता है (वैकल्पिक)",
+    "Choose who does the work and the vessel.": "चुनें कि काम कौन करता है, और वेसल भी चुनें।",
+    "Whoever holds the duty": "जिसके पास दायित्व है",
+    "Dispatch work": "काम डिस्पैच करें",
+    "An employee or a duty does the work in one stage. Only a pipeline adds stages, such as a review.": "कोई कर्मचारी या दायित्व काम को एक ही चरण में करता है। केवल पाइपलाइन ही समीक्षा जैसे चरण जोड़ती है।",
+    "The default pipeline of the vessel": "वेसल की डिफ़ॉल्ट पाइपलाइन",
+    "The employee, the duty or the pipeline that does the missions. Vessel default uses the pipeline set on the vessel or fleet.": "वह कर्मचारी, दायित्व या पाइपलाइन जो मिशन करती है। वेसल डिफ़ॉल्ट वेसल या फ़्लीट पर तय पाइपलाइन का उपयोग करता है।",
+    "With a duty and no employee, whoever holds the duty does the work and the default pipeline still reviews it. An employee works alone. A pipeline of several stages ignores both.": "दायित्व हो और कर्मचारी न हो, तो जिसके पास दायित्व है वह काम करता है और डिफ़ॉल्ट पाइपलाइन फिर भी उसकी समीक्षा करती है। कर्मचारी अकेले काम करता है। कई चरणों वाली पाइपलाइन दोनों को अनदेखा करती है।"
   },
   "sections": {}
 }

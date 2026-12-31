@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createFleetAction, listPipelines, updateFleetAction } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
 import { DutySelect, EmployeeSelect } from '../employees/EmployeeSelect';
+import { WORK_DUTIES } from '../../lib/workChoice';
 import { listWorkingEmployees } from '../../lib/employees';
 import type { FleetAction, FleetActionKind, FleetActionUpsertRequest, MissionMode, Employee, Pipeline } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
@@ -184,8 +185,8 @@ export default function FleetActionFormModal({ open, mode, source, defaultTimeou
               <label className="form-field">
                 <span className="form-label" title={t('Employee the captain works as. With no pipeline, each mission runs as one stage with it; a single-stage pipeline uses it instead of its own; multi-stage pipelines ignore it.')}>{t('Employee')}</span>
                 <EmployeeSelect title={t('Employee the captain works as. With no pipeline, each mission runs as one stage with it; a single-stage pipeline uses it instead of its own; multi-stage pipelines ignore it.')} employees={employees} value={form.employee} emptyLabel={t('None')} onChange={(name) => setForm({ ...form, employee: name, duty: null })} />
-                {form.employee && <DutySelect employee={employees.find((p) => p.name === form.employee)} value={form.duty} onChange={(duty) => setForm({ ...form, duty })} />}
-                <span className="text-dim form-help">{t('Applied at dispatch. Ignored by multi-stage pipelines, which choose their own employees.')}</span>
+                <DutySelect employee={employees.find((p) => p.name === form.employee)} duties={form.employee ? undefined : WORK_DUTIES} value={form.duty} onChange={(duty) => setForm({ ...form, duty })} />
+                <span className="text-dim form-help">{t('With a duty and no employee, whoever holds the duty does the work and the default pipeline still reviews it. An employee works alone. A pipeline of several stages ignores both.')}</span>
               </label>
             </div>
             <label className="form-field">

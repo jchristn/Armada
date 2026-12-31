@@ -1,9 +1,13 @@
 import { useEffect, useState } from 'react';
 import { listPipelines, listVessels } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
-import type { Pipeline, Vessel } from 'armada-ai-client/types/models';
+import type { Employee, Pipeline, Vessel } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { buildDispatchArguments, validateDispatch, type DispatchDraft } from '../../lib/askQuickActions';
+import { listWorkingEmployees } from '../../lib/employees';
+import { isRemote } from '../../lib/remoteAgents';
+import { WORK_CHOICE_HINT } from '../../lib/workChoice';
+import WorkSelect from '../employees/WorkSelect';
 
 interface AskDispatchFormProps {
   busy: boolean;
@@ -15,12 +19,13 @@ const MAX_MISSIONS = 25;
 
 /**
  * Inline `/dispatch` form: a vessel, one or more missions (title + optional description), an optional voyage
- * title, and an optional pipeline. Submitting runs the MCP `dispatch` tool through the thread's actions endpoint.
+ * title, and optionally who does the work (an employee, a duty or a pipeline). Submitting runs the MCP `dispatch` tool through the thread's actions endpoint.
  */
 export default function AskDispatchForm({ busy, onSubmit, onCancel }: AskDispatchFormProps) {
   const { t } = useLocale();
   const [vessels, setVessels] = useState<Vessel[]>([]);
   const [pipelines, setPipelines] = useState<Pipeline[]>([]);
+  const [employees, setEmployees] = useState<Employee[]>([]);
   const [loadError, setLoadError] = useState('');
   const [loading, setLoading] = useState(true);
   const [draft, setDraft] = useState<DispatchDraft>({ vesselId: '', title: '', missions: [{ title: '', description: '' }], pipelineId: '' });
@@ -28,12 +33,13 @@ export default function AskDispatchForm({ busy, onSubmit, onCancel }: AskDispatc
 
   useEffect(() => {
     let active = true;
-    Promise.all([listAll(listVessels), listAll(listPipelines).catch(() => null)])
-      .then(([v, p]) => {
+    Promise.all([listAll(listVessels), listAll(listPipelines).catch(() => null), listWorkingEmployees().catch(() => [])])
+      .then(([v, p, e]) => {
         if (!active) return;
         const list = (v.objects || []).slice().sort((a, b) => a.name.localeCompare(b.name));
         setVessels(list);
         setPipelines(p?.objects || []);
+        setEmployees(e.filter((employee) => !isRemote(employee)));
         if (list.length === 1) setDraft((d) => ({ ...d, vesselId: list[0].id }));
       })
       .catch((err: unknown) => { if (active) setLoadError(err instanceof Error ? err.message : t('Failed to load vessels.')); })
@@ -81,12 +87,10 @@ export default function AskDispatchForm({ busy, onSubmit, onCancel }: AskDispatc
           </select>
           {errors.vessel && <span className="ask-field-error">{t(errors.vessel)}</span>}
         </label>
-        <label className="ask-field" title={t('Pipeline the missions run through, for example a plan, implement, and review sequence. Vessel default uses the pipeline set on the vessel or fleet.')}>
-          <span>{t('Pipeline (optional)')}</span>
-          <select title={t('Pipeline the missions run through, for example a plan, implement, and review sequence. Vessel default uses the pipeline set on the vessel or fleet.')} value={draft.pipelineId} onChange={(e) => setDraft((d) => ({ ...d, pipelineId: e.target.value }))} disabled={busy}>
-            <option value="">{t('Vessel default')}</option>
-            {pipelines.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </select>
+        <label className="ask-field" title={t('The employee, the duty or the pipeline that does the missions. Vessel default uses the pipeline set on the vessel or fleet.')}>
+          <span>{t('Who does the work (optional)')}</span>
+          <WorkSelect employees={employees} pipelines={pipelines.map((p) => ({ value: p.id, label: p.name }))} choice={{ pipeline: draft.pipelineId, employee: draft.employee ?? '', duty: draft.duty ?? null }} onChange={(choice) => setDraft((d) => ({ ...d, pipelineId: choice.pipeline, employee: choice.employee, duty: choice.duty }))} disabled={busy} emptyLabel={t('Vessel default')} />
+          <span className="text-dim">{t(WORK_CHOICE_HINT)}</span>
         </label>
         <label className="ask-field ask-field-wide" title={t('Name for the voyage, the batch that groups these missions. Blank uses the first mission title.')}>
           <span>{t('Voyage title (optional)')}</span>

@@ -78,6 +78,18 @@ namespace Armada.Core.Models
         public string? Pipeline { get; set; } = null;
 
         /// <summary>
+        /// The employee that does the work of a Dispatch order, by id or name, instead of a pipeline. Naming a pipeline clears it, and
+        /// naming it clears the pipeline. An empty string clears it.
+        /// </summary>
+        public string? WorkEmployee { get; set; } = null;
+
+        /// <summary>
+        /// The duty of the work of a Dispatch order. Alone, whoever holds the duty does it. With WorkEmployee, that employee must have
+        /// it. Naming a WorkEmployee without a duty clears it.
+        /// </summary>
+        public DutyEnum? WorkDuty { get; set; } = null;
+
+        /// <summary>
         /// What a Dispatch order's mission is told.
         /// </summary>
         public string? Instructions { get; set; } = null;

@@ -6,6 +6,8 @@ import { useLocale } from '../../context/LocaleContext';
 import { employeeLabel, listWorkingEmployees } from '../../lib/employees';
 import { isRemote } from '../../lib/remoteAgents';
 import { standingOrderBody, standingOrderForm, standingOrderFormError, type StandingOrderForm } from '../../lib/standingOrders';
+import { WORK_CHOICE_HINT } from '../../lib/workChoice';
+import WorkSelect from '../employees/WorkSelect';
 import DialogShell from '../shared/DialogShell';
 import OrderFields from './OrderFields';
 
@@ -33,12 +35,12 @@ export default function OrderFormDialog({ order, employee, bounds, onClose, onSa
   const set = (patch: Partial<StandingOrderForm>) => { setTouched(true); setForm((current) => ({ ...current, ...patch })); };
   const problem = standingOrderFormError(form);
   const pickEmployee = !order && !employee;
+  const dispatches = form.action === 'Dispatch';
 
   useEffect(() => {
-    if (!pickEmployee) return;
+    if (!pickEmployee && !dispatches) return;
     listWorkingEmployees().then((all) => setEmployees(all.filter((candidate) => !isRemote(candidate)))).catch(() => setEmployees([]));
-  }, [pickEmployee]);
-  const dispatches = form.action === 'Dispatch';
+  }, [pickEmployee, dispatches]);
   useEffect(() => {
     if (!dispatches) return;
     listAll(listVessels).then((page) => setVessels(page.objects)).catch(() => undefined);
@@ -91,7 +93,7 @@ export default function OrderFormDialog({ order, employee, bounds, onClose, onSa
               <>
                 <div className="form-grid-2">
                   <label className="form-field"><span>{t('Vessel')}</span><select value={form.vesselId} onChange={(event) => set({ vesselId: event.target.value })} disabled={busy}><option value="">{t('Choose a vessel')}</option>{vessels.map((vessel) => <option key={vessel.id} value={vessel.id}>{vessel.name}</option>)}</select></label>
-                  <label className="form-field"><span>{t('Pipeline')}</span><select value={form.pipeline} onChange={(event) => set({ pipeline: event.target.value })} disabled={busy}><option value="">{t('The default of the vessel')}</option>{pipelines.map((pipeline) => <option key={pipeline.id} value={pipeline.name}>{pipeline.name}</option>)}</select></label>
+                  <label className="form-field"><span>{t('Who does the work')}</span><WorkSelect employees={employees ?? []} pipelines={pipelines.map((pipeline) => ({ value: pipeline.name, label: pipeline.name }))} choice={{ pipeline: form.pipeline, employee: form.workEmployee, duty: form.workDuty }} onChange={(choice) => set({ pipeline: choice.pipeline, workEmployee: choice.employee, workDuty: choice.duty })} disabled={busy} emptyLabel={t('The default pipeline of the vessel')} /><small className="text-dim">{t(WORK_CHOICE_HINT)}</small></label>
                 </div>
                 <label className="form-field"><span>{t('Instructions for the work')}</span><textarea rows={3} value={form.instructions} onChange={(event) => set({ instructions: event.target.value })} disabled={busy} /></label>
               </>

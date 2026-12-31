@@ -37,16 +37,16 @@ namespace Armada.Server.Mcp.Tools
                     type = "object",
                     properties = new
                     {
-                        employee = new { type = "string", description = "Your direct report, by id (emp_ prefix) or name. Leave it out when employees names several" },
-                        employees = new { type = "array", items = new { type = "string" }, description = "Several direct reports, by id or name, for a fan-out: each gets the same assignment" },
-                        join = new { type = "string", @enum = Enum.GetNames<JoinPolicyEnum>(), description = "How a fan-out joins: All (default), Any, or Quorum" },
-                        quorum = new { type = "integer", description = "Assignments that must complete for a Quorum join, 1 to the number of employees" },
-                        timeLimitMinutes = new { type = "integer", description = "Minutes a fan-out waits for its join before it cancels what is still running; default 1440, at most 10080" },
+                        employee = new { type = "string", description = "Your direct report, by id or name" },
+                        employees = new { type = "array", items = new { type = "string" }, description = "Several, for a fan-out" },
+                        join = new { type = "string", @enum = Enum.GetNames<JoinPolicyEnum>(), description = "Default All" },
+                        quorum = new { type = "integer", description = "How many must complete for Quorum" },
+                        timeLimitMinutes = new { type = "integer", description = "At most 10080" },
                         kind = new { type = "string", @enum = AgentTaskService.AssignableKinds, description = "What you assign" },
                         title = new { type = "string", description = "Short title. Defaults to the first line of the instructions" },
                         instructions = new { type = "string", description = "What to do or answer" },
-                        objectiveId = new { type = "string", description = "Objective (obj_ prefix); required for an Objective" },
-                        vesselId = new { type = "string", description = "Vessel (vsl_ prefix); required for a Mission or a Voyage" },
+                        objectiveId = new { type = "string", description = "ID (obj_ prefix)" },
+                        vesselId = new { type = "string", description = "ID (vsl_ prefix)" },
                         pipeline = new { type = "string", description = "Pipeline id (ppl_ prefix) or name for a Voyage; defaults to the vessel's" }
                     },
                     required = new[] { "kind" }

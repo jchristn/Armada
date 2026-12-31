@@ -29,6 +29,7 @@ namespace Test.Shared.Suites.Client
                 Case("lists", "Every list fits 80 columns, keeps each ID whole and says order titles, not IDs", ListsAsync),
                 Case("empty", "An empty list says so and how to fill it", EmptyAsync),
                 Case("records", "A wake, a trigger and a brief read as text, and each counted figure says where its records are", RecordsAsync),
+                Case("worker", "Orders and triggers take --work-employee and --work-duty, and show who does the work", WorkerAsync),
                 Case("tried", "Trying a trigger shows the text the employee would read and that nothing started", TriedAsync),
                 Case("one_time", "A one-time wake is set, listed, shown and cancelled, and an employee says what wakes it", OneTimeAsync),
                 Case("refused", "A refusal prints the server's words and fails", RefusedAsync)
@@ -94,6 +95,33 @@ namespace Test.Shared.Suites.Client
             AssertEqual(0, brief.ExitCode, brief.StandardError);
             AssertContains("/dashboard/inbox?tier=Decision", brief.Output);
             AssertContains("81.5 % (reported)", brief.Output);
+        }
+
+        private static async Task WorkerAsync()
+        {
+            StubHttpHandler stub = TuiStandingFixtures.Server();
+            stub.Page("/api/v1/employees/enumerate", TuiStandingFixtures.List(TuiStandingFixtures.Ada(), TuiStandingFixtures.DevOps()));
+            StandingOrder order = TuiStandingFixtures.Order();
+            order.Definition.WorkEmployeeId = "emp_ops";
+            order.Definition.WorkDuty = DutyEnum.Operate;
+            stub.Json("POST", "/api/v1/standing-orders", ArmadaJson.Serialize(order));
+            stub.Json("GET", "/api/v1/standing-orders/sor_1", ArmadaJson.Serialize(TuiStandingFixtures.Detail(order, new List<Wake>())));
+            Trigger trigger = TuiStandingFixtures.Trigger();
+            trigger.WorkDuty = DutyEnum.Operate;
+            stub.Json("POST", "/api/v1/triggers", ArmadaJson.Serialize(new TriggerWriteResult { Trigger = trigger }));
+            using HelmStubServer bridge = new HelmStubServer(stub);
+            HelmCliRun made = await bridge.RunAsync("order-worker", "order", "create", "--employee", "Ada", "--objective", "Build the image", "--vessel", "vsl_web", "--work-employee", "DevOps Engineer", "--work-duty", "Operate").ConfigureAwait(false);
+            AssertEqual(0, made.ExitCode, made.StandardError + made.Output);
+            StandingOrderRequest sent = stub.LastBody<StandingOrderRequest>("POST", "/api/v1/standing-orders");
+            AssertEqual("DevOps Engineer", sent.WorkEmployee);
+            AssertEqual(DutyEnum.Operate, sent.WorkDuty);
+            AssertEqual("Ada", sent.EmployeeId, "who keeps it is separate");
+            AssertNull(sent.Pipeline);
+            AssertContains("Work done by: DevOps Engineer, duty Operate", Flat(await bridge.FitsAsync("order-shown", "order", "show", "sor_1").ConfigureAwait(false)));
+            HelmCliRun fires = await bridge.RunAsync("trigger-worker", "trigger", "create", "--name", "Images", "--kind", "Webhook", "--target", "Pipeline", "--employee", "Ada", "--vessel", "vsl_web", "--work-duty", "Operate").ConfigureAwait(false);
+            AssertEqual(0, fires.ExitCode, fires.StandardError + fires.Output);
+            AssertEqual(DutyEnum.Operate, stub.LastBody<TriggerWriteRequest>("POST", "/api/v1/triggers").WorkDuty);
+            AssertContains("Work done by: whoever holds the duty Operate", Flat(fires.Output + fires.StandardOutput));
         }
 
         private static async Task TriedAsync()

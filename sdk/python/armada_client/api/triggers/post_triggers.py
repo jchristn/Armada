@@ -59,13 +59,14 @@ def sync(
     GitHub (X-Hub-Signature-256; issues, pull_request, issue_comment, release and workflow_run) or Chat
     (the messages of a channel linked as an Office: ChatLinkId, and ChatSender for one sender, a usr_ id
     or an account id at the service; it takes what the link allows, and outsiders only with the link's
-    OutsidersMayWake). TargetKind is StandingOrder, Employee, Pipeline (PipelineId and VesselId) or
-    IntakeRule (IntakeAction CreateObjective, FileMessage or WakeEmployee; LabelMappings set an
-    objective's Kind and Priority). A Chat trigger names no EventTypes and no Pipeline; for the link's
-    own employee it wakes in place of the listening wake for that message. AuthorityKinds names the part
-    of the employee's authority what it starts may use; each must be one the employee holds
-    (AuthorityNotHeld). A Webhook or GitHub trigger answers with SigningSecret, shown this once and kept
-    in the vault. Tenant admins; the tenant's MaxTriggers entitlement applies in hosted mode.
+    OutsidersMayWake). TargetKind is StandingOrder, Employee, Pipeline (VesselId, and Pipeline or,
+    instead of it, WorkEmployee or WorkDuty for who does the work) or IntakeRule (IntakeAction
+    CreateObjective, FileMessage or WakeEmployee; LabelMappings set an objective's Kind and Priority). A
+    Chat trigger names no EventTypes and no Pipeline; for the link's own employee it wakes in place of
+    the listening wake for that message. AuthorityKinds names the part of the employee's authority what
+    it starts may use; each must be one the employee holds (AuthorityNotHeld). A Webhook or GitHub
+    trigger answers with SigningSecret, shown this once and kept in the vault. Tenant admins; the
+    tenant's MaxTriggers entitlement applies in hosted mode.
 
     Args:
         idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the
@@ -97,13 +98,14 @@ async def asyncio(
     GitHub (X-Hub-Signature-256; issues, pull_request, issue_comment, release and workflow_run) or Chat
     (the messages of a channel linked as an Office: ChatLinkId, and ChatSender for one sender, a usr_ id
     or an account id at the service; it takes what the link allows, and outsiders only with the link's
-    OutsidersMayWake). TargetKind is StandingOrder, Employee, Pipeline (PipelineId and VesselId) or
-    IntakeRule (IntakeAction CreateObjective, FileMessage or WakeEmployee; LabelMappings set an
-    objective's Kind and Priority). A Chat trigger names no EventTypes and no Pipeline; for the link's
-    own employee it wakes in place of the listening wake for that message. AuthorityKinds names the part
-    of the employee's authority what it starts may use; each must be one the employee holds
-    (AuthorityNotHeld). A Webhook or GitHub trigger answers with SigningSecret, shown this once and kept
-    in the vault. Tenant admins; the tenant's MaxTriggers entitlement applies in hosted mode.
+    OutsidersMayWake). TargetKind is StandingOrder, Employee, Pipeline (VesselId, and Pipeline or,
+    instead of it, WorkEmployee or WorkDuty for who does the work) or IntakeRule (IntakeAction
+    CreateObjective, FileMessage or WakeEmployee; LabelMappings set an objective's Kind and Priority). A
+    Chat trigger names no EventTypes and no Pipeline; for the link's own employee it wakes in place of
+    the listening wake for that message. AuthorityKinds names the part of the employee's authority what
+    it starts may use; each must be one the employee holds (AuthorityNotHeld). A Webhook or GitHub
+    trigger answers with SigningSecret, shown this once and kept in the vault. Tenant admins; the
+    tenant's MaxTriggers entitlement applies in hosted mode.
 
     Args:
         idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the

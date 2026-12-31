@@ -164,7 +164,7 @@ namespace Armada.Core.Services
                 Title = definition.Title, Objective = definition.Objective, Healthy = definition.Healthy, MayDo = definition.MayDo, EscalateTo = definition.EscalateTo,
                 Schedule = definition.Schedule, MinIntervalMinutes = definition.MinIntervalMinutes, MaxIntervalMinutes = definition.MaxIntervalMinutes,
                 CronExpression = definition.CronExpression, TimeZone = definition.TimeZone, Action = definition.Action, VesselId = definition.VesselId,
-                Pipeline = definition.Pipeline, Instructions = definition.Instructions, CatchUp = definition.CatchUp,
+                Pipeline = definition.Pipeline, WorkEmployee = definition.WorkEmployeeId, WorkDuty = definition.WorkDuty, Instructions = definition.Instructions, CatchUp = definition.CatchUp,
                 State = request.StartStandingOrder ? StandingOrderStateEnum.Active : StandingOrderStateEnum.Draft,
                 Reason = "Set when " + employee.Name + " was hired"
             };

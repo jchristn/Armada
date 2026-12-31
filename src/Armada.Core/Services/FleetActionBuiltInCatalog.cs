@@ -95,7 +95,7 @@ namespace Armada.Core.Services
                 + "Otherwise follow the conventions of the repository's primary language and build system ({{vessel.ecosystems}}). Add "
                 + "a test project (or test directory) wired into the existing build so the standard test command runs it, and "
                 + "write a small number of meaningful tests that cover existing behavior. Make sure the build and the new tests "
-                + "pass. Do not change production code except where a test exposes a real bug, and describe any such change." + "\n\n"
+                + "pass. " + _TestOnlyRule + "\n\n"
                 + "Current health findings for this repository:" + "\n"
                 + "{{health.summary}}",
                 null));
@@ -106,8 +106,7 @@ namespace Armada.Core.Services
                 + "Focus (blank means a balance of edge cases, error paths, and public API): {{input.focus}}" + "\n\n"
                 + "Find behavior that has no tests, prioritizing code that is complex, frequently changed, or easy to break. Add "
                 + "tests that assert real behavior and would fail if that behavior regressed; do not add tests that only execute "
-                + "code. Follow the existing test conventions and frameworks. Do not change production code except where a test "
-                + "exposes a real bug, and describe any such change. In your final message, list what is now covered." + "\n\n"
+                + "code. Follow the existing test conventions and frameworks. " + _TestOnlyRule + " In your final message, list what is now covered." + "\n\n"
                 + _ImplementationRules,
                 Inputs(
                     Input("area", "string", false, null, "Optional directory, module, or feature to cover."),
@@ -133,7 +132,7 @@ namespace Armada.Core.Services
                 + "Look for dead or unreachable code, unused files and dependencies, duplicated logic, overly complex functions "
                 + "and classes, inconsistent naming, inconsistent or swallowed error handling, misleading comments, and code that "
                 + "breaks the repository's own conventions." + "\n\n"
-                + _ReportRules,
+                + _CleanlinessReportRules,
                 null));
             actions.Add(Mission(FleetActionSeedService.RemoveDeadCodeKey, "Remove dead code and unused dependencies",
                 "Dispatches one voyage per vessel to remove code, files, and dependencies nothing uses. The build and tests must still pass.",
@@ -191,9 +190,14 @@ namespace Armada.Core.Services
                 + "unsafe deserialization, weak or misused cryptography, secrets in code or configuration, overly broad CORS or "
                 + "permissions, missing input validation and output encoding, and sensitive data in logs. For each finding give "
                 + "the severity, the exploit path, and the fix." + "\n\n"
-                + _ReportRules,
+                + _SecurityReportRules,
                 null));
             actions.Add(LicenseCompliance(windows));
+
+            foreach (FleetAction action in actions)
+            {
+                if (action.Kind == FleetActionKindEnum.Mission) action.Duty = _Duties[action.BuiltInKey!];
+            }
 
             return actions;
         }
@@ -233,12 +237,56 @@ namespace Armada.Core.Services
                 + "{{health.summary}}",
                 null));
 
+            // v2.0 and v2.1 before a duty was set. Only the four texts below changed with it. When the text of a Mission built-in changes
+            // again, write its text of today here first: the row of a tenant is recognized by it.
+            foreach (FleetAction action in Build(windows))
+            {
+                if (action.Kind != FleetActionKindEnum.Mission) continue;
+                action.Duty = null;
+                action.PromptTemplate = action.PromptTemplate!
+                    .Replace(_TestOnlyRule, _TestOnlyRuleBeforeDuties, StringComparison.Ordinal)
+                    .Replace(_CleanlinessReportRules, _ReportRules, StringComparison.Ordinal)
+                    .Replace(_SecurityReportRules, _ReportRules, StringComparison.Ordinal);
+                actions.Add(action);
+            }
+
             return actions;
         }
 
         #endregion
 
         #region Private-Members
+
+        // The kind of work each Mission built-in asks for. Build work runs the vessel's default pipeline; other work that changes the
+        // repository is one stage, with the review of that pipeline after it (VoyageCreationRequest.KeepDefaultReview).
+        private static readonly Dictionary<string, DutyEnum> _Duties = new Dictionary<string, DutyEnum>(StringComparer.Ordinal)
+        {
+            { FleetActionSeedService.UpdatePackageKey, DutyEnum.Build },
+            { FleetActionSeedService.UpgradeRuntimeKey, DutyEnum.Build },
+            // The person chooses the files, so no other duty fits every run.
+            { FleetActionSeedService.StandardizeFilesKey, DutyEnum.Build },
+            { FleetActionSeedService.SyncDocsKey, DutyEnum.Document },
+            { FleetActionSeedService.FixFailingTestsKey, DutyEnum.Build },
+            { FleetActionSeedService.AddTestProjectKey, DutyEnum.Test },
+            { FleetActionSeedService.ImproveCoverageKey, DutyEnum.Test },
+            { FleetActionSeedService.FixLintKey, DutyEnum.Lint },
+            // Audit mode: the stage is told to change nothing, needs no commit and lands nothing.
+            { FleetActionSeedService.CleanlinessReviewKey, DutyEnum.Lint },
+            { FleetActionSeedService.RemoveDeadCodeKey, DutyEnum.Build },
+            { FleetActionSeedService.PerformanceReviewKey, DutyEnum.Build },
+            { FleetActionSeedService.ApplyPerformanceFixesKey, DutyEnum.Build },
+            { FleetActionSeedService.FixVulnerabilitiesKey, DutyEnum.Build },
+            { FleetActionSeedService.UpdateDependenciesKey, DutyEnum.Build },
+            { FleetActionSeedService.SecurityReviewKey, DutyEnum.SecurityReview }
+        };
+
+        // A Test stage does not change production code; it reports the defect.
+        private static readonly string _TestOnlyRule =
+            "Do not change production code. When a test exposes a real bug, leave that test out and report the bug with its input and "
+            + "the expected and actual result.";
+
+        private static readonly string _TestOnlyRuleBeforeDuties =
+            "Do not change production code except where a test exposes a real bug, and describe any such change.";
 
         private static readonly string _ImplementationRules =
             "Keep the change focused: do not modify unrelated code, configuration, or dependencies. Build the repository and "
@@ -249,6 +297,18 @@ namespace Armada.Core.Services
             "Do not change any files. Deliver your report in Markdown: start with a short summary, then a numbered list of "
             + "findings ranked by severity or impact, each with the file and line, the evidence, and a concrete recommended "
             + "fix. If you find nothing material, say so plainly instead of padding the report.";
+
+        private static readonly string _CleanlinessReportRules =
+            "Do not change any files, not even to fix a clear violation. Report in Markdown under the sections the Output Contract asks "
+            + "for, with \"None: this review is read-only\" under Fixes Applied. Rank the findings by severity or impact, each with the "
+            + "file and line, the evidence, and a concrete recommended fix. If you find nothing material, say so plainly instead of "
+            + "padding the report.";
+
+        private static readonly string _SecurityReportRules =
+            "Do not change any files. Report in Markdown under the sections the Output Contract asks for. Rank the findings by "
+            + "severity and number them, so that the exploit path and the recommended fix of each can be matched to it, and give each "
+            + "one its file and line and the evidence. If you find nothing material, say so plainly in each section instead of padding "
+            + "the report.";
 
         // Manifest files where a package reference can appear, across the ecosystems the catalog detects.
         private static readonly string _ManifestPattern =

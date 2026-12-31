@@ -511,6 +511,35 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(CaseAsync("worker_guidance_and_upgrade", "executive.system tells the executive to choose who does the work; the default of before is upgraded, and operator edits are kept", TestTags.Positive, async () =>
+            {
+                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
+                {
+                    string section = Armada.Core.Services.Ask.ChooseWorkerGuidance.Section;
+                    PromptTemplateService templates = new PromptTemplateService(testDb.Driver, LocalLogging.Create(true));
+                    await templates.SeedDefaultsAsync().ConfigureAwait(false);
+                    PromptTemplate row = (await testDb.Driver.PromptTemplates.ReadByNameAsync("executive.system").ConfigureAwait(false))!;
+                    AssertEqual(1, CountOf(row.Content, section), "new installs get the section once");
+                    foreach (string term in new[] { "Decide what kind of work", "duty or employee on every dispatch", "find_employees", "Operate builds images, deploys and runs scripts", "changes no code to the Software Engineer", "Split mixed work", "versioned release as a release", "Assigned", "RoutingAdvice" })
+                        AssertContains(term, section);
+                    AssertTrue(section.All(c => c < 128), "plain ASCII");
+                    AssertTrue(section.Length <= 600, "every turn pays for it: " + section.Length + " characters");
+
+                    string old = PromptTemplateService.ExecutiveSystemBeforeWorkers;
+                    AssertFalse(Armada.Core.Services.Ask.ChooseWorkerGuidance.IsPresent(old));
+                    // The text that shipped before the section. An untouched template is known by it, so it never changes.
+                    AssertEqual("001F63A52C2964F4D8D7C14568020FE0A71B721F3D887ABD9F76A7BAB8271E54", Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(old))));
+                    foreach (string stored in new[] { old, old + "- Operator note\n" })
+                    {
+                        row.Content = stored;
+                        await testDb.Driver.PromptTemplates.UpdateAsync(row).ConfigureAwait(false);
+                        await templates.SeedDefaultsAsync().ConfigureAwait(false);
+                        row = (await testDb.Driver.PromptTemplates.ReadByNameAsync("executive.system").ConfigureAwait(false))!;
+                        AssertEqual(stored == old ? PromptTemplateService.ExecutiveSystemDefault : stored, row.Content, "the untouched default is upgraded, an operator edit is kept");
+                    }
+                }
+            }));
+
             cases.Add(CaseAsync("dispatch_conflict_guidance_and_upgrade", "executive.system tells the executive to review active work and declare files before it dispatches; every earlier shipped default is upgraded, and operator edits are kept", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))

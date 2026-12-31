@@ -97,6 +97,12 @@ namespace Armada.Core.Models
         public bool Verifies { get; init; } = false;
 
         /// <summary>
+        /// Whether the work changes code or documents, so that a fleet action that asks for the duty and names no employee keeps
+        /// the review stages of the vessel's default pipeline.
+        /// </summary>
+        public bool KeepsDefaultReview { get; init; } = false;
+
+        /// <summary>
         /// Whether the stage can end blocked, sending a product defect back to the stage that built it.
         /// </summary>
         public bool CanReportBlocked { get; init; } = false;

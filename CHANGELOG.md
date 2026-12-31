@@ -22,6 +22,23 @@ All notable changes to Armada are documented in this file.
   missions keep working.
 - The preview of who does each stage shows nobody when nobody has the duty. Before, it also named the Software Engineer.
 
+### Every place that starts work can name who does it
+
+- **Triggers and standing orders that dispatch work can name an employee or a duty instead of a pipeline**: `WorkEmployee` and `WorkDuty`
+  over REST, MCP and the client packages, `--work-employee` and `--work-duty` in the CLI, `workEmployee` and `workDuty` in an organization
+  file, and one field, Who does the work, in the dashboard and the terminal UI. It is checked when you save and again when it fires.
+  Existing records work as before. See [TRIGGERS.md](docs/TRIGGERS.md#who-does-the-work) and
+  [STANDING_ORDERS.md](docs/STANDING_ORDERS.md#who-does-the-work).
+- The dispatch form of a conversation offers employees and duties next to pipelines, in the dashboard, the terminal UI and the mobile app.
+- **The built-in fleet actions name the duty of their work.** Tests go to the QA Engineer, lint and cleanliness to the Code Quality
+  Engineer, documents to the Technical Writer and security reviews to the Security Engineer. The review of the vessel's default pipeline
+  stays for work that changes code or documents. Actions you edited do not change. See
+  [FLEET_ACTIONS.md](docs/FLEET_ACTIONS.md#duties-and-reviews).
+- **A fleet action can be saved with a duty and no employee** in the dashboard, the terminal UI and the mobile app. Whoever holds the duty
+  when it runs does the work.
+- Executives and managers are told how to choose who does the work, also when their `executive.system` template was edited.
+- New table [Who does what](docs/DUTIES.md#who-does-what). See [UPGRADING.md](docs/UPGRADING.md#who-does-the-work-of-fleet-actions-triggers-and-standing-orders).
+
 ### A DevOps Engineer for operations work
 
 - **New built-in employee DevOps Engineer** with the new duty `Operate`, below VP Engineering. It builds and pushes container images,

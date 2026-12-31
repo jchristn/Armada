@@ -57,8 +57,9 @@ def sync(
      Sets a standing order on an employee: what it looks after (Objective), what healthy looks like, what
     it may do without asking, where it escalates, a schedule (Interval with backoff between
     MinIntervalMinutes and MaxIntervalMinutes, or Cron with a TimeZone), an action (Wake starts the
-    employee's turn; Dispatch runs one pipeline on VesselId), and a catch-up policy for a gap (Skip or
-    RunOnce). An order starts Active unless State is Draft. Intervals default to 15 minutes and 24
+    employee's turn; Dispatch runs a Pipeline on VesselId, or one stage for the WorkEmployee or WorkDuty
+    named instead; EmployeeId stays the employee that dispatches), and a catch-up policy for a gap (Skip
+    or RunOnce). An order starts Active unless State is Draft. Intervals default to 15 minutes and 24
     hours, inside a floor of 5 minutes and a ceiling of 7 days; a schedule outside them is refused with
     Data.Code ScheduleOutOfBounds, and a cron expression that never comes due with CronNeverFires. The
     order records the person on whose request it was made, and its wakes act within that person's
@@ -93,8 +94,9 @@ async def asyncio(
      Sets a standing order on an employee: what it looks after (Objective), what healthy looks like, what
     it may do without asking, where it escalates, a schedule (Interval with backoff between
     MinIntervalMinutes and MaxIntervalMinutes, or Cron with a TimeZone), an action (Wake starts the
-    employee's turn; Dispatch runs one pipeline on VesselId), and a catch-up policy for a gap (Skip or
-    RunOnce). An order starts Active unless State is Draft. Intervals default to 15 minutes and 24
+    employee's turn; Dispatch runs a Pipeline on VesselId, or one stage for the WorkEmployee or WorkDuty
+    named instead; EmployeeId stays the employee that dispatches), and a catch-up policy for a gap (Skip
+    or RunOnce). An order starts Active unless State is Draft. Intervals default to 15 minutes and 24
     hours, inside a floor of 5 minutes and a ceiling of 7 days; a schedule outside them is refused with
     Data.Code ScheduleOutOfBounds, and a cron expression that never comes due with CronNeverFires. The
     order records the person on whose request it was made, and its wakes act within that person's

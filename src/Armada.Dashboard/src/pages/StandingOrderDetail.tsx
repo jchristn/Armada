@@ -20,6 +20,7 @@ import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
 import { nextWakeReason, ORDER_ORIGIN_TEXT, ORDER_STATE_TEXT, orderFields, STANDING_ORDERS_PATH, triggersOf, wakeHref } from '../lib/standingOrders';
 import { triggerHref } from '../lib/triggers';
+import { useEmployeeName } from '../lib/useEmployeeNames';
 import { useLiveRefresh } from '../lib/useLiveRefresh';
 import { usePlaceNames } from '../lib/usePlaceNames';
 import { useUserNames } from '../lib/useUserNames';
@@ -57,6 +58,7 @@ export default function StandingOrderDetail() {
   useLiveRefresh(['wake.', 'trigger.', 'freeze.'], () => void load());
   const actions = useOrderActions(() => void load());
   const vesselId = detail?.order.definition.vesselId;
+  const workerName = useEmployeeName(detail?.order.definition.workEmployeeId);
   const placeName = usePlaceNames(vesselId ? [{ kind: 'Vessel', value: vesselId }] : []);
 
   const breadcrumb = [{ label: t('Standing Orders'), to: STANDING_ORDERS_PATH }, { label: detail?.order.definition.title ?? id }];
@@ -117,7 +119,7 @@ export default function StandingOrderDetail() {
       <section className="card" aria-labelledby="order-text">
         <h3 id="order-text">{t('The order')}</h3>
         <dl className="revision-definition">
-          {orderFields(definition, t, (vessel) => placeName({ kind: 'Vessel', value: vessel })).filter(({ field }) => field !== 'Title').map(({ field, text, long }) => <div key={field} className={long ? 'revision-definition-long' : undefined}><dt>{t(field)}</dt><dd className={long ? 'task-text' : undefined}>{text}</dd></div>)}
+          {orderFields(definition, t, (vessel) => placeName({ kind: 'Vessel', value: vessel }), () => workerName).filter(({ field }) => field !== 'Title').map(({ field, text, long }) => <div key={field} className={long ? 'revision-definition-long' : undefined}><dt>{t(field)}</dt><dd className={long ? 'task-text' : undefined}>{text}</dd></div>)}
           <div><dt>{t('Set by')}</dt><dd>{order.origin === 'Person' ? userName(order.requestedByUserId) ?? t(ORDER_ORIGIN_TEXT.Person) : t(ORDER_ORIGIN_TEXT[order.origin] ?? order.origin)}, {formatDateTime(order.createdUtc)}</dd></div>
         </dl>
       </section>

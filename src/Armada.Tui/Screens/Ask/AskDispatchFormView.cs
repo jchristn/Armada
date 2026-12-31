@@ -10,13 +10,14 @@ namespace Armada.Tui.Screens.Ask
     using Armada.Core.Models;
     using Armada.Tui.Ask;
     using Armada.Tui.Screens.Kit;
+    using Armada.Tui.Screens.Organization;
     using Armada.Tui.Text;
     using Armada.Tui.Widgets;
     using TUIKit;
 
     /// <summary>
     /// The inline <c>/dispatch</c> form (the dashboard's <c>AskDispatchForm</c>): vessel (preselected when there is only
-    /// one), optional pipeline ("Vessel default"), optional voyage title ("Defaults to the first mission title"), and one
+    /// one), who does the work (an employee, a duty or a pipeline; "Vessel default"), optional voyage title ("Defaults to the first mission title"), and one
     /// to 25 missions with a title and an optional description (<c>Ctrl+N</c> adds a mission, <c>Ctrl+D</c> removes the
     /// focused one). Submitting runs the MCP <c>dispatch</c> tool; "Submitting this form is the confirmation; the voyage
     /// starts right away." Not thread-safe.
@@ -31,9 +32,9 @@ namespace Armada.Tui.Screens.Ask
         public SelectField<string> Vessel { get; } = new SelectField<string>();
 
         /// <summary>
-        /// Pipeline picker (empty value is the vessel default).
+        /// Who does the missions: an employee, a duty or a pipeline (empty value is the vessel default).
         /// </summary>
-        public SelectField<string> Pipeline { get; } = new SelectField<string>();
+        public SelectField<string> Worker { get; } = new SelectField<string>();
 
         /// <summary>
         /// Voyage title.
@@ -84,10 +85,10 @@ namespace Armada.Tui.Screens.Ask
             Vessel.PickerTitle = "Vessel";
             Vessel.Placeholder = "Loading...";
             Vessel.ModalHost = context.Modals;
-            Pipeline.PickerTitle = "Pipeline (optional)";
-            Pipeline.Placeholder = "Vessel default";
-            Pipeline.ModalHost = context.Modals;
-            Pipeline.Options = new List<SelectOption<string>> { new SelectOption<string>("", context.Loc.T("Vessel default")) };
+            Worker.PickerTitle = "Who does the work (optional)";
+            Worker.Placeholder = "Vessel default";
+            Worker.ModalHost = context.Modals;
+            Worker.Options = new List<SelectOption<string>> { new SelectOption<string>("", context.Loc.T("Vessel default")) };
             VoyageTitle.Placeholder = "Defaults to the first mission title";
             VoyageTitle.MaxLength = 200;
             _AddMission = new Button("+ Add mission", AddMission);
@@ -110,19 +111,20 @@ namespace Armada.Tui.Screens.Ask
         #region Public-Methods
 
         /// <summary>
-        /// Set the vessel and pipeline choices (sorted by name; a single vessel is preselected).
+        /// Set the vessel and worker choices (sorted by name; a single vessel is preselected).
         /// </summary>
         /// <param name="vessels">Vessels.</param>
         /// <param name="pipelines">Pipelines.</param>
         /// <param name="captains">Captains offered by This captain, or null to keep the current list.</param>
-        public void SetChoices(IEnumerable<Vessel> vessels, IEnumerable<Pipeline> pipelines, IEnumerable<Captain>? captains = null)
+        /// <param name="employees">Employees that may be given the work, or null for none.</param>
+        public void SetChoices(IEnumerable<Vessel> vessels, IEnumerable<Pipeline> pipelines, IEnumerable<Captain>? captains = null, IEnumerable<Employee>? employees = null)
         {
             if (captains != null) Target.SetCaptains(captains);
             List<Vessel> list = vessels.OrderBy(v => v.Name, StringComparer.OrdinalIgnoreCase).ToList();
             Vessel.Options = list.Select(v => new SelectOption<string>(v.Id, v.Name, v.Id)).ToList();
             Vessel.Placeholder = "Choose a vessel";
-            Pipeline.Options = new List<SelectOption<string>> { new SelectOption<string>("", T("Vessel default")) }
-                .Concat(pipelines.Select(p => new SelectOption<string>(p.Id, p.Name, p.Id))).ToList();
+            Worker.Options = new List<SelectOption<string>> { new SelectOption<string>("", T("Vessel default")) }
+                .Concat(WorkerChoice.Options(T, employees ?? new List<Employee>(), pipelines.Select(p => new SelectOption<string>(p.Id, p.Name)), WorkerChoice.Read(Worker.Value))).ToList();
             if (list.Count == 1) Vessel.SetValue(list[0].Id);
             Loading = false;
         }
@@ -135,7 +137,10 @@ namespace Armada.Tui.Screens.Ask
         {
             AskDispatchDraft draft = new AskDispatchDraft();
             draft.VesselId = Vessel.Value ?? "";
-            draft.PipelineId = Pipeline.Value ?? "";
+            WorkerChoice worker = WorkerChoice.Read(Worker.Value);
+            draft.PipelineId = worker.Pipeline;
+            draft.Employee = worker.Employee;
+            draft.Duty = worker.Duty;
             draft.Title = VoyageTitle.Value;
             draft.CaptainTarget = Target.Build();
             draft.Missions = MissionTitles.Select((t, i) => new AskDispatchMissionDraft(t.Value, MissionDescriptions[i].Value)).ToList();
@@ -205,8 +210,8 @@ namespace Armada.Tui.Screens.Ask
             SubmitButton.Label = Ask.ActionBusy ? "Dispatching..." : "Dispatch";
             SubmitButton.Enabled = !Ask.ActionBusy && !Loading;
             Scope.RenderChild(surface, Vessel, new Rect(13, y, Math.Max(8, half - 14), 1));
-            Label(surface, half + 1, y, "Pipeline (optional)", 20);
-            Scope.RenderChild(surface, Pipeline, new Rect(half + 22, y, Math.Max(8, width - half - 23), 1));
+            Label(surface, half + 1, y, "Who does the work", 20);
+            Scope.RenderChild(surface, Worker, new Rect(half + 22, y, Math.Max(8, width - half - 23), 1));
             y++;
             if (DrawError(surface, "vessel", 13, y, width)) y++;
             Label(surface, 1, y, "Voyage title (optional)", 24);
@@ -314,7 +319,7 @@ namespace Armada.Tui.Screens.Ask
             if (active) Scope.SetActive(false);
             Scope.Clear();
             AddChild(Vessel);
-            AddChild(Pipeline);
+            AddChild(Worker);
             AddChild(VoyageTitle);
             AddChild(Target.Mode);
             AddChild(Target.Captain);
@@ -373,7 +378,17 @@ namespace Armada.Tui.Screens.Ask
                         captains = new List<Captain>();
                     }
 
-                    Context.Dispatcher.Post(() => SetChoices(vessels?.Objects ?? new List<Vessel>(), pipelines, captains));
+                    List<Employee> employees;
+                    try
+                    {
+                        employees = await StandingOrderLookups.EmployeesAsync(client).ConfigureAwait(false);
+                    }
+                    catch (Exception)
+                    {
+                        employees = new List<Employee>();
+                    }
+
+                    Context.Dispatcher.Post(() => SetChoices(vessels?.Objects ?? new List<Vessel>(), pipelines, captains, employees));
                 }
                 catch (ArmadaApiException ex)
                 {

@@ -1,5 +1,5 @@
 import type {
-  AuthorityKind, Trigger, TriggerFire, TriggerFireOutcome, TriggerFireResult, TriggerIntakeAction, TriggerKind, TriggerStartKind, TriggerTargetKind, TriggerTestResult, TriggerWriteRequest,
+  Duty, AuthorityKind, Trigger, TriggerFire, TriggerFireOutcome, TriggerFireResult, TriggerIntakeAction, TriggerKind, TriggerStartKind, TriggerTargetKind, TriggerTestResult, TriggerWriteRequest,
 } from 'armada-ai-client/types/models';
 import type { Translate } from './deploymentApprovalLabel';
 
@@ -29,7 +29,7 @@ export function targetKinds(kind: TriggerKind): TriggerTargetKind[] {
 export const TRIGGER_TARGET_TEXT: Record<TriggerTargetKind, { name: string; detail: string }> = {
   StandingOrder: { name: 'Wake for a standing order', detail: 'Its employee wakes for the order now and reads what arrived.' },
   Employee: { name: 'Wake an employee', detail: 'The employee gets a message with what arrived.' },
-  Pipeline: { name: 'Dispatch a pipeline', detail: 'A voyage starts on a vessel.' },
+  Pipeline: { name: 'Dispatch work', detail: 'A voyage starts on a vessel.' },
   IntakeRule: { name: 'File it', detail: 'It becomes an objective or a message, as you choose.' },
 };
 
@@ -109,6 +109,9 @@ export interface TriggerForm {
   employeeId: string;
   standingOrderId: string;
   pipeline: string;
+  /** Who does the dispatched work instead of a pipeline; employeeId is the employee the trigger acts as. */
+  workEmployee: string;
+  workDuty: Duty | null;
   vesselId: string;
   intakeAction: TriggerIntakeAction;
   authorityKinds: AuthorityKind[];
@@ -123,7 +126,7 @@ export interface TriggerForm {
 export function triggerForm(trigger: Trigger | null, defaults: { employeeId?: string; standingOrderId?: string } = {}): TriggerForm {
   return {
     name: trigger?.name ?? '', kind: trigger?.kind ?? 'GitHub', enabled: trigger?.enabled ?? true, targetKind: trigger?.targetKind ?? (defaults.standingOrderId || !defaults.employeeId ? 'StandingOrder' : 'Employee'),
-    employeeId: trigger?.employeeId ?? defaults.employeeId ?? '', standingOrderId: trigger?.standingOrderId ?? defaults.standingOrderId ?? '', pipeline: trigger?.pipelineId ?? '', vesselId: trigger?.vesselId ?? '',
+    employeeId: trigger?.employeeId ?? defaults.employeeId ?? '', standingOrderId: trigger?.standingOrderId ?? defaults.standingOrderId ?? '', pipeline: trigger?.pipelineId ?? '', workEmployee: trigger?.workEmployeeId ?? '', workDuty: trigger?.workDuty ?? null, vesselId: trigger?.vesselId ?? '',
     intakeAction: trigger?.intakeAction ?? 'CreateObjective', authorityKinds: [...(trigger?.authorityKinds ?? [])],
     githubEvents: trigger?.kind === 'GitHub' ? [...trigger.eventTypes] : [], eventTypes: trigger?.kind === 'Event' ? trigger.eventTypes.join(', ') : '',
     filter: trigger?.filter ?? '', chatLinkId: trigger?.chatLinkId ?? '', chatSender: trigger?.chatSender ?? '', ratePerMinute: String(trigger?.ratePerMinute ?? 60),
@@ -142,7 +145,7 @@ export function triggerFormError(form: TriggerForm): string | null {
   if (form.kind === 'Chat' && !form.chatLinkId) return 'Choose the channel.';
   if (form.targetKind === 'StandingOrder' && !form.standingOrderId) return 'Choose the standing order.';
   if (form.targetKind !== 'StandingOrder' && !form.employeeId) return 'Choose an employee.';
-  if (form.targetKind === 'Pipeline' && (!form.pipeline || !form.vesselId)) return 'Choose the pipeline and the vessel.';
+  if (form.targetKind === 'Pipeline' && (!(form.pipeline || form.workEmployee || form.workDuty) || !form.vesselId)) return 'Choose who does the work and the vessel.';
   if (!/^[1-9]\d*$/.test(form.ratePerMinute.trim()) || Number(form.ratePerMinute) > 600) return 'The limit is a whole number from 1 to 600.';
   return null;
 }
@@ -155,7 +158,7 @@ export function triggerBody(form: TriggerForm, stored: Trigger | null): TriggerW
     ...(stored ? {} : { kind: form.kind }),
     ...(form.kind === 'Chat' ? { chatLinkId: form.chatLinkId, chatSender: form.chatSender } : {}),
     ...(targetKind === 'StandingOrder' ? { standingOrderId: form.standingOrderId } : { employee: form.employeeId }),
-    ...(targetKind === 'Pipeline' ? { pipeline: form.pipeline } : {}),
+    ...(targetKind === 'Pipeline' ? { pipeline: form.pipeline, workEmployee: form.workEmployee, ...(form.workDuty ? { workDuty: form.workDuty } : {}) } : {}),
     ...(targetKind === 'Pipeline' || (targetKind === 'IntakeRule' && form.vesselId) ? { vesselId: form.vesselId } : {}),
     ...(targetKind === 'IntakeRule' ? { intakeAction: form.intakeAction } : {}),
   };

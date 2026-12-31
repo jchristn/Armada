@@ -143,11 +143,11 @@ namespace Armada.Core.Models
         #region Internal-Methods
 
         /// <summary>
-        /// A copy that asks for a duty.
+        /// A copy that asks for a duty, or for none.
         /// </summary>
-        /// <param name="duty">Duty.</param>
+        /// <param name="duty">Duty, or null for none.</param>
         /// <returns>The copy.</returns>
-        internal MissionDescription WithDuty(DutyEnum duty)
+        internal MissionDescription WithDuty(DutyEnum? duty)
         {
             MissionDescription copy = (MissionDescription)MemberwiseClone();
             copy.Duty = duty;

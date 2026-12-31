@@ -139,6 +139,8 @@ namespace Armada.Core.Services.Organization
             Scalar(sb, inner, "action", order.Action?.ToString(), false);
             Scalar(sb, inner, "vessel", order.Vessel);
             Scalar(sb, inner, "pipeline", order.Pipeline);
+            Scalar(sb, inner, "workEmployee", order.WorkEmployee);
+            Scalar(sb, inner, "workDuty", order.WorkDuty?.ToString(), false);
             Scalar(sb, inner, "instructions", order.Instructions);
             Scalar(sb, inner, "catchUp", order.CatchUp?.ToString(), false);
             Scalar(sb, inner, "state", order.State?.ToString(), false);

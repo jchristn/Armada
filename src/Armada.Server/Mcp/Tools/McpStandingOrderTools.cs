@@ -36,7 +36,7 @@ namespace Armada.Server.Mcp.Tools
             register("create_standing_order",
                 "Set a standing order on an employee: what it looks after, what healthy looks like, what it may do without asking, where it escalates, and when it wakes. "
                 + "A schedule is Interval (backoff between minIntervalMinutes, default 15 and at least 5, and maxIntervalMinutes, default 1440 and at most 10080) or Cron (cronExpression with timeZone). "
-                + "Action Wake starts the employee's turn, which ends with armada_submit_wake_outcome; Dispatch runs one pipeline on vesselId with instructions. "
+                + "Action Wake starts the employee's turn, which ends with armada_submit_wake_outcome; Dispatch runs a pipeline, or work for workEmployee or workDuty, on vesselId with instructions. "
                 + "An employee sets its own orders with SetStandingOrders and those of the employees below it as a retune. A schedule outside the bounds is refused with ScheduleOutOfBounds.",
                 new
                 {
@@ -196,6 +196,8 @@ namespace Armada.Server.Mcp.Tools
                 action = new { type = "string", @enum = Enum.GetNames<StandingOrderActionEnum>(), description = "Wake (default) or Dispatch" },
                 vesselId = new { type = "string", description = "Vessel (vsl_ prefix) of a Dispatch order" },
                 pipeline = new { type = "string", description = "Pipeline id (ppl_ prefix) or name of a Dispatch order" },
+                workEmployee = new { type = "string", description = "Instead of pipeline: the employee that does the work, ID or name" },
+                workDuty = new { type = "string", @enum = Enum.GetNames<DutyEnum>(), description = "Instead of pipeline: the duty of the work, for example Operate for deployments" },
                 instructions = new { type = "string", description = "What a Dispatch order's mission is told" },
                 catchUp = new { type = "string", @enum = Enum.GetNames<WakeCatchUpEnum>(), description = "After a gap: Skip (default) or RunOnce" },
                 state = new { type = "string", @enum = new[] { "Draft", "Active" }, description = create ? "Draft or Active (default)" : "Leave out" },

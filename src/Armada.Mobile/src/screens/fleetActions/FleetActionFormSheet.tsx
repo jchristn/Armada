@@ -3,9 +3,11 @@ import { View } from 'react-native';
 import { createFleetAction, listPipelines, updateFleetAction } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
 import type { FleetAction, FleetActionKind, Employee, Pipeline } from 'armada-ai-client/types/models';
+import { dutyName, isDuty } from '@dashboard/lib/duties';
 import { KIND_DESCRIPTIONS, KIND_LABELS } from '@dashboard/lib/fleetActionLabels';
 import { findUnknownTemplateVariables } from '@dashboard/lib/fleetActionTemplate';
 import { buildActionUpsertPayload, formFromAction, validateActionForm, type FleetActionFormState } from '@dashboard/lib/fleetActionForm';
+import { WORK_DUTIES } from '@dashboard/lib/workChoice';
 import { SwitchField } from '../../build/fields';
 import { errorMessage } from '../../build/useLiveResource';
 import { AppText, Banner, BottomSheet, Button, SegmentedControl, TextField } from '../../components/ui';
@@ -82,6 +84,8 @@ function ActionForm({ mode, source, defaultTimeoutSeconds, onClose, onSaved }: F
   const pipelineOptions: SelectOption<string>[] = [{ value: '', label: t('Vessel default') }, ...pipelines.map((p) => ({ value: p.id, label: p.name }))];
   const employeeOptions: SelectOption<string>[] = [{ value: '', label: t('None') }, ...employees.map((p) => ({ value: p.name, label: p.name }))];
   if (form.employee && !employees.some((p) => p.name === form.employee)) employeeOptions.push({ value: form.employee, label: form.employee });
+  const held = form.employee ? employees.find((p) => p.name === form.employee)?.duties ?? [] : WORK_DUTIES;
+  const dutyOptions: SelectOption<string>[] = [{ value: '', label: t('Default duty') }, ...(form.duty && !held.includes(form.duty) ? [form.duty, ...held] : held).map((duty) => ({ value: duty, label: dutyName(duty, t) }))];
   const bodyError = unknownVars.length > 0 ? t('Unknown template variable: {{names}}', { names: unknownVars.join(', ') }) : show('body');
 
   return (
@@ -120,10 +124,18 @@ function ActionForm({ mode, source, defaultTimeoutSeconds, onClose, onSaved }: F
             label={t('Employee')}
             value={form.employee}
             options={employeeOptions}
-            onChange={(employee) => setForm({ ...form, employee })}
+            onChange={(employee) => setForm({ ...form, employee, duty: null })}
             closeLabel={t('Close')}
-            hint={t('Stored with the action; not yet applied at dispatch. Use a pipeline to choose employees.')}
+            hint={t('With a duty and no employee, whoever holds the duty does the work and the default pipeline still reviews it. An employee works alone. A pipeline of several stages ignores both.')}
             testID="fleet-action-form-employee"
+          />
+          <SelectField
+            label={t('Duty')}
+            value={form.duty ?? ''}
+            options={dutyOptions}
+            onChange={(duty) => setForm({ ...form, duty: isDuty(duty) ? duty : null })}
+            closeLabel={t('Close')}
+            testID="fleet-action-form-duty"
           />
         </>
       ) : null}

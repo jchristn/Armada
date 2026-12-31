@@ -86,7 +86,7 @@ namespace Test.Shared.Suites.Services
                 AssertEquals("Show me the pertinent details from the black box for mission msn_x and give me your opinion on why it failed and what could have been done differently", AskBlackBoxGuidance.CanonicalPrompt("msn_x"));
             }));
 
-            cases.Add(Case("dispatch_conflict_section_in_every_turn", "A turn holds the dispatch conflict section exactly once: with the default template, a customized one, none, for an employee with instructions of its own, and in a wake", TestTags.Positive, async () =>
+            cases.Add(Case("dispatch_conflict_section_in_every_turn", "A turn holds the dispatch conflict section and the section on who does the work exactly once: with the default template, a customized one, none, for an employee with instructions of its own, and in a wake", TestTags.Positive, async () =>
             {
                 using AskTestHarness h = await AskTestHarness.CreateAsync().ConfigureAwait(false);
                 Armada.Core.Services.PromptTemplateService templates = new Armada.Core.Services.PromptTemplateService(h.Db.Driver, h.Logging);
@@ -106,9 +106,12 @@ namespace Test.Shared.Suites.Services
                         string prompt = await builder.BuildAsync(turn, thread, captain, new List<ConversationMessage>(), note).ConfigureAwait(false);
                         AssertEqual(1, Count(prompt, DispatchConflictGuidance.Section.TrimEnd()), because);
                         AssertEqual(1, Count(prompt, DispatchConflictGuidance.Heading), because + ", heading");
+                        AssertEqual(1, Count(prompt, ChooseWorkerGuidance.Section.TrimEnd()), because + ", who does the work");
+                        AssertEqual(1, Count(prompt, ChooseWorkerGuidance.Heading), because + ", its heading");
                         prompt = await builder.BuildAsync(managed, thread, captain, new List<ConversationMessage>(), note).ConfigureAwait(false);
                         AssertContains("I manage releases.", prompt);
                         AssertEqual(1, Count(prompt, DispatchConflictGuidance.Heading), because + ", a manager");
+                        AssertEqual(1, Count(prompt, ChooseWorkerGuidance.Heading), because + ", a manager chooses who does the work");
                     }
                 }
 
@@ -118,6 +121,12 @@ namespace Test.Shared.Suites.Services
                 await h.Db.Driver.PromptTemplates.UpdateAsync(row).ConfigureAwait(false);
                 await OnceAsync("a customized template").ConfigureAwait(false);
                 AssertEqual(1, Count(ExecutiveTurnBuilder.BuildPrompt(thread, captain, new List<ConversationMessage>(), null, null), DispatchConflictGuidance.Heading), "no template");
+                AssertEqual(1, Count(ExecutiveTurnBuilder.BuildPrompt(thread, captain, new List<ConversationMessage>(), null, null), ChooseWorkerGuidance.Heading), "no template, who does the work");
+                row.Content = "My own Ask prompt.\n\n" + ChooseWorkerGuidance.Heading + "\nAlways ask me.";
+                await h.Db.Driver.PromptTemplates.UpdateAsync(row).ConfigureAwait(false);
+                string own = await builder.BuildAsync(turn, thread, captain, new List<ConversationMessage>(), null).ConfigureAwait(false);
+                AssertEqual(1, Count(own, ChooseWorkerGuidance.Heading), "a template with a section of its own keeps that one");
+                AssertContains("Always ask me.", own);
             }));
 
             cases.Add(Case("dispatch_tools_ask_for_the_files", "dispatch and create_mission say to list the active missions first and to declare files, shared docs included", TestTags.Positive, async () =>

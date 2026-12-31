@@ -152,14 +152,18 @@ namespace Armada.Core.Services
         internal static readonly string ExecutiveSystemBeforeConflicts = AskSystemLastDefault.Replace(_AskSystemOpening, _ExecutiveSystemOpening, StringComparison.Ordinal)
             .Replace(_AskOneQuestion, _AskWithTool, StringComparison.Ordinal);
 
+        // The default before the section on who does the work.
+        internal static readonly string ExecutiveSystemBeforeWorkers = ExecutiveSystemBeforeConflicts + "\n" + Armada.Core.Services.Ask.DispatchConflictGuidance.Section;
+
         /// <summary>
         /// Current default content for the Ask Armada system prompt. Instructs the model to use only the
         /// tools actually provided, and to say so honestly (and point to the right surface) when it has no
         /// tool for what the operator asked -- rather than hallucinating tool access -- and how to answer from a
         /// mission's black box (<see cref="Armada.Core.Services.Ask.AskBlackBoxGuidance.Section"/>), and how to keep new work
-        /// clear of work already under way (<see cref="Armada.Core.Services.Ask.DispatchConflictGuidance.Section"/>).
+        /// clear of work already under way (<see cref="Armada.Core.Services.Ask.DispatchConflictGuidance.Section"/>), and how to choose
+        /// who does it (<see cref="Armada.Core.Services.Ask.ChooseWorkerGuidance.Section"/>).
         /// </summary>
-        internal static readonly string ExecutiveSystemDefault = ExecutiveSystemBeforeConflicts + "\n" + Armada.Core.Services.Ask.DispatchConflictGuidance.Section;
+        internal static readonly string ExecutiveSystemDefault = ExecutiveSystemBeforeWorkers + "\n" + Armada.Core.Services.Ask.ChooseWorkerGuidance.Section;
 
         // The default before ask_user. The older texts below keep their wording too: seeding knows an untouched template by it.
         internal static readonly string ExecutiveSystemBeforeQuestions = AskSystemLastDefault.Replace(_AskSystemOpening, _ExecutiveSystemOpening, StringComparison.Ordinal);
@@ -791,7 +795,8 @@ namespace Armada.Core.Services
                 && !String.Equals(existing.Content, _AskSystemSplitDefault, StringComparison.Ordinal)
                 && !String.Equals(existing.Content, AskSystemLastDefault, StringComparison.Ordinal)
                 && !String.Equals(existing.Content, ExecutiveSystemBeforeQuestions, StringComparison.Ordinal)
-                && !String.Equals(existing.Content, ExecutiveSystemBeforeConflicts, StringComparison.Ordinal)) return;
+                && !String.Equals(existing.Content, ExecutiveSystemBeforeConflicts, StringComparison.Ordinal)
+                && !String.Equals(existing.Content, ExecutiveSystemBeforeWorkers, StringComparison.Ordinal)) return;
 
             existing.Content = ExecutiveSystemDefault;
             existing.LastUpdateUtc = DateTime.UtcNow;

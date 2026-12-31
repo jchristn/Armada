@@ -34,6 +34,8 @@ Fleet
 Any captain can run any employee unless the captain's `AllowedDuties` leaves the duty out. A mission that names no employee
 is treated as a mission of the Software Engineer.
 
+[Who does what](DUTIES.md#who-does-what) lists each kind of work with its duty, its employee and how to ask for it.
+
 Employees report to each other in an organization tree. The built-in ones form a
 [company structure](EMPLOYEES.md#the-company-structure) below the CEO. The tree has no effect on which captain runs a mission.
 

@@ -2,6 +2,7 @@ namespace Armada.Helm.Commands
 {
     using System.ComponentModel;
     using Spectre.Console.Cli;
+    using Armada.Core.Enums;
 
     /// <summary>
     /// Settings for creating or changing a standing order. On update, options left out stay as they are.
@@ -88,7 +89,7 @@ namespace Armada.Helm.Commands
         /// <summary>
         /// Vessel; makes it a Dispatch order.
         /// </summary>
-        [Description("Vessel ID; makes the order a Dispatch order that runs a pipeline there")]
+        [Description("Vessel ID; makes the order a Dispatch order whose work runs there")]
         [CommandOption("--vessel <ID>")]
         public string? Vessel { get; set; }
 
@@ -98,6 +99,20 @@ namespace Armada.Helm.Commands
         [Description("Pipeline (ID or name) of a Dispatch order")]
         [CommandOption("--pipeline <PIPELINE>")]
         public string? Pipeline { get; set; }
+
+        /// <summary>
+        /// Who does the work, instead of a pipeline.
+        /// </summary>
+        [Description("The employee that does the dispatched work (name or emp_ id), instead of a pipeline")]
+        [CommandOption("--work-employee <EMPLOYEE>")]
+        public string? WorkEmployee { get; set; }
+
+        /// <summary>
+        /// Duty of the work, instead of a pipeline.
+        /// </summary>
+        [Description("The duty of the dispatched work, for example Operate, instead of a pipeline")]
+        [CommandOption("--work-duty <DUTY>")]
+        public DutyEnum? WorkDuty { get; set; }
 
         /// <summary>
         /// Instructions of a Dispatch order.

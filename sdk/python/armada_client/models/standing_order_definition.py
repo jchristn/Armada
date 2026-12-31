@@ -6,6 +6,7 @@ from typing import Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..models.duty_enum import DutyEnum
 from ..models.standing_order_action_enum import StandingOrderActionEnum
 from ..models.standing_order_schedule_enum import StandingOrderScheduleEnum
 from ..models.wake_catch_up_enum import WakeCatchUpEnum
@@ -29,6 +30,8 @@ _WIRE_NAMES = camel_names(
     "TimeZone",
     "VesselId",
     "Pipeline",
+    "WorkEmployeeId",
+    "WorkDuty",
     "Instructions",
 )
 
@@ -51,6 +54,8 @@ class StandingOrderDefinition:
         time_zone (None | str | Unset):
         vessel_id (None | str | Unset):
         pipeline (None | str | Unset):
+        work_employee_id (None | str | Unset):
+        work_duty (DutyEnum | None | Unset):
         instructions (None | str | Unset):
     """
 
@@ -68,6 +73,8 @@ class StandingOrderDefinition:
     time_zone: None | str | Unset = UNSET
     vessel_id: None | str | Unset = UNSET
     pipeline: None | str | Unset = UNSET
+    work_employee_id: None | str | Unset = UNSET
+    work_duty: DutyEnum | None | Unset = UNSET
     instructions: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
@@ -136,6 +143,20 @@ class StandingOrderDefinition:
         else:
             pipeline = self.pipeline
 
+        work_employee_id: None | str | Unset
+        if isinstance(self.work_employee_id, Unset):
+            work_employee_id = UNSET
+        else:
+            work_employee_id = self.work_employee_id
+
+        work_duty: None | str | Unset
+        if isinstance(self.work_duty, Unset):
+            work_duty = UNSET
+        elif isinstance(self.work_duty, DutyEnum):
+            work_duty = self.work_duty.value
+        else:
+            work_duty = self.work_duty
+
         instructions: None | str | Unset
         if isinstance(self.instructions, Unset):
             instructions = UNSET
@@ -171,6 +192,10 @@ class StandingOrderDefinition:
             field_dict["VesselId"] = vessel_id
         if pipeline is not UNSET:
             field_dict["Pipeline"] = pipeline
+        if work_employee_id is not UNSET:
+            field_dict["WorkEmployeeId"] = work_employee_id
+        if work_duty is not UNSET:
+            field_dict["WorkDuty"] = work_duty
         if instructions is not UNSET:
             field_dict["Instructions"] = instructions
 
@@ -270,6 +295,32 @@ class StandingOrderDefinition:
 
         pipeline = _parse_pipeline(d.pop("Pipeline", UNSET))
 
+        def _parse_work_employee_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        work_employee_id = _parse_work_employee_id(d.pop("WorkEmployeeId", UNSET))
+
+        def _parse_work_duty(data: object) -> DutyEnum | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                work_duty_type_0 = DutyEnum(data)
+
+                return work_duty_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(DutyEnum | None | Unset, data)
+
+        work_duty = _parse_work_duty(d.pop("WorkDuty", UNSET))
+
         def _parse_instructions(data: object) -> None | str | Unset:
             if data is None:
                 return data
@@ -294,6 +345,8 @@ class StandingOrderDefinition:
             time_zone=time_zone,
             vessel_id=vessel_id,
             pipeline=pipeline,
+            work_employee_id=work_employee_id,
+            work_duty=work_duty,
             instructions=instructions,
         )
 

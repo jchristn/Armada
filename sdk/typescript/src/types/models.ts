@@ -505,7 +505,12 @@ export interface Trigger {
   targetKind: TriggerTargetKind;
   employeeId: string;
   standingOrderId: string | null;
+  /** The pipeline of a Pipeline target; null when it names an employee or a duty instead. */
   pipelineId: string | null;
+  /** Who does the dispatched work of a Pipeline target. employeeId is the employee the trigger acts as. */
+  workEmployeeId?: string | null;
+  /** The duty of the dispatched work; with no workEmployeeId, whoever holds it does the work. */
+  workDuty?: Duty | null;
   vesselId: string | null;
   intakeAction: TriggerIntakeAction | null;
   /** The part of the employee's authority the work it starts may use. */
@@ -541,6 +546,10 @@ export interface TriggerWriteRequest {
   employee?: string;
   standingOrderId?: string;
   pipeline?: string;
+  /** Who does the dispatched work, by id or name, instead of a pipeline. Empty clears it and the duty. */
+  workEmployee?: string;
+  /** The duty of the dispatched work, instead of a pipeline. */
+  workDuty?: Duty;
   vesselId?: string;
   intakeAction?: TriggerIntakeAction;
   authorityKinds?: AuthorityKind[];
@@ -593,6 +602,8 @@ export interface TriggerTestResult {
   wouldStart: TriggerStartKind | null;
   employeeId: string | null;
   employeeName: string | null;
+  /** The employee that would do the dispatched work, when the trigger names one or a duty. */
+  workEmployeeName?: string | null;
   authorityKinds: AuthorityKind[];
   objectiveSourceId: string | null;
   objectiveTitle: string | null;
@@ -8567,6 +8578,10 @@ export interface StandingOrderDefinition {
   action: StandingOrderAction;
   vesselId: string | null;
   pipeline: string | null;
+  /** Who does the work of a Dispatch order, instead of a pipeline. */
+  workEmployeeId?: string | null;
+  /** The duty of that work; with no workEmployeeId, whoever holds it does the work. */
+  workDuty?: Duty | null;
   instructions: string | null;
   catchUp: WakeCatchUp;
 }
@@ -8679,6 +8694,10 @@ export interface StandingOrderRequest {
   action?: StandingOrderAction | null;
   vesselId?: string | null;
   pipeline?: string | null;
+  /** Who does the work of a Dispatch order, by id or name, instead of a pipeline. Empty clears it and the duty. */
+  workEmployee?: string | null;
+  /** The duty of that work, instead of a pipeline. */
+  workDuty?: Duty | null;
   instructions?: string | null;
   catchUp?: WakeCatchUp | null;
   /** Draft or Active, on create only. */

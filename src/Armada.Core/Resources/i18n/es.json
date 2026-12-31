@@ -21168,7 +21168,15 @@
     "New Folder Here": "Nueva carpeta aquí",
     "New Conversation Here": "Nueva conversación aquí",
     "Move to Folder": "Mover a una carpeta",
-    "Take Out of Folder": "Sacar de la carpeta"
+    "Take Out of Folder": "Sacar de la carpeta",
+    "Who does the work (optional)": "Quién hace el trabajo (opcional)",
+    "Choose who does the work and the vessel.": "Elige quién hace el trabajo y el repositorio.",
+    "Whoever holds the duty": "Quien tenga la función",
+    "Dispatch work": "Despachar trabajo",
+    "An employee or a duty does the work in one stage. Only a pipeline adds stages, such as a review.": "Un empleado o una función hace el trabajo en una sola etapa. Solo un canal añade etapas, como una revisión.",
+    "The default pipeline of the vessel": "El canal predeterminado del repositorio",
+    "The employee, the duty or the pipeline that does the missions. Vessel default uses the pipeline set on the vessel or fleet.": "El empleado, la función o el canal que hace las misiones. El valor predeterminado del repositorio usa el canal definido en el repositorio o la flota.",
+    "With a duty and no employee, whoever holds the duty does the work and the default pipeline still reviews it. An employee works alone. A pipeline of several stages ignores both.": "Con una función y sin empleado, hace el trabajo quien tenga la función y el canal predeterminado lo sigue revisando. Un empleado trabaja solo. Un canal de varias etapas ignora ambos."
   },
   "sections": {
     "OPERATIONS": "OPERACIONES",

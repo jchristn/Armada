@@ -123,6 +123,15 @@ namespace Test.Shared.Suites.Tui
         }
 
         /// <summary>
+        /// An employee that takes missions: it builds images and deploys.
+        /// </summary>
+        /// <returns>Employee.</returns>
+        public static Employee DevOps()
+        {
+            return new Employee("DevOps Engineer", "employee.devops") { Id = "emp_ops", TenantId = "ten_default", Duties = new List<DutyEnum> { DutyEnum.Operate } };
+        }
+
+        /// <summary>
         /// The executive.
         /// </summary>
         public static Employee Ada()

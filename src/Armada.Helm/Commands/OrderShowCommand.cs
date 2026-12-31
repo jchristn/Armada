@@ -34,6 +34,9 @@ namespace Armada.Helm.Commands
             AnsiConsole.MarkupLine("  Objective: " + Markup.Escape(d.Objective));
             if (d.Healthy != null) AnsiConsole.MarkupLine("  Healthy: " + Markup.Escape(d.Healthy));
             if (d.MayDo != null) AnsiConsole.MarkupLine("  May do: " + Markup.Escape(d.MayDo));
+            if (d.Pipeline != null) AnsiConsole.MarkupLine("  Pipeline: " + Markup.Escape(d.Pipeline));
+            if (d.WorkEmployeeId != null || d.WorkDuty != null)
+                AnsiConsole.MarkupLine("  Work done by: " + Markup.Escape(OrderText.Worker((await ReadNamesAsync(new[] { d.WorkEmployeeId }).ConfigureAwait(false)).Of(d.WorkEmployeeId) ?? d.WorkEmployeeId, d.WorkDuty)));
             if (d.EscalateTo != null) AnsiConsole.MarkupLine("  Escalate to: " + Markup.Escape(d.EscalateTo));
             if (order.NextDueUtc.HasValue) AnsiConsole.MarkupLine("  Next wake " + ListNotes.When(order.NextDueUtc));
             if (order.IsHeld) AnsiConsole.MarkupLine("  [gold1]Held:[/] " + Markup.Escape(order.HeldCondition ?? "") + " [dim]Answer it in Needs You, or run: armada order resume " + Markup.Escape(order.Id) + "[/]");

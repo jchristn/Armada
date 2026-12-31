@@ -64,6 +64,23 @@ Triager below VP Product. The Technical Writer gets the new duty `Document` ([DU
 - **Captains with a list of allowed duties** need `SecurityReview`, `Document`, `Research` and `Triage` on at least one list, or that
   work stays Pending.
 
+<a id="who-does-the-work-of-fleet-actions-triggers-and-standing-orders"></a>
+**Who does the work of fleet actions, triggers and standing orders** ([DUTIES.md](DUTIES.md#who-does-what)).
+
+- **The built-in Mission fleet actions have a duty now.** Test actions go to the QA Engineer, lint and cleanliness to the Code
+  Quality Engineer, documents to the Technical Writer and the security review to the Security Engineer. An action that you edited stays
+  as it is, and so do your own actions.
+- **The review stays.** The Test, Lint and Document actions run one stage and then the `Judge` stages of the vessel's default
+  pipeline; its Plan and Test stages no longer run for them. Name a pipeline in the action to keep all of its stages. Actions with the
+  duty `Build` run the default pipeline as before.
+- Improve test coverage and Add a test project no longer fix a defect that a test exposes. They report it.
+- **A fleet action saved with only a duty keeps only the duty.** Before, the employee that held it then was stored with it. An action
+  stored that way keeps its employee, and its one stage without a review, until you save it with an empty employee.
+- Triggers and standing orders have two new optional fields, `WorkEmployeeId` and `WorkDuty`. Those you have keep their pipeline, and
+  a standing order without one keeps the vessel's default pipeline. The database gets the columns at the first start (migration 325).
+- **An edited `executive.system` template** gets the section `Choose who does the work` added to each turn, unless it has a section
+  with that heading. An unedited one is updated at the first start.
+
 
 Back up first (see [Backups during normal operation](#backups-during-normal-operation), or dump a server database),
 then replace the binaries the way you installed them. The new Admiral migrates the database on its first start.

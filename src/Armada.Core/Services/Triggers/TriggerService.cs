@@ -277,6 +277,8 @@ namespace Armada.Core.Services.Triggers
                 result.ObjectivePriority = priority;
             }
 
+            if (result.WouldStart == TriggerStartKindEnum.Voyage && !String.IsNullOrEmpty(trigger.WorkEmployeeId))
+                result.WorkEmployeeName = (await _Database.Employees.ReadAsync(trigger.TenantId, trigger.WorkEmployeeId, token).ConfigureAwait(false))?.Name;
             result.Explanation = Explain(trigger, employee, result);
             if (request.Fire && trigger.Enabled)
             {
@@ -406,7 +408,18 @@ namespace Armada.Core.Services.Triggers
             if (request.StandingOrderId != null) trigger.StandingOrderId = Blank(request.StandingOrderId);
             if (trigger.TargetKind == TriggerTargetKindEnum.StandingOrder && trigger.StandingOrderId != null) await CheckOrderAsync(trigger, token).ConfigureAwait(false);
             if (String.IsNullOrEmpty(trigger.EmployeeId)) throw new ArgumentException("Employee is required: the trigger's work runs as that employee.", nameof(request));
-            if (request.Pipeline != null) trigger.PipelineId = await ResolvePipelineAsync(trigger.TenantId, request.Pipeline, token).ConfigureAwait(false);
+            DispatchWorker work = new DispatchWorker(trigger.PipelineId, trigger.WorkEmployeeId, trigger.WorkDuty);
+            bool namesWorker = work.Apply(request.Pipeline, request.WorkEmployee, request.WorkDuty);
+            trigger.PipelineId = request.Pipeline != null && work.Pipeline != null ? await ResolvePipelineAsync(trigger.TenantId, request.Pipeline, token).ConfigureAwait(false) : work.Pipeline;
+            trigger.WorkEmployeeId = work.Employee;
+            trigger.WorkDuty = work.Duty;
+            if (namesWorker)
+            {
+                // The work runs for the person who made the trigger, so that person must be able to reach the employee.
+                Employee worker = await DispatchWorker.CheckAsync(_Database, trigger.TenantId, trigger.CreatedByUserId, trigger.EmployeeId, work.Employee, work.Duty, token).ConfigureAwait(false);
+                if (work.Employee != null) trigger.WorkEmployeeId = worker.Id;
+            }
+
             if (request.VesselId != null)
             {
                 string? vesselId = Blank(request.VesselId);
@@ -477,7 +490,8 @@ namespace Armada.Core.Services.Triggers
                     if (String.IsNullOrEmpty(trigger.StandingOrderId)) throw new ArgumentException("StandingOrderId is required for a StandingOrder target.");
                     break;
                 case TriggerTargetKindEnum.Pipeline:
-                    if (String.IsNullOrEmpty(trigger.PipelineId) || String.IsNullOrEmpty(trigger.VesselId)) throw new ArgumentException("Pipeline and VesselId are required for a Pipeline target.");
+                    if ((String.IsNullOrEmpty(trigger.PipelineId) && String.IsNullOrEmpty(trigger.WorkEmployeeId) && !trigger.WorkDuty.HasValue) || String.IsNullOrEmpty(trigger.VesselId))
+                        throw new ArgumentException("A Pipeline target needs VesselId, and a Pipeline, a WorkEmployee or a WorkDuty.");
                     break;
                 case TriggerTargetKindEnum.IntakeRule:
                     if (trigger.IntakeAction == null) trigger.IntakeAction = TriggerIntakeActionEnum.CreateObjective;
@@ -575,7 +589,7 @@ namespace Armada.Core.Services.Triggers
             string what;
             switch (result.WouldStart)
             {
-                case TriggerStartKindEnum.Voyage: what = "dispatch pipeline " + trigger.PipelineId + " on vessel " + trigger.VesselId + " as " + who; break;
+                case TriggerStartKindEnum.Voyage: what = "dispatch " + DispatchWorker.Describe(trigger.PipelineId, result.WorkEmployeeName ?? trigger.WorkEmployeeId, trigger.WorkDuty) + " on vessel " + trigger.VesselId + " as " + who; break;
                 case TriggerStartKindEnum.Objective:
                     what = result.ObjectiveSourceId == null
                         ? "tell " + who + " about it (it names no issue or pull request, so no objective is written)"

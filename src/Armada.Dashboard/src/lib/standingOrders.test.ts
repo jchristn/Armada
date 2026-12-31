@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { StandingOrder, StandingOrderDefinition, Trigger, TriggerTestResult, Wake } from 'armada-ai-client/types/models';
 import { translateTemplate } from '../i18n/runtime';
 import { healthReasonText, metricLabel, reportHref, sourceLink } from './reports';
-import { idleOrdersText, intervalPoints, intervalText, isListeningWake, nextWakeReason, nextWakeText, oneTimeWakeAsker, oneTimeWakeBody, oneTimeWakeError, oneTimeWakeNote, orderChanges, orderlessWakeTitle, readCron, scheduleText, standingOrderBody, standingOrderForm, standingOrderFormError, triggersOf, wakeCauseText, wakeMoment, wasCancelled, writeCron } from './standingOrders';
+import { idleOrdersText, intervalPoints, intervalText, isListeningWake, nextWakeReason, nextWakeText, oneTimeWakeAsker, oneTimeWakeBody, oneTimeWakeError, oneTimeWakeNote, orderChanges, orderFields, orderlessWakeTitle, readCron, scheduleText, standingOrderBody, standingOrderForm, standingOrderFormError, triggersOf, wakeCauseText, wakeMoment, wasCancelled, writeCron } from './standingOrders';
 import { isPrivateAddress, samplePayload, startedHref, targetKinds, testResultText, triggerBody, triggerForm, triggerFormError, webhookUrl } from './triggers';
 import { rootHref } from './lineages';
 import { executiveForm, executiveReadyText } from './executives';
@@ -95,7 +95,7 @@ describe('triggers', () => {
     expect(triggerFormError({ ...form, standingOrderId: 'sor_1' })).toBeNull();
     expect(triggerFormError({ ...form, standingOrderId: 'sor_1', kind: 'Event' })).toMatch(/at least one event/);
     expect(triggerFormError({ ...form, standingOrderId: 'sor_1', ratePerMinute: '0' })).toMatch(/from 1 to 600/);
-    expect(triggerFormError({ ...form, targetKind: 'Pipeline', employeeId: 'emp_1' })).toBe('Choose the pipeline and the vessel.');
+    expect(triggerFormError({ ...form, targetKind: 'Pipeline', employeeId: 'emp_1' })).toBe('Choose who does the work and the vessel.');
     expect(triggerBody({ ...form, standingOrderId: 'sor_1', githubEvents: ['issues'] }, null)).toMatchObject({ kind: 'GitHub', standingOrderId: 'sor_1', eventTypes: ['issues'], authorityKinds: [] });
   });
 
@@ -189,5 +189,23 @@ describe('one-time wakes', () => {
     expect(oneTimeWakeAsker(t, { employeeId: 'emp_1', sourceReference: 'emp_1' }, 'owner')).toBe('It asked for this itself');
     expect(oneTimeWakeAsker(t, { employeeId: 'emp_1', sourceReference: 'usr_1' }, 'owner')).toBe('owner asked');
     expect(oneTimeWakeNote(t, { note: null, isPrivate: true })).toContain('its text is not shown');
+  });
+
+  it('a trigger and an order that dispatch send who does the work, and read it back', () => {
+    const trigger = { ...triggerForm(null), name: 'Images', kind: 'Webhook' as const, targetKind: 'Pipeline' as const, employeeId: 'emp_1', vesselId: 'vsl_1' };
+    expect(triggerFormError(trigger)).toBe('Choose who does the work and the vessel.');
+    expect(triggerFormError({ ...trigger, workDuty: 'Operate' })).toBeNull();
+    expect(triggerBody({ ...trigger, workEmployee: 'emp_d', workDuty: 'Operate' }, null)).toMatchObject({ employee: 'emp_1', pipeline: '', workEmployee: 'emp_d', workDuty: 'Operate' });
+    expect(triggerBody({ ...trigger, pipeline: 'ppl_1' }, null)).not.toHaveProperty('workDuty');
+
+    const stored = { employeeId: 'emp_1', definition: definition({ action: 'Dispatch', vesselId: 'vsl_1', workEmployeeId: 'emp_d', workDuty: 'Operate' }) } as StandingOrder;
+    const form = standingOrderForm(stored);
+    expect(form).toMatchObject({ employeeId: 'emp_1', pipeline: '', workEmployee: 'emp_d', workDuty: 'Operate' });
+    expect(standingOrderBody(form, stored)).toMatchObject({ pipeline: '', workEmployee: 'emp_d', workDuty: 'Operate' });
+    expect(orderFields(stored.definition, t, undefined, () => 'DevOps Engineer').find((row) => row.field === 'Who does the work')?.text).toBe('DevOps Engineer: Operate');
+    // An order stored before the choice existed says and sends what it did.
+    const before = { employeeId: 'emp_1', definition: definition({ action: 'Dispatch', vesselId: 'vsl_1', pipeline: 'Reviewed' }) } as StandingOrder;
+    expect(standingOrderBody(standingOrderForm(before), before)).toMatchObject({ pipeline: 'Reviewed', workEmployee: '' });
+    expect(orderFields(before.definition, t).some((row) => row.field === 'Who does the work')).toBe(false);
   });
 });

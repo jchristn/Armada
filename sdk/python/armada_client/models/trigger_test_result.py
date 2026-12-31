@@ -28,6 +28,7 @@ _WIRE_NAMES = camel_names(
     "WouldStart",
     "EmployeeId",
     "EmployeeName",
+    "WorkEmployeeName",
     "ObjectiveSourceId",
     "ObjectiveTitle",
     "ObjectiveKind",
@@ -48,6 +49,7 @@ class TriggerTestResult:
         would_start (None | TriggerStartKindEnum | Unset):
         employee_id (None | str | Unset):
         employee_name (None | str | Unset):
+        work_employee_name (None | str | Unset):
         objective_source_id (None | str | Unset):
         objective_title (None | str | Unset):
         objective_kind (None | ObjectiveKindEnum | Unset):
@@ -63,6 +65,7 @@ class TriggerTestResult:
     would_start: None | TriggerStartKindEnum | Unset = UNSET
     employee_id: None | str | Unset = UNSET
     employee_name: None | str | Unset = UNSET
+    work_employee_name: None | str | Unset = UNSET
     objective_source_id: None | str | Unset = UNSET
     objective_title: None | str | Unset = UNSET
     objective_kind: None | ObjectiveKindEnum | Unset = UNSET
@@ -104,6 +107,12 @@ class TriggerTestResult:
             employee_name = UNSET
         else:
             employee_name = self.employee_name
+
+        work_employee_name: None | str | Unset
+        if isinstance(self.work_employee_name, Unset):
+            work_employee_name = UNSET
+        else:
+            work_employee_name = self.work_employee_name
 
         objective_source_id: None | str | Unset
         if isinstance(self.objective_source_id, Unset):
@@ -163,6 +172,8 @@ class TriggerTestResult:
             field_dict["EmployeeId"] = employee_id
         if employee_name is not UNSET:
             field_dict["EmployeeName"] = employee_name
+        if work_employee_name is not UNSET:
+            field_dict["WorkEmployeeName"] = work_employee_name
         if objective_source_id is not UNSET:
             field_dict["ObjectiveSourceId"] = objective_source_id
         if objective_title is not UNSET:
@@ -230,6 +241,15 @@ class TriggerTestResult:
             return cast(None | str | Unset, data)
 
         employee_name = _parse_employee_name(d.pop("EmployeeName", UNSET))
+
+        def _parse_work_employee_name(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        work_employee_name = _parse_work_employee_name(d.pop("WorkEmployeeName", UNSET))
 
         def _parse_objective_source_id(data: object) -> None | str | Unset:
             if data is None:
@@ -317,6 +337,7 @@ class TriggerTestResult:
             would_start=would_start,
             employee_id=employee_id,
             employee_name=employee_name,
+            work_employee_name=work_employee_name,
             objective_source_id=objective_source_id,
             objective_title=objective_title,
             objective_kind=objective_kind,

@@ -19,7 +19,7 @@ namespace Armada.Helm.Commands
             TriggerWriteResult? result = await PostAsync<TriggerWriteResult>("/api/v1/triggers", settings.ToRequest()).ConfigureAwait(false);
             if (result == null) return 1;
             if (IsJsonMode(settings)) WriteResponseJson(result);
-            else TriggerOutput.Write(result.Trigger, result.SigningSecret, GetBaseUrl(), (await ReadNamesAsync(new[] { result.Trigger.EmployeeId }).ConfigureAwait(false)).Of(result.Trigger.EmployeeId));
+            else TriggerOutput.Write(result.Trigger, result.SigningSecret, GetBaseUrl(), await ReadNamesAsync(new[] { result.Trigger.EmployeeId, result.Trigger.WorkEmployeeId }).ConfigureAwait(false));
             if (!IsJsonMode(settings)) AnsiConsole.MarkupLine("[dim]See what a delivery would start: armada trigger test " + Markup.Escape(result.Trigger.Id) + "[/]");
             return 0;
         }

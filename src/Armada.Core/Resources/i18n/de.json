@@ -20777,7 +20777,15 @@
     "New Folder Here": "Neuer Ordner hier",
     "New Conversation Here": "Neue Unterhaltung hier",
     "Move to Folder": "In Ordner verschieben",
-    "Take Out of Folder": "Aus dem Ordner nehmen"
+    "Take Out of Folder": "Aus dem Ordner nehmen",
+    "Who does the work (optional)": "Wer die Arbeit macht (optional)",
+    "Choose who does the work and the vessel.": "Wählen Sie, wer die Arbeit macht, und das Repository.",
+    "Whoever holds the duty": "Wer die Aufgabe hat",
+    "Dispatch work": "Arbeit beauftragen",
+    "An employee or a duty does the work in one stage. Only a pipeline adds stages, such as a review.": "Ein Mitarbeiter oder eine Aufgabe erledigt die Arbeit in einer Stage. Nur eine Pipeline fügt weitere Stages hinzu, etwa ein Review.",
+    "The default pipeline of the vessel": "Die Standard-Pipeline des Repositorys",
+    "The employee, the duty or the pipeline that does the missions. Vessel default uses the pipeline set on the vessel or fleet.": "Der Mitarbeiter, die Aufgabe oder die Pipeline, die die Missionen erledigt. Repository-Standard verwendet die Pipeline, die für das Repository oder die Flotte festgelegt ist.",
+    "With a duty and no employee, whoever holds the duty does the work and the default pipeline still reviews it. An employee works alone. A pipeline of several stages ignores both.": "Mit einer Aufgabe und ohne Mitarbeiter macht die Arbeit, wer die Aufgabe hat, und die Standard-Pipeline prüft sie weiterhin. Ein Mitarbeiter arbeitet allein. Eine Pipeline mit mehreren Stages ignoriert beides."
   },
   "sections": {}
 }

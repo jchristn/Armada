@@ -107,6 +107,49 @@ The duties may run in other workspaces than a dock (`Research`: scratch, none or
 registry what it holds. A stage of this duty that stops is never started again as it was. See
 [PUBLISHING.md](PUBLISHING.md).
 
+<a id="who-does-what"></a>
+## Who does what
+
+Every place that starts work can name who does it. Name the duty, or the employee; without either, the vessel's default pipeline
+does the work.
+
+| Kind of work | Duty | Employee | How to ask for it |
+|---|---|---|---|
+| Change application code, fix a bug, update a dependency | `Build` | Software Engineer | The default pipeline, or a pipeline that reviews, such as `Reviewed` |
+| Split a large piece of work into a plan | `Plan` | Principal Architect | A pipeline with a Plan stage, such as `FullPipeline` |
+| Write requirements | `Specify` | Product Manager | `--duty Specify` |
+| Add tests | `Test` | QA Engineer | `--duty Test`, or the fleet actions Improve test coverage and Add a test project |
+| Fix lint and style, review cleanliness | `Lint` | Code Quality Engineer | `--duty Lint`, or the fleet actions Fix lint findings and Code cleanliness review |
+| Review usability | `ReviewUsability` | UX Designer | `--duty ReviewUsability` |
+| Review a change and decide whether it lands | `Judge` | Code Reviewer | A pipeline with a Judge stage |
+| Review security | `SecurityReview` | Security Engineer | `--duty SecurityReview --mode Audit`, or the fleet action Security review |
+| Build and push images, deploy, run scripts, look after servers, change CI and Dockerfiles | `Operate` | DevOps Engineer | `--duty Operate` |
+| Write a README, a guide, API documents or a changelog | `Document` | Technical Writer | `--duty Document`, or the fleet action Sync docs with code |
+| Store what a voyage taught | `Record` | Technical Writer | A pipeline with a Record stage, or `--duty Record` |
+| Answer a research question | `Research` | Researcher | `--duty Research` |
+| Sort and prioritize items | `Triage` | Triager | `--duty Triage` |
+| Publish a versioned package release | `Release` | Release Engineer | A [release](PUBLISHING.md#the-release-pipeline), not a mission |
+| Coordinate a team | `Manage` | VP Engineering, Engineering Manager, VP Product | `assign_work` from an executive or another manager |
+| Talk with a person | `Converse` | CEO, and your executives | A conversation |
+
+Where to name it:
+
+| Entry point | Employee | Duty |
+|---|---|---|
+| `POST /api/v1/missions`, and each mission of `POST /api/v1/voyages` | `Employee` | `Duty` |
+| MCP `create_mission`, and each mission of `dispatch` | `employee` | `duty` |
+| `armada mission create` | `--employee` | `--duty` |
+| The dispatch form in a conversation | **Who does the work** | **Who does the work** |
+| A [trigger](TRIGGERS.md) that dispatches, a [standing order](STANDING_ORDERS.md) that dispatches | `WorkEmployee` (`--work-employee`) | `WorkDuty` (`--work-duty`) |
+| A [fleet action](FLEET_ACTIONS.md) that dispatches missions | `Employee` | `Duty` |
+
+- **A duty or an employee without a pipeline is one stage.** The default pipeline is skipped, with its reviews. Name a pipeline
+  for a code change that needs a review. Only fleet actions [keep the review](FLEET_ACTIONS.md#duties-and-reviews) of the default pipeline.
+- **A pipeline of several stages decides its own employees**, so a trigger or a standing order takes a pipeline or a worker, not both.
+- Executives and managers get the same rules in their instructions, in the section `Choose who does the work`. An edited
+  `executive.system` template that lacks the section gets it added to each turn.
+- When nobody is named, the check in [Work sent to the wrong employee](#dispatch-routing) still finds the clear cases.
+
 <a id="operate"></a>
 ## Operations work
 

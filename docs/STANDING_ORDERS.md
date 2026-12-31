@@ -16,7 +16,7 @@ An order (`sor_` prefix, table `standing_orders`) names one employee and carries
 | `MayDo` | What the employee may do on its own when it acts |
 | `EscalateTo` | Who hears of it when the employee escalates |
 | `Schedule` | `Interval` (between `MinIntervalMinutes` and `MaxIntervalMinutes`) or `Cron` (`CronExpression`, 5 or 6 fields, in `TimeZone`, UTC by default) |
-| `Action` | `Wake` runs a turn of the employee; `Dispatch` dispatches a voyage on `VesselId` (and `Pipeline`) with `Instructions` |
+| `Action` | `Wake` runs a turn of the employee; `Dispatch` dispatches a voyage on `VesselId` with `Instructions`, through `Pipeline` or to `WorkEmployeeId` or `WorkDuty` ([who does the work](#who-does-the-work)) |
 | `CatchUp` | After a gap: `Skip` records one Skipped wake, `RunOnce` runs one wake |
 | `State` | `Draft` (never due), `Active`, `Paused`, `Frozen` (a freeze holds the employee) |
 
@@ -49,6 +49,28 @@ An interval under 5 minutes or over 7 days, or a cron that fires more often than
 
 An order on a [remote employee](REMOTE_EMPLOYEES.md) is refused with `RemoteNotWakeable`: its agent holds no thread or
 wake in Armada. Set the order on the employee it reports to, which can assign it work.
+
+## Who does the work
+
+A `Dispatch` order names who does what it dispatches in one of three ways:
+
+| You set | Who does the work |
+|---|---|
+| `Pipeline` | The stages of that pipeline |
+| `WorkEmployee`, `WorkDuty` or both | That employee, or whoever holds the duty at each wake, in one stage. The vessel's default pipeline and its reviews are skipped |
+| None of them | The vessel's default pipeline, as before |
+
+```bash
+armada order create --employee "VP Engineering" --objective "Rebuild the nightly images" --cron "0 2 * * *" --vessel shop --instructions "Run build-all.sh with the tag nightly." --work-duty Operate
+```
+
+- `EmployeeId` stays the employee the order belongs to, and whose `Dispatch` authority counts. `WorkEmployee` only does the work.
+- `WorkEmployee` takes a name or an id. Naming a pipeline clears the worker, and the other way round. Both in one request are
+  refused with `400`. A `Wake` order ignores them. An empty `WorkEmployee` clears the employee and the duty.
+- The employee must exist, take missions, hold the duty, and be within reach of the person the order acts for. This is checked when you
+  save the order and at each wake. A wake that finds nobody dispatches nothing and says why.
+
+[Who does what](DUTIES.md#who-does-what) lists the duty of each kind of work.
 
 ## Schedule and backoff
 

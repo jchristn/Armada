@@ -20782,7 +20782,15 @@
     "New Folder Here": "ここに新しいフォルダー",
     "New Conversation Here": "ここに新しい会話",
     "Move to Folder": "フォルダーに移動",
-    "Take Out of Folder": "フォルダーから出す"
+    "Take Out of Folder": "フォルダーから出す",
+    "Who does the work (optional)": "作業の担当者 (任意)",
+    "Choose who does the work and the vessel.": "作業の担当者とリポジトリを選んでください。",
+    "Whoever holds the duty": "その職務を持つ従業員",
+    "Dispatch work": "作業をディスパッチ",
+    "An employee or a duty does the work in one stage. Only a pipeline adds stages, such as a review.": "従業員または職務を選ぶと、作業は 1 つのステージで行われます。レビューなどのステージを追加するのはパイプラインだけです。",
+    "The default pipeline of the vessel": "リポジトリの既定のパイプライン",
+    "The employee, the duty or the pipeline that does the missions. Vessel default uses the pipeline set on the vessel or fleet.": "ミッションを行う従業員、職務、またはパイプライン。リポジトリの既定値では、リポジトリまたはフリートに設定されたパイプラインを使います。",
+    "With a duty and no employee, whoever holds the duty does the work and the default pipeline still reviews it. An employee works alone. A pipeline of several stages ignores both.": "職務だけを選び従業員を選ばない場合、その職務を持つ従業員が作業し、既定のパイプラインが引き続きレビューします。従業員を選ぶと単独で作業します。複数ステージのパイプラインは両方を無視します。"
   },
   "sections": {}
 }

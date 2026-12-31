@@ -24,6 +24,7 @@ import { useEmployeeName } from '../lib/useEmployeeNames';
 import { useLiveRefresh } from '../lib/useLiveRefresh';
 import { usePlaceNames } from '../lib/usePlaceNames';
 import { useUserNames } from '../lib/useUserNames';
+import { workChoiceText } from '../lib/workChoice';
 
 /** One trigger: the address to send to, what it starts, how much that work may do, and everything that arrived. */
 export default function TriggerDetail() {
@@ -44,6 +45,7 @@ export default function TriggerDetail() {
   const [error, setError] = useState('');
   const [fired, setFired] = useState(0);
   const employeeName = useEmployeeName(trigger?.employeeId);
+  const workerName = useEmployeeName(trigger?.workEmployeeId);
   const vesselId = trigger?.vesselId ?? (trigger?.kind === 'Event' ? trigger.filter : null);
   const placeName = usePlaceNames(vesselId ? [{ kind: 'Vessel', value: vesselId }] : []);
 
@@ -153,6 +155,7 @@ export default function TriggerDetail() {
           {trigger.filter && <div><dt>{trigger.kind === 'GitHub' ? t('Repository') : trigger.kind === 'Chat' ? t('Words') : t('Vessel')}</dt><dd>{trigger.kind === 'Chat' ? trigger.filter : placeName({ kind: 'Vessel', value: trigger.filter }) ?? trigger.filter}</dd></div>}
           <div><dt>{t('Starts')}</dt><dd>{t(TRIGGER_TARGET_TEXT[trigger.targetKind]?.name ?? trigger.targetKind)}{trigger.intakeAction && `: ${t(INTAKE_ACTION_TEXT[trigger.intakeAction])}`}{trigger.standingOrderId && <>: <Link to={standingOrderHref(trigger.standingOrderId)}>{order?.definition.title ?? trigger.standingOrderId}</Link></>}</dd></div>
           <div><dt>{t('Employee')}</dt><dd><EmployeeRef name={employeeName ?? trigger.employeeId} id={trigger.employeeId} /></dd></div>
+          {(trigger.workEmployeeId || trigger.workDuty) && <div><dt>{t('Who does the work')}</dt><dd>{workChoiceText(t, { pipeline: '', employee: trigger.workEmployeeId ?? '', duty: trigger.workDuty ?? null }, () => workerName)}</dd></div>}
           {trigger.vesselId && <div><dt>{t('Vessel')}</dt><dd><Link to={`/vessels/${encodeURIComponent(trigger.vesselId)}`}>{placeName({ kind: 'Vessel', value: trigger.vesselId }) ?? trigger.vesselId}</Link></dd></div>}
           <div><dt>{t('Without asking')}</dt><dd>{trigger.authorityKinds.map((kind) => permissionName(t, kind)).join(', ') || t('Nothing. The work can read and answer, and asks you before anything else.')}</dd></div>
           {trigger.labelMappings.length > 0 && <div><dt>{t('Labels')}</dt><dd>{trigger.labelMappings.map((mapping) => `${mapping.label}: ${[mapping.kind && t(mapping.kind), mapping.priority].filter(Boolean).join(', ')}`).join('; ')}</dd></div>}

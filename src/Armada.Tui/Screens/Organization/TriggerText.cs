@@ -52,7 +52,7 @@ namespace Armada.Tui.Screens.Organization
             {
                 case TriggerTargetKindEnum.Employee: return "Wake an employee";
                 case TriggerTargetKindEnum.StandingOrder: return "Wake for a standing order";
-                case TriggerTargetKindEnum.Pipeline: return "Dispatch a pipeline";
+                case TriggerTargetKindEnum.Pipeline: return "Dispatch work";
                 case TriggerTargetKindEnum.IntakeRule: return "File it";
                 default: return target.ToString();
             }

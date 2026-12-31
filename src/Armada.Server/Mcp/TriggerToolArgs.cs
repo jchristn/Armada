@@ -50,6 +50,16 @@ namespace Armada.Server.Mcp
         public string? Pipeline { get; set; } = null;
 
         /// <summary>
+        /// Employee ID or name that does the work of a Pipeline target.
+        /// </summary>
+        public string? WorkEmployee { get; set; } = null;
+
+        /// <summary>
+        /// Duty of the work of a Pipeline target.
+        /// </summary>
+        public DutyEnum? WorkDuty { get; set; } = null;
+
+        /// <summary>
         /// Vessel ID.
         /// </summary>
         public string? VesselId { get; set; } = null;
@@ -123,7 +133,7 @@ namespace Armada.Server.Mcp
             return new TriggerWriteRequest
             {
                 Name = Name, Kind = Kind, Enabled = Enabled, TargetKind = TargetKind, Employee = Employee, StandingOrderId = StandingOrderId,
-                Pipeline = Pipeline, VesselId = VesselId, IntakeAction = IntakeAction, AuthorityKinds = AuthorityKinds, EventTypes = EventTypes,
+                Pipeline = Pipeline, WorkEmployee = WorkEmployee, WorkDuty = WorkDuty, VesselId = VesselId, IntakeAction = IntakeAction, AuthorityKinds = AuthorityKinds, EventTypes = EventTypes,
                 Filter = Filter, ChatLinkId = ChatLinkId, ChatSender = ChatSender, LabelMappings = LabelMappings, RatePerMinute = RatePerMinute, RotateSecret = RotateSecret ?? false
             };
         }

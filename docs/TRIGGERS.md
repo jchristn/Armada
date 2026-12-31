@@ -11,6 +11,7 @@ run. It replaces the escalation rules of 1.x: see [UPGRADING.md](UPGRADING.md#es
 | `Kind` | `Webhook` (a signed POST from anything), `Event` (an Armada event), `GitHub` (a GitHub webhook) or `Chat` (messages in a linked Slack or Teams channel). Fixed once created |
 | `TargetKind` | `StandingOrder` (wake the order named in `StandingOrderId`, which must belong to `Employee`), `Employee` (wake the employee), `Pipeline` (dispatch a voyage on `VesselId`), or `IntakeRule` (GitHub only, see below) |
 | `Employee` | The employee whose work it starts, by id or name. Required, except for a `StandingOrder` target, where it is the order's employee. The work runs as that employee. A [remote employee](REMOTE_EMPLOYEES.md) is refused with `RemoteNotWakeable` |
+| `WorkEmployeeId`, `WorkDuty` | Pipeline: who does the dispatched work, in place of `PipelineId`. See [Who does the work](#who-does-the-work) |
 | `AuthorityKinds` | The part of the employee's authority that work may use. Empty means none: the work can read, report and propose, and every act asks a person |
 | `EventTypes` | Event: the event types it takes, `mission.failed` or `pool.*`. GitHub: a subset of `issues`, `pull_request`, `issue_comment`, `release`, `workflow_run` (empty takes all five). Webhook: none |
 | `Filter` | Event: only events of this vessel id. GitHub: only deliveries of this repository (`owner/name`). Chat: only messages with one of these words or phrases, with commas between them |
@@ -46,6 +47,30 @@ whsec_4f1c...
 The signing secret is shown at creation and when you rotate it (`armada trigger update deploys --rotate-secret`), and
 never again. It is kept in the [vault](VAULT.md) as the secret `trigger.<id>` of kind `WebhookSecret`, and deleting the
 trigger deletes it. The old secret stops working the moment you rotate.
+
+## Who does the work
+
+A trigger with the target `Pipeline` dispatches a voyage on its vessel. Say who does it in one of two ways:
+
+| You set | Who does the work |
+|---|---|
+| `Pipeline` | The stages of that pipeline |
+| `WorkEmployee`, `WorkDuty` or both | That employee, or whoever holds the duty when it fires, in one stage. The vessel's default pipeline and its reviews are skipped |
+
+A `Pipeline` target needs one of them and a `VesselId` (`400` otherwise). Other targets ignore them.
+
+```bash
+armada trigger create --name images --kind Webhook --target Pipeline --employee "VP Engineering" --authority Dispatch --vessel shop --work-duty Operate
+```
+
+- `Employee` stays the employee the trigger acts as, and whose authority it uses. `WorkEmployee` only does the work.
+- `WorkEmployee` takes a name or an id. Naming a pipeline clears the worker, and naming a worker clears the pipeline. Both in one
+  request are refused with `400`. An empty `WorkEmployee` clears the employee and the duty.
+- The employee must exist, take missions, hold the duty, and be within reach of the person who created the trigger. This is checked
+  when you save it and again when it fires: a fire whose employee was retired or lost the duty since ends `Failed` with the reason, and
+  nothing is dispatched.
+
+[Who does what](DUTIES.md#who-does-what) lists the duty of each kind of work.
 
 ## Signing a delivery
 

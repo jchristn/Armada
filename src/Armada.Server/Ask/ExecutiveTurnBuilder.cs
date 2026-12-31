@@ -229,8 +229,8 @@ namespace Armada.Server.Ask
         /// <summary>
         /// Build the prompt for a conversation turn, including the conversation focus: the work this conversation started
         /// and the vessels involved, so follow-up questions such as "what's running?" can be scoped to them. The black
-        /// box section (<see cref="AskBlackBoxGuidance.Section"/>) and the dispatch conflict section
-        /// (<see cref="DispatchConflictGuidance.Section"/>) are appended to a system prompt that lacks them.
+        /// box section (<see cref="AskBlackBoxGuidance.Section"/>), the dispatch conflict section
+        /// (<see cref="DispatchConflictGuidance.Section"/>) and the section on who does the work (<see cref="ChooseWorkerGuidance.Section"/>) are appended to a system prompt that lacks them.
         /// </summary>
         /// <param name="conversation">Conversation.</param>
         /// <param name="captain">Captain.</param>
@@ -247,8 +247,8 @@ namespace Armada.Server.Ask
             string? instructions = null, string? organization = null, IReadOnlyDictionary<string, string>? speakers = null)
         {
             StringBuilder builder = new StringBuilder();
-            // A customized executive.system template that predates the black box or the dispatch conflict guidance still gets it (appended once).
-            builder.AppendLine(UntrustedContent.WithAskSection(DispatchConflictGuidance.WithSection(AskBlackBoxGuidance.WithSection(systemPrompt?.Trim())))).AppendLine();
+            // A customized executive.system template that predates the black box, the dispatch conflict or the worker guidance still gets it (appended once).
+            builder.AppendLine(UntrustedContent.WithAskSection(ChooseWorkerGuidance.WithSection(DispatchConflictGuidance.WithSection(AskBlackBoxGuidance.WithSection(systemPrompt?.Trim()))))).AppendLine();
             if (!String.IsNullOrWhiteSpace(instructions)) builder.AppendLine(instructions.Trim()).AppendLine();
             if (captain != null && !String.IsNullOrWhiteSpace(captain.SystemInstructions)) builder.AppendLine(captain.SystemInstructions.Trim()).AppendLine();
             builder.AppendLine(ConversationInstructions).AppendLine();

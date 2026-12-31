@@ -6,6 +6,7 @@ from typing import Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..models.duty_enum import DutyEnum
 from ..models.standing_order_action_enum import StandingOrderActionEnum
 from ..models.standing_order_schedule_enum import StandingOrderScheduleEnum
 from ..models.standing_order_state_enum import StandingOrderStateEnum
@@ -30,6 +31,8 @@ _WIRE_NAMES = camel_names(
     "Action",
     "VesselId",
     "Pipeline",
+    "WorkEmployee",
+    "WorkDuty",
     "Instructions",
     "CatchUp",
     "State",
@@ -55,6 +58,8 @@ class StandingOrderRequest:
         action (None | StandingOrderActionEnum | Unset):
         vessel_id (None | str | Unset):
         pipeline (None | str | Unset):
+        work_employee (None | str | Unset):
+        work_duty (DutyEnum | None | Unset):
         instructions (None | str | Unset):
         catch_up (None | Unset | WakeCatchUpEnum):
         state (None | StandingOrderStateEnum | Unset):
@@ -75,6 +80,8 @@ class StandingOrderRequest:
     action: None | StandingOrderActionEnum | Unset = UNSET
     vessel_id: None | str | Unset = UNSET
     pipeline: None | str | Unset = UNSET
+    work_employee: None | str | Unset = UNSET
+    work_duty: DutyEnum | None | Unset = UNSET
     instructions: None | str | Unset = UNSET
     catch_up: None | Unset | WakeCatchUpEnum = UNSET
     state: None | StandingOrderStateEnum | Unset = UNSET
@@ -170,6 +177,20 @@ class StandingOrderRequest:
         else:
             pipeline = self.pipeline
 
+        work_employee: None | str | Unset
+        if isinstance(self.work_employee, Unset):
+            work_employee = UNSET
+        else:
+            work_employee = self.work_employee
+
+        work_duty: None | str | Unset
+        if isinstance(self.work_duty, Unset):
+            work_duty = UNSET
+        elif isinstance(self.work_duty, DutyEnum):
+            work_duty = self.work_duty.value
+        else:
+            work_duty = self.work_duty
+
         instructions: None | str | Unset
         if isinstance(self.instructions, Unset):
             instructions = UNSET
@@ -229,6 +250,10 @@ class StandingOrderRequest:
             field_dict["VesselId"] = vessel_id
         if pipeline is not UNSET:
             field_dict["Pipeline"] = pipeline
+        if work_employee is not UNSET:
+            field_dict["WorkEmployee"] = work_employee
+        if work_duty is not UNSET:
+            field_dict["WorkDuty"] = work_duty
         if instructions is not UNSET:
             field_dict["Instructions"] = instructions
         if catch_up is not UNSET:
@@ -386,6 +411,32 @@ class StandingOrderRequest:
 
         pipeline = _parse_pipeline(d.pop("Pipeline", UNSET))
 
+        def _parse_work_employee(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        work_employee = _parse_work_employee(d.pop("WorkEmployee", UNSET))
+
+        def _parse_work_duty(data: object) -> DutyEnum | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                work_duty_type_0 = DutyEnum(data)
+
+                return work_duty_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(DutyEnum | None | Unset, data)
+
+        work_duty = _parse_work_duty(d.pop("WorkDuty", UNSET))
+
         def _parse_instructions(data: object) -> None | str | Unset:
             if data is None:
                 return data
@@ -453,6 +504,8 @@ class StandingOrderRequest:
             action=action,
             vessel_id=vessel_id,
             pipeline=pipeline,
+            work_employee=work_employee,
+            work_duty=work_duty,
             instructions=instructions,
             catch_up=catch_up,
             state=state,

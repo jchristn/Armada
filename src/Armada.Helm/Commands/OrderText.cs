@@ -25,6 +25,13 @@ namespace Armada.Helm.Commands
             return "Every " + Interval(order.CurrentIntervalMinutes);
         }
 
+        // Who does work that a trigger or a standing order dispatches without a pipeline.
+        internal static string Worker(string? employee, DutyEnum? duty)
+        {
+            if (employee == null) return "whoever holds the duty " + duty;
+            return duty.HasValue ? employee + ", duty " + duty : employee;
+        }
+
         // What a wake found, as the dashboard says it: "Nothing found" for a quiet wake.
         internal static string Outcome(WakeOutcomeEnum outcome)
         {

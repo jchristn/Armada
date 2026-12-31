@@ -1,4 +1,4 @@
-import type { ConversationAction } from 'armada-ai-client/types/models';
+import type { ConversationAction, Duty } from 'armada-ai-client/types/models';
 
 export type QuickActionForm = 'dispatch' | 'fleet-action' | 'import' | 'blackbox' | 'none';
 
@@ -63,6 +63,9 @@ export interface DispatchDraft {
   title: string;
   missions: DispatchMissionDraft[];
   pipelineId: string;
+  /** Who does every mission instead of a pipeline: an employee's id, a duty, or both. */
+  employee?: string;
+  duty?: Duty | null;
 }
 
 /** Validation errors keyed by field (English keys); empty when the draft can be submitted. */
@@ -79,7 +82,7 @@ export function validateDispatch(draft: DispatchDraft): Record<string, string> {
 export function buildDispatchArguments(draft: DispatchDraft): Record<string, unknown> {
   const missions = draft.missions
     .filter((m) => m.title.trim() || m.description.trim())
-    .map((m) => ({ title: m.title.trim(), description: m.description.trim() || m.title.trim() }));
+    .map((m) => ({ title: m.title.trim(), description: m.description.trim() || m.title.trim(), ...(draft.pipelineId ? {} : { ...(draft.employee ? { employee: draft.employee } : {}), ...(draft.duty ? { duty: draft.duty } : {}) }) }));
   const title = draft.title.trim() || missions[0]?.title || '';
   const args: Record<string, unknown> = { title, vesselId: draft.vesselId, missions };
   if (draft.pipelineId) args.pipelineId = draft.pipelineId;

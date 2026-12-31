@@ -512,12 +512,17 @@ namespace Armada.Core.Services
         private async Task SetEmployeeAsync(FleetAction action, FleetActionUpsertRequest request, string? tenantId, string? userId, CancellationToken token)
         {
             if (request.Employee == null && !request.Duty.HasValue) return;
+            bool named = !String.IsNullOrWhiteSpace(request.Employee);
+            // A form that leaves the employee empty changes nothing when there is none: the duty of a built-in action stays.
+            if (!named && String.IsNullOrEmpty(action.EmployeeId) && String.IsNullOrEmpty(action.EmployeeName) && (!request.Duty.HasValue || request.Duty == action.Duty)) return;
             StageEmployeeResolution employee = await new StageEmployeeResolver(_Database).ResolveAsync(new StageEmployeeRequest
             {
                 TenantId = tenantId, UserId = userId, Employee = request.Employee, Duty = request.Duty
             }, token).ConfigureAwait(false);
-            action.EmployeeId = employee.Employee?.Id;
-            action.EmployeeName = employee.EmployeeName;
+            if (!named && request.Duty.HasValue && employee.Employee == null) throw new ArgumentException("Nobody holds the duty " + request.Duty.Value + ". Give it to an employee, or name another duty or an employee.", nameof(request));
+            // A duty alone names nobody: whoever holds it when a run starts does the work, and the default pipeline's review stays.
+            action.EmployeeId = named ? employee.Employee?.Id : null;
+            action.EmployeeName = named ? employee.EmployeeName : null;
             action.Duty = employee.Duty;
         }
 

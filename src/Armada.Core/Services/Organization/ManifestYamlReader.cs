@@ -233,6 +233,8 @@ namespace Armada.Core.Services.Organization
                 Action = FieldEnum<StandingOrderActionEnum>(document, fields, path, "action"),
                 Vessel = Text(document, fields, path, "vessel"),
                 Pipeline = Text(document, fields, path, "pipeline"),
+                WorkEmployee = Text(document, fields, path, "workEmployee"),
+                WorkDuty = FieldEnum<DutyEnum>(document, fields, path, "workDuty"),
                 Instructions = Text(document, fields, path, "instructions"),
                 CatchUp = FieldEnum<WakeCatchUpEnum>(document, fields, path, "catchUp"),
                 State = FieldEnum<StandingOrderStateEnum>(document, fields, path, "state")

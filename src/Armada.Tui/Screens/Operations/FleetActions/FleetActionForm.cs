@@ -7,6 +7,7 @@ namespace Armada.Tui.Screens.Operations
     using Armada.Client.Localization;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Tui.Screens.Organization;
     using Armada.Tui.Services;
     using Armada.Tui.Widgets;
 
@@ -62,6 +63,8 @@ namespace Armada.Tui.Screens.Operations
             pipeline.SetValue("");
             SelectField<string> employee = screen.NewSelect("Employee", screen.Reference.EmployeeOptions("None"));
             employee.SetValue("");
+            SelectField<string> duty = screen.NewSelect("Duty", DutyOptions(screen, null, null));
+            duty.SetValue("");
             InputField timeout = new InputField();
             timeout.Validator = v => Int32.TryParse(v.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int n) && n >= 5 && n <= 7200 ? null : "Timeout must be a whole number of seconds from 5 to 7200.";
             InputField concurrency = new InputField();
@@ -98,6 +101,8 @@ namespace Armada.Tui.Screens.Operations
                     pipeline.Options.Add(new SelectOption<string>(source.PipelineId!, source.PipelineId!));
                 pipeline.SetValue(source.PipelineId ?? "");
                 employee.SetValue(source.EmployeeName ?? "");
+                duty.Options = DutyOptions(screen, source.EmployeeName, source.Duty);
+                duty.SetValue(source.Duty?.ToString() ?? "");
                 timeout.Value = (source.TimeoutSeconds > 0 ? source.TimeoutSeconds : defaultTimeout).ToString(CultureInfo.InvariantCulture);
                 concurrency.Value = (source.DefaultConcurrency > 0 ? source.DefaultConcurrency : 4).ToString(CultureInfo.InvariantCulture);
                 clean.Checked = source.RequiresCleanWorkingTree;
@@ -120,7 +125,8 @@ namespace Armada.Tui.Screens.Operations
             dialog.AddField("Prompt template", prompt, null, 8);
             dialog.AddField("Mission mode", missionMode, FleetActionLabels.MissionModeDescription(MissionModeEnum.Implementation));
             dialog.AddField("Pipeline", pipeline);
-            dialog.AddField("Employee", employee, "Stored with the action; not yet applied at dispatch. Use a pipeline to choose employees.");
+            dialog.AddField("Employee", employee, "With a duty and no employee, whoever holds the duty does the work and the default pipeline still reviews it. An employee works alone. A pipeline of several stages ignores both.");
+            dialog.AddField("Duty", duty);
             dialog.AddField("Template variables", variables, "Variables are substituted per vessel in a single pass, without shell escaping. Names are case-insensitive. Any other {{name}} is rejected.");
             dialog.AddField("Applicability check", applicability, "Optional shell command run first in each working directory; a non-zero exit skips the vessel as Not applicable. Uses the same template variables.");
             dialog.AddField("Applicability (Windows)", applicabilityWindows, "Optional PowerShell variant for Windows hosts.");
@@ -137,6 +143,7 @@ namespace Armada.Tui.Screens.Operations
                 prompt.Visible = !isCommand;
                 pipeline.Visible = !isCommand;
                 employee.Visible = !isCommand;
+                duty.Visible = !isCommand;
                 missionMode.Visible = !isCommand;
                 Armada.Tui.Widgets.FormRow? kindRow = dialog.Form.Rows.FirstOrDefault(r => ReferenceEquals(r.Field, kind));
                 if (kindRow != null) kindRow.Hint = FleetActionLabels.KindDescription(isCommand ? FleetActionKindEnum.Command : FleetActionKindEnum.Mission);
@@ -151,6 +158,11 @@ namespace Armada.Tui.Screens.Operations
                 apply();
             };
             missionMode.ValueChanged += (s, e) => apply();
+            employee.ValueChanged += (s, e) =>
+            {
+                duty.Options = DutyOptions(screen, e.NewValue, null);
+                duty.SetValue("");
+            };
 
             EventHandler<string> arrived = (s, list) =>
             {
@@ -167,6 +179,9 @@ namespace Armada.Tui.Screens.Operations
                     employee.Options = screen.Reference.EmployeeOptions("None");
                     if (!String.IsNullOrEmpty(current) && !employee.Options.Any(o => o.Value == current)) employee.Options.Add(new SelectOption<string>(current!, current!));
                     employee.SetValue(current ?? "");
+                    string? held = duty.Value;
+                    duty.Options = DutyOptions(screen, current, Enum.TryParse(held, out DutyEnum chosen) ? chosen : null);
+                    duty.SetValue(held ?? "");
                 }
             };
             screen.Reference.Changed += arrived;
@@ -190,6 +205,7 @@ namespace Armada.Tui.Screens.Operations
                 payload.PromptTemplate = isCommand ? null : prompt.Text;
                 payload.PipelineId = !isCommand && !String.IsNullOrEmpty(pipeline.Value) ? pipeline.Value : clearValue;
                 payload.Employee = !isCommand && !String.IsNullOrEmpty(employee.Value) ? employee.Value : clearValue;
+                payload.Duty = !isCommand && Enum.TryParse(duty.Value, out DutyEnum work) ? work : null;
                 payload.TimeoutSeconds = isCommand ? Int32.Parse(timeout.Value.Trim(), CultureInfo.InvariantCulture) : (int?)null;
                 payload.DefaultConcurrency = Int32.Parse(concurrency.Value.Trim(), CultureInfo.InvariantCulture);
                 payload.RequiresCleanWorkingTree = isCommand && clean.Checked;
@@ -247,6 +263,15 @@ namespace Armada.Tui.Screens.Operations
         #endregion
 
         #region Private-Methods
+
+        private static List<SelectOption<string>> DutyOptions(OpsScreen screen, string? employeeName, DutyEnum? stored)
+        {
+            List<DutyEnum> duties = String.IsNullOrEmpty(employeeName) ? WorkerChoice.WorkDuties.ToList()
+                : screen.Reference.Employees.FirstOrDefault(e => e.Name == employeeName)?.Duties.ToList() ?? new List<DutyEnum>();
+            if (stored.HasValue && !duties.Contains(stored.Value)) duties.Insert(0, stored.Value);
+            return new[] { new SelectOption<string>("", screen.Tr("Default duty")) }
+                .Concat(duties.Select(d => new SelectOption<string>(d.ToString(), DutyText.Name(d, text => screen.Tr(text))))).ToList();
+        }
 
         private static MissionModeEnum SelectedMode(SelectField<string> field)
         {

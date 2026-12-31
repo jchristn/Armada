@@ -290,6 +290,8 @@ namespace Armada.Core.Services
                 && stored.PromptTemplate == shipped.PromptTemplate
                 && stored.PipelineId == shipped.PipelineId
                 && stored.EmployeeName == shipped.EmployeeName
+                && stored.EmployeeId == shipped.EmployeeId
+                && stored.Duty == shipped.Duty
                 && stored.TimeoutSeconds == shipped.TimeoutSeconds
                 && stored.DefaultConcurrency == shipped.DefaultConcurrency
                 && stored.RequiresCleanWorkingTree == shipped.RequiresCleanWorkingTree

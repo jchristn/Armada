@@ -21,7 +21,7 @@ export default function OrderRevisions({ order }: { order: StandingOrder }) {
   const table = useServerTable(read, 'standing-order-revisions', t('Failed to load the revisions.'), 10);
   const [shown, setShown] = useState<{ revision: StandingOrderRevision; previous: StandingOrderRevision | null } | null>(null);
   const userName = useUserNames();
-  const employeeName = useEmployeeNames(table.rows.map((row) => row.employeeId));
+  const employeeName = useEmployeeNames([...table.rows.map((row) => row.employeeId), shown?.revision.definition.workEmployeeId, shown?.previous?.definition.workEmployeeId]);
   const vesselIds = [shown?.revision, shown?.previous].flatMap((row) => (row?.definition.vesselId ? [row.definition.vesselId] : []));
   const placeName = usePlaceNames(vesselIds.map((value) => ({ kind: 'Vessel' as const, value })));
   const vesselName = (id: string) => placeName({ kind: 'Vessel', value: id });
@@ -44,7 +44,7 @@ export default function OrderRevisions({ order }: { order: StandingOrder }) {
     { key: 'reason', label: t('Reason'), cellClassName: 'truncate-cell', render: (row) => (row.reason ? <span className="truncate-text" title={row.reason}>{row.reason}</span> : <span className="text-dim">-</span>) },
     { key: 'when', label: t('When'), cellClassName: 'text-dim cell-nowrap', cellTitle: (row) => formatDateTime(row.createdUtc), render: (row) => formatRelativeTime(row.createdUtc) },
   ];
-  const changes = shown?.previous ? orderChanges(shown.previous.definition, shown.revision.definition, t, vesselName) : [];
+  const changes = shown?.previous ? orderChanges(shown.previous.definition, shown.revision.definition, t, vesselName, employeeName) : [];
 
   return (
     <>
@@ -66,7 +66,7 @@ export default function OrderRevisions({ order }: { order: StandingOrder }) {
           <details className="revision-section">
             <summary>{t('The whole order')}</summary>
             <dl className="revision-definition">
-              {orderFields(shown.revision.definition, t, vesselName).map(({ field, text, long }) => <div key={field} className={long ? 'revision-definition-long' : undefined}><dt>{t(field)}</dt><dd>{long ? <pre tabIndex={0} aria-label={t(field)}>{text}</pre> : text}</dd></div>)}
+              {orderFields(shown.revision.definition, t, vesselName, employeeName).map(({ field, text, long }) => <div key={field} className={long ? 'revision-definition-long' : undefined}><dt>{t(field)}</dt><dd>{long ? <pre tabIndex={0} aria-label={t(field)}>{text}</pre> : text}</dd></div>)}
             </dl>
           </details>
         </DialogShell>

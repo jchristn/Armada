@@ -36,6 +36,11 @@ namespace Armada.Core.Models
         public string? EmployeeName { get; set; } = null;
 
         /// <summary>
+        /// The employee that would do the dispatched work, when the trigger names one.
+        /// </summary>
+        public string? WorkEmployeeName { get; set; } = null;
+
+        /// <summary>
         /// The part of the authority its runs may use.
         /// </summary>
         [CollectionBound(CollectionLimits.MaxConfigItems)]

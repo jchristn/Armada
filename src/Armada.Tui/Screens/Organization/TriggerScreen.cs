@@ -188,6 +188,8 @@ namespace Armada.Tui.Screens.Organization
             Overview.Row("Does", T(TriggerText.Target(trigger.TargetKind)) + (trigger.IntakeAction.HasValue ? ": " + T(TriggerText.Intake(trigger.IntakeAction.Value)) : ""));
             if (!String.IsNullOrEmpty(trigger.StandingOrderId)) Overview.Link("Standing order", _Order?.Definition.Title ?? trigger.StandingOrderId, () => Context.Navigate(TabLinks.StandingOrder(trigger.StandingOrderId)));
             if (!String.IsNullOrEmpty(trigger.PipelineId)) Overview.Row("Pipeline", _Pipeline ?? trigger.PipelineId);
+            if (!String.IsNullOrEmpty(trigger.WorkEmployeeId) || trigger.WorkDuty.HasValue)
+                Overview.Row("Who does the work", WorkerChoice.Of(null, trigger.WorkEmployeeId, trigger.WorkDuty).Text(T, Context.Names.Employee));
             if (!String.IsNullOrEmpty(trigger.VesselId)) Overview.Link("Vessel", _Vessel ?? trigger.VesselId, () => Context.Navigate("/vessels/" + Uri.EscapeDataString(trigger.VesselId)));
             Overview.Link("As", _Employee ?? Context.Names.Employee(trigger.EmployeeId) ?? trigger.EmployeeId, () => Context.Navigate("/employees/" + Uri.EscapeDataString(trigger.EmployeeId)));
             Overview.Row("May do without asking", TriggerText.May(Context.Loc, trigger.AuthorityKinds));

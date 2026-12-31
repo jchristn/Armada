@@ -20756,7 +20756,15 @@
     "New Folder Here": "مجلد جديد هنا",
     "New Conversation Here": "محادثة جديدة هنا",
     "Move to Folder": "النقل إلى مجلد",
-    "Take Out of Folder": "إخراج من المجلد"
+    "Take Out of Folder": "إخراج من المجلد",
+    "Who does the work (optional)": "من ينفذ العمل (اختياري)",
+    "Choose who does the work and the vessel.": "اختر من ينفذ العمل والسفينة.",
+    "Whoever holds the duty": "أي موظف لديه الواجب",
+    "Dispatch work": "إرسال عمل",
+    "An employee or a duty does the work in one stage. Only a pipeline adds stages, such as a review.": "ينفذ الموظف أو صاحب الواجب العمل في مرحلة واحدة. مسار العمل وحده يضيف مراحل، مثل المراجعة.",
+    "The default pipeline of the vessel": "مسار العمل الافتراضي للسفينة",
+    "The employee, the duty or the pipeline that does the missions. Vessel default uses the pipeline set on the vessel or fleet.": "الموظف أو الواجب أو مسار العمل الذي ينفذ المهام. يستخدم افتراضي السفينة مسار العمل المحدد للسفينة أو الأسطول.",
+    "With a duty and no employee, whoever holds the duty does the work and the default pipeline still reviews it. An employee works alone. A pipeline of several stages ignores both.": "مع واجب ودون موظف، ينفذ العملَ صاحبُ الواجب ويظل مسار العمل الافتراضي يراجعه. يعمل الموظف وحده. يتجاهل مسار العمل متعدد المراحل كليهما."
   },
   "sections": {}
 }

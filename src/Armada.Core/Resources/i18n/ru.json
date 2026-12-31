@@ -20756,7 +20756,15 @@
     "New Folder Here": "Новая папка здесь",
     "New Conversation Here": "Новая беседа здесь",
     "Move to Folder": "Переместить в папку",
-    "Take Out of Folder": "Убрать из папки"
+    "Take Out of Folder": "Убрать из папки",
+    "Who does the work (optional)": "Кто выполняет работу (необязательно)",
+    "Choose who does the work and the vessel.": "Выберите, кто выполняет работу, и судно.",
+    "Whoever holds the duty": "Любой, у кого есть обязанность",
+    "Dispatch work": "Отправить работу",
+    "An employee or a duty does the work in one stage. Only a pipeline adds stages, such as a review.": "Сотрудник или обязанность выполняет работу за один этап. Только конвейер добавляет этапы, например проверку.",
+    "The default pipeline of the vessel": "Конвейер судна по умолчанию",
+    "The employee, the duty or the pipeline that does the missions. Vessel default uses the pipeline set on the vessel or fleet.": "Сотрудник, обязанность или конвейер, выполняющий миссии. Значение судна по умолчанию использует конвейер, заданный для судна или флота.",
+    "With a duty and no employee, whoever holds the duty does the work and the default pipeline still reviews it. An employee works alone. A pipeline of several stages ignores both.": "Если указана обязанность без сотрудника, работу выполняет тот, у кого есть эта обязанность, а конвейер по умолчанию по-прежнему её проверяет. Сотрудник работает один. Многоэтапный конвейер игнорирует и то и другое."
   },
   "sections": {}
 }

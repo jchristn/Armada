@@ -456,6 +456,8 @@ namespace Armada.Core.Services
             List<DispatchRoute> routes = await RouteAsync(caller, request, vessel, missions, pipelineId, dispatcherId, token).ConfigureAwait(false);
             missions = missions.Select((md, index) => routes[index].Duty.HasValue ? md.WithDuty(routes[index].Duty!.Value) : md).ToList();
             if (request.PipelineIsDefault && routes.Count > 0 && routes.All(r => r.Duty.HasValue)) pipelineId = null;
+            Pipeline? reviewedBy = request.KeepDefaultReview && String.IsNullOrWhiteSpace(pipelineId) ? await ResolvePipelineAsync(null, vessel, token).ConfigureAwait(false) : null;
+            if (reviewedBy != null) missions = await KeepDefaultReviewAsync(caller, vessel, reviewedBy, missions, routes, employees, dispatcherId, token).ConfigureAwait(false);
             bool employeeDispatch = String.IsNullOrWhiteSpace(pipelineId) && missions.All(md => !String.IsNullOrWhiteSpace(md.Employee) || md.Duty.HasValue);
             Pipeline? pipeline = employeeDispatch ? null : await ResolvePipelineAsync(pipelineId, vessel, token).ConfigureAwait(false);
             if (Armada.Core.Services.Releases.ReleasePipeline.Is(pipeline)) throw new ArgumentException(Armada.Core.Services.Releases.ReleasePipeline.DispatchRefusal, nameof(request));
@@ -531,7 +533,7 @@ namespace Armada.Core.Services
             Voyage voyage = NewVoyage(caller, request, vessel.TenantId, vessel.UserId);
             voyage.Status = VoyageStatusEnum.Building;
             // RS-8.7: the pipeline's Judge strength rule is fixed for the voyage when it is created.
-            voyage.JudgeStrength = pipeline?.JudgeStrength;
+            voyage.JudgeStrength = (pipeline ?? reviewedBy)?.JudgeStrength;
             voyage.MaxArchitectSlices = pipeline?.MaxArchitectSlices;
             voyage.MaxParallelSlices = pipeline?.MaxParallelSlices;
             voyage.PipelineId = pipeline?.Id;
@@ -702,6 +704,44 @@ namespace Armada.Core.Services
             {
                 _Creating.TryRemove(voyage.Id, out _);
             }
+        }
+
+        // A duty alone would skip the default pipeline, and with it the review. Build work runs the default pipeline as it is; other work that
+        // changes code or documents is one stage, with the pipeline's review stages after it.
+        private async Task<List<MissionDescription>> KeepDefaultReviewAsync(AuthContext? caller, Vessel vessel, Pipeline pipeline, List<MissionDescription> missions, List<DispatchRoute> routes, StageEmployeeResolver employees, string? dispatcherId, CancellationToken token)
+        {
+            if (Armada.Core.Services.Releases.ReleasePipeline.Is(pipeline)) return missions;
+            List<PipelineStage> stages = pipeline.Stages.OrderBy(s => s.Order).ToList();
+            PipelineStage? build = stages.FirstOrDefault(s => DutyResolver.Of(s) == DutyEnum.Build);
+            // A review before the work reviews the plan, which this work does not have.
+            List<PipelineStage> reviews = stages.Skip(build == null ? 0 : stages.IndexOf(build)).Where(s => DutyCatalog.For(DutyResolver.Of(s)).Verifies).ToList();
+            bool gated = build != null && build.RequiresReview;
+            List<MissionDescription> kept = new List<MissionDescription>();
+            for (int index = 0; index < missions.Count; index++)
+            {
+                MissionDescription described = missions[index];
+                kept.Add(described);
+                if (routes[index].Duty.HasValue || !described.Duty.HasValue || !String.IsNullOrWhiteSpace(described.Employee) || MissionModeContract.IsReadOnly(described.Mode)) continue;
+                DutyEnum duty = described.Duty.Value;
+                if (!Enum.IsDefined(duty) || !DutyCatalog.For(duty).KeepsDefaultReview) continue;
+                if (duty == DutyEnum.Build)
+                {
+                    kept[index] = described.WithDuty(null);
+                    continue;
+                }
+
+                if (reviews.Count == 0 && !gated) continue;
+                StageEmployeeResolution worker = await employees.ResolveAsync(new StageEmployeeRequest
+                {
+                    TenantId = vessel.TenantId, UserId = caller?.UserId ?? vessel.UserId, Duty = duty, DispatchingEmployeeId = dispatcherId
+                }, token).ConfigureAwait(false);
+                if (worker.Employee == null) continue;
+                routes[index].Duty = duty;
+                routes[index].Stages.Add(new PipelineStage(1, worker.Employee.Name) { EmployeeId = worker.Employee.Id, Duty = duty, RequiresReview = gated, ReviewDenyAction = build?.ReviewDenyAction ?? ReviewDenyActionEnum.RetryStage });
+                routes[index].Stages.AddRange(reviews);
+            }
+
+            return kept;
         }
 
         // Evaluations, Armada's own work and the slices of a plan that carry a duty are placed by whoever made them.

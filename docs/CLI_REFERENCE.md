@@ -4144,7 +4144,9 @@ armada order create [order] [options]
 | `--reason <TEXT>` | Why, recorded in the revision |
 | `--time-zone <ZONE>` | IANA time zone of the cron expression (default UTC) |
 | `--title <TEXT>` | Short title (default: the first line of the objective) |
-| `--vessel <ID>` | Vessel ID; makes the order a Dispatch order that runs a pipeline there |
+| `--vessel <ID>` | Vessel ID; makes the order a Dispatch order whose work runs there |
+| `--work-duty <DUTY>` | The duty of the dispatched work, for example Operate, instead of a pipeline |
+| `--work-employee <EMPLOYEE>` | The employee that does the dispatched work (name or emp_ id), instead of a pipeline |
 
 ```bash
 armada order create --employee Watcher --objective "Keep main green" --min-minutes 30
@@ -4230,7 +4232,9 @@ armada order update [order] [options]
 | `--reason <TEXT>` | Why, recorded in the revision |
 | `--time-zone <ZONE>` | IANA time zone of the cron expression (default UTC) |
 | `--title <TEXT>` | Short title (default: the first line of the objective) |
-| `--vessel <ID>` | Vessel ID; makes the order a Dispatch order that runs a pipeline there |
+| `--vessel <ID>` | Vessel ID; makes the order a Dispatch order whose work runs there |
+| `--work-duty <DUTY>` | The duty of the dispatched work, for example Operate, instead of a pipeline |
+| `--work-employee <EMPLOYEE>` | The employee that does the dispatched work (name or emp_ id), instead of a pipeline |
 
 ### armada order wake
 
@@ -5845,6 +5849,8 @@ armada trigger create [options]
 | `--standing-order <ID>` | The standing order a StandingOrder target wakes |
 | `--target <TARGET>` | What it starts: StandingOrder, Employee, Pipeline or IntakeRule |
 | `--vessel <ID>` | The vessel of a Pipeline target or of an intake rule's objectives (vsl_ id) |
+| `--work-duty <DUTY>` | The duty of the dispatched work, for example Operate, instead of a pipeline |
+| `--work-employee <EMPLOYEE>` | The employee that does the dispatched work (name or emp_ id), instead of a pipeline |
 
 ### armada trigger delete
 
@@ -5937,6 +5943,8 @@ armada trigger update <NAME> [options]
 | `--standing-order <ID>` | The standing order a StandingOrder target wakes |
 | `--target <TARGET>` | What it starts: StandingOrder, Employee, Pipeline or IntakeRule |
 | `--vessel <ID>` | The vessel of a Pipeline target or of an intake rule's objectives (vsl_ id) |
+| `--work-duty <DUTY>` | The duty of the dispatched work, for example Operate, instead of a pipeline |
+| `--work-employee <EMPLOYEE>` | The employee that does the dispatched work (name or emp_ id), instead of a pipeline |
 
 ## armada tui
 

@@ -96,7 +96,7 @@ Each employee:
 | `skills` | The skills attached to it, by name or id. The list replaces what is attached. See [SKILLS.md](SKILLS.md). |
 | `card` | What is written over its Agent Card: `description`, `documentationUrl`, `iconUrl`, `providerOrganization`, `providerUrl`, and `defaultInputModes` and `defaultOutputModes` comma-separated. The fields replace those written before; what is written over the card's skills stays. See [AGENT_CARDS.md](AGENT_CARDS.md). |
 | `handle` | The handle on its Agent Card. Set when the employee is hired; a handle does not change, so for an employee that exists it must be the one it has. |
-| `standingOrders` | The standing orders it follows, matched by `title`: `objective`, `healthy`, `mayDo`, `escalateTo`, `schedule`, `minIntervalMinutes`, `maxIntervalMinutes`, `cronExpression`, `timeZone`, `action`, `vessel`, `pipeline`, `instructions`, `catchUp` and, for an order the apply creates, `state` (`Active` or `Draft`). See [STANDING_ORDERS.md](STANDING_ORDERS.md). |
+| `standingOrders` | The standing orders it follows, matched by `title`: `objective`, `healthy`, `mayDo`, `escalateTo`, `schedule`, `minIntervalMinutes`, `maxIntervalMinutes`, `cronExpression`, `timeZone`, `action`, `vessel`, `pipeline` or `workEmployee` and `workDuty`, `instructions`, `catchUp` and, for an order the apply creates, `state` (`Active` or `Draft`). See [STANDING_ORDERS.md](STANDING_ORDERS.md). |
 | `envelope` | The largest task it does reliably, one entry per `duty` and `tier`: `maxFiles`, `maxSteps`, `maxContextTokens`, `capabilities`, `reason`. An envelope for a captain target is not written to a file. |
 
 ## What an apply does

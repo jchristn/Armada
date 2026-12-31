@@ -32,7 +32,28 @@ Concurrency means something different here. A captain voyage can take an hour, s
 
 The `Employee` field (Mission actions) is applied at dispatch. Without a pipeline, each vessel's mission runs as a single stage with that employee; the vessel and fleet default pipelines are skipped, because naming an employee is an explicit choice. With a single-stage pipeline, the employee replaces the stage's employee and the stage's review settings still apply. A multi-stage pipeline decides its own employees, and `Employee` is ignored. Use a pipeline when you need a particular employee sequence.
 
-An action that names neither an employee nor a pipeline and clearly asks for other work than software, such as running a script, goes to the employee with that duty instead of the default pipeline. The event `mission.routing_advice` of the mission says so. See [DUTIES.md](DUTIES.md#dispatch-routing).
+An action can name a duty instead, in the `Duty` field. Whoever holds the duty when the run starts does the work.
+
+<a id="duties-and-reviews"></a>
+#### Duties and reviews
+
+How a duty combines with the vessel's default pipeline depends on what the duty changes:
+
+| The action names | Runs |
+|---|---|
+| A pipeline | That pipeline |
+| An employee | One stage with that employee. The default pipeline is skipped |
+| The duty `Build` | The default pipeline, as an action without a duty does |
+| The duty `Test`, `Lint`, `ReviewUsability` or `Document` | One stage with the holder of the duty, then the `Judge` stages of the default pipeline. When its Build stage waits for a person's review, this stage does too |
+| Another duty, such as `Operate` or `SecurityReview` | One stage. There is no code or document change to review |
+
+The other stages of the default pipeline, such as Plan or Test, do not run for the third group. A read-only action (`Audit` or `Research`) never takes
+the default pipeline. Fleet actions differ here from a mission, a trigger or a standing order with a duty, which run one stage.
+
+An action with an employee can drop it: save it with an empty `Employee` and a `Duty`. A duty cannot be cleared; choose `Build` for the
+default pipeline. [Who does what](DUTIES.md#who-does-what) lists the duty of each kind of work.
+
+An action that names no employee, duty or pipeline and clearly asks for other work than software, such as running a script, goes to the employee with that duty instead of the default pipeline. The event `mission.routing_advice` of the mission says so. See [DUTIES.md](DUTIES.md#dispatch-routing).
 
 ## Templates
 
@@ -100,33 +121,36 @@ Every Mission target records the captain's final message the same way, so an imp
 
 Each tenant starts with these actions so the feature is useful on day one. They are ordinary rows: edit them, delete them, or copy them as a starting point. Deleting a built-in hides it permanently, because Armada remembers the built-in key and never seeds it again. New built-ins are added to existing tenants when the Admiral starts. When a built-in's shipped definition changes in a release, a tenant's copy is upgraded only if nobody edited it; an edited copy keeps its edits.
 
-| Action | Key | Kind | What it does |
-|---|---|---|---|
-| Fast-forward default branch | `ff-default-branch` | Command | `git pull --ff-only`, skipping dirty trees |
-| Prune merged branches | `prune-merged-branches` | Command | `git fetch --prune`, then `git branch -d` for each local branch merged into the default branch; never the current branch, never the default branch |
-| Repository status report | `repo-status` | Command | Read-only snapshot: branch, last commit, ahead/behind as of the last fetch, uncommitted changes, local and merged branches, stashes |
-| Update a specific dependency | `update-package` | Mission | Inputs `package`, `version`, `notes`. Applicability check skips vessels whose manifests do not mention the package; the captain updates every reference, regenerates lock files, and adapts the code |
-| Upgrade runtime or framework | `upgrade-runtime` | Mission | Input `target` (for example `net10.0`, Node 22); updates project files, CI, and images and fixes the breakage |
-| Standardize repository files | `standardize-files` | Mission | Inputs `files` and `standard`; adds or aligns shared files without touching code |
-| Sync docs with code | `sync-docs` | Mission | Brings the README, build instructions, and API docs in line with the code; docs only |
-| Build | `build` | Command | Runs `{{vessel.buildCommand}}`; vessels where nothing resolves are skipped |
-| Run tests | `run-tests` | Command | Runs `{{vessel.testCommand}}`; scan for Fix failing tests |
-| Fix failing tests | `fix-failing-tests` | Mission | Fixes the failures in the latest Run tests result, code or test, whichever is wrong |
-| Add a test project | `add-test-project` | Mission | Adds a conventional test project to repositories that have none; makes no change where tests exist |
-| Improve test coverage | `improve-coverage` | Mission | Inputs `area` and `focus`; adds meaningful tests without changing production code |
-| Lint | `lint` | Command | Runs `{{vessel.lintCommand}}`; scan for Fix lint findings |
-| Fix lint findings | `fix-lint` | Mission | Mechanical fixes for the latest Lint result |
-| Code cleanliness review | `cleanliness-review` | Mission, report-only | Dead code, duplication, complexity hotspots, inconsistent naming and error handling |
-| Remove dead code and unused dependencies | `remove-dead-code` | Mission | Removes what is provably unused; build and tests must pass |
-| Performance review | `performance-review` | Mission, report-only | Input `focus`; likely performance problems ranked by impact with evidence |
-| Apply performance fixes | `apply-performance-fixes` | Mission | Input `findings` (the approved items from a review); behavior stays identical |
-| Vulnerability audit | `vulnerability-audit` | Command | Runs `{{vessel.auditCommand}}` with the `auto` parser; advisories become findings |
-| Fix vulnerable dependencies | `fix-vulnerabilities` | Mission | Upgrades each package in the latest audit to the smallest version that fixes it |
-| Outdated dependencies report | `outdated-report` | Command | Runs `{{vessel.outdatedCommand}}`; scan for Update outdated dependencies |
-| Update outdated dependencies | `update-dependencies` | Mission | Input `policy` (patch, minor, major; default minor); cites the latest outdated report and health findings |
-| Secrets scan | `secrets-scan` | Command | gitleaks with redacted output; leaks become findings. No automatic fix: history rewriting and rotation are human decisions |
-| Security review | `security-review` | Mission, report-only | Injection, authorization gaps, SSRF, unsafe deserialization, weak crypto, secrets, CORS, missing validation; ranked by severity with exploit path |
-| License compliance | `license-compliance` | Command | Input `policy` (strong-copyleft, copyleft, report-only); fails the vessel when a disallowed license appears in the license report |
+| Action | Key | Kind | Duty | What it does |
+|---|---|---|---|---|
+| Fast-forward default branch | `ff-default-branch` | Command |  | `git pull --ff-only`, skipping dirty trees |
+| Prune merged branches | `prune-merged-branches` | Command |  | `git fetch --prune`, then `git branch -d` for each local branch merged into the default branch; never the current branch, never the default branch |
+| Repository status report | `repo-status` | Command |  | Read-only snapshot: branch, last commit, ahead/behind as of the last fetch, uncommitted changes, local and merged branches, stashes |
+| Update a specific dependency | `update-package` | Mission | `Build` | Inputs `package`, `version`, `notes`. Applicability check skips vessels whose manifests do not mention the package; the captain updates every reference, regenerates lock files, and adapts the code |
+| Upgrade runtime or framework | `upgrade-runtime` | Mission | `Build` | Input `target` (for example `net10.0`, Node 22); updates project files, CI, and images and fixes the breakage |
+| Standardize repository files | `standardize-files` | Mission | `Build` | Inputs `files` and `standard`; adds or aligns shared files without touching code |
+| Sync docs with code | `sync-docs` | Mission | `Document` | Brings the README, build instructions, and API docs in line with the code; docs only |
+| Build | `build` | Command |  | Runs `{{vessel.buildCommand}}`; vessels where nothing resolves are skipped |
+| Run tests | `run-tests` | Command |  | Runs `{{vessel.testCommand}}`; scan for Fix failing tests |
+| Fix failing tests | `fix-failing-tests` | Mission | `Build` | Fixes the failures in the latest Run tests result, code or test, whichever is wrong |
+| Add a test project | `add-test-project` | Mission | `Test` | Adds a conventional test project to repositories that have none; makes no change where tests exist |
+| Improve test coverage | `improve-coverage` | Mission | `Test` | Inputs `area` and `focus`; adds meaningful tests without changing production code, and reports a defect a test exposes |
+| Lint | `lint` | Command |  | Runs `{{vessel.lintCommand}}`; scan for Fix lint findings |
+| Fix lint findings | `fix-lint` | Mission | `Lint` | Mechanical fixes for the latest Lint result |
+| Code cleanliness review | `cleanliness-review` | Mission, report-only | `Lint` | Dead code, duplication, complexity hotspots, inconsistent naming and error handling |
+| Remove dead code and unused dependencies | `remove-dead-code` | Mission | `Build` | Removes what is provably unused; build and tests must pass |
+| Performance review | `performance-review` | Mission, report-only | `Build` | Input `focus`; likely performance problems ranked by impact with evidence |
+| Apply performance fixes | `apply-performance-fixes` | Mission | `Build` | Input `findings` (the approved items from a review); behavior stays identical |
+| Vulnerability audit | `vulnerability-audit` | Command |  | Runs `{{vessel.auditCommand}}` with the `auto` parser; advisories become findings |
+| Fix vulnerable dependencies | `fix-vulnerabilities` | Mission | `Build` | Upgrades each package in the latest audit to the smallest version that fixes it |
+| Outdated dependencies report | `outdated-report` | Command |  | Runs `{{vessel.outdatedCommand}}`; scan for Update outdated dependencies |
+| Update outdated dependencies | `update-dependencies` | Mission | `Build` | Input `policy` (patch, minor, major; default minor); cites the latest outdated report and health findings |
+| Secrets scan | `secrets-scan` | Command |  | gitleaks with redacted output; leaks become findings. No automatic fix: history rewriting and rotation are human decisions |
+| Security review | `security-review` | Mission, report-only | `SecurityReview` | Injection, authorization gaps, SSRF, unsafe deserialization, weak crypto, secrets, CORS, missing validation; ranked by severity with exploit path |
+| License compliance | `license-compliance` | Command |  | Input `policy` (strong-copyleft, copyleft, report-only); fails the vessel when a disallowed license appears in the license report |
+
+Standardize repository files stays with `Build` because you choose the files. The Code cleanliness review has the duty `Lint` in the
+mode `Audit`: it is told to change nothing, needs no commit and lands nothing.
 
 The shell bodies are chosen for the Admiral's platform when the tenant is seeded: a POSIX script on Linux and macOS, a PowerShell one-liner on Windows. Prune uses `git branch -d`, which refuses to delete anything git does not consider merged, and it falls back to the local default branch when the repository has no `origin`. Secrets scan and License compliance need `gitleaks` and the ecosystem's license tool on the host; a missing tool skips the vessel with `ToolMissing:<tool>`.
 

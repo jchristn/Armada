@@ -57,7 +57,7 @@ namespace Armada.Core.Services.Organization
         public static readonly IReadOnlyList<string> StandingOrder = new[]
         {
             "title", "objective", "healthy", "mayDo", "escalateTo", "schedule", "minIntervalMinutes", "maxIntervalMinutes", "cronExpression", "timeZone",
-            "action", "vessel", "pipeline", "instructions", "catchUp", "state"
+            "action", "vessel", "pipeline", "workEmployee", "workDuty", "instructions", "catchUp", "state"
         };
 
         /// <summary>

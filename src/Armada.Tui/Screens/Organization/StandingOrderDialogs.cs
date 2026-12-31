@@ -89,7 +89,9 @@ namespace Armada.Tui.Screens.Organization
                 fields.Option(nameof(StandingOrderActionEnum.Dispatch), "Sends the same work to a vessel each time")
             });
             SelectField<string> vessel = fields.Choose("Vessel", now.VesselId, choices.Vessels.Select(v => new SelectOption<string>(v.Id, v.Name)));
-            SelectField<string> pipeline = fields.Choose("Pipeline", now.Pipeline, new[] { fields.Option("", "The vessel's own") }.Concat(choices.Pipelines.Select(p => new SelectOption<string>(p.Name, p.Name))));
+            WorkerChoice stands = WorkerChoice.Of(now.Pipeline, now.WorkEmployeeId, now.WorkDuty);
+            SelectField<string> worker = fields.Choose("Who does the work", stands.Value, new[] { fields.Option("", "The default pipeline of the vessel") }
+                .Concat(WorkerChoice.Options(_Context.Loc.T, choices.Employees, choices.Pipelines.Select(p => new SelectOption<string>(p.Name, p.Name)), stands)), WorkerChoice.Hint);
             TextAreaField instructions = fields.Area("Instructions (optional)", now.Instructions, 2);
             SelectField<string> missed = fields.Choose("After the server was down", now.CatchUp.ToString(), new[]
             {
@@ -108,7 +110,7 @@ namespace Armada.Tui.Screens.Organization
                 zone.Visible = set;
                 bool runs = action.Value == nameof(StandingOrderActionEnum.Dispatch);
                 vessel.Visible = runs;
-                pipeline.Visible = runs;
+                worker.Visible = runs;
                 instructions.Visible = runs;
             }
 
@@ -142,7 +144,8 @@ namespace Armada.Tui.Screens.Organization
                 string? problem = ScheduleProblem(_Context.Loc, wanted, _Context.Clock.UtcNow);
                 if (problem != null) return problem;
                 bool runs = action.Value == nameof(StandingOrderActionEnum.Dispatch);
-                if (runs && String.IsNullOrEmpty(vessel.Value)) return "Choose the vessel the pipeline runs on.";
+                if (runs && String.IsNullOrEmpty(vessel.Value)) return "Choose the vessel the work goes to.";
+                WorkerChoice does = WorkerChoice.Read(worker.Value);
                 StandingOrderRequest request = new StandingOrderRequest
                 {
                     EmployeeId = employee?.Value,
@@ -158,7 +161,9 @@ namespace Armada.Tui.Screens.Organization
                     TimeZone = interval ? null : wanted.TimeZone,
                     Action = runs ? StandingOrderActionEnum.Dispatch : StandingOrderActionEnum.Wake,
                     VesselId = runs ? vessel.Value : null,
-                    Pipeline = runs ? Text(pipeline.Value ?? "", order) : null,
+                    Pipeline = runs ? Text(does.Pipeline, order) : null,
+                    WorkEmployee = runs ? Text(does.Employee, order) : null,
+                    WorkDuty = runs ? does.Duty : null,
                     Instructions = runs ? Text(instructions.Value, order) : null,
                     CatchUp = Enum.Parse<WakeCatchUpEnum>(missed.Value ?? nameof(WakeCatchUpEnum.Skip)),
                     State = start == null ? null : start.Value ? StandingOrderStateEnum.Active : StandingOrderStateEnum.Draft,

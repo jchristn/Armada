@@ -56,6 +56,20 @@ namespace Armada.Helm.Commands
         public string? Pipeline { get; set; }
 
         /// <summary>
+        /// Who does the work, instead of a pipeline.
+        /// </summary>
+        [Description("The employee that does the dispatched work (name or emp_ id), instead of a pipeline")]
+        [CommandOption("--work-employee <EMPLOYEE>")]
+        public string? WorkEmployee { get; set; }
+
+        /// <summary>
+        /// Duty of the work, instead of a pipeline.
+        /// </summary>
+        [Description("The duty of the dispatched work, for example Operate, instead of a pipeline")]
+        [CommandOption("--work-duty <DUTY>")]
+        public DutyEnum? WorkDuty { get; set; }
+
+        /// <summary>
         /// Vessel.
         /// </summary>
         [Description("The vessel of a Pipeline target or of an intake rule's objectives (vsl_ id)")]
@@ -128,6 +142,7 @@ namespace Armada.Helm.Commands
             return new TriggerWriteRequest
             {
                 Name = TriggerName, Kind = Kind, TargetKind = Target, Employee = Employee, StandingOrderId = StandingOrder, Pipeline = Pipeline,
+                WorkEmployee = WorkEmployee, WorkDuty = WorkDuty,
                 VesselId = Vessel, IntakeAction = Intake, Filter = Filter, ChatLinkId = Channel, ChatSender = Sender, RatePerMinute = Rate,
                 AuthorityKinds = Authority == null ? null : Split(Authority).Select(k => Parse<AuthorityKindEnum>(k, "authority kind")).ToList(),
                 EventTypes = Events == null ? null : Split(Events),

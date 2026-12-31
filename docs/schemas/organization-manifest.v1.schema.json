@@ -483,6 +483,33 @@
           "type": "string",
           "description": "Pipeline of a Dispatch order, by name"
         },
+        "workEmployee": {
+          "type": "string",
+          "description": "Employee that does the work of a Dispatch order, by name, instead of a pipeline"
+        },
+        "workDuty": {
+          "type": "string",
+          "description": "Duty of the work of a Dispatch order",
+          "enum": [
+            "General",
+            "Plan",
+            "Specify",
+            "Build",
+            "Test",
+            "Lint",
+            "ReviewUsability",
+            "Judge",
+            "Record",
+            "Manage",
+            "Converse",
+            "Research",
+            "Triage",
+            "Release",
+            "Operate",
+            "SecurityReview",
+            "Document"
+          ]
+        },
         "instructions": {
           "type": "string",
           "description": "Instructions for the turn or the work"

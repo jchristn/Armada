@@ -20811,7 +20811,15 @@
     "New Folder Here": "在此新建文件夹",
     "New Conversation Here": "在此新建对话",
     "Move to Folder": "移动到文件夹",
-    "Take Out of Folder": "移出文件夹"
+    "Take Out of Folder": "移出文件夹",
+    "Who does the work (optional)": "由谁来做这项工作（可选）",
+    "Choose who does the work and the vessel.": "请选择由谁来做这项工作以及仓库。",
+    "Whoever holds the duty": "拥有该职责的员工",
+    "Dispatch work": "派发工作",
+    "An employee or a duty does the work in one stage. Only a pipeline adds stages, such as a review.": "选择员工或职责时，工作在一个阶段内完成。只有流水线会添加审查等阶段。",
+    "The default pipeline of the vessel": "仓库的默认流水线",
+    "The employee, the duty or the pipeline that does the missions. Vessel default uses the pipeline set on the vessel or fleet.": "执行任务的员工、职责或流水线。仓库默认值使用在仓库或舰队上设置的流水线。",
+    "With a duty and no employee, whoever holds the duty does the work and the default pipeline still reviews it. An employee works alone. A pipeline of several stages ignores both.": "只选职责而不选员工时，由拥有该职责的员工完成工作，默认流水线仍会审查。选择员工时由其单独工作。多阶段流水线会忽略两者。"
   },
   "sections": {
     "OPERATIONS": "操作",

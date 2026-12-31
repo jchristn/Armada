@@ -1613,6 +1613,10 @@ and how a sender signs. A write is a person's act (`403 PersonOnly` for a token 
 | `GET /api/v1/triggers/{id}/fires/{fireId}` | Authenticated | One fire with its payload, wrapped as outside text |
 | `POST /api/v1/triggers/{id}/webhook` | None: the signature is the proof | `202` accepted, `200` `Replayed` or ignored, `401 BadSignature`, `403 TriggerDisabled`, `404`, `413 PayloadTooLarge`, `429 SlowDown` |
 
+A trigger with the target `Pipeline` takes `Pipeline`, or `WorkEmployee` (name or id), `WorkDuty` or both, to say who does the work. Both
+kinds in one request answer `400`. The answer has them in `WorkEmployeeId` and `WorkDuty`, and a test names the employee in
+`WorkEmployeeName`. See [TRIGGERS.md](TRIGGERS.md#who-does-the-work).
+
 ---
 
 #### Chat: Slack and Microsoft Teams (2.0.0)
@@ -10326,6 +10330,10 @@ wakes the employee (`wak_` prefix). See [STANDING_ORDERS.md](STANDING_ORDERS.md)
 | POST | `/api/v1/wakes` | Wake an employee once. `ScheduleWakeRequest`: `EmployeeId`, `Note`, and either `AfterMinutes` or `AtUtc`; `201` with the `Waiting` wake. `WakeTimeOutOfBounds` answers `400`, `WakeLimitReached` `409`. Takes `Idempotency-Key` |
 | POST | `/api/v1/wakes/{id}/cancel` | Cancel a one-time wake that still waits. `409` once it has started |
 | GET | `/api/v1/employees/{id}/next-wake` | A `NextWake`: when the employee wakes next and why, or what could wake it and does not |
+
+A `Dispatch` order takes `Pipeline`, or `WorkEmployee` (name or id), `WorkDuty` or both, to say who does the work. Both kinds in one
+request answer `400`. The answer has them in `Definition.WorkEmployeeId` and `Definition.WorkDuty`. See
+[STANDING_ORDERS.md](STANDING_ORDERS.md#who-does-the-work).
 
 A person sees the orders of the employees they can see. A schedule out of bounds answers `400` with `Code`
 `ScheduleOutOfBounds` or `CronNeverFires`.

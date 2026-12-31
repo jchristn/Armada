@@ -133,6 +133,8 @@ namespace Armada.Core.Services
             StandingOrderDefinition definition = Apply(new StandingOrderDefinition(), request);
             if (String.IsNullOrWhiteSpace(definition.Title)) definition.Title = TitleOf(definition.Objective);
             Check(definition, now);
+            string? requester = await RequesterAsync(caller, employee, token).ConfigureAwait(false);
+            await SettleWorkerAsync(definition, request, employee, requester, token).ConfigureAwait(false);
             await CheckRetuneAsync(caller, employee, RetuneClassEnum.StandingOrder, token).ConfigureAwait(false);
             StandingOrder order = new StandingOrder
             {
@@ -142,7 +144,7 @@ namespace Armada.Core.Services
                 State = request.State ?? StandingOrderStateEnum.Active,
                 Revision = 1,
                 Origin = origin,
-                RequestedByUserId = await RequesterAsync(caller, employee, token).ConfigureAwait(false),
+                RequestedByUserId = requester,
                 CreatedByEmployeeId = caller.EmployeeId,
                 ConversationId = await WakeConversation.OfAsync(_Database, caller, employee, token).ConfigureAwait(false),
                 CurrentIntervalMinutes = StandingOrderSchedule.MinMinutes(definition, _Settings.Wakes),
@@ -189,7 +191,9 @@ namespace Armada.Core.Services
             }
 
             if (request.State.HasValue) throw new ArgumentException("Change the state with pause and resume.", "State");
-            return await ChangeAsync(caller, order, Apply(order.Definition.Clone(), request), request.Reason, token).ConfigureAwait(false);
+            StandingOrderDefinition definition = Apply(order.Definition.Clone(), request);
+            await SettleWorkerAsync(definition, request, await EmployeeOfAsync(order, token).ConfigureAwait(false), order.RequestedByUserId, token).ConfigureAwait(false);
+            return await ChangeAsync(caller, order, definition, request.Reason, token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -540,7 +544,7 @@ namespace Armada.Core.Services
         private static bool SameWork(StandingOrderDefinition a, StandingOrderDefinition b)
         {
             return a.Title == b.Title && a.Objective == b.Objective && a.Healthy == b.Healthy && a.MayDo == b.MayDo && a.EscalateTo == b.EscalateTo
-                && a.Action == b.Action && a.VesselId == b.VesselId && a.Pipeline == b.Pipeline && a.Instructions == b.Instructions;
+                && a.Action == b.Action && a.VesselId == b.VesselId && a.Pipeline == b.Pipeline && a.WorkEmployeeId == b.WorkEmployeeId && a.WorkDuty == b.WorkDuty && a.Instructions == b.Instructions;
         }
 
         private async Task<StandingOrder> EditableAsync(AuthContext caller, string? id, CancellationToken token)
@@ -624,13 +628,21 @@ namespace Armada.Core.Services
             Limit(definition.EscalateTo, MaxFieldLength, "EscalateTo");
             Limit(definition.Instructions, MaxFieldLength, "Instructions");
             if (definition.Action == StandingOrderActionEnum.Dispatch && String.IsNullOrWhiteSpace(definition.VesselId))
-                throw new ArgumentException("A Dispatch order needs VesselId: the vessel its pipeline runs on.", "VesselId");
+                throw new ArgumentException("A Dispatch order needs VesselId: the vessel its work runs on.", "VesselId");
             StandingOrderSchedule.Check(definition, now);
         }
 
         private static void Limit(string? text, int max, string field)
         {
             if (text != null && text.Length > max) throw new ArgumentException(field + " is longer than " + max + " characters.", field);
+        }
+
+        // The employee or duty that a request names: checked, and the employee kept by its id.
+        private async Task SettleWorkerAsync(StandingOrderDefinition definition, StandingOrderRequest request, Employee employee, string? requesterId, CancellationToken token)
+        {
+            if (String.IsNullOrWhiteSpace(request.WorkEmployee) && !request.WorkDuty.HasValue) return;
+            Employee worker = await DispatchWorker.CheckAsync(_Database, employee.TenantId ?? Constants.DefaultTenantId, requesterId, employee.Id, definition.WorkEmployeeId, definition.WorkDuty, token).ConfigureAwait(false);
+            if (definition.WorkEmployeeId != null) definition.WorkEmployeeId = worker.Id;
         }
 
         internal static StandingOrderDefinition Apply(StandingOrderDefinition definition, StandingOrderRequest request)
@@ -647,7 +659,11 @@ namespace Armada.Core.Services
             if (request.TimeZone != null) definition.TimeZone = Blank(request.TimeZone);
             if (request.Action.HasValue) definition.Action = request.Action.Value;
             if (request.VesselId != null) definition.VesselId = Blank(request.VesselId);
-            if (request.Pipeline != null) definition.Pipeline = Blank(request.Pipeline);
+            DispatchWorker work = new DispatchWorker(definition.Pipeline, definition.WorkEmployeeId, definition.WorkDuty);
+            work.Apply(request.Pipeline, request.WorkEmployee, request.WorkDuty);
+            definition.Pipeline = work.Pipeline;
+            definition.WorkEmployeeId = work.Employee;
+            definition.WorkDuty = work.Duty;
             if (request.Instructions != null) definition.Instructions = Blank(request.Instructions);
             if (request.CatchUp.HasValue) definition.CatchUp = request.CatchUp.Value;
             return definition;

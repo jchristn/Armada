@@ -107,7 +107,7 @@ export function buildActionUpsertPayload(form: FleetActionFormState, mode: 'crea
     PromptTemplate: form.kind === 'Mission' ? form.promptTemplate : null,
     PipelineId: form.kind === 'Mission' && form.pipelineId ? form.pipelineId : clearValue,
     Employee: form.kind === 'Mission' && form.employee ? form.employee : clearValue,
-    ...(form.kind === 'Mission' && form.employee && form.duty ? { Duty: form.duty } : {}),
+    ...(form.kind === 'Mission' && form.duty ? { Duty: form.duty } : {}),
     TimeoutSeconds: form.kind === 'Command' ? Number(form.timeoutSeconds) : null,
     DefaultConcurrency: Number(form.defaultConcurrency),
     RequiresCleanWorkingTree: form.kind === 'Command' ? form.requiresCleanWorkingTree : false,

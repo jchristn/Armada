@@ -711,6 +711,8 @@ namespace Test.Shared.Suites.Tui
                     AssertEqual("Every mission needs a title.", dispatch.Errors["missions"], "titles required");
                     dispatch.MissionTitles[1].Value = "Add tests";
                     dispatch.VoyageTitle.Value = "";
+                    dispatch.SetChoices(new[] { new Vessel("alpha", "https://example.invalid/a.git") { Id = "vsl_a" } }, new List<Pipeline>(), null, new[] { TuiStandingFixtures.DevOps() });
+                    dispatch.Worker.SetValue("employee:emp_ops");
                     AssertTrue(dispatch.SubmitForm(), "submitted");
                     AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/conversations/ath_1/actions") == 1), "actions call");
                     AskQuickActionRunBody run = fx.Stub.Last("POST", "/api/v1/conversations/ath_1/actions").BodyAs<AskQuickActionRunBody>();
@@ -722,7 +724,8 @@ namespace Test.Shared.Suites.Tui
                     AssertEqual(2, args.Missions!.Count, "two missions");
                     AssertEqual("Fix column widths", args.Missions[0].Description, "description defaults to the title");
                     AssertEqual("no title", args.Missions[1].Description, "description kept");
-                    AssertNull(JsonShape.TopLevelProperty(argsJson, "pipelineId"), "no pipeline when vessel default");
+                    AssertTrue(args.Missions.All(m => m.Employee == "emp_ops" && m.Duty == null), "the employee that was chosen, on every mission");
+                    AssertNull(JsonShape.TopLevelProperty(argsJson, "pipelineId"), "no pipeline beside an employee");
                     AssertTrue(host.PumpUntil(() => screen.Form == null), "form closes on success");
 
                     ConversationAction fleet = ask.QuickActions.First(a => a.Name == "fleet-action");

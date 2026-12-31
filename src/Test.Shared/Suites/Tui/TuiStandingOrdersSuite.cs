@@ -66,6 +66,38 @@ namespace Test.Shared.Suites.Tui
                 AssertTrue(host.PumpUntil(() => host.Tui.Shell.Screen is StandingOrderScreen), "opens the order\n" + host.Screen());
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "worker_choice", "An order that dispatches work names a duty in place of a pipeline, and its page says who does the work", () =>
+            {
+                StubHttpHandler stub = TuiStandingFixtures.Server();
+                stub.Page("/api/v1/employees/enumerate", TuiStandingFixtures.List(TuiStandingFixtures.Ada(), TuiStandingFixtures.DevOps()));
+                StandingOrder dispatches = TuiStandingFixtures.Order();
+                dispatches.Definition.Action = StandingOrderActionEnum.Dispatch;
+                dispatches.Definition.VesselId = "vsl_web";
+                dispatches.Definition.WorkDuty = DutyEnum.Operate;
+                stub.Json("GET", Orders + "/sor_1", ArmadaJson.Serialize(TuiStandingFixtures.Detail(dispatches, new List<Wake>())));
+                using (TuiTestHost host = TuiEntityFixtures.Open(stub, "/standing-orders/sor_1"))
+                    AssertTrue(host.WaitForText("Whoever holds the duty: Operate"), "the page says it\n" + host.Screen());
+
+                using (TuiTestHost host = TuiEntityFixtures.Open(stub, "/organization?tab=orders"))
+                {
+                    AssertTrue(host.WaitForText("Nightly build"), "listed");
+                    host.Press("n");
+                    FormModal form = TuiOutsideFixtures.Form(host);
+                    foreach (KeyValuePair<string, string> choice in new Dictionary<string, string> { ["Who keeps an eye on it?"] = "emp_ada", ["What a wake does"] = "Dispatch", ["Vessel"] = "vsl_web", ["Who does the work"] = "duty:Operate" })
+                    {
+                        SelectField<string> field = TuiOutsideFixtures.Field<SelectField<string>>(form, choice.Key);
+                        field.Choose(field.Options.First(o => o.Value == choice.Value));
+                    }
+
+                    TuiOutsideFixtures.Field<TextAreaField>(form, "What should it keep an eye on?").Value = "Build the image every night.";
+                    host.Press("ctrl+s");
+                    TuiEntityFixtures.WaitFor(host, () => stub.CountFor("POST", Orders) == 1, "created");
+                    StandingOrderRequest sent = stub.LastBody<StandingOrderRequest>("POST", Orders);
+                    AssertEqual(DutyEnum.Operate, sent.WorkDuty, "duty");
+                    AssertTrue(String.IsNullOrEmpty(sent.WorkEmployee) && String.IsNullOrEmpty(sent.Pipeline), "nobody else is named");
+                }
+            }));
+
             cases.Add(TuiCase.Sync(Suite, "every_minute_is_stopped", "An order for every minute is stopped in the form with the reason and what to do instead", () =>
             {
                 StubHttpHandler stub = TuiStandingFixtures.Server();

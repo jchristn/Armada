@@ -25,6 +25,16 @@ namespace Armada.Tui.Ask
         public string PipelineId { get; set; } = "";
 
         /// <summary>
+        /// The employee that does every mission (emp_ prefix), instead of a pipeline; empty for whoever holds the duty.
+        /// </summary>
+        public string Employee { get; set; } = "";
+
+        /// <summary>
+        /// The duty of every mission, instead of a pipeline, or null for the employee's default one.
+        /// </summary>
+        public Armada.Core.Enums.DutyEnum? Duty { get; set; } = null;
+
+        /// <summary>
         /// Captain target for every mission (null keeps default routing and sends no <c>captainTarget</c>).
         /// </summary>
         public Armada.Core.Models.CaptainTarget? CaptainTarget { get; set; } = null;

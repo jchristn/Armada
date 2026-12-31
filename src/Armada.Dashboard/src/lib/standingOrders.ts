@@ -1,8 +1,9 @@
 import type {
-  NextWake, ScheduleWakeRequest, StandingOrder, StandingOrderDefinition, StandingOrderOrigin, StandingOrderRequest, StandingOrderState, Trigger, Wake, WakeOutcome, WakeSource, WakeState,
+  Duty, NextWake, ScheduleWakeRequest, StandingOrder, StandingOrderDefinition, StandingOrderOrigin, StandingOrderRequest, StandingOrderState, Trigger, Wake, WakeOutcome, WakeSource, WakeState,
 } from 'armada-ai-client/types/models';
 import type { Translate } from './deploymentApprovalLabel';
 import type { DefinitionChange } from './employees';
+import { workChoiceText } from './workChoice';
 
 /** Standing orders and wakes: paths, words, the form and the reasons behind a schedule. No React and no DOM. */
 
@@ -273,6 +274,9 @@ export interface StandingOrderForm {
   action: 'Wake' | 'Dispatch';
   vesselId: string;
   pipeline: string;
+  /** Who does the dispatched work instead of a pipeline; employeeId is the employee that keeps the order. */
+  workEmployee: string;
+  workDuty: Duty | null;
   instructions: string;
   runMissed: boolean;
   start: boolean;
@@ -315,6 +319,8 @@ export function standingOrderForm(order: StandingOrder | null, employeeId = '', 
     action: definition?.action ?? 'Wake',
     vesselId: definition?.vesselId ?? '',
     pipeline: definition?.pipeline ?? '',
+    workEmployee: definition?.workEmployeeId ?? '',
+    workDuty: definition?.workDuty ?? null,
     instructions: definition?.instructions ?? '',
     runMissed: definition?.catchUp === 'RunOnce',
     start: true,
@@ -350,13 +356,13 @@ export function standingOrderBody(form: StandingOrderForm, order: StandingOrder 
     ...(cron
       ? { cronExpression: form.repeat === 'custom' ? form.cronExpression.trim() : writeCron(form.repeat, form.time), timeZone: form.timeZone.trim() || 'UTC' }
       : { minIntervalMinutes: Number(form.minMinutes), maxIntervalMinutes: Number(form.maxMinutes) }),
-    ...(form.action === 'Dispatch' ? { vesselId: form.vesselId, pipeline: form.pipeline, instructions: form.instructions.trim() } : {}),
+    ...(form.action === 'Dispatch' ? { vesselId: form.vesselId, pipeline: form.pipeline, workEmployee: form.workEmployee, ...(form.workDuty ? { workDuty: form.workDuty } : {}), instructions: form.instructions.trim() } : {}),
   };
   return order ? { ...body, reason: form.reason.trim() || null } : { ...body, employeeId: form.employeeId, state: form.start ? 'Active' : 'Draft' };
 }
 
 /** The parts of an order in the words of the screen, empty ones left out. Field names are English: translate with t(). */
-export function orderFields(definition: StandingOrderDefinition, t: Translate, vesselName: (id: string) => string | null | undefined = () => null): { field: string; text: string; long: boolean }[] {
+export function orderFields(definition: StandingOrderDefinition, t: Translate, vesselName: (id: string) => string | null | undefined = () => null, employeeName: (id: string) => string | null | undefined = () => null): { field: string; text: string; long: boolean }[] {
   const dispatch = definition.action === 'Dispatch';
   const rows: { field: string; text: string | null; long?: boolean }[] = [
     { field: 'Title', text: definition.title },
@@ -369,15 +375,16 @@ export function orderFields(definition: StandingOrderDefinition, t: Translate, v
     { field: 'What a wake does', text: dispatch ? t('Sends work to a vessel') : t('Wakes the employee') },
     { field: 'Vessel', text: dispatch && definition.vesselId ? vesselName(definition.vesselId) ?? definition.vesselId : null },
     { field: 'Pipeline', text: dispatch ? definition.pipeline : null },
+    { field: 'Who does the work', text: dispatch ? workChoiceText(t, { pipeline: '', employee: definition.workEmployeeId ?? '', duty: definition.workDuty ?? null }, employeeName) : null },
     { field: 'Instructions', text: dispatch ? definition.instructions : null, long: true },
   ];
   return rows.filter((row) => !!row.text).map((row) => ({ field: row.field, text: row.text as string, long: !!row.long }));
 }
 
 /** What differs between two definitions, for the diff of a revision. */
-export function orderChanges(before: StandingOrderDefinition, after: StandingOrderDefinition, t: Translate, vesselName?: (id: string) => string | null | undefined): DefinitionChange[] {
-  const old = orderFields(before, t, vesselName);
-  const now = orderFields(after, t, vesselName);
+export function orderChanges(before: StandingOrderDefinition, after: StandingOrderDefinition, t: Translate, vesselName?: (id: string) => string | null | undefined, employeeName?: (id: string) => string | null | undefined): DefinitionChange[] {
+  const old = orderFields(before, t, vesselName, employeeName);
+  const now = orderFields(after, t, vesselName, employeeName);
   const fields = [...new Set([...old, ...now].map((row) => row.field))];
   return fields.flatMap((field) => {
     const a = old.find((row) => row.field === field);

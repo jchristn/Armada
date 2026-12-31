@@ -148,7 +148,7 @@ namespace Armada.Tui.Ask
         }
 
         /// <summary>
-        /// MCP <c>dispatch</c> arguments: <c>{ title, vesselId, missions: [{ title, description }], pipelineId?, captainTarget? }</c>.
+        /// MCP <c>dispatch</c> arguments: <c>{ title, vesselId, missions: [{ title, description, employee?, duty? }], pipelineId?, captainTarget? }</c>.
         /// </summary>
         /// <param name="draft">Draft.</param>
         /// <returns>Arguments.</returns>
@@ -165,6 +165,12 @@ namespace Armada.Tui.Ask
                 JsonObject item = new JsonObject();
                 item["title"] = title;
                 item["description"] = description.Length > 0 ? description : title;
+                if (String.IsNullOrEmpty(draft.PipelineId))
+                {
+                    if (!String.IsNullOrEmpty(draft.Employee)) item["employee"] = draft.Employee;
+                    if (draft.Duty.HasValue) item["duty"] = draft.Duty.Value.ToString();
+                }
+
                 missions.Add(item);
             }
 

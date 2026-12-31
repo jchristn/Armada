@@ -85,7 +85,8 @@ namespace Armada.Tui.Screens.Organization
             SelectField<string> intake = fields.Choose("With each delivery", (now.IntakeAction ?? TriggerIntakeActionEnum.CreateObjective).ToString(), fields.Options<TriggerIntakeActionEnum>(TriggerText.Intake));
             SelectField<string> order = fields.Choose("Standing order", now.StandingOrderId, choices.Orders.Select(o => new SelectOption<string>(o.Id, o.Definition.Title, o.EmployeeName ?? "")));
             SelectField<string> employee = fields.Choose("Employee", now.EmployeeId, choices.Employees.Select(e => new SelectOption<string>(e.Id, e.Name, EmployeeLabel.JobTitle(e.Name, e.Title) ?? "")), "The work runs as this employee.");
-            SelectField<string> pipeline = fields.Choose("Pipeline", now.PipelineId, choices.Pipelines.Select(p => new SelectOption<string>(p.Id, p.Name)));
+            WorkerChoice stands = WorkerChoice.Of(now.PipelineId, now.WorkEmployeeId, now.WorkDuty);
+            SelectField<string> worker = fields.Choose("Who does the work", stands.Value, WorkerChoice.Options(_Context.Loc.T, choices.Employees, choices.Pipelines.Select(p => new SelectOption<string>(p.Id, p.Name)), stands), WorkerChoice.Hint);
             SelectField<string> vessel = fields.Choose("Vessel", now.VesselId, new[] { fields.Option("", "None") }.Concat(Vessels(choices)));
             TextAreaField labels = fields.Area("Labels that set a kind or priority (optional)", TriggerText.Labels(now.LabelMappings), 2, "One a line, such as: urgent = Bug, P0");
             MultiSelectField<string> may = fields.ChooseMany("What may the work do without asking?", now.AuthorityKinds.Select(k => k.ToString()),
@@ -116,7 +117,7 @@ namespace Armada.Tui.Screens.Organization
                 intake.Visible = Target() == TriggerTargetKindEnum.IntakeRule;
                 order.Visible = Target() == TriggerTargetKindEnum.StandingOrder;
                 employee.Visible = Target() != TriggerTargetKindEnum.StandingOrder;
-                pipeline.Visible = Target() == TriggerTargetKindEnum.Pipeline;
+                worker.Visible = Target() == TriggerTargetKindEnum.Pipeline;
                 vessel.Visible = Target() == TriggerTargetKindEnum.Pipeline || Target() == TriggerTargetKindEnum.IntakeRule;
                 labels.Visible = Kind() == TriggerKindEnum.GitHub && Target() == TriggerTargetKindEnum.IntakeRule && intake.Value == nameof(TriggerIntakeActionEnum.CreateObjective);
             }
@@ -137,7 +138,8 @@ namespace Armada.Tui.Screens.Organization
                 StandingOrder? wakes = Target() == TriggerTargetKindEnum.StandingOrder ? choices.Orders.Find(o => o.Id == order.Value) : null;
                 if (Target() == TriggerTargetKindEnum.StandingOrder && wakes == null) return "Choose the standing order it wakes.";
                 if (wakes == null && String.IsNullOrEmpty(employee.Value)) return "Choose an employee.";
-                if (Target() == TriggerTargetKindEnum.Pipeline && (String.IsNullOrEmpty(pipeline.Value) || String.IsNullOrEmpty(vessel.Value))) return "Choose the pipeline and the vessel it runs on.";
+                if (Target() == TriggerTargetKindEnum.Pipeline && (String.IsNullOrEmpty(worker.Value) || String.IsNullOrEmpty(vessel.Value))) return "Choose who does the work and the vessel.";
+                WorkerChoice does = WorkerChoice.Read(worker.Visible ? worker.Value : "");
                 TriggerIntakeActionEnum takes = Enum.Parse<TriggerIntakeActionEnum>(intake.Value ?? nameof(TriggerIntakeActionEnum.CreateObjective));
                 if (intake.Visible && takes == TriggerIntakeActionEnum.CreateObjective && Kind() != TriggerKindEnum.GitHub) return "Only GitHub sends issues. Choose what else it does with a delivery.";
                 List<TriggerLabelMapping> mappings = TriggerText.ParseLabels(labels.Visible ? labels.Value : "", out string? wrong);
@@ -151,7 +153,9 @@ namespace Armada.Tui.Screens.Organization
                     TargetKind = Target(),
                     Employee = wakes?.EmployeeId ?? employee.Value,
                     StandingOrderId = wakes?.Id,
-                    Pipeline = pipeline.Visible ? pipeline.Value : null,
+                    Pipeline = worker.Visible ? does.Pipeline : null,
+                    WorkEmployee = worker.Visible ? does.Employee : null,
+                    WorkDuty = does.Duty,
                     VesselId = vessel.Visible ? vessel.Value : null,
                     IntakeAction = intake.Visible ? takes : null,
                     AuthorityKinds = may.Values.Select(Enum.Parse<AuthorityKindEnum>).ToList(),
@@ -347,7 +351,8 @@ namespace Armada.Tui.Screens.Organization
             Line(text, "When", T(TriggerText.Kind(kind)) + ": " + what + (String.IsNullOrEmpty(where) ? "" : " (" + where + ")"));
             string does = T(TriggerText.Target(request.TargetKind!.Value));
             if (request.StandingOrderId != null) does += ": " + choices.Orders.Find(o => o.Id == request.StandingOrderId)?.Definition.Title;
-            if (request.Pipeline != null) does += ": " + choices.Pipelines.Find(p => p.Id == request.Pipeline)?.Name + ", " + choices.Vessels.Find(v => v.Id == request.VesselId)?.Name;
+            if (request.TargetKind == TriggerTargetKindEnum.Pipeline)
+                does += ": " + WorkerChoice.Of(choices.Pipelines.Find(p => p.Id == request.Pipeline)?.Name, request.WorkEmployee, request.WorkDuty).Text(T, id => choices.Employees.Find(e => e.Id == id)?.Name) + ", " + choices.Vessels.Find(v => v.Id == request.VesselId)?.Name;
             if (request.IntakeAction != null) does += ": " + T(TriggerText.Intake(request.IntakeAction.Value));
             Line(text, "Does", does);
             Line(text, "As", choices.Employees.Find(e => e.Id == request.Employee)?.Name ?? _Context.Names.Employee(request.Employee));

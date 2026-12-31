@@ -74,6 +74,16 @@ namespace Armada.Core.Models
         public string? Pipeline { get; set; } = null;
 
         /// <summary>
+        /// Employee that does the work of a Dispatch order, by name, instead of a pipeline.
+        /// </summary>
+        public string? WorkEmployee { get; set; } = null;
+
+        /// <summary>
+        /// Duty of the work of a Dispatch order.
+        /// </summary>
+        public DutyEnum? WorkDuty { get; set; } = null;
+
+        /// <summary>
         /// Instructions for the turn or the work.
         /// </summary>
         public string? Instructions { get; set; } = null;

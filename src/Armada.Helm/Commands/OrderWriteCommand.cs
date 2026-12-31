@@ -36,7 +36,7 @@ namespace Armada.Helm.Commands
             {
                 EmployeeId = settings.Employee, Objective = settings.Objective, Title = settings.Title, Healthy = settings.Healthy, MayDo = settings.MayDo, EscalateTo = settings.EscalateTo,
                 MinIntervalMinutes = settings.MinMinutes, MaxIntervalMinutes = settings.MaxMinutes, CronExpression = settings.Cron, TimeZone = settings.TimeZone,
-                VesselId = settings.Vessel, Pipeline = settings.Pipeline, Instructions = settings.Instructions, Reason = settings.Reason
+                VesselId = settings.Vessel, Pipeline = settings.Pipeline, WorkEmployee = settings.WorkEmployee, WorkDuty = settings.WorkDuty, Instructions = settings.Instructions, Reason = settings.Reason
             };
             if (!String.IsNullOrWhiteSpace(settings.Cron)) request.Schedule = StandingOrderScheduleEnum.Cron;
             if (!String.IsNullOrWhiteSpace(settings.Vessel)) request.Action = StandingOrderActionEnum.Dispatch;

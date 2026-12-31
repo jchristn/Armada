@@ -20775,7 +20775,15 @@
     "New Folder Here": "Nuova cartella qui",
     "New Conversation Here": "Nuova conversazione qui",
     "Move to Folder": "Sposta in una cartella",
-    "Take Out of Folder": "Togli dalla cartella"
+    "Take Out of Folder": "Togli dalla cartella",
+    "Who does the work (optional)": "Chi svolge il lavoro (facoltativo)",
+    "Choose who does the work and the vessel.": "Scegli chi svolge il lavoro e il repository.",
+    "Whoever holds the duty": "Chiunque abbia la mansione",
+    "Dispatch work": "Invia lavoro",
+    "An employee or a duty does the work in one stage. Only a pipeline adds stages, such as a review.": "Un dipendente o una mansione svolge il lavoro in una sola fase. Solo una pipeline aggiunge fasi, come una revisione.",
+    "The default pipeline of the vessel": "La pipeline predefinita del repository",
+    "The employee, the duty or the pipeline that does the missions. Vessel default uses the pipeline set on the vessel or fleet.": "Il dipendente, la mansione o la pipeline che svolge le missioni. Predefinito del repository usa la pipeline impostata sul repository o sulla flotta.",
+    "With a duty and no employee, whoever holds the duty does the work and the default pipeline still reviews it. An employee works alone. A pipeline of several stages ignores both.": "Con una mansione e senza dipendente, svolge il lavoro chiunque abbia la mansione e la pipeline predefinita lo revisiona comunque. Un dipendente lavora da solo. Una pipeline a più fasi ignora entrambi."
   },
   "sections": {}
 }

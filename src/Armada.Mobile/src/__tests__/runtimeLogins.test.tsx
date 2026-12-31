@@ -350,6 +350,25 @@ describe('captain target picker', () => {
     }));
   });
 
+  it('Ask /dispatch names the employee or the duty that does the work', async () => {
+    api.listVessels.mockResolvedValue(page([{ id: 'vsl_1', name: 'api' } as never]));
+    api.listPipelines.mockResolvedValue(page([{ id: 'ppl_1', name: 'Reviewed' } as never]));
+    api.enumerateEmployees.mockResolvedValue(page([{ id: 'emp_ops', name: 'DevOps Engineer', active: true, status: 'Active', duties: ['Operate'] } as never]));
+    const onSubmit = jest.fn();
+    await renderScreen(<AskDispatchForm busy={false} onSubmit={onSubmit} onCancel={() => undefined} />);
+    await fireEvent.changeText(await screen.findByTestId('dispatch-mission-0-title'), 'Push the image');
+    await fireEvent.press(screen.getByTestId('dispatch-pipeline'));
+    await fireEvent.press(await screen.findByTestId('dispatch-pipeline-option-employee:emp_ops'));
+    await fireEvent.press(screen.getByTestId('dispatch-submit'));
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ vesselId: 'vsl_1', missions: [{ title: 'Push the image', employee: 'emp_ops' }] });
+    expect(onSubmit.mock.calls[0][0].pipelineId).toBeUndefined();
+    await fireEvent.press(screen.getByTestId('dispatch-pipeline'));
+    await fireEvent.press(await screen.findByTestId('dispatch-pipeline-option-duty:Operate'));
+    await fireEvent.press(screen.getByTestId('dispatch-submit'));
+    expect(onSubmit.mock.calls[1][0].missions[0]).toMatchObject({ duty: 'Operate' });
+    expect(onSubmit.mock.calls[1][0].missions[0].employee).toBeUndefined();
+  });
+
   it('Create Voyage sends the voyage-wide choice as an all-steps assignment and a mission\'s own target', async () => {
     api.listVessels.mockResolvedValue(page([{ id: 'vsl_1', name: 'api' } as never]));
     api.listPipelines.mockResolvedValue(page([]));

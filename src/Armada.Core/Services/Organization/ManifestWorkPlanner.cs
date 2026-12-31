@@ -99,6 +99,8 @@ namespace Armada.Core.Services.Organization
                     Action = definition.Action == StandingOrderActionEnum.Wake ? null : definition.Action,
                     Vessel = definition.VesselId == null ? null : VesselOf(definition.VesselId, context)?.Name ?? definition.VesselId,
                     Pipeline = definition.Pipeline == null ? null : context.ScopeName(new AuthorityScope(AuthorityScopeKindEnum.Pipeline, definition.Pipeline)),
+                    WorkEmployee = WorkerName(definition, context),
+                    WorkDuty = definition.WorkDuty,
                     Instructions = definition.Instructions,
                     CatchUp = definition.CatchUp == WakeCatchUpEnum.Skip ? null : definition.CatchUp,
                     // A paused order does not start by itself where the file is applied.
@@ -155,12 +157,24 @@ namespace Armada.Core.Services.Organization
                 Action = wanted.Action,
                 VesselId = Written(document, path, "vessel", VesselOf(wanted.Vessel, context)?.Id),
                 Pipeline = Written(document, path, "pipeline", wanted.Pipeline),
+                WorkEmployee = Written(document, path, "workEmployee", wanted.WorkEmployee),
+                WorkDuty = wanted.WorkDuty,
                 Instructions = Written(document, path, "instructions", wanted.Instructions),
                 CatchUp = wanted.CatchUp,
                 State = current == null ? wanted.State : null
             };
             StandingOrderDefinition before = current?.Definition ?? new StandingOrderDefinition();
-            StandingOrderDefinition after = StandingOrderService.Apply(before.Clone(), request);
+            StandingOrderDefinition after;
+            try
+            {
+                after = StandingOrderService.Apply(before.Clone(), request);
+            }
+            catch (ArgumentException ex)
+            {
+                document.Error(path, ex.Message);
+                return;
+            }
+
             ManifestStep step = Step(ManifestStepKindEnum.SetStandingOrder, entry, existing, document.LineOf(path));
             string field = "standingOrders." + wanted.Title;
             if (current == null) step.Changes.Add(new ManifestFieldChange { Field = field, After = after.Objective });
@@ -179,6 +193,8 @@ namespace Armada.Core.Services.Organization
                 Differ(step, field + ".action", before.Action.ToString(), after.Action.ToString());
                 Differ(step, field + ".vessel", VesselOf(before.VesselId, context)?.Name ?? before.VesselId, VesselOf(after.VesselId, context)?.Name ?? after.VesselId);
                 Differ(step, field + ".pipeline", before.Pipeline, after.Pipeline);
+                Differ(step, field + ".workEmployee", WorkerName(before, context), WorkerName(after, context));
+                Differ(step, field + ".workDuty", before.WorkDuty?.ToString(), after.WorkDuty?.ToString());
                 Differ(step, field + ".instructions", before.Instructions, after.Instructions);
                 Differ(step, field + ".catchUp", before.CatchUp.ToString(), after.CatchUp.ToString());
                 if (step.Changes.Count == 0) return;
@@ -195,6 +211,11 @@ namespace Armada.Core.Services.Organization
             }
 
             steps.Add(new ManifestPlannedStep(step, entry) { Order = request, OrderId = current?.Id });
+        }
+
+        private static string? WorkerName(StandingOrderDefinition definition, ManifestContext context)
+        {
+            return definition.WorkEmployeeId == null ? null : context.Employee(definition.WorkEmployeeId)?.Name ?? definition.WorkEmployeeId;
         }
 
         private static void PlanEnvelope(ManifestDocument document, ManifestEmployee entry, Employee? existing, string path, ManifestEnvelope wanted, List<EmployeeEnvelope> held, List<ManifestPlannedStep> steps)

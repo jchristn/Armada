@@ -380,6 +380,21 @@ namespace Test.Shared.Suites.Services
             AssertEqual("Build Standard 4", written.Envelopes.Single().Duty + " " + written.Envelopes.Single().Tier + " " + written.Envelopes.Single().MaxFiles);
             AssertEqual(0, (await manifests.PreviewAsync(person, new ManifestApplyRequest { Manifest = export.Text }, ct)).Steps.Count(s => s.Kind == ManifestStepKindEnum.SetStandingOrder || s.Kind == ManifestStepKindEnum.SetEnvelope), "an export applies to nothing");
 
+            // An order that dispatches says who does the work, by name.
+            Vessel images = await fx.Db.Vessels.CreateAsync(new Vessel("images", "https://example.invalid/images.git") { TenantId = fx.Director.TenantId, UserId = person.UserId }, ct);
+            string dispatches = _Head + "employees:\n  - name: " + JsonSerializer.Serialize(name) + "\n    standingOrders:\n      - title: Images\n        objective: Build the image\n        action: Dispatch\n        vessel: images\n        workEmployee: "
+                + JsonSerializer.Serialize(fx.Builder.Name) + "\n        workDuty: General\n";
+            ManifestApply third = await manifests.ApplyAsync(person, new ManifestApplyRequest { Manifest = dispatches }, ct);
+            AssertEqual("SetStandingOrder Applied", String.Join(",", third.Steps.Select(s => s.Kind + " " + s.Outcome)), String.Join(" | ", third.Steps.Select(s => s.Message)));
+            StandingOrder imageOrder = await rig.ReadAsync(new StandingOrder { Id = third.Steps[0].Inverse!.ItemId! });
+            AssertEqual(fx.Builder.Id, imageOrder.Definition.WorkEmployeeId);
+            AssertEqual(DutyEnum.General, imageOrder.Definition.WorkDuty);
+            AssertEqual(images.Id, imageOrder.Definition.VesselId);
+            ManifestExport worked = await manifests.ExportAsync(person, new ManifestExportRequest { RootEmployeeId = fx.Director.Id }, ct);
+            ManifestStandingOrder exported = ManifestYamlReader.Read(worked.Text).Manifest!.Employees.Single(e => e.Name == name).StandingOrders.Single(o => o.Title == "Images");
+            AssertEqual(fx.Builder.Name + " General", exported.WorkEmployee + " " + exported.WorkDuty);
+            AssertEqual(0, (await manifests.PreviewAsync(person, new ManifestApplyRequest { Manifest = dispatches }, ct)).Steps.Count, "applied twice is applied once");
+
             string more = text.Replace("minIntervalMinutes: 30", "healthy: The build passed", StringComparison.Ordinal).Replace("maxFiles: 4", "maxSteps: 9", StringComparison.Ordinal);
             ManifestApply second = await manifests.ApplyAsync(person, new ManifestApplyRequest { Manifest = more }, ct);
             order = await rig.ReadAsync(order);

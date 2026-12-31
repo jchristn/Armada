@@ -17,6 +17,16 @@ namespace Test.Shared.Suites.Tui.Bodies
         /// </summary>
         public string? Description { get; set; } = null;
 
+        /// <summary>
+        /// Who does it.
+        /// </summary>
+        public string? Employee { get; set; } = null;
+
+        /// <summary>
+        /// Its duty.
+        /// </summary>
+        public string? Duty { get; set; } = null;
+
         #endregion
     }
 }

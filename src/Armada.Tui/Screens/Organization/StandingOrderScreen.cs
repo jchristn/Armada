@@ -177,9 +177,10 @@ namespace Armada.Tui.Screens.Organization
             if (!String.IsNullOrEmpty(asked.EscalateTo)) Overview.Row("When it comes to you", asked.EscalateTo);
             if (asked.Action == StandingOrderActionEnum.Dispatch)
             {
-                Overview.Row("What happens", T("A pipeline runs on a vessel"));
+                Overview.Row("What happens", T("Sends work to a vessel"));
                 if (!String.IsNullOrEmpty(asked.VesselId)) Overview.Link("Vessel", asked.VesselId, () => Context.Navigate("/vessels/" + Uri.EscapeDataString(asked.VesselId)));
-                Overview.Row("Pipeline", String.IsNullOrEmpty(asked.Pipeline) ? T("The vessel's own") : asked.Pipeline);
+                string worker = WorkerChoice.Of(asked.Pipeline, asked.WorkEmployeeId, asked.WorkDuty).Text(T, Context.Names.Employee);
+                Overview.Row(String.IsNullOrEmpty(asked.Pipeline) ? "Who does the work" : "Pipeline", worker.Length == 0 ? T("The default pipeline of the vessel") : worker);
                 if (!String.IsNullOrEmpty(asked.Instructions)) Overview.Row("Instructions", asked.Instructions);
             }
 

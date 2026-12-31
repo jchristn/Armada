@@ -26,6 +26,9 @@ namespace Test.Shared.Suites.Services
         private const string SuiteId = "Services.FleetActionBuiltIns";
         private const int RunWaitMs = 60000;
 
+        // Of the definitions as released, compared with the catalog of the commit before the duties.
+        private const string _PreviousVersionsHash = "0B8267272F65FD78DB6A9C86DC315B5C107835C0EB0EBDA4687CA05322760B0F";
+
         #endregion
 
         #region Public-Methods
@@ -92,8 +95,8 @@ namespace Test.Shared.Suites.Services
                 foreach (string key in new[] { FleetActionSeedService.FastForwardKey, FleetActionSeedService.PruneMergedBranchesKey })
                     await CreateRowAsync(h, current.Single(a => a.BuiltInKey == key)).ConfigureAwait(false);
                 FleetAction build = await CreateRowAsync(h, previous.Single(a => a.BuiltInKey == FleetActionSeedService.BuildKey)).ConfigureAwait(false);
-                FleetAction updateDeps = await CreateRowAsync(h, previous.Single(a => a.BuiltInKey == FleetActionSeedService.UpdateDependenciesKey)).ConfigureAwait(false);
-                FleetAction addTests = await CreateRowAsync(h, previous.Single(a => a.BuiltInKey == FleetActionSeedService.AddTestProjectKey)).ConfigureAwait(false);
+                FleetAction updateDeps = await CreateRowAsync(h, previous.First(a => a.BuiltInKey == FleetActionSeedService.UpdateDependenciesKey)).ConfigureAwait(false);
+                FleetAction addTests = await CreateRowAsync(h, previous.First(a => a.BuiltInKey == FleetActionSeedService.AddTestProjectKey)).ConfigureAwait(false);
 
                 // The tenant edited one and deleted another.
                 await h.Service.UpdateActionAsync(h.Admin, updateDeps.Id, new FleetActionUpsertRequest { Description = "our own wording" }).ConfigureAwait(false);
@@ -112,9 +115,109 @@ namespace Test.Shared.Suites.Services
 
                 FleetAction deleted = (await h.Db.Driver.FleetActions.ReadAsync(Constants.DefaultTenantId, addTests.Id).ConfigureAwait(false))!;
                 AssertFalse(deleted.Active, "a deleted built-in stays deleted");
-                AssertTrue(FleetActionSeedService.MatchesDefinition(deleted, previous.Single(a => a.BuiltInKey == FleetActionSeedService.AddTestProjectKey)), "a deleted built-in is not upgraded");
+                AssertTrue(FleetActionSeedService.MatchesDefinition(deleted, previous.First(a => a.BuiltInKey == FleetActionSeedService.AddTestProjectKey)), "a deleted built-in is not upgraded");
 
                 AssertEqual(0, await new FleetActionSeedService(h.Db.Driver, h.Logging).SeedTenantAsync(Constants.DefaultTenantId).ConfigureAwait(false), "seeding again creates nothing");
+            }));
+
+            cases.Add(Case("built_in_duties", "Every built-in Mission action names its duty, no Command action has one, and the prompts fit the duty", TestTags.Positive, () =>
+            {
+                Dictionary<string, DutyEnum> expected = new Dictionary<string, DutyEnum>
+                {
+                    [FleetActionSeedService.ImproveCoverageKey] = DutyEnum.Test,
+                    [FleetActionSeedService.AddTestProjectKey] = DutyEnum.Test,
+                    [FleetActionSeedService.FixLintKey] = DutyEnum.Lint,
+                    [FleetActionSeedService.CleanlinessReviewKey] = DutyEnum.Lint,
+                    [FleetActionSeedService.SyncDocsKey] = DutyEnum.Document,
+                    [FleetActionSeedService.SecurityReviewKey] = DutyEnum.SecurityReview,
+                    [FleetActionSeedService.StandardizeFilesKey] = DutyEnum.Build,
+                    [FleetActionSeedService.PerformanceReviewKey] = DutyEnum.Build,
+                    [FleetActionSeedService.ApplyPerformanceFixesKey] = DutyEnum.Build,
+                    [FleetActionSeedService.FixFailingTestsKey] = DutyEnum.Build,
+                    [FleetActionSeedService.FixVulnerabilitiesKey] = DutyEnum.Build,
+                    [FleetActionSeedService.UpdateDependenciesKey] = DutyEnum.Build,
+                    [FleetActionSeedService.UpdatePackageKey] = DutyEnum.Build,
+                    [FleetActionSeedService.RemoveDeadCodeKey] = DutyEnum.Build,
+                    [FleetActionSeedService.UpgradeRuntimeKey] = DutyEnum.Build
+                };
+                foreach (bool windows in new[] { false, true })
+                {
+                    List<FleetAction> actions = FleetActionBuiltInCatalog.Build(windows);
+                    foreach (FleetAction action in actions.Where(a => a.Kind == FleetActionKindEnum.Mission)) AssertEqual(expected[action.BuiltInKey!], action.Duty, action.BuiltInKey);
+                    AssertEqual(expected.Count, actions.Count(a => a.Duty.HasValue), "and no Command action has a duty");
+                    foreach (FleetAction action in actions)
+                        AssertTrue(action.EmployeeId == null && action.EmployeeName == null, action.BuiltInKey + " pins nobody: whoever holds the duty does it");
+                    foreach (string key in new[] { FleetActionSeedService.ImproveCoverageKey, FleetActionSeedService.AddTestProjectKey })
+                        AssertContains("Do not change production code. ", actions.Single(a => a.BuiltInKey == key).PromptTemplate!, key + " says what a Test stage may change");
+                    foreach (string key in new[] { FleetActionSeedService.CleanlinessReviewKey, FleetActionSeedService.SecurityReviewKey })
+                    {
+                        FleetAction report = actions.Single(a => a.BuiltInKey == key);
+                        AssertEqual(MissionModeEnum.Audit, report.MissionMode, key);
+                        AssertContains("under the sections the Output Contract asks for", report.PromptTemplate!, key + " leaves the headings to the duty");
+                    }
+                }
+            }));
+
+            cases.Add(Case("previous_versions_pinned", "The definitions that a tenant's rows are recognized by never change", TestTags.Reliability, () =>
+            {
+                foreach (bool windows in new[] { false, true })
+                    AssertEqual(_PreviousVersionsHash, VersionsHash(windows), "a changed text of an earlier version leaves the rows of tenants without the upgrade: write the text of today into PreviousVersions instead");
+            }));
+
+            cases.Add(CaseAsync("duties_reach_unedited_rows", "A tenant seeded before the duties gets them on the rows nobody edited; edited rows and a person's own actions stay", TestTags.Positive, async () =>
+            {
+                using FleetActionTestHarness h = await FleetActionTestHarness.CreateAsync().ConfigureAwait(false);
+                await new EmployeeSeedService(h.Db.Driver, new EmployeeService(h.Db.Driver, new OrganizationTreeService(h.Db.Driver)), h.Logging).SeedTenantAsync(Constants.DefaultTenantId).ConfigureAwait(false);
+                bool windows = OperatingSystem.IsWindows();
+                List<FleetAction> current = FleetActionSeedService.BuildDefaults(windows);
+                Dictionary<string, FleetAction> rows = new Dictionary<string, FleetAction>();
+                foreach (FleetAction shipped in current.Where(a => a.Kind == FleetActionKindEnum.Mission))
+                    rows[shipped.BuiltInKey!] = await CreateRowAsync(h, FleetActionBuiltInCatalog.PreviousVersions(windows).Last(a => a.BuiltInKey == shipped.BuiltInKey)).ConfigureAwait(false);
+                AssertTrue(rows.Values.All(r => r.Duty == null), "no row has a duty yet");
+
+                // Edits of a person: the text of one, the employee of another, the duty of a third.
+                await h.Service.UpdateActionAsync(h.Admin, rows[FleetActionSeedService.ImproveCoverageKey].Id, new FleetActionUpsertRequest { PromptTemplate = "Cover the parser." }).ConfigureAwait(false);
+                await h.Service.UpdateActionAsync(h.Admin, rows[FleetActionSeedService.SyncDocsKey].Id, new FleetActionUpsertRequest { Employee = BuiltInEmployeeNames.SoftwareEngineer }).ConfigureAwait(false);
+                await h.Service.UpdateActionAsync(h.Admin, rows[FleetActionSeedService.FixLintKey].Id, new FleetActionUpsertRequest { Duty = DutyEnum.Build }).ConfigureAwait(false);
+                FleetAction own = await h.Service.CreateActionAsync(h.Admin, new FleetActionUpsertRequest { Name = "Update PolyPrompt", Kind = FleetActionKindEnum.Mission, PromptTemplate = "Update PolyPrompt." }).ConfigureAwait(false);
+
+                await new FleetActionSeedService(h.Db.Driver, h.Logging).SeedTenantAsync(Constants.DefaultTenantId).ConfigureAwait(false);
+                foreach (KeyValuePair<string, FleetAction> row in rows)
+                {
+                    FleetAction stored = (await h.Db.Driver.FleetActions.ReadAsync(Constants.DefaultTenantId, row.Value.Id).ConfigureAwait(false))!;
+                    if (row.Key == FleetActionSeedService.ImproveCoverageKey)
+                    {
+                        AssertEqual("Cover the parser.", stored.PromptTemplate);
+                        AssertNull(stored.Duty, "a customized row gets no duty");
+                    }
+                    else if (row.Key == FleetActionSeedService.SyncDocsKey) AssertEqual(BuiltInEmployeeNames.SoftwareEngineer, stored.EmployeeName, "a chosen employee stays");
+                    else if (row.Key == FleetActionSeedService.FixLintKey) AssertEqual(DutyEnum.Build, stored.Duty, "a chosen duty stays");
+                    else AssertTrue(FleetActionSeedService.MatchesDefinition(stored, current.Single(a => a.BuiltInKey == row.Key)), row.Key + " takes the current definition");
+                }
+
+                FleetAction kept = (await h.Db.Driver.FleetActions.ReadAsync(Constants.DefaultTenantId, own.Id).ConfigureAwait(false))!;
+                AssertNull(kept.Duty, "a person's own action");
+                AssertNull(kept.EmployeeId);
+                AssertEqual("Update PolyPrompt.", kept.PromptTemplate);
+            }));
+
+            cases.Add(CaseAsync("duty_without_employee", "A duty alone pins nobody, a form that sends an empty employee keeps the duty, and a duty nobody holds is refused", TestTags.Positive, async () =>
+            {
+                using FleetActionTestHarness h = await FleetActionTestHarness.CreateAsync().ConfigureAwait(false);
+                await new EmployeeSeedService(h.Db.Driver, new EmployeeService(h.Db.Driver, new OrganizationTreeService(h.Db.Driver)), h.Logging).SeedTenantAsync(Constants.DefaultTenantId).ConfigureAwait(false);
+                await new FleetActionSeedService(h.Db.Driver, h.Logging).SeedTenantAsync(Constants.DefaultTenantId).ConfigureAwait(false);
+                FleetAction action = await h.Service.CreateActionAsync(h.Admin, new FleetActionUpsertRequest { Name = "Images", Kind = FleetActionKindEnum.Mission, PromptTemplate = "Build the image.", Duty = DutyEnum.Operate }).ConfigureAwait(false);
+                AssertEqual(DutyEnum.Operate, action.Duty);
+                AssertNull(action.EmployeeId, "whoever holds the duty when a run starts");
+                FleetAction builtIn = (await h.Db.Driver.FleetActions.ReadByBuiltInKeyAsync(Constants.DefaultTenantId, FleetActionSeedService.SyncDocsKey).ConfigureAwait(false))!;
+                FleetAction saved = await h.Service.UpdateActionAsync(h.Admin, builtIn.Id, new FleetActionUpsertRequest { Description = "Ours", Employee = "" }).ConfigureAwait(false);
+                AssertEqual(DutyEnum.Document, saved.Duty, "an earlier form does not wipe the duty");
+                FleetAction pinned = await h.Service.UpdateActionAsync(h.Admin, builtIn.Id, new FleetActionUpsertRequest { Employee = BuiltInEmployeeNames.TechnicalWriter, Duty = DutyEnum.Document }).ConfigureAwait(false);
+                AssertEqual(BuiltInEmployeeNames.TechnicalWriter, pinned.EmployeeName);
+                Employee release = (await h.Db.Driver.Employees.ReadByNameAsync(Constants.DefaultTenantId, BuiltInEmployeeNames.ReleaseEngineer).ConfigureAwait(false))!;
+                release.Status = EmployeeStatusEnum.Retired;
+                await EmployeeStore.UpdateAsync(h.Db.Driver.Employees, release, System.Threading.CancellationToken.None).ConfigureAwait(false);
+                await AssertThrowsAsync<ArgumentException>(async () => await h.Service.UpdateActionAsync(h.Admin, action.Id, new FleetActionUpsertRequest { Duty = DutyEnum.Release }).ConfigureAwait(false)).ConfigureAwait(false);
             }));
 
             cases.Add(CaseAsync("applicability_skips_mission_targets", "Update a specific dependency dispatches only to vessels whose manifests mention the package", TestTags.Positive, async () =>
@@ -379,6 +482,21 @@ namespace Test.Shared.Suites.Services
                 Arguments = new List<string> { "add", name }
             }).ConfigureAwait(false);
             if (result.ExitCode != 0) throw new InvalidOperationException("git add failed: " + result.StandardError);
+        }
+
+        private static string VersionsHash(bool windows)
+        {
+            string text = String.Join("\n", FleetActionBuiltInCatalog.PreviousVersions(windows).Select(a => String.Join("|", a.BuiltInKey, a.Name, a.Description, a.Kind, a.CommandText, a.CommandWindows, a.PromptTemplate, a.MissionMode, a.Duty?.ToString() ?? "none")));
+            return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(text)));
+        }
+
+        private static TestCaseDescriptor Case(string caseId, string displayName, string tag, Action body)
+        {
+            return CaseAsync(caseId, displayName, tag, () =>
+            {
+                body();
+                return Task.CompletedTask;
+            });
         }
 
         private static TestCaseDescriptor CaseAsync(string caseId, string displayName, string tag, Func<Task> body)

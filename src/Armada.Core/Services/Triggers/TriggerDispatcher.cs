@@ -332,9 +332,23 @@ namespace Armada.Core.Services.Triggers
             string description = TriggerDigest.Render(trigger, fires, deliveries);
             string? pipelineId = trigger.PipelineId != null && trigger.PipelineId.StartsWith("ppl_", StringComparison.Ordinal) ? trigger.PipelineId : null;
             string? pipelineName = pipelineId == null ? trigger.PipelineId : null;
+            string? worker = trigger.WorkEmployeeId;
+            DutyEnum? duty = trigger.WorkDuty;
+            if (worker != null || duty.HasValue)
+            {
+                try
+                {
+                    await DispatchWorker.CheckAsync(_Database, trigger.TenantId, user.Id, employee.Id, worker, duty, token).ConfigureAwait(false);
+                }
+                catch (ArgumentException ex)
+                {
+                    return new StartOutcome(TriggerFireResultEnum.Failed, "The work was not dispatched: " + ex.Message, null, null);
+                }
+            }
+
             if (Authority != null)
             {
-                string json = JsonSerializer.Serialize(new { title, vesselId = trigger.VesselId, pipelineId, pipeline = pipelineName, missions = new[] { new { title, description } } }, _Json);
+                string json = JsonSerializer.Serialize(new { title, vesselId = trigger.VesselId, pipelineId, pipeline = pipelineName, missions = new[] { new { title, description, employee = worker, duty = duty?.ToString() } } }, _Json);
                 AuthorityDecision decision = await Authority.EvaluateAsync(caller, AuthorityAct.ForTool("dispatch", json), token).ConfigureAwait(false);
                 if (!decision.IsAllowed) return new StartOutcome(TriggerFireResultEnum.Failed, "The trigger's authority does not cover the dispatch. " + decision.Message, null, null);
                 if (decision.ItemIds.Count > 0) AgentActScope.Allowed(decision.ItemIds[0]);
@@ -350,19 +364,19 @@ namespace Armada.Core.Services.Triggers
                     VesselId = trigger.VesselId,
                     PipelineId = pipelineId,
                     PipelineName = pipelineName,
-                    Missions = new List<MissionDescription> { new MissionDescription { Title = title, Description = description } }
+                    Missions = new List<MissionDescription> { new MissionDescription { Title = title, Description = description, Employee = worker, Duty = duty } }
                 }, token).ConfigureAwait(false);
                 return new StartOutcome(TriggerFireResultEnum.Started, "Dispatched.", TriggerStartKindEnum.Voyage, voyage.Id);
             }
             catch (Exception ex) when (ex is ArgumentException || ex is KeyNotFoundException || ex is InvalidOperationException)
             {
-                return new StartOutcome(ex is FrozenException || ex is GuardTrippedException ? TriggerFireResultEnum.Skipped : TriggerFireResultEnum.Failed, "The pipeline was not dispatched: " + ex.Message, null, null);
+                return new StartOutcome(ex is FrozenException || ex is GuardTrippedException ? TriggerFireResultEnum.Skipped : TriggerFireResultEnum.Failed, "The work was not dispatched: " + ex.Message, null, null);
             }
             catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
             {
                 // The voyage may exist, so the dispatch is not tried again.
                 _Logging?.Warn(_Header + "dispatching for " + trigger.Id + " failed: " + ex.Message);
-                return new StartOutcome(TriggerFireResultEnum.Failed, "Dispatching the pipeline failed. Check whether a voyage was started: " + ex.Message, null, null);
+                return new StartOutcome(TriggerFireResultEnum.Failed, "Dispatching the work failed. Check whether a voyage was started: " + ex.Message, null, null);
             }
         }
 

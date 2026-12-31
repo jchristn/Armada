@@ -49,6 +49,15 @@ namespace Armada.Core.Models
         public bool PipelineIsDefault { get; set; } = false;
 
         /// <summary>
+        /// Whether a mission that asks for a duty and names no employee keeps the review of the vessel's or fleet's default pipeline
+        /// (<see cref="DutyDefinition.KeepsDefaultReview"/>). Build work then runs the whole default pipeline, and other work runs as one
+        /// stage followed by the pipeline's review stages. Set by fleet actions. Everywhere else a duty is an explicit choice that skips the
+        /// default pipeline.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public bool KeepDefaultReview { get; set; } = false;
+
+        /// <summary>
         /// Whether the routing check leaves these missions alone, as it does for the updates of a propagation. A request never carries it.
         /// </summary>
         [System.Text.Json.Serialization.JsonIgnore]

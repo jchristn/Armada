@@ -79,6 +79,16 @@ namespace Armada.Core.Models
         public string? Pipeline { get; set; } = null;
 
         /// <summary>
+        /// The employee that does the work of a Dispatch order (emp_ prefix), instead of a pipeline. The order's own employee dispatches it.
+        /// </summary>
+        public string? WorkEmployeeId { get; set; } = null;
+
+        /// <summary>
+        /// The duty of the work of a Dispatch order. With no <see cref="WorkEmployeeId"/>, whoever holds the duty does it.
+        /// </summary>
+        public DutyEnum? WorkDuty { get; set; } = null;
+
+        /// <summary>
         /// What a Dispatch order's mission is told to do. Null uses the objective.
         /// </summary>
         public string? Instructions { get; set; } = null;

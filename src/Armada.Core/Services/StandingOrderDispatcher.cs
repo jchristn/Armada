@@ -12,7 +12,7 @@ namespace Armada.Core.Services
     using Armada.Core.Services.Interfaces;
 
     /// <summary>
-    /// The Dispatch action of a standing order: a voyage on the order's vessel and pipeline, decided as a call of dispatch by its
+    /// The Dispatch action of a standing order: a voyage on the order's vessel, for its pipeline or for the employee or duty it names, decided as a call of dispatch by its
     /// employee with the same arguments would be, on behalf of the person who requested the order.
     /// </summary>
     public sealed class StandingOrderDispatcher
@@ -74,12 +74,26 @@ namespace Armada.Core.Services
             MissionDescription mission = new MissionDescription
             {
                 Title = definition.Title,
-                Description = definition.Instructions ?? definition.Objective
+                Description = definition.Instructions ?? definition.Objective,
+                Employee = definition.WorkEmployeeId,
+                Duty = definition.WorkDuty
             };
+            if (mission.Employee != null || mission.Duty.HasValue)
+            {
+                try
+                {
+                    await DispatchWorker.CheckAsync(_Database, order.TenantId, order.RequestedByUserId, order.EmployeeId, mission.Employee, mission.Duty, token).ConfigureAwait(false);
+                }
+                catch (ArgumentException ex)
+                {
+                    return StandingOrderDispatchResult.Refused("The work could not be dispatched: " + ex.Message);
+                }
+            }
+
             string json = JsonSerializer.Serialize(new
             {
                 title = definition.Title, vesselId = definition.VesselId, pipelineId, pipeline = pipelineName,
-                missions = new[] { new { title = mission.Title, description = mission.Description } }
+                missions = new[] { new { title = mission.Title, description = mission.Description, employee = mission.Employee, duty = mission.Duty?.ToString() } }
             }, _Json);
             AuthorityDecision decision = await _Authority.EvaluateAsync(caller, AuthorityAct.ForTool("dispatch", json), token).ConfigureAwait(false);
             if (!decision.IsAllowed) return StandingOrderDispatchResult.Refused("The dispatch needs the employee's Dispatch authority: " + decision.Message);

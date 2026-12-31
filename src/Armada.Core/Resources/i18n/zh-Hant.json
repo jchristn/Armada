@@ -20789,7 +20789,15 @@
     "New Folder Here": "在此新增資料夾",
     "New Conversation Here": "在此新增對話",
     "Move to Folder": "移動到資料夾",
-    "Take Out of Folder": "移出資料夾"
+    "Take Out of Folder": "移出資料夾",
+    "Who does the work (optional)": "由誰來做這項工作（選填）",
+    "Choose who does the work and the vessel.": "請選擇由誰來做這項工作以及儲存庫。",
+    "Whoever holds the duty": "擁有該職責的員工",
+    "Dispatch work": "派送工作",
+    "An employee or a duty does the work in one stage. Only a pipeline adds stages, such as a review.": "選擇員工或職責時，工作會在一個階段內完成。只有管線會加入審查等階段。",
+    "The default pipeline of the vessel": "儲存庫的預設管線",
+    "The employee, the duty or the pipeline that does the missions. Vessel default uses the pipeline set on the vessel or fleet.": "執行任務的員工、職責或管線。儲存庫預設值會使用儲存庫或艦隊上設定的管線。",
+    "With a duty and no employee, whoever holds the duty does the work and the default pipeline still reviews it. An employee works alone. A pipeline of several stages ignores both.": "只選職責而不選員工時，由擁有該職責的員工完成工作，預設管線仍會審查。選擇員工時由其單獨工作。多階段管線會忽略兩者。"
   },
   "sections": {}
 }

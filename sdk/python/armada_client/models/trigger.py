@@ -8,6 +8,7 @@ from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
 from ..models.authority_kind_enum import AuthorityKindEnum
+from ..models.duty_enum import DutyEnum
 from ..models.trigger_fire_outcome_enum import TriggerFireOutcomeEnum
 from ..models.trigger_intake_action_enum import TriggerIntakeActionEnum
 from ..models.trigger_kind_enum import TriggerKindEnum
@@ -38,6 +39,8 @@ _WIRE_NAMES = camel_names(
     "LastUpdateUtc",
     "StandingOrderId",
     "PipelineId",
+    "WorkEmployeeId",
+    "WorkDuty",
     "VesselId",
     "IntakeAction",
     "Filter",
@@ -72,6 +75,8 @@ class Trigger:
         last_update_utc (datetime.datetime):
         standing_order_id (None | str | Unset):
         pipeline_id (None | str | Unset):
+        work_employee_id (None | str | Unset):
+        work_duty (DutyEnum | None | Unset):
         vessel_id (None | str | Unset):
         intake_action (None | TriggerIntakeActionEnum | Unset):
         filter_ (None | str | Unset):
@@ -101,6 +106,8 @@ class Trigger:
     last_update_utc: datetime.datetime
     standing_order_id: None | str | Unset = UNSET
     pipeline_id: None | str | Unset = UNSET
+    work_employee_id: None | str | Unset = UNSET
+    work_duty: DutyEnum | None | Unset = UNSET
     vessel_id: None | str | Unset = UNSET
     intake_action: None | TriggerIntakeActionEnum | Unset = UNSET
     filter_: None | str | Unset = UNSET
@@ -160,6 +167,20 @@ class Trigger:
             pipeline_id = UNSET
         else:
             pipeline_id = self.pipeline_id
+
+        work_employee_id: None | str | Unset
+        if isinstance(self.work_employee_id, Unset):
+            work_employee_id = UNSET
+        else:
+            work_employee_id = self.work_employee_id
+
+        work_duty: None | str | Unset
+        if isinstance(self.work_duty, Unset):
+            work_duty = UNSET
+        elif isinstance(self.work_duty, DutyEnum):
+            work_duty = self.work_duty.value
+        else:
+            work_duty = self.work_duty
 
         vessel_id: None | str | Unset
         if isinstance(self.vessel_id, Unset):
@@ -257,6 +278,10 @@ class Trigger:
             field_dict["StandingOrderId"] = standing_order_id
         if pipeline_id is not UNSET:
             field_dict["PipelineId"] = pipeline_id
+        if work_employee_id is not UNSET:
+            field_dict["WorkEmployeeId"] = work_employee_id
+        if work_duty is not UNSET:
+            field_dict["WorkDuty"] = work_duty
         if vessel_id is not UNSET:
             field_dict["VesselId"] = vessel_id
         if intake_action is not UNSET:
@@ -342,6 +367,32 @@ class Trigger:
             return cast(None | str | Unset, data)
 
         pipeline_id = _parse_pipeline_id(d.pop("PipelineId", UNSET))
+
+        def _parse_work_employee_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        work_employee_id = _parse_work_employee_id(d.pop("WorkEmployeeId", UNSET))
+
+        def _parse_work_duty(data: object) -> DutyEnum | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                work_duty_type_0 = DutyEnum(data)
+
+                return work_duty_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(DutyEnum | None | Unset, data)
+
+        work_duty = _parse_work_duty(d.pop("WorkDuty", UNSET))
 
         def _parse_vessel_id(data: object) -> None | str | Unset:
             if data is None:
@@ -483,6 +534,8 @@ class Trigger:
             last_update_utc=last_update_utc,
             standing_order_id=standing_order_id,
             pipeline_id=pipeline_id,
+            work_employee_id=work_employee_id,
+            work_duty=work_duty,
             vessel_id=vessel_id,
             intake_action=intake_action,
             filter_=filter_,

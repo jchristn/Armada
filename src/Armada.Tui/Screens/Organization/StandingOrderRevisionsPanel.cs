@@ -142,6 +142,7 @@ namespace Armada.Tui.Screens.Organization
             {
                 Line(text, "Vessel", d.VesselId);
                 Line(text, "Pipeline", d.Pipeline);
+                Line(text, "Who does the work", WorkerChoice.Of(null, d.WorkEmployeeId, d.WorkDuty).Text(T, _Context.Names.Employee));
                 Line(text, "Instructions", d.Instructions);
             }
 

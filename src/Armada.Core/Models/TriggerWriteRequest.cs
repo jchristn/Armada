@@ -47,6 +47,18 @@ namespace Armada.Core.Models
         public string? Pipeline { get; set; } = null;
 
         /// <summary>
+        /// For the Pipeline target, the employee that does the work, by id (emp_ prefix) or name, instead of a pipeline. Naming a pipeline
+        /// clears it, and naming it clears the pipeline. An empty string clears it.
+        /// </summary>
+        public string? WorkEmployee { get; set; } = null;
+
+        /// <summary>
+        /// For the Pipeline target, the duty of the work. Alone, whoever holds the duty does it. With WorkEmployee, that employee must have it.
+        /// Naming a WorkEmployee without a duty clears it.
+        /// </summary>
+        public DutyEnum? WorkDuty { get; set; } = null;
+
+        /// <summary>
         /// The vessel (vsl_ prefix): required for the Pipeline target, and the vessel of an intake rule's objectives.
         /// </summary>
         public string? VesselId { get; set; } = null;

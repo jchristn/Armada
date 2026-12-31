@@ -36,18 +36,20 @@ export function EmployeeSelect({ employees, value, onChange, emptyLabel, ...sele
 interface DutySelectProps extends SelectProps {
   /** The employee that does the work, or null when it is not known. */
   employee: Employee | null | undefined;
+  /** The duties to offer when no employee is chosen. */
+  duties?: readonly Duty[];
   /** null is the employee's default duty. */
   value: Duty | null;
   onChange: (duty: Duty | null) => void;
 }
 
 /** Choose which of an employee's duties some work has. An employee takes only the duties it has. */
-export function DutySelect({ employee, value, onChange, ...select }: DutySelectProps) {
+export function DutySelect({ employee, duties: offered, value, onChange, ...select }: DutySelectProps) {
   const { t } = useLocale();
-  const duties = employee?.duties ?? [];
+  const duties = employee?.duties ?? offered ?? [];
   return (
     <select title={t(DUTY_EXPLANATION)} aria-label={t('Duty')} {...select} value={value ?? ''} onChange={(event) => onChange((event.target.value || null) as Duty | null)}>
-      <option value="">{duties.length > 0 ? t('Default duty ({{duty}})', { duty: dutyName(duties[0], t) }) : t('Default duty')}</option>
+      <option value="">{employee && duties.length > 0 ? t('Default duty ({{duty}})', { duty: dutyName(duties[0], t) }) : t('Default duty')}</option>
       {value && !duties.includes(value) && <option value={value}>{dutyName(value, t)}</option>}
       {duties.map((duty) => <option key={duty} value={duty}>{dutyName(duty, t)}</option>)}
     </select>

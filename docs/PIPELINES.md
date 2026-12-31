@@ -246,6 +246,11 @@ replaces the stage employee.
 4. Return null (falls back to WorkerOnly behavior)
 ```
 
+**A named employee or duty:** a mission that names one and no pipeline runs as one stage, and the default pipeline is skipped with its
+reviews. This also holds for a trigger or a standing order with `WorkEmployee` or `WorkDuty`. A fleet action with the duty `Test`, `Lint`,
+`ReviewUsability` or `Document` keeps the `Judge` stages of the default pipeline
+([FLEET_ACTIONS.md](FLEET_ACTIONS.md#duties-and-reviews)). [Who does what](DUTIES.md#who-does-what) says when to name which.
+
 **Work that belongs to another duty:** a default pipeline applies only to work that suits it. A mission that names no employee, duty or
 pipeline and clearly asks for other work, such as running a script, runs as one stage with the employee that has that duty. A pipeline
 you name always runs, with a warning in `RoutingAdvice`. In a dispatch with several missions, each one is decided on its own. See

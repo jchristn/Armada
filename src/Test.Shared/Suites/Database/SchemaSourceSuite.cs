@@ -172,7 +172,8 @@ namespace Test.Shared.Suites.Database
             StandingOrderConversationSchema.Definition,
             ConversationFoldersSchema.Definition,
             ConversationQuestionsSchema.Definition,
-            MessageOriginSchema.Definition
+            MessageOriginSchema.Definition,
+            DispatchWorkerSchema.Definition
         };
 
         /// <summary>

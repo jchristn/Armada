@@ -2,10 +2,13 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { listPipelines, listVessels } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
-import type { Pipeline, Vessel } from 'armada-ai-client/types/models';
+import type { Employee, Pipeline, Vessel } from 'armada-ai-client/types/models';
 import { buildDispatchArguments, validateDispatch, type DispatchDraft } from '@dashboard/lib/askQuickActions';
+import { isRemote } from '@dashboard/lib/remoteAgents';
+import { readWorkChoice, WORK_CHOICE_HINT, workChoiceGroups, workChoiceValue, type WorkChoice } from '@dashboard/lib/workChoice';
 import { buildCaptainTarget, emptyTargetDraft, targetDraftError, type CaptainTargetDraft } from '@dashboard/lib/captainTarget';
 import { CaptainTargetPicker } from '../app/CaptainTargetPicker';
+import { loadEmployees } from '../../resource/employees';
 import { usePickerData } from '../../data/usePickerData';
 import { PickerLoadError } from '../../components/app/PickerLoadError';
 import { useLocale } from '../../i18n/LocaleContext';
@@ -26,7 +29,7 @@ export interface QuickActionFormProps {
 
 /**
  * The `/dispatch` form (the dashboard's AskDispatchForm): a vessel, one or more missions (title and optional
- * description), an optional voyage title, an optional pipeline, and who runs it (1.6.0 captain target with its live
+ * description), an optional voyage title, who does the work (an employee, a duty or a pipeline), and which captain runs it (1.6.0 captain target with its live
  * preview, sent as the tool's voyage-wide `captainTarget`). Submitting runs the MCP `dispatch` tool through the
  * thread's actions endpoint; the arguments and validation are the shared lib/askQuickActions and lib/captainTarget.
  */
@@ -34,6 +37,7 @@ export function DispatchForm({ busy, onSubmit, onCancel }: QuickActionFormProps)
   const { t } = useLocale();
   const [vessels, setVessels] = useState<Vessel[]>([]);
   const [pipelines, setPipelines] = useState<Pipeline[]>([]);
+  const [employees, setEmployees] = useState<Employee[]>([]);
   const [loading, setLoading] = useState(true);
   const [draft, setDraft] = useState<DispatchDraft>({ vesselId: '', title: '', missions: [{ title: '', description: '' }], pipelineId: '' });
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -46,6 +50,7 @@ export function DispatchForm({ busy, onSubmit, onCancel }: QuickActionFormProps)
       if (list.length === 1) setDraft((d) => ({ ...d, vesselId: list[0].id }));
     }).finally(() => setLoading(false)),
     listAll(listPipelines).then((p) => setPipelines(p?.objects || [])),
+    loadEmployees().then((all) => setEmployees(all.filter((employee) => !isRemote(employee)))),
   ], t('Failed to load vessels.'));
 
   function updateMission(index: number, field: 'title' | 'description', value: string) {
@@ -62,6 +67,7 @@ export function DispatchForm({ busy, onSubmit, onCancel }: QuickActionFormProps)
     onSubmit({ ...buildDispatchArguments(draft), ...(captainTarget ? { captainTarget } : {}) });
   }
 
+  const choice: WorkChoice = { pipeline: draft.pipelineId, employee: draft.employee ?? '', duty: draft.duty ?? null };
   return (
     <View testID="ask-dispatch-form">
       <PickerLoadError data={pickers} />
@@ -76,10 +82,11 @@ export function DispatchForm({ busy, onSubmit, onCancel }: QuickActionFormProps)
         testID="dispatch-vessel"
       />
       <SelectField
-        label={t('Pipeline (optional)')}
-        value={draft.pipelineId}
-        options={[{ value: '', label: t('Vessel default') }, ...pipelines.map((p) => ({ value: p.id, label: p.name }))]}
-        onChange={(pipelineId) => setDraft((d) => ({ ...d, pipelineId }))}
+        label={t('Who does the work (optional)')}
+        value={workChoiceValue(choice)}
+        options={[{ value: '', label: t('Vessel default') }, ...workChoiceGroups(t, employees, pipelines.map((p) => ({ value: p.id, label: p.name })), choice).flatMap((group) => group.options.map((option) => ({ ...option, description: group.label })))]}
+        onChange={(value) => { const { pipeline, employee, duty } = readWorkChoice(value); setDraft((d) => ({ ...d, pipelineId: pipeline, employee, duty })); }}
+        hint={t(WORK_CHOICE_HINT)}
         closeLabel={t('Close')}
         disabled={busy}
         testID="dispatch-pipeline"

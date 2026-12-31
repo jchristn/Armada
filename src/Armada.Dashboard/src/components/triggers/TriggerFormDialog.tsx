@@ -12,6 +12,8 @@ import { isRemote } from '../../lib/remoteAgents';
 import { ARMADA_EVENT_SUGGESTIONS, eventList, GITHUB_EVENTS, INTAKE_ACTION_TEXT, TRIGGER_KIND_TEXT, targetKinds, TRIGGER_TARGET_TEXT, triggerBody, triggerForm, triggerFormError, type TriggerForm } from '../../lib/triggers';
 import { useAuthorityItems } from '../../lib/useAuthorityItems';
 import { userLabel, useUsers } from '../../lib/useUserNames';
+import { WORK_CHOICE_HINT } from '../../lib/workChoice';
+import WorkSelect from '../employees/WorkSelect';
 import DialogShell from '../shared/DialogShell';
 
 interface TriggerFormDialogProps {
@@ -130,7 +132,7 @@ export default function TriggerFormDialog({ trigger, defaults, onClose, onSaved 
           )}
           {(form.targetKind === 'Pipeline' || makesObjectives) && (
             <div className="form-grid-2">
-              {form.targetKind === 'Pipeline' && <label className="form-field"><span>{t('Pipeline')}</span><select value={form.pipeline} onChange={(event) => set({ pipeline: event.target.value })}><option value="">{t('Choose a pipeline')}</option>{pipelines.map((pipeline) => <option key={pipeline.id} value={pipeline.id}>{pipeline.name}</option>)}</select></label>}
+              {form.targetKind === 'Pipeline' && <label className="form-field"><span>{t('Who does the work')}</span><WorkSelect employees={employees} pipelines={pipelines.map((pipeline) => ({ value: pipeline.id, label: pipeline.name }))} choice={{ pipeline: form.pipeline, employee: form.workEmployee, duty: form.workDuty }} onChange={(choice) => set({ pipeline: choice.pipeline, workEmployee: choice.employee, workDuty: choice.duty })} emptyLabel={t('Choose who does the work')} /><small className="text-dim">{t(WORK_CHOICE_HINT)}</small></label>}
               <label className="form-field"><span>{makesObjectives ? t('Vessel (optional)') : t('Vessel')}</span><select value={form.vesselId} onChange={(event) => set({ vesselId: event.target.value })}><option value="">{t('Choose a vessel')}</option>{vessels.map((vessel) => <option key={vessel.id} value={vessel.id}>{vessel.name}</option>)}</select></label>
             </div>
           )}

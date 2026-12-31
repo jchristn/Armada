@@ -17,7 +17,7 @@ namespace Armada.Core.Database
     internal sealed class TriggerMethods : ITriggerMethods
     {
         private const string _Table = TriggersSchema.Table;
-        private const string _Columns = "id, tenant_id, name, kind, enabled, target_kind, employee_id, standing_order_id, pipeline_id, vessel_id, intake_action, filter_value, chat_link_id, chat_sender, secret_id, rate_per_minute, created_by_user_id, updated_by_user_id, last_fired_utc, last_outcome, created_utc, last_update_utc";
+        private const string _Columns = "id, tenant_id, name, kind, enabled, target_kind, employee_id, standing_order_id, pipeline_id, vessel_id, intake_action, filter_value, chat_link_id, chat_sender, secret_id, rate_per_minute, created_by_user_id, updated_by_user_id, last_fired_utc, last_outcome, created_utc, last_update_utc, work_employee_id, work_duty";
         private readonly BlackBoxSqlDialect _Sql;
 
         internal TriggerMethods(BlackBoxSqlDialect sql)
@@ -31,7 +31,7 @@ namespace Armada.Core.Database
             ArgumentNullException.ThrowIfNull(trigger);
             await _Sql.WriteAsync(async (DbConnection conn, DbTransaction tx) =>
             {
-                await _Sql.ExecuteAsync(conn, tx, "INSERT INTO " + _Table + " (" + _Columns + ") VALUES (@id, @tenant_id, @name, @kind, @enabled, @target_kind, @employee_id, @standing_order_id, @pipeline_id, @vessel_id, @intake_action, @filter_value, @chat_link_id, @chat_sender, @secret_id, @rate_per_minute, @created_by_user_id, @updated_by_user_id, @last_fired_utc, @last_outcome, @created_utc, @last_update_utc);",
+                await _Sql.ExecuteAsync(conn, tx, "INSERT INTO " + _Table + " (" + _Columns + ") VALUES (@id, @tenant_id, @name, @kind, @enabled, @target_kind, @employee_id, @standing_order_id, @pipeline_id, @vessel_id, @intake_action, @filter_value, @chat_link_id, @chat_sender, @secret_id, @rate_per_minute, @created_by_user_id, @updated_by_user_id, @last_fired_utc, @last_outcome, @created_utc, @last_update_utc, @work_employee_id, @work_duty);",
                     cmd => Bind(cmd, trigger), token).ConfigureAwait(false);
                 await WriteChildrenAsync(conn, tx, trigger, token).ConfigureAwait(false);
             }, token).ConfigureAwait(false);
@@ -46,7 +46,7 @@ namespace Armada.Core.Database
             await _Sql.WriteAsync(async (DbConnection conn, DbTransaction tx) =>
             {
                 await _Sql.ExecuteAsync(conn, tx, "UPDATE " + _Table + " SET name = @name, enabled = @enabled, target_kind = @target_kind, employee_id = @employee_id, standing_order_id = @standing_order_id, "
-                    + "pipeline_id = @pipeline_id, vessel_id = @vessel_id, intake_action = @intake_action, filter_value = @filter_value, chat_link_id = @chat_link_id, chat_sender = @chat_sender, secret_id = @secret_id, rate_per_minute = @rate_per_minute, "
+                    + "pipeline_id = @pipeline_id, vessel_id = @vessel_id, intake_action = @intake_action, filter_value = @filter_value, chat_link_id = @chat_link_id, chat_sender = @chat_sender, secret_id = @secret_id, rate_per_minute = @rate_per_minute, work_employee_id = @work_employee_id, work_duty = @work_duty, "
                     + "updated_by_user_id = @updated_by_user_id, last_update_utc = @last_update_utc WHERE id = @id AND tenant_id = @tenant_id;", cmd => Bind(cmd, trigger), token).ConfigureAwait(false);
                 await DeleteChildrenAsync(conn, tx, trigger.Id, token).ConfigureAwait(false);
                 await WriteChildrenAsync(conn, tx, trigger, token).ConfigureAwait(false);
@@ -246,6 +246,8 @@ namespace Armada.Core.Database
             _Sql.Add(cmd, "@last_outcome", trigger.LastOutcome?.ToString());
             _Sql.AddDate(cmd, "@created_utc", trigger.CreatedUtc);
             _Sql.AddDate(cmd, "@last_update_utc", trigger.LastUpdateUtc);
+            _Sql.Add(cmd, "@work_employee_id", trigger.WorkEmployeeId);
+            _Sql.Add(cmd, "@work_duty", trigger.WorkDuty?.ToString());
         }
 
         private Trigger FromReader(DbDataReader reader)
@@ -262,6 +264,8 @@ namespace Armada.Core.Database
                 EmployeeId = BlackBoxSqlDialect.ReadString(reader["employee_id"]) ?? "",
                 StandingOrderId = BlackBoxSqlDialect.ReadString(reader["standing_order_id"]),
                 PipelineId = BlackBoxSqlDialect.ReadString(reader["pipeline_id"]),
+                WorkEmployeeId = BlackBoxSqlDialect.ReadString(reader["work_employee_id"]),
+                WorkDuty = BlackBoxSqlDialect.ReadNullableEnum<DutyEnum>(reader["work_duty"]),
                 VesselId = BlackBoxSqlDialect.ReadString(reader["vessel_id"]),
                 IntakeAction = BlackBoxSqlDialect.ReadNullableEnum<TriggerIntakeActionEnum>(reader["intake_action"]),
                 Filter = BlackBoxSqlDialect.ReadString(reader["filter_value"]),
