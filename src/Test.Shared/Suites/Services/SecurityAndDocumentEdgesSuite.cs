@@ -2,6 +2,7 @@ namespace Test.Shared.Suites.Services
 {
     using System;
     using System.Collections.Generic;
+    using System.IO;
     using System.Linq;
     using System.Text.Json;
     using System.Threading.Tasks;
@@ -11,6 +12,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Organization;
+    using Armada.Core.Settings;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
     using static Test.Shared.Infrastructure.Asserts;
@@ -25,6 +27,7 @@ namespace Test.Shared.Suites.Services
         private const string SuiteId = "Services.SecurityAndDocumentEdges";
         private const string _Tenant = EmployeeFixture.TenantA;
         private static readonly string[] _SecurityHeadings = { "Findings", "Exploit Paths", "Recommended Fixes", "Residual Risks" };
+        private static readonly string[] _RecordDirectives = { "create_memory", "update_vessel_context" };
         private static readonly string[] _DocumentHeadings = { "Documents Changed", "Accuracy Checks", "Residual Gaps" };
 
         /// <summary>
@@ -41,7 +44,10 @@ namespace Test.Shared.Suites.Services
                 Case("retired_stays_retired", "A retired built-in employee is neither replaced nor changed by later starts, and its duty finds nobody", TestTags.Negative, RetiredAsync),
                 Case("only_who_may_be_chosen", "An own Research or Triage employee that is private, retired or of another tenant is not chosen, one below the executive that dispatches is, and of two shared ones the built-in is neither", TestTags.Negative, ChoiceAsync),
                 Case("edited_templates_stay", "An edited template of each new employee survives later starts, and a Document stage reads the edited documentation template", TestTags.Positive, TemplatesAsync),
-                Case("variants_keep_duties_apart", "Lean and Compact prompts, and a profile that replaces the template, keep the two duties of the Technical Writer apart", TestTags.Negative, VariantsAsync)
+                Case("variants_keep_duties_apart", "Lean and Compact prompts, and a profile that replaces the template, keep the two duties of the Technical Writer apart", TestTags.Negative, VariantsAsync),
+                Case("instructions_in_every_variant", "The whole instructions of a Document stage, for a Current, Lean or Compact captain, show pinned notes and tell of no recording, while those of a Record stage do", TestTags.Negative, InstructionVariantsAsync),
+                Case("edited_context_updates", "A person's own model context update text reaches a Record stage and no Document stage, and with model context off neither", TestTags.Negative, EditedContextUpdatesAsync),
+                Case("notes_that_do_not_fit", "Pinned notes past the cap are counted the same with and without the request to write notes, which is made unless left out", TestTags.Negative, NotesThatDoNotFitAsync)
             });
         }
 
@@ -188,6 +194,102 @@ namespace Test.Shared.Suites.Services
             // A profile can replace the template by name; for a duty that keeps apart, it belongs to the first duty.
             AssertTrue(DutyPrompts.AreFor(writer, DutyEnum.Record), "a profile's changes are for recording");
             AssertFalse(DutyPrompts.AreFor(writer, DutyEnum.Document), "and not for documentation");
+        }
+
+        private static async Task InstructionVariantsAsync(EmployeeFixture fx)
+        {
+            await SeedAsync(fx);
+            PromptTemplateService templates = new PromptTemplateService(fx.Db, LocalLogging.Create());
+            await templates.SeedDefaultsAsync();
+            Employee writer = await NamedAsync(fx, "Technical Writer");
+            Vessel vessel = await VesselAsync(fx, true);
+            await PinAsync(fx, writer, "HOUSE-TERMS: say vessel.");
+            HashSet<string> rendered = new HashSet<string>(StringComparer.Ordinal);
+            foreach (PromptVariantEnum variant in Enum.GetValues<PromptVariantEnum>())
+            {
+                Captain captain = new Captain("writer-" + variant) { RuntimeOptionsJson = "{\"promptVariant\":\"" + variant + "\"}" };
+                string document = await InstructionsAsync(fx, templates, vessel, writer, DutyEnum.Document, captain);
+                rendered.Add(document);
+                AssertContains("technical writer agent", document, variant.ToString());
+                AssertContains("HOUSE-TERMS", document, variant + " reads the pinned note");
+                AssertContains("search_memory", document, variant + " may look things up");
+                foreach (string directive in _RecordDirectives) AssertFalse(document.Contains(directive, StringComparison.Ordinal), variant + " documentation is told of " + directive);
+                string record = await InstructionsAsync(fx, templates, vessel, writer, DutyEnum.Record, captain);
+                foreach (string directive in _RecordDirectives) AssertContains(directive, record, variant + " recording");
+            }
+
+            AssertEqual(Enum.GetValues<PromptVariantEnum>().Length, rendered.Count, "the captain's variant was used each time");
+        }
+
+        private static async Task EditedContextUpdatesAsync(EmployeeFixture fx)
+        {
+            await SeedAsync(fx);
+            PromptTemplateService templates = new PromptTemplateService(fx.Db, LocalLogging.Create());
+            await templates.SeedDefaultsAsync();
+            PromptTemplate stored = (await fx.Db.PromptTemplates.ReadByNameAsync("mission.model_context_updates"))!;
+            stored.Content = "## House Log\nWRITE DOWN what you learned.\n";
+            await fx.Db.PromptTemplates.UpdateAsync(stored);
+            Employee writer = await NamedAsync(fx, "Technical Writer");
+            Vessel on = await VesselAsync(fx, true);
+            Vessel off = await VesselAsync(fx, false);
+            AssertContains("WRITE DOWN what you learned", await InstructionsAsync(fx, templates, on, writer, DutyEnum.Record, null));
+            AssertFalse((await InstructionsAsync(fx, templates, on, writer, DutyEnum.Document, null)).Contains("WRITE DOWN", StringComparison.Ordinal), "the edited text does not reach a Document stage");
+            foreach (DutyEnum duty in new[] { DutyEnum.Record, DutyEnum.Document })
+                AssertFalse((await InstructionsAsync(fx, templates, off, writer, duty, null)).Contains("WRITE DOWN", StringComparison.Ordinal), duty + " on a vessel with model context off");
+        }
+
+        private static Task NotesThatDoNotFitAsync(EmployeeFixture fx)
+        {
+            List<Memory> notes = new List<Memory>();
+            foreach (string text in new[] { "SHORT", new string('x', 2000), new string('y', 2000) })
+                notes.Add(new Memory { MemoryScope = MemoryScopeEnum.Employee, EmployeeId = "emp_writer", Content = text, Pinned = true });
+            string told = EmployeeNotesSection.Render(notes, "emp_writer", 1000);
+            string silent = EmployeeNotesSection.Render(notes, "emp_writer", 1000, asksForNotes: false);
+            foreach (string section in new[] { told, silent })
+            {
+                AssertContains("SHORT", section);
+                AssertContains("- 2 more pinned notes did not fit; get_memory reads one by id.", section);
+            }
+
+            AssertTrue(told.EndsWith(" Search it before you guess, and write what you learn with create_memory.", StringComparison.Ordinal), told);
+            AssertEqual(told.Replace(", and write what you learn with create_memory.", ".", StringComparison.Ordinal), silent, "nothing else differs");
+            AssertEqual("", EmployeeNotesSection.Render(notes, "emp_writer", 1, asksForNotes: false), "no note fits");
+            AssertEqual("", EmployeeNotesSection.Render(new List<Memory>(), "emp_writer", 1000, asksForNotes: false), "no note");
+            return Task.CompletedTask;
+        }
+
+        private static Task<Vessel> VesselAsync(EmployeeFixture fx, bool modelContext)
+        {
+            return fx.Db.Vessels.CreateAsync(new Vessel("docs-context-" + modelContext, "https://example.invalid/docs.git") { TenantId = _Tenant, EnableModelContext = modelContext });
+        }
+
+        private static Task PinAsync(EmployeeFixture fx, Employee employee, string content)
+        {
+            return new EmployeeMemoryService(fx.Db, new ArmadaSettings().Memory, LocalLogging.Create()).CreateAsync(fx.AdminA, employee.Id,
+                new MemoryNoteRequest { MemoryScope = MemoryScopeEnum.Employee, Content = content, Pinned = true });
+        }
+
+        // The whole CLAUDE.md that a captain gets for the stage.
+        private static async Task<string> InstructionsAsync(EmployeeFixture fx, PromptTemplateService templates, Vessel vessel, Employee employee, DutyEnum duty, Captain? captain)
+        {
+            Mission mission = await fx.Db.Missions.CreateAsync(new Mission(duty + " work", "Do it.")
+            {
+                TenantId = _Tenant, VesselId = vessel.Id, EmployeeId = employee.Id, EmployeeName = employee.Name, Duty = duty
+            });
+            StubGitService git = new StubGitService();
+            ArmadaSettings settings = new ArmadaSettings();
+            DockService docks = new DockService(LocalLogging.Create(), fx.Db, settings, git);
+            MissionService missions = new MissionService(LocalLogging.Create(), fx.Db, settings, docks, new CaptainService(LocalLogging.Create(), fx.Db, settings, git, docks), templates, git);
+            string directory = TestTemp.NewDirectory("duty-edges");
+            try
+            {
+                await missions.GenerateClaudeMdAsync(directory, mission, vessel, captain);
+                return await File.ReadAllTextAsync(Path.Combine(directory, "CLAUDE.md"));
+            }
+            finally
+            {
+                TestTemp.TryDelete(directory);
+            }
         }
 
         // What MissionInstructionWriter renders for the employee: the template its duty takes, in the variant of the captain.
