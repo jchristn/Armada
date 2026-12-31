@@ -657,7 +657,8 @@ namespace Test.Shared.Suites.Services
             // An answer that is taken into the software.
             Row("qa11_1", Stays, "Research which queue fits", "Hook it up."),
             Row("qa11_2", Stays, "Research which queue fits", "Wire it in."),
-            Row("qa11_3", Stays, "Triage the open bugs", "Implement the easy ones.")
+            Row("qa11_3", Stays, "Triage the open bugs", "Implement the easy ones."),
+            Row("qa11_4", Stays, "Research which queue fits", "Adopt the winner.")
         };
 
         /// <summary>
