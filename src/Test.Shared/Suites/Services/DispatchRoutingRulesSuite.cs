@@ -646,7 +646,13 @@ namespace Test.Shared.Suites.Services
             Row("qa9_13", "operate.images", "Build and push the v2.1.0 images", "Create the tags v2.1.0 and latest."),
             Row("qa9_14", "operate.server", "Restart the staging server", "Use systemctl."),
             Row("qa9_15", "operate.server", "Restart the staging server", "Drain the connections first."),
-            Row("qa9_16", "operate.server", "Restart the staging server", "Clear the cache directory first.")
+            Row("qa9_16", "operate.server", "Restart the staging server", "Clear the cache directory first."),
+
+            // Naming a tool or a variable is a step of operations; a request to repair or rewrite the software is not.
+            Row("qa10_1", "operate.script", "Run build-all.sh v2.1.0 at fc33a0fb2 and verify the pushed images", "Set TAG=v2.1.0 before the run."),
+            Row("qa10_2", "operate.deploy", "Deploy v2.1.0 to staging", "Use kubectl."),
+            Row("qa10_3", "mixed.build_operate", "Run build-all.sh v2.1.0", "Fix it first."),
+            Row("qa10_4", "mixed.build_operate", "Restart the staging server", "Rewrite the shutdown.")
         };
 
         /// <summary>
