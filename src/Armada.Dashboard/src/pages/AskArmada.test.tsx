@@ -641,7 +641,7 @@ describe('AskArmada quick actions', () => {
     fireEvent.change(within(form).getByLabelText('Mission 1 description'), { target: { value: 'Retry with jitter' } });
     fireEvent.click(within(form).getByRole('button', { name: '+ Add mission' }));
     fireEvent.change(within(form).getByLabelText('Mission 2 title'), { target: { value: 'Add tests' } });
-    fireEvent.change(within(form).getAllByRole('combobox')[1], { target: { value: 'ppl_1' } });
+    fireEvent.change(within(form).getAllByRole('combobox')[1], { target: { value: 'pipeline:ppl_1' } });
     fireEvent.click(within(form).getByRole('button', { name: 'Dispatch' }));
 
     await waitFor(() => expect(runConversationAction).toHaveBeenCalledWith('ath_1', 'dispatch', {

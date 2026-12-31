@@ -19690,7 +19690,7 @@
           "required": false
         }
       ],
-      "description": "Set a standing order on an employee: what it looks after, what healthy looks like, what it may do without asking, where it escalates, and when it wakes. A schedule is Interval (backoff between minIntervalMinutes, default 15 and at least 5, and maxIntervalMinutes, default 1440 and at most 10080) or Cron (cronExpression with timeZone). Action Wake starts the employee's turn, which ends with armada_submit_wake_outcome; Dispatch runs a pipeline, or work for workEmployee or workDuty, on vesselId with instructions. An employee sets its own orders with SetStandingOrders and those of the employees below it as a retune. A schedule outside the bounds is refused with ScheduleOutOfBounds.",
+      "description": "Set a standing order on an employee: what it looks after, what healthy looks like, what it may do without asking, where it escalates, and when it wakes. A schedule is Interval (backoff between minIntervalMinutes, default 15 and at least 5, and maxIntervalMinutes, default 1440 and at most 10080) or Cron (cronExpression with timeZone). Action Wake starts the employee's turn, which ends with armada_submit_wake_outcome; Dispatch runs one pipeline on vesselId with instructions. An employee sets its own orders with SetStandingOrders and those of the employees below it as a retune. A schedule outside the bounds is refused with ScheduleOutOfBounds.",
       "experimental": false
     },
     {
