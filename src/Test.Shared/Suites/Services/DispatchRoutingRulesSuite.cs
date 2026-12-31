@@ -547,7 +547,25 @@ namespace Test.Shared.Suites.Services
             Row("qa3_19", "test.add", "Write integration tests for the login endpoint", "Test expired and missing tokens."),
             Row("qa3_20", "document.write", "Update the README", "Describe the new settings. Fix the broken links."),
             Row("qa3_21", "security.review", "Security review of the login code", "Report each finding with its severity."),
-            Row("qa3_22", "lint.fix", "Fix the eslint warnings in the dashboard", "Run npm run lint until it is clean.")
+            Row("qa3_22", "lint.fix", "Fix the eslint warnings in the dashboard", "Run npm run lint until it is clean."),
+
+            // Titles from the commit history of this repository, and features close to a duty.
+            Row("qa4_1", Stays, "Release workflow: build the dashboard before packing the CLI tool for NuGet", null),
+            Row("qa4_2", Stays, "Refactor all test suites to use typed deserialization instead of raw JsonElement", null),
+            Row("qa4_3", Stays, "Fix: Dispose Process object on exit to release working directory handle", null),
+            Row("qa4_4", Stays, "Match the DataReceivedEventHandler signature in the SIGTERM test.", null),
+            Row("qa4_5", Stays, "Add vessel workspace and Windows script fixes", null),
+            Row("qa4_6", Stays, "Executive prompts: review active work and declare files before a dispatch", null),
+            Row("qa4_7", Stays, "Update mobile fleet action run test mocks for the { Run } detail shape", null),
+            Row("qa4_8", Stays, "feat: scaffold Armada.Test.Database project", null),
+            Row("qa4_9", "test.add", "Add a regression test for the tunnel request deadline.", null),
+            Row("qa4_10", "document.write", "Document all new REST endpoints in REST_API.md", null),
+            Row("qa4_11", Stays, "Fix code formatting in the markdown preview", "Code fences lose their indentation."),
+            Row("qa4_12", Stays, "Add test cases to the pipeline editor", null),
+            Row("qa4_13", Stays, "Update the manual dispatch flow", null),
+            Row("qa4_14", Stays, "Push the images to the registry after a landing", null),
+            Row("qa4_15", Stays, "Compare the available models", null),
+            Row("qa4_16", "operate.script", "Run build-all.sh v2.2.0 and verify the pushed images", "You are on the build host.\nRun build-all.sh v2.2.0 from the repo root.\n\nVERIFY\n- docker buildx imagetools inspect each image\n\nLIMITS\nDo not change code.")
         };
 
         /// <summary>
