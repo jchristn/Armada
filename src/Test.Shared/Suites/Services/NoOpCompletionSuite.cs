@@ -158,6 +158,13 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(0, stored.NoOpRedispatchAttempts + stored.OutputRepairAttempts + stored.TierUpCount);
             }));
 
+            cases.Add(CaseAsync("operate_run_with_a_commit_completes", "An Operate run that committed a changed operations file completes with that change", TestTags.Positive, async () =>
+            {
+                Mission stored = await CompleteStaleBranchAsync(new NoOpStaleBranchCase { EmployeeName = BuiltInEmployeeNames.DevOpsEngineer, CommitAfterStart = true, AgentOutput = "Changed the compose file.\n" + NoOpCompletionDetector.CompletionMarker + "\nDone." }).ConfigureAwait(false);
+                AssertAccepted(stored);
+                AssertContains("added.txt", stored.DiffSnapshot ?? "", "the change goes on to review and landing");
+            }));
+
             cases.Add(CaseAsync("operate_run_without_its_completion_line_waits_for_a_person", "An Operate run that never said it finished fails and is not run again: it may have stopped between two commands", TestTags.Negative, async () =>
             {
                 Mission stored = await CompleteStaleBranchAsync(new NoOpStaleBranchCase { EmployeeName = BuiltInEmployeeNames.DevOpsEngineer, CaptureBranchDiff = false, AgentOutput = "Pushing the first image now." }).ConfigureAwait(false);
