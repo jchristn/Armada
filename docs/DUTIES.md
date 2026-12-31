@@ -112,11 +112,14 @@ armada mission create "Push the 2.1.0 images" --vessel shop --duty Operate --des
 - **Name the tag, target and environment.** The DevOps Engineer runs only what the mission asks for. When one of them is missing
   or could mean two things, it stops before it changes anything and reports `BLOCKED` with what it needs.
 - **A run that changes no file is a success.** The result says which commands ran, what came of them, how that was verified and
-  what risk is left. An image push, for example, is verified by the digest and platforms of the pushed image.
+  what risk is left. All four sections must be there with text, also when the result is written as text instead of submitted
+  through the tool; without them the stage fails. An image push, for example, is
+  verified by the digest and platforms of the pushed image.
 - **Nothing runs it twice.** Once its captain has started, a stage that fails, stalls, is interrupted, runs over its time or ends
   without its completion line fails and waits for a person, because its commands may have taken effect. There is no resume, output
   repair, tier-up or rescue. A review that rejects the work before it does not start a rework that would repeat it. A mission
-  whose captain never started goes back to the queue. See [RECOVERY.md](RECOVERY.md).
+  whose captain never started goes back to the queue. A failed launch counts as started unless Armada knows that no agent ran:
+  a Harbor that did not answer in time may have started one. See [RECOVERY.md](RECOVERY.md).
 - **Restart it yourself**, after you read what it reports as pushed or deployed and checked what is there. The next run is told to
   look at what is in place before it runs anything. An answer to a question that the stage asked also starts a new run.
 - **Workspace:** a dock by default, because it needs the scripts of the repository, or a scratch workspace.

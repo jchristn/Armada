@@ -838,10 +838,12 @@ namespace Armada.Core.Services
             }
 
             int processId;
+            bool launcherCalled = false;
             try
             {
                 if (!String.IsNullOrEmpty(mission.TenantId) && !await _Database.CaptainSelections.MarkLaunchAttemptedAsync(mission.TenantId, mission.Id, captain.Id, mission.UsageAdmissionExecutionKey ?? String.Empty, CancellationToken.None).ConfigureAwait(false))
                     throw new InvalidOperationException("The execution no longer owns an un-released usage admission receipt.");
+                launcherCalled = true;
                 processId = await _Captains.OnLaunchAgent.Invoke(captain, mission, dock).ConfigureAwait(false);
                 await _Context.MissionUsageSelector.RecordSelectionExecutionStartedAsync(mission, CancellationToken.None).ConfigureAwait(false);
             }
@@ -870,6 +872,11 @@ namespace Armada.Core.Services
             catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
             {
                 _Logging.Warn(_Header + "failed to launch agent for captain " + captain.Id + ": " + ex.ToString());
+                if (IsUncertainOnceOnlyLaunch(mission, launcherCalled, ex))
+                {
+                    await FailUncertainLaunchAsync(mission, captain, dock, ex).ConfigureAwait(false);
+                    return false;
+                }
 
                 // Back off instead of re-provisioning and re-launching on every dispatch cycle; after repeated
                 // failures with the same cause (a CLI that is not installed where the mission lands) fail the
@@ -892,9 +899,12 @@ namespace Armada.Core.Services
 
                 return false;
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException canceled)
             {
-                await RollbackAssignmentAsync(mission, captain, dock, preserveExistingBranch).ConfigureAwait(false);
+                if (IsUncertainOnceOnlyLaunch(mission, launcherCalled, canceled))
+                    await FailUncertainLaunchAsync(mission, captain, dock, canceled).ConfigureAwait(false);
+                else
+                    await RollbackAssignmentAsync(mission, captain, dock, preserveExistingBranch).ConfigureAwait(false);
                 throw;
             }
 
@@ -1039,6 +1049,21 @@ namespace Armada.Core.Services
             await ReclaimAssignmentDockAsync(mission, dock).ConfigureAwait(false);
         }
 
+        // A launch that failed without proof that no agent started may have run commands. Work that runs once is then not
+        // given back to the queue.
+        private static bool IsUncertainOnceOnlyLaunch(Mission mission, bool launcherCalled, Exception failure)
+        {
+            return launcherCalled && RecoveryDecisionTable.RunsOnce(mission) && !LaunchEvidence.ProvesNotStarted(failure);
+        }
+
+        private async Task FailUncertainLaunchAsync(Mission mission, Captain captain, Dock? dock, Exception failure)
+        {
+            await ForgetLaunchFailureAsync(mission.Id).ConfigureAwait(false);
+            await FailAssignmentAsync(mission, captain, dock,
+                "The launch failed after its agent may have started: " + failure.Message.TrimEnd().TrimEnd('.') + ". It was not run again: " + RecoveryDecisionTable.RunsOnceReason,
+                BlackBoxStepEnum.AssignmentFailed, failure, mayHaveLaunched: true).ConfigureAwait(false);
+        }
+
         // A provisioning failure normally sends the mission back to Pending for the next dispatch cycle. When the same cause
         // repeats MaxIdenticalProvisionFailures times in a row it is not transient, so the mission fails with that cause
         // instead of looping between Assigned and Pending forever with its voyage open.
@@ -1064,7 +1089,7 @@ namespace Armada.Core.Services
             _Logging.Warn(_Header + "mission " + mission.Id + ": dock provisioning failed " + record.ConsecutiveIdentical + " time(s) in a row; next attempt in " + seconds.ToString("0") + "s");
         }
 
-        internal async Task FailAssignmentAsync(Mission mission, Captain captain, Dock? dock, string reason, BlackBoxStepEnum step, Exception? exception = null)
+        internal async Task FailAssignmentAsync(Mission mission, Captain captain, Dock? dock, string reason, BlackBoxStepEnum step, Exception? exception = null, bool mayHaveLaunched = false)
         {
             if (!await _Context.MissionUsageSelector.OwnsSelectionCleanupAsync(mission).ConfigureAwait(false)) return;
             bool failed = false;
@@ -1077,7 +1102,8 @@ namespace Armada.Core.Services
                 mission.CaptainId = null;
                 mission.DockId = null;
                 mission.ProcessId = null;
-                mission.LaunchIntentUtc = null;
+                // The intent stays on a mission whose agent may have started: it is the only record of that.
+                if (!mayHaveLaunched) mission.LaunchIntentUtc = null;
                 mission.CompletedUtc = DateTime.UtcNow;
                 failed = await _Service.Transitions.TryTransitionAsync(mission, new[] { MissionStatusEnum.Assigned }, MissionStatusEnum.Failed, null, CancellationToken.None).ConfigureAwait(false);
                 if (failed)

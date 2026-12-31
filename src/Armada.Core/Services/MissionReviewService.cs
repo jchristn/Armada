@@ -539,6 +539,7 @@ namespace Armada.Core.Services
             mission.CommitHash = null;
             mission.DockId = null;
             mission.ProcessId = null;
+            mission.LaunchIntentUtc = null;
             mission.DiffSnapshot = null;
             mission.FailureReason = null;
             mission.FailureKind = null;

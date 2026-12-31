@@ -24,7 +24,8 @@ every place that used to decide.
 - **An operations stage runs once.** A stage with the duty `Operate` may have pushed an image or changed a server before it
   stopped, and Armada cannot ask what took effect. So the stage fails, whatever allowance is left, and waits for you: no resume,
   no output repair, no stronger captain, no rework that would repeat it and no rescue. Check what is in place, then restart it
-  yourself. A stage whose agent never started is not affected; it goes back to the queue.
+  yourself. A stage whose agent provably never started is not affected; it goes back to the queue. When a launch fails and an
+  agent may have run (the Harbor did not answer, or the launch broke after the process started), the stage fails too.
 - **Work that exists is never thrown away by recovery.** A landing cut off by a restart is resumed in every landing
   mode; when its allowance is used up the work is held as LandingFailed with its branch kept, never discarded.
 

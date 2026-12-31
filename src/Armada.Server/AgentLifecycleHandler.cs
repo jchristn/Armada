@@ -656,20 +656,22 @@ namespace Armada.Server
         public async Task<int> HandleLaunchAgentAsync(Captain captain, Mission mission, Dock dock)
         {
             using IDisposable logScope = RunLogScope.Push(RunWork.Of(mission));
-            await LineageTrace.EnsureAsync(_Database, mission.LineageId).ConfigureAwait(false);
-            StageTrace.Started(mission, captain.Runtime, false);
+            LaunchProgress progress = new LaunchProgress();
             try
             {
-                return await LaunchAgentAsync(captain, mission, dock).ConfigureAwait(false);
+                await LineageTrace.EnsureAsync(_Database, mission.LineageId).ConfigureAwait(false);
+                StageTrace.Started(mission, captain.Runtime, false);
+                return await LaunchAgentAsync(captain, mission, dock, progress).ConfigureAwait(false);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                if (!progress.MayHaveStarted) LaunchEvidence.MarkNotStarted(ex);
                 HeldSpans.End(mission.Id, StageTrace.LaunchFailed, true);
                 throw;
             }
         }
 
-        private async Task<int> LaunchAgentAsync(Captain captain, Mission mission, Dock dock)
+        private async Task<int> LaunchAgentAsync(Captain captain, Mission mission, Dock dock, LaunchProgress progress)
         {
             Captain currentEligibility = await _Database.Captains.ReadAsync(captain.Id).ConfigureAwait(false) ?? captain;
             CaptainEligibility.RequireActive(currentEligibility);
@@ -687,7 +689,11 @@ namespace Armada.Server
                 CaptainId = captain.Id,
                 MissionId = mission.Id
             };
-            runtime.OnProcessStarted += processId => HandleProcessStarted(processId, launchKey);
+            runtime.OnProcessStarted += processId =>
+            {
+                progress.MayHaveStarted = true;
+                HandleProcessStarted(processId, launchKey);
+            };
 
             Liveness.ObserveMissionRuntime(runtime, captain, mission, out ChatTurnTelemetryRecorder telemetry,
                 out LatestValueThrottle<RuntimeActivity> activityBroadcast);
@@ -741,7 +747,17 @@ namespace Armada.Server
                 }).ConfigureAwait(false);
                 launchLogin = plan.Login;
                 secrets?.Attach(runtime);
-                processId = await AgentLaunchPlanStarter.StartAsync(runtime, plan).ConfigureAwait(false);
+                try
+                {
+                    processId = await AgentLaunchPlanStarter.StartAsync(runtime, plan).ConfigureAwait(false);
+                    progress.MayHaveStarted = true;
+                }
+                catch (Exception ex) when (runtime is RemoteAgentRuntime && !(ex is HarborJobFailedException || ex is RuntimeLoginUnavailableException))
+                {
+                    // Only the Harbor's own answer says that it started nothing. A lost request or answer says nothing.
+                    progress.MayHaveStarted = true;
+                    throw;
+                }
                 try
                 {
                     if (secrets != null) await secrets.StartedAsync().ConfigureAwait(false);

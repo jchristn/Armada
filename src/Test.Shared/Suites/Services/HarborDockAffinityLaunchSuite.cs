@@ -111,6 +111,22 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(0, scenario.LocalLaunches, "nothing ran on the Admiral host");
             }));
 
+            cases.Add(CaseAsync("operate_launch_refused_by_the_harbor_is_requeued", "An Operate mission whose Harbor answers that it could not start the captain goes back to the queue", TestTags.Positive, async () =>
+            {
+                Mission after = await LaunchOperateOnHarborAsync(launch => new HarborError { JobId = launch.JobId, Message = "no terminal available" }).ConfigureAwait(false);
+                AssertEqual(MissionStatusEnum.Pending, after.Status, after.FailureReason);
+                AssertNull(after.LaunchIntentUtc);
+            }));
+
+            cases.Add(CaseAsync("operate_launch_lost_on_the_way_to_the_harbor_fails", "An Operate mission whose launch request may or may not have reached the Harbor fails and waits for a person", TestTags.Negative, async () =>
+            {
+                Mission after = await LaunchOperateOnHarborAsync(launch => throw new IOException("the link broke")).ConfigureAwait(false);
+                AssertEqual(MissionStatusEnum.Failed, after.Status, "the Harbor may have started it");
+                AssertContains("the link broke", after.FailureReason ?? "");
+                AssertContains("never started again on its own", after.FailureReason ?? "");
+                AssertNotNull(after.LaunchIntentUtc);
+            }));
+
             cases.Add(CaseAsync("unpinned_launch_without_policy_still_runs_locally", "Without a pinned dock or requireHarborForLaunch, a launch with no Harbor runs locally as before", TestTags.Positive, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
@@ -368,6 +384,25 @@ namespace Test.Shared.Suites.Services
 
         #region Private-Methods
 
+        private static async Task<Mission> LaunchOperateOnHarborAsync(Func<HarborLaunchRequest, HarborMessage> answer)
+        {
+            using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+            using Scenario scenario = new Scenario(testDb);
+            scenario.LaunchAnswer = answer;
+            List<HarborLaunchRequest> launches = new List<HarborLaunchRequest>();
+            await scenario.LinkAsync("hbr_operate", Constants.DefaultUserId, launches).ConfigureAwait(false);
+            Vessel vessel = await scenario.CreateVesselAsync().ConfigureAwait(false);
+            await scenario.CreateIdleCaptainAsync().ConfigureAwait(false);
+            Mission mission = await scenario.CreatePendingMissionAsync(vessel, Constants.DefaultUserId).ConfigureAwait(false);
+            mission.Duty = DutyEnum.Operate;
+            await testDb.Driver.Missions.UpdateAsync(mission).ConfigureAwait(false);
+
+            AssertFalse(await scenario.Missions.TryAssignAsync(mission, vessel).ConfigureAwait(false));
+            AssertEqual(1, launches.Count, "the Harbor was asked once");
+            AssertEqual(0, scenario.LocalLaunches);
+            return (await testDb.Driver.Missions.ReadAsync(mission.Id).ConfigureAwait(false))!;
+        }
+
         private static async Task<HarborLaunchUnavailableException> CatchRefusalAsync(Func<Task<int>> launch)
         {
             try
@@ -451,6 +486,11 @@ namespace Test.Shared.Suites.Services
             /// <see cref="AgentRuntimeNotInstalledException"/>.
             /// </summary>
             public bool LocalCliMissing { get; set; } = false;
+
+            /// <summary>
+            /// What a linked Harbor answers to a launch request, or throws when the link breaks; null starts a process.
+            /// </summary>
+            public Func<HarborLaunchRequest, HarborMessage>? LaunchAnswer { get; set; } = null;
 
             public Captain Captain { get; } = new Captain("affinity-launch-captain", AgentRuntimeEnum.ClaudeCode);
 
@@ -582,6 +622,11 @@ namespace Test.Shared.Suites.Services
                     if (message is HarborLaunchRequest launch)
                     {
                         lock (launches) launches.Add(launch);
+                        if (LaunchAnswer != null)
+                        {
+                            await Manager.OnMessageAsync(harborId, LaunchAnswer(launch), token).ConfigureAwait(false);
+                            return;
+                        }
                         int pid = Interlocked.Increment(ref _NextHarborPid);
                         await Manager.OnMessageAsync(harborId, new HarborStarted { JobId = launch.JobId, ProcessId = pid }, token).ConfigureAwait(false);
                     }

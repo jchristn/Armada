@@ -76,6 +76,27 @@ namespace Test.Shared.Suites.Services
                 AssertContains("last mission must be integration", twoError ?? "");
             }));
 
+            cases.Add(Case("sections_written_as_text", "Required sections are found as headings, bold names and names with a colon, and need text of their own; a sentence, a code block or the summary is none", TestTags.Negative, () =>
+            {
+                string line = "\n" + StageOutputContract.ResultCompleteLine + "\nDone.";
+                foreach (string complete in new[]
+                {
+                    "## Commands Run\n### Push\ndocker push\n## Outcome\nPushed.\n## Verification\nRead back.\n## Residual Risks\nNone.",
+                    "**Commands Run**\r\n```\n# docker push\n```\r\n**Outcome:** Pushed.\r\n**Verification**: Read back.\r\n__Residual Risks__\r\n- None.",
+                    "1. Commands Run: docker push\n2. Outcome: Pushed.\n3. Verification: Read back.\n4. Residual Risks: None.",
+                    "- ## COMMANDS RUN\ndocker push\n- ## Outcome\nPushed.\n**## Verification**\nRead back.\nResidual Risks\nNone."
+                })
+                    AssertEqual("", String.Join("|", StageOutputContract.MissingSections(complete + line, DutyEnum.Operate)), complete);
+
+                AssertEqual("Commands Run|Outcome|Verification|Residual Risks", String.Join("|", StageOutputContract.MissingSections(null, DutyEnum.Operate)), "no output");
+                string quoted = "```\n## Commands Run\nx\n## Outcome\nx\n## Verification\nx\n## Residual Risks\nx\n```";
+                AssertEqual(4, StageOutputContract.MissingSections(quoted + line, DutyEnum.Operate).Count, "a quoted template is no result");
+                string prose = "## Commands Run\ndocker push\nOutcome was good.\nVerification was skipped.\n## Residual Risks";
+                AssertEqual("Outcome|Verification|Residual Risks", String.Join("|", StageOutputContract.MissingSections(prose + line, DutyEnum.Operate)), "sentences open no section, and the summary fills none");
+                AssertEqual("Commands Run", String.Join("|", StageOutputContract.MissingSections("## Commands Run\n## Notes\nx\n## Outcome\nx\n## Verification\nx\n## Residual Risks\nx", DutyEnum.Operate)), "text of another section");
+                AssertEqual(0, StageOutputContract.MissingSections("Done.", DutyEnum.Build).Count, "Build requires none");
+            }));
+
             cases.Add(Case("empty_integration_of_one_slice_is_dropped", "Fan-out drops an integration slice that follows a single slice and owns no files, and keeps one that owns files or follows two slices", TestTags.Positive, () =>
             {
                 AssertTrue(ArchitectPlanParser.TryParse(StageOutputContract.For(DutyEnum.Plan), out ArchitectPlan? example, out string? _));

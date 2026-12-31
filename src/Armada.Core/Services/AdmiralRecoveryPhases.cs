@@ -444,6 +444,15 @@ namespace Armada.Core.Services
                     // Assigned-but-never-started missions can be legitimately re-routed while still pending.
                     if (!mission.ProcessId.HasValue && !mission.StartedUtc.HasValue)
                     {
+                        // A recorded launch intent means an agent may have started, so work that runs once is not started
+                        // again: the recovery owner fails it. A launch this Admiral is still making decides for itself.
+                        if (current.LaunchIntentUtc.HasValue && RecoveryDecisionTable.RunsOnce(current))
+                        {
+                            if (_Admiral.Missions.IsLaunchInFlight(current.Id)) return;
+                            await RestartOrphanedStageAsync(captain, current, null, token).ConfigureAwait(false);
+                            return;
+                        }
+
                         _Logging.Warn(_Header + "orphaned mission " + mission.Id +
                             " never started an agent process -- reverting to Pending instead of completing");
                         MissionStatusEnum observedStatus = mission.Status;

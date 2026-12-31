@@ -30,6 +30,7 @@ namespace Test.Shared.Suites.Services
         #region Private-Members
 
         private const string SuiteId = "Services.NoOpCompletion";
+        private const string _OperateSections = "## Commands Run\n```bash\n# push\n./build-all.sh v2.1.0\n```\n\n## Outcome\nPushed shop:v2.1.0.\n\n## Verification\nThe digest and platforms match.\n\n## Residual Risks\nNone.\n\n";
         private const string StaleBranch = "feature/stale";
         private const string SeededBranchDiff = "diff --git a/notes.txt b/notes.txt\n+prior\n";
 
@@ -152,7 +153,7 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(CaseAsync("operate_run_without_a_diff_completes", "A fast Operate run that changed no file completes: images were pushed, not files changed", TestTags.Positive, async () =>
             {
-                Mission stored = await CompleteStaleBranchAsync(new NoOpStaleBranchCase { EmployeeName = BuiltInEmployeeNames.DevOpsEngineer, CaptureBranchDiff = false, AgentOutput = "Pushed.\n" + NoOpCompletionDetector.CompletionMarker + "\nDone." }).ConfigureAwait(false);
+                Mission stored = await CompleteStaleBranchAsync(new NoOpStaleBranchCase { EmployeeName = BuiltInEmployeeNames.DevOpsEngineer, CaptureBranchDiff = false, AgentOutput = _OperateSections + NoOpCompletionDetector.CompletionMarker + "\nDone." }).ConfigureAwait(false);
                 AssertTrue(String.IsNullOrEmpty(stored.DiffSnapshot), "it changed nothing");
                 AssertAccepted(stored);
                 AssertEqual(0, stored.NoOpRedispatchAttempts + stored.OutputRepairAttempts + stored.TierUpCount);
@@ -160,7 +161,7 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(CaseAsync("operate_run_with_a_commit_completes", "An Operate run that committed a changed operations file completes with that change", TestTags.Positive, async () =>
             {
-                Mission stored = await CompleteStaleBranchAsync(new NoOpStaleBranchCase { EmployeeName = BuiltInEmployeeNames.DevOpsEngineer, CommitAfterStart = true, AgentOutput = "Changed the compose file.\n" + NoOpCompletionDetector.CompletionMarker + "\nDone." }).ConfigureAwait(false);
+                Mission stored = await CompleteStaleBranchAsync(new NoOpStaleBranchCase { EmployeeName = BuiltInEmployeeNames.DevOpsEngineer, CommitAfterStart = true, AgentOutput = _OperateSections + NoOpCompletionDetector.CompletionMarker + "\nDone." }).ConfigureAwait(false);
                 AssertAccepted(stored);
                 AssertContains("added.txt", stored.DiffSnapshot ?? "", "the change goes on to review and landing");
             }));
@@ -175,6 +176,30 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(MissionStatusEnum.Failed, stored.Status, "Commands Run, Outcome, Verification and Residual Risks are required");
                 AssertEqual(MissionFailureKindEnum.InvalidOutput, stored.FailureKind);
                 AssertEqual(0, stored.OutputRepairAttempts, "rejecting the result must not repeat the operation");
+                foreach (string section in new[] { "Commands Run", "Outcome", "Verification", "Residual Risks" })
+                    AssertContains(section, stored.FailureReason ?? "", "the reason names what is missing");
+                AssertContains("never started again on its own", stored.FailureReason ?? "");
+            }));
+
+            cases.Add(CaseAsync("operate_marker_names_the_one_missing_section", "An Operate result as text that lacks one section, or leaves it empty, fails and names that section alone", TestTags.Negative, async () =>
+            {
+                foreach (string output in new[] { _OperateSections.Replace("## Verification\n", ""), _OperateSections.Replace("The digest and platforms match.\n", "") })
+                {
+                    Mission stored = await CompleteStaleBranchAsync(new NoOpStaleBranchCase
+                    {
+                        EmployeeName = BuiltInEmployeeNames.DevOpsEngineer, CaptureBranchDiff = false,
+                        AgentOutput = output + NoOpCompletionDetector.CompletionMarker + "\nDone."
+                    }).ConfigureAwait(false);
+                    AssertEqual(MissionStatusEnum.Failed, stored.Status, output);
+                    AssertEqual(MissionFailureKindEnum.InvalidOutput, stored.FailureKind);
+                    AssertContains("(with text): Verification.", (stored.FailureReason ?? "") + ".");
+                    AssertEqual(0, stored.OutputRepairAttempts);
+                }
+            }));
+
+            cases.Add(CaseAsync("build_marker_needs_no_operate_sections", "The section check holds only for work that runs once: a Build stage completes with its marker", TestTags.Positive, async () =>
+            {
+                AssertAccepted(await CompleteStaleBranchAsync(new NoOpStaleBranchCase { CommitAfterStart = true }).ConfigureAwait(false));
             }));
 
             cases.Add(CaseAsync("operate_run_without_its_completion_line_waits_for_a_person", "An Operate run that never said it finished fails and is not run again: it may have stopped between two commands", TestTags.Negative, async () =>

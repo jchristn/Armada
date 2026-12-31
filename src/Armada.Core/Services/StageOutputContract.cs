@@ -188,6 +188,24 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// The required sections that a stage's output does not hold with text below them. A valid submission in the output holds
+        /// them all, because the submit tool refuses one that does not. In plain text a section is opened by a line that is its
+        /// name, with or without Markdown marks, or its name and a colon, outside any code block, and it ends at the next
+        /// required section, at a heading of the same or a higher level, or at the completion line.
+        /// </summary>
+        /// <param name="output">Stage output.</param>
+        /// <param name="duty">Duty of the stage.</param>
+        /// <returns>Names of the missing or empty sections, in contract order; empty when none is.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the duty has no row.</exception>
+        public static List<string> MissingSections(string? output, DutyEnum duty)
+        {
+            List<string> missing = RequiredSections(duty).ToList();
+            if (missing.Count == 0) return missing;
+            if (StageSubmissionText.Read(output, duty) != null) return new List<string>();
+            return StageSectionReader.Missing(StageSubmissionText.WithoutBlocks(output), missing);
+        }
+
+        /// <summary>
         /// The full output contract for a duty, opening with <see cref="Heading"/>, or an empty string for a duty without
         /// one (Record and General).
         /// </summary>

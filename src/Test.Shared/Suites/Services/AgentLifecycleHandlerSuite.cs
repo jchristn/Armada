@@ -537,7 +537,15 @@ namespace Test.Shared.Suites.Services
                         await testDb.Driver.Missions.CreateAsync(mission).ConfigureAwait(false);
                         Dock dock = new Dock { BranchName = "feature/failed-launch", WorktreePath = worktreePath };
 
-                        await AssertThrowsAsync<InvalidOperationException>(() => handler.HandleLaunchAgentAsync(captain, mission, dock), "the launch fails").ConfigureAwait(false);
+                        await AssertThrowsAsync<InvalidOperationException>(async () =>
+                        {
+                            try { await handler.HandleLaunchAgentAsync(captain, mission, dock).ConfigureAwait(false); }
+                            catch (Exception ex)
+                            {
+                                AssertTrue(LaunchEvidence.ProvesNotStarted(ex), "no process started, so the launch may be repeated");
+                                throw;
+                            }
+                        }, "the launch fails").ConfigureAwait(false);
                         AssertNotNull(token, "the launch was handed a run token");
                         AssertEqual(RunTokenResolution.RunEndedCode, (await tokens.ResolveAsync(token!).ConfigureAwait(false)).Code, "the token ended with the launch");
                     }
@@ -580,7 +588,15 @@ namespace Test.Shared.Suites.Services
                         await testDb.Driver.Missions.CreateAsync(mission).ConfigureAwait(false);
                         Dock dock = new Dock { BranchName = "feature/unrecorded", WorktreePath = worktreePath };
 
-                        await AssertThrowsAsync<InvalidOperationException>(() => handler.HandleLaunchAgentAsync(captain, mission, dock), "the launch fails, so its caller gives the captain and the mission back").ConfigureAwait(false);
+                        await AssertThrowsAsync<InvalidOperationException>(async () =>
+                        {
+                            try { await handler.HandleLaunchAgentAsync(captain, mission, dock).ConfigureAwait(false); }
+                            catch (Exception ex)
+                            {
+                                AssertFalse(LaunchEvidence.ProvesNotStarted(ex), "a process ran, though it was stopped");
+                                throw;
+                            }
+                        }, "the launch fails, so its caller gives the captain and the mission back").ConfigureAwait(false);
                         AssertEqual(1, runtime.Stopped.Count, "the process was stopped");
                         AssertFalse(handler.IsProcessTracked(ScriptedLaunchRuntime.ProcessId), "the process is not tracked");
                         AssertEqual(0, admiral.ExitInfos.Count, "the stop is not taken for the end of the mission");
