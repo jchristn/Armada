@@ -658,7 +658,13 @@ namespace Test.Shared.Suites.Services
             Row("qa11_1", Stays, "Research which queue fits", "Hook it up."),
             Row("qa11_2", Stays, "Research which queue fits", "Wire it in."),
             Row("qa11_3", Stays, "Triage the open bugs", "Implement the easy ones."),
-            Row("qa11_4", Stays, "Research which queue fits", "Adopt the winner.")
+            Row("qa11_4", Stays, "Research which queue fits", "Adopt the winner."),
+
+            // What the product needs, next to what the duty covers, and requirements that are taken into the software.
+            Row("qa12_1", Stays, "Add tests for the importer", "The importer needs a streaming mode."),
+            Row("qa12_2", "test.add", "Add tests for the importer", "Cover empty files."),
+            Row("qa12_3", Stays, "Write requirements for the export", "Adopt them in the exporter."),
+            Row("qa12_4", "mixed.build_operate", "Run build-all.sh v2.1.0", "The script fails on arm64 with docker buildx. Fix it first.")
         };
 
         /// <summary>
