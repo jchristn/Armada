@@ -8,6 +8,7 @@ from attrs import field as _attrs_field
 
 from ..models.duty_enum import DutyEnum
 from ..models.mission_mode_enum import MissionModeEnum
+from ..models.workspace_kind_enum import WorkspaceKindEnum
 from ..types import UNSET, Unset
 from ..wire import camel_names
 
@@ -21,6 +22,7 @@ _WIRE_NAMES = camel_names(
     "Description",
     "Mode",
     "OwnedPaths",
+    "WorkspaceKind",
     "PipelineIsDefault",
 )
 
@@ -36,6 +38,7 @@ class StageResolutionPreviewRequest:
         description (None | str | Unset):
         mode (MissionModeEnum | Unset):
         owned_paths (list[str] | None | Unset):
+        workspace_kind (WorkspaceKindEnum | Unset):
         pipeline_is_default (bool | Unset):
     """
 
@@ -46,6 +49,7 @@ class StageResolutionPreviewRequest:
     description: None | str | Unset = UNSET
     mode: MissionModeEnum | Unset = UNSET
     owned_paths: list[str] | None | Unset = UNSET
+    workspace_kind: WorkspaceKindEnum | Unset = UNSET
     pipeline_is_default: bool | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
@@ -95,6 +99,10 @@ class StageResolutionPreviewRequest:
         else:
             owned_paths = self.owned_paths
 
+        workspace_kind: str | Unset = UNSET
+        if not isinstance(self.workspace_kind, Unset):
+            workspace_kind = self.workspace_kind.value
+
         pipeline_is_default = self.pipeline_is_default
 
         field_dict: dict[str, Any] = {}
@@ -114,6 +122,8 @@ class StageResolutionPreviewRequest:
             field_dict["Mode"] = mode
         if owned_paths is not UNSET:
             field_dict["OwnedPaths"] = owned_paths
+        if workspace_kind is not UNSET:
+            field_dict["WorkspaceKind"] = workspace_kind
         if pipeline_is_default is not UNSET:
             field_dict["PipelineIsDefault"] = pipeline_is_default
 
@@ -200,6 +210,13 @@ class StageResolutionPreviewRequest:
 
         owned_paths = _parse_owned_paths(d.pop("OwnedPaths", UNSET))
 
+        _workspace_kind = d.pop("WorkspaceKind", UNSET)
+        workspace_kind: WorkspaceKindEnum | Unset
+        if isinstance(_workspace_kind, Unset):
+            workspace_kind = UNSET
+        else:
+            workspace_kind = WorkspaceKindEnum(_workspace_kind)
+
         pipeline_is_default = d.pop("PipelineIsDefault", UNSET)
 
         stage_resolution_preview_request = cls(
@@ -210,6 +227,7 @@ class StageResolutionPreviewRequest:
             description=description,
             mode=mode,
             owned_paths=owned_paths,
+            workspace_kind=workspace_kind,
             pipeline_is_default=pipeline_is_default,
         )
 

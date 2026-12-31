@@ -25624,6 +25624,11 @@
           "name": "title",
           "type": "string",
           "required": false
+        },
+        {
+          "name": "workspaceKind",
+          "type": "string",
+          "required": false
         }
       ],
       "description": "Say who would do each stage of a pipeline if it were dispatched now, and why: the employee assigned, the one the stage names, the nearest employee with the duty below the employee that dispatches, a shared employee with the duty, or the built-in one. Given a title or description it also says whether the dispatch would reroute the work. Changes nothing.",

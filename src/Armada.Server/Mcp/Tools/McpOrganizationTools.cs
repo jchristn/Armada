@@ -126,6 +126,7 @@ namespace Armada.Server.Mcp.Tools
                         description = new { type = "string", description = "Brief of the mission" },
                         mode = new { type = "string", @enum = Enum.GetNames<MissionModeEnum>() },
                         ownedPaths = new { type = "array", items = new { type = "string" } },
+                        workspaceKind = McpWorkspaceSchema.Kind(),
                         pipelineIsDefault = new { type = "boolean", description = "True when the dispatch would not name this pipeline, the vessel's or fleet's default" }
                     },
                     required = new[] { "pipeline" }
@@ -135,7 +136,7 @@ namespace Armada.Server.Mcp.Tools
                     OrganizationManifestArgs request = Read(args);
                     if (String.IsNullOrWhiteSpace(request.Pipeline)) return McpToolError.InvalidArgument("pipeline is required");
                     StageResolutionPreviewRequest preview = new StageResolutionPreviewRequest { DispatchingEmployee = request.DispatchingEmployee, Employee = request.EmployeeId, Duty = request.Duty,
-                        Title = request.Title, Description = request.Description, Mode = request.Mode ?? MissionModeEnum.Implementation, OwnedPaths = request.OwnedPaths, PipelineIsDefault = request.PipelineIsDefault };
+                        Title = request.Title, Description = request.Description, Mode = request.Mode ?? MissionModeEnum.Implementation, OwnedPaths = request.OwnedPaths, WorkspaceKind = request.WorkspaceKind ?? WorkspaceKindEnum.Dock, PipelineIsDefault = request.PipelineIsDefault };
                     return await stages.PreviewAsync(McpToolHelpers.ResolveCallerContext(), request.Pipeline, preview, McpToolHelpers.CallToken).ConfigureAwait(false);
                 });
         }

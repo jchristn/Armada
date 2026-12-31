@@ -9975,6 +9975,7 @@ export interface StageResolutionPreviewRequest {
   description?: string | null;
   mode?: MissionMode | null;
   ownedPaths?: string[] | null;
+  workspaceKind?: WorkspaceKind | null;
   /** True when the pipeline is only the default of the vessel or its fleet. */
   pipelineIsDefault?: boolean;
 }

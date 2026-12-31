@@ -84,6 +84,11 @@ namespace Armada.Server.Mcp
         public List<string>? OwnedPaths { get; set; } = null;
 
         /// <summary>
+        /// Workspace of the mission in a stage preview.
+        /// </summary>
+        public WorkspaceKindEnum? WorkspaceKind { get; set; } = null;
+
+        /// <summary>
         /// Whether the pipeline of a stage preview is only the default.
         /// </summary>
         public bool PipelineIsDefault { get; set; } = false;

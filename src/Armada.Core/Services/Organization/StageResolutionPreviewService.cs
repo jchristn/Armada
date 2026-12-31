@@ -79,19 +79,26 @@ namespace Armada.Core.Services.Organization
             List<PipelineStage> stages = found.Stages.OrderBy(s => s.Order).ToList();
             string? employee = String.IsNullOrWhiteSpace(request.Employee) ? null : request.Employee.Trim();
             DutyEnum? duty = request.Duty;
+            // As VoyageCreationService does: a default pipeline is skipped when the mission says who does it, and the stages of a pipeline
+            // of more than a Build stage decide their own employees.
+            bool named = employee != null || duty.HasValue;
+            bool skipped = request.PipelineIsDefault && named;
+            if (skipped) stages = new List<PipelineStage> { new PipelineStage { Order = 1 } };
+            bool staged = !skipped && (stages.Count > 1 || (stages.Count == 1 && DutyResolver.Of(stages[0]) != DutyEnum.Build));
+            await resolver.RequireTakesMissionsAsync(tenantId, caller.UserId, employee, token).ConfigureAwait(false);
             if (!String.IsNullOrWhiteSpace(request.Title) || !String.IsNullOrWhiteSpace(request.Description))
             {
-                await resolver.RequireTakesMissionsAsync(tenantId, caller.UserId, employee, token).ConfigureAwait(false);
                 Armada.Core.Services.Routing.DispatchRoute route = await _Router.DecideAsync(new Armada.Core.Services.Routing.DispatchRoutingRequest
                 {
                     TenantId = tenantId, UserId = caller.UserId, DispatchingEmployeeId = dispatcherId, Title = request.Title, Description = request.Description, Mode = request.Mode,
-                    OwnedPaths = request.OwnedPaths, Employee = employee, Duty = duty, Pipeline = found, PipelineNamed = !request.PipelineIsDefault
+                    OwnedPaths = request.OwnedPaths, WorkspaceKind = request.WorkspaceKind, Employee = employee, Duty = duty, Pipeline = skipped ? null : found, PipelineNamed = !request.PipelineIsDefault
                 }, token).ConfigureAwait(false);
                 preview.RoutingAdvice = route.Advice;
                 if (route.Duty.HasValue)
                 {
                     // The work leaves the pipeline: one stage, or the work and its review.
                     stages = route.Stages.Count > 0 ? route.Stages : new List<PipelineStage> { new PipelineStage { Order = 1, Duty = route.Duty } };
+                    staged = route.Stages.Count > 0;
                     duty = route.Stages.Count > 0 ? null : route.Duty;
                 }
             }
@@ -105,8 +112,8 @@ namespace Armada.Core.Services.Organization
                     {
                         TenantId = tenantId,
                         UserId = caller.UserId,
-                        Employee = employee,
-                        Duty = duty,
+                        Employee = staged ? null : employee,
+                        Duty = staged ? null : duty,
                         Stage = stage,
                         DispatchingEmployeeId = dispatcherId
                     }, token).ConfigureAwait(false);

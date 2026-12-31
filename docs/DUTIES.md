@@ -238,7 +238,15 @@ mission is created, Armada therefore reads what it asks for and compares that wi
 **How it decides.** Fixed rules read the title, the brief, the mode and the owned paths. No model is asked, and nothing leaves the
 server. The title counts most. The brief can only confirm it or make it unclear, and decides alone only when the title names no act.
 Code blocks, quotes and the sections on verification, limits and what not to do are ignored. Anything unclear stays software work: `Fix
-the crash when build-all.sh gets no tag` is not rerouted. A read-only mission (Audit or Research) is never sent to a duty that runs or
+the crash when build-all.sh gets no tag` is not rerouted. Neither is work on software that only sounds like the other duty:
+
+- Server work counts as `Operate` when it names an environment or a host, such as `Restart the nginx container on the staging host`.
+  `Upgrade the server to .NET 10` stays.
+- A script counts when the title names its file, or a target for it. How a script runs, as in `Run setup.sh in a sandbox`, stays.
+- Documentation counts when a document is what is written. `Add a tutorial to the dashboard` stays.
+- A brief that also changes code keeps the work with the Software Engineer, even when the same sentence asks for a test or a document.
+
+A read-only mission (Audit or Research) is never sent to a duty that runs or
 writes something. The rules read English only.
 
 **What it cannot do.** The text only picks a duty. The employee is found as if you had named that duty: one you may use, with the same

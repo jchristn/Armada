@@ -270,6 +270,21 @@ namespace Test.Shared.Suites.Services
 
         private static async Task SoftwareAsync(World w, CancellationToken ct)
         {
+            foreach (MissionDescription software in new[]
+            {
+                new MissionDescription("Upgrade the server to .NET 10", "Change TargetFramework in all csproj files to net10.0."),
+                new MissionDescription("Patch the server to accept HTTP/2", "Enable HTTP/2 in Kestrel."),
+                new MissionDescription("Add support for release notes", "Let the operator type notes for a release."),
+                new MissionDescription("Add regression tests for the login crash", "Fix the crash in the login handler and add a test that covers it."),
+                new MissionDescription("Update the Dockerfile", "Change src/Program.cs to read PORT and set it in the Dockerfile."),
+                new MissionDescription("Run the setup script", "Docks ignore it today.")
+            })
+            {
+                Voyage kept = await w.VoyageAsync(software);
+                AssertNull(kept.RoutingAdvice, software.Title);
+                AssertEqual(DutyEnum.Build, (await w.StagesAsync(kept)).Single().Duty ?? DutyEnum.Build, software.Title);
+            }
+
             w.Vessel.DefaultPipelineId = (await w.PipelineAsync("Reviewed", DutyEnum.Build, DutyEnum.Judge)).Id;
             await w.Fx.Db.Vessels.UpdateAsync(w.Vessel);
             Voyage voyage = await w.VoyageAsync(new MissionDescription("Fix the crash when build-all.sh gets no tag", "Print the usage.\n\nVERIFY\nRun build-all.sh."));
@@ -381,18 +396,50 @@ namespace Test.Shared.Suites.Services
                 w.Settings.DispatchRouting = mode;
                 foreach (string title in new[] { _Title, "Pin the base image in the Dockerfile", "Refactor the scheduler", "Release v2.2.0", "Fix the tag check and push the v2.1.0 images" })
                     foreach (bool isDefault in new[] { true, false })
+                        await PreviewedAsync(w, previews, pipeline, isDefault, new MissionDescription(title, ""), mode + "", ct);
+            }
+
+            w.Settings.DispatchRouting = DispatchRoutingModeEnum.RerouteAndWarn;
+            Pipeline single = await w.PipelineAsync("Previewed build", DutyEnum.Build);
+            Pipeline review = await w.PipelineAsync("Previewed operations", DutyEnum.Operate);
+            foreach (Pipeline chosen in new[] { pipeline, single, review })
+            {
+                w.Vessel.DefaultPipelineId = chosen.Id;
+                await w.Fx.Db.Vessels.UpdateAsync(w.Vessel);
+                foreach (string title in new[] { _Title, "Refactor the scheduler" })
+                    foreach (bool isDefault in new[] { true, false })
                     {
-                        StageResolutionPreview preview = await previews.PreviewAsync(w.Fx.AdminA, pipeline.Id, new StageResolutionPreviewRequest { Title = title, Description = "", PipelineIsDefault = isDefault }, ct);
-                        VoyageCreationRequest request = w.Request(new MissionDescription(title, ""));
-                        if (!isDefault) request.PipelineId = pipeline.Id;
-                        Voyage voyage = await w.Admiral.CreateVoyageAsync(w.Fx.AdminA, request);
-                        List<Mission> stages = await w.StagesAsync(voyage);
-                        string at = mode + ", " + title + ", default " + isDefault;
-                        AssertEqual(String.Join(",", stages.Select(m => m.Duty + ":" + m.EmployeeName).OrderBy(s => s)), String.Join(",", preview.Stages.Select(s => s.Duty + ":" + s.EmployeeName).OrderBy(s => s)), at);
-                        AssertEqual(voyage.RoutingAdvice?.Single().Message, preview.RoutingAdvice?.Message, at);
-                        AssertEqual(voyage.RoutingAdvice?.Single().Action, preview.RoutingAdvice?.Action, at);
+                        foreach (string employee in new[] { BuiltInEmployeeNames.DevOpsEngineer, BuiltInEmployeeNames.SoftwareEngineer })
+                            await PreviewedAsync(w, previews, chosen, isDefault, new MissionDescription(title, "") { Employee = employee }, chosen.Name + ", " + employee, ct);
+                        foreach (DutyEnum duty in new[] { DutyEnum.Operate, DutyEnum.Build })
+                            await PreviewedAsync(w, previews, chosen, isDefault, new MissionDescription(title, "") { Duty = duty }, chosen.Name + ", " + duty, ct);
+                        await PreviewedAsync(w, previews, chosen, isDefault, new MissionDescription(title, "") { WorkspaceKind = WorkspaceKindEnum.None }, chosen.Name + ", no workspace", ct);
                     }
             }
+
+            w.Vessel.DefaultPipelineId = pipeline.Id;
+            await w.Fx.Db.Vessels.UpdateAsync(w.Vessel);
+            StageResolutionPreview named = await previews.PreviewAsync(w.Fx.AdminA, pipeline.Id, new StageResolutionPreviewRequest { Title = _Title, PipelineIsDefault = true, Duty = DutyEnum.Operate }, ct);
+            AssertEqual(BuiltInEmployeeNames.DevOpsEngineer, named.Stages.Single().EmployeeName, "one stage");
+            AssertNull(named.RoutingAdvice, "no warning against the right choice");
+            StageResolutionPreview nowhere = await previews.PreviewAsync(w.Fx.AdminA, pipeline.Id, new StageResolutionPreviewRequest { Title = _Title, PipelineIsDefault = true, WorkspaceKind = WorkspaceKindEnum.None }, ct);
+            AssertEqual(RoutingAdviceActionEnum.Warned, nowhere.RoutingAdvice!.Action, "the workspace counts");
+        }
+
+        // The preview of one mission holds the stages, the employees and the advice of its dispatch.
+        private static async Task PreviewedAsync(World w, StageResolutionPreviewService previews, Pipeline pipeline, bool isDefault, MissionDescription mission, string what, CancellationToken ct)
+        {
+            StageResolutionPreview preview = await previews.PreviewAsync(w.Fx.AdminA, pipeline.Id, new StageResolutionPreviewRequest
+            {
+                Title = mission.Title, Description = mission.Description, Employee = mission.Employee, Duty = mission.Duty, WorkspaceKind = mission.WorkspaceKind, PipelineIsDefault = isDefault
+            }, ct);
+            VoyageCreationRequest request = w.Request(mission);
+            if (!isDefault) request.PipelineId = pipeline.Id;
+            Voyage voyage = await w.Admiral.CreateVoyageAsync(w.Fx.AdminA, request);
+            string at = what + ", " + mission.Title + ", default " + isDefault;
+            AssertEqual(String.Join(",", (await w.StagesAsync(voyage)).Select(m => m.Duty + ":" + m.EmployeeName).OrderBy(s => s)), String.Join(",", preview.Stages.Select(s => s.Duty + ":" + s.EmployeeName).OrderBy(s => s)), at);
+            AssertEqual(voyage.RoutingAdvice?.Single().Message, preview.RoutingAdvice?.Message, at);
+            AssertEqual(voyage.RoutingAdvice?.Single().Action, preview.RoutingAdvice?.Action, at);
         }
 
         private static async Task PreviewNobodyAsync(World w, CancellationToken ct)

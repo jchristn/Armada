@@ -16,12 +16,12 @@ namespace Armada.Core.Models
         public string? DispatchingEmployee { get; set; } = null;
 
         /// <summary>
-        /// Employee (id or name) the voyage would assign to every stage, or null.
+        /// Employee (id or name) the mission would name, or null. The stages of a pipeline of several stages decide their own employees.
         /// </summary>
         public string? Employee { get; set; } = null;
 
         /// <summary>
-        /// Duty the voyage would ask for, or null.
+        /// Duty the mission would name, or null. The stages of a pipeline of several stages have their own duties.
         /// </summary>
         public DutyEnum? Duty { get; set; } = null;
 
@@ -48,7 +48,13 @@ namespace Armada.Core.Models
         public List<string>? OwnedPaths { get; set; } = null;
 
         /// <summary>
-        /// True when the dispatch would not name the pipeline, because it is the default of the vessel or the fleet.
+        /// Workspace the mission to dispatch asks for.
+        /// </summary>
+        public WorkspaceKindEnum WorkspaceKind { get; set; } = WorkspaceKindEnum.Dock;
+
+        /// <summary>
+        /// True when the dispatch would not name the pipeline, because it is the default of the vessel or the fleet. Such a pipeline is
+        /// skipped when Employee or Duty is set.
         /// </summary>
         public bool PipelineIsDefault { get; set; } = false;
     }

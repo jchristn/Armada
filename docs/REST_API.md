@@ -10651,9 +10651,10 @@ limit (`AtSpanLimit`), two employees with the same definition (`DuplicateDefinit
 (`Assignment`, `Stage`, `Subtree`, `Shared`, `BuiltIn` or `None`) and the explanation. When nobody has the duty,
 `EmployeeName` is null. See [EMPLOYEES.md](EMPLOYEES.md#who-does-a-stage).
 
-Add the mission (`Title`, `Description`, `Mode`, `OwnedPaths`) to see whether its dispatch would be rerouted: `RoutingAdvice` then
+Add the mission (`Title`, `Description`, `Mode`, `OwnedPaths`, `WorkspaceKind`) to see whether its dispatch would be rerouted: `RoutingAdvice` then
 holds the advice, and `Stages` the stages that would run. Set `PipelineIsDefault` when the pipeline is only the default of the
-vessel or its fleet, because a pipeline you choose is never replaced.
+vessel or its fleet, because a pipeline you choose is never replaced. The stages are those of the dispatch: a default pipeline is
+skipped when you set `Employee` or `Duty`, and the stages of a pipeline with several stages decide their own employees.
 
 #### Work sent to the wrong employee
 

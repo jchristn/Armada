@@ -77,6 +77,10 @@ namespace Test.Shared.Suites.E2E
             Pipeline pipeline = (await JsonHelper.DeserializeAsync<EnumerationResult<Pipeline>>(await fx.AuthClient.GetAsync("/api/v1/pipelines?maxResults=1"))).Objects.Single();
             AssertContains("\"Action\":\"Warned\"", await ToolAsync(fx, "preview_stage_resolution", new { pipeline = pipeline.Id, title = _Title }), "a pipeline asked for");
             AssertContains("\"Action\":\"Rerouted\"", await ToolAsync(fx, "preview_stage_resolution", new { pipeline = pipeline.Id, title = _Title, pipelineIsDefault = true }), "the default pipeline");
+            AssertContains("\"Action\":\"Warned\"", await ToolAsync(fx, "preview_stage_resolution", new { pipeline = pipeline.Id, title = _Title, pipelineIsDefault = true, workspaceKind = "None" }), "no workspace");
+            string right = await ToolAsync(fx, "preview_stage_resolution", new { pipeline = pipeline.Id, title = _Title, pipelineIsDefault = true, duty = "Operate" });
+            AssertFalse(right.Contains("\"Action\"", StringComparison.Ordinal), "the right duty: " + right);
+            AssertContains(BuiltInEmployeeNames.DevOpsEngineer.Replace(" ", ""), right);
         }
 
         private async Task ManagerAsync()

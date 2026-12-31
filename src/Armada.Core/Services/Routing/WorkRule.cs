@@ -24,6 +24,9 @@ namespace Armada.Core.Services.Routing
         /// <summary>Why the work belongs to the duty, in one sentence.</summary>
         internal string Reason { get; }
 
+        /// <summary>A further condition on the clause, or null.</summary>
+        internal Func<string, bool>? Also { get; init; } = null;
+
         private Regex Match { get; }
 
         private Regex? Unless { get; }
@@ -40,7 +43,7 @@ namespace Armada.Core.Services.Routing
 
         internal bool Matches(string clause)
         {
-            return Match.IsMatch(clause) && (Unless == null || !Unless.IsMatch(clause));
+            return Match.IsMatch(clause) && (Unless == null || !Unless.IsMatch(clause)) && (Also == null || Also(clause));
         }
 
         // The text comes from outside, so every pattern runs in time linear to its length.
