@@ -38,7 +38,9 @@ namespace Test.Shared.Suites.Services
                 Case("order_refuses", "A standing order refuses the same workers when it is saved, and an order whose worker is gone is refused when it is due", TestTags.Negative, OrderRefusesAsync),
                 Case("fleet_action_keeps_review", "A duty on a fleet action does the work and the default pipeline still reviews it; Build work runs the whole default pipeline", TestTags.Positive, FleetReviewAsync),
                 Case("fleet_action_without_review", "A report, an employee, a duty that changes nothing and a default pipeline without a review add no stage", TestTags.Positive, FleetNoReviewAsync),
-                Case("built_in_actions_dispatch", "Every built-in Mission action gives its work to the holder of its duty and keeps the review when it changes the repository", TestTags.Positive, BuiltInsAsync)
+                Case("built_in_actions_dispatch", "Every built-in Mission action gives its work to the holder of its duty and keeps the review when it changes the repository", TestTags.Positive, BuiltInsAsync),
+                Case("choice_from_json", "A field left out or null keeps the choice, an empty or blank one clears it, and a value replaces it, for REST, MCP and trigger tool arguments; a duty that does not exist is refused", TestTags.Negative, FromJsonAsync),
+                Case("changed_duty_is_checked", "Changing only the duty checks it against the stored employee, a refused change stores nothing, and the person's own employee may be named", TestTags.Negative, ChangedDutyAsync)
             });
         }
 
@@ -257,6 +259,79 @@ namespace Test.Shared.Suites.Services
             }
 
             AssertEqual(15, seen);
+        }
+
+        private static Task FromJsonAsync(CancellationToken ct)
+        {
+            // The stored choice, what a request says, and the choice after it: pipeline / employee / duty.
+            (string Stored, string Json, string After)[] rows = new[]
+            {
+                ("ppl_a//", "{}", "ppl_a//"),
+                ("ppl_a//", "{\"pipeline\":null,\"workEmployee\":null,\"workDuty\":null}", "ppl_a//"),
+                ("ppl_a//", "{\"workEmployee\":\"\"}", "ppl_a//"),
+                ("ppl_a//", "{\"pipeline\":\"  \"}", "//"),
+                ("ppl_a//", "{\"workDuty\":\"Operate\"}", "//Operate"),
+                ("ppl_a//", "{\"pipeline\":\" \",\"workEmployee\":\" emp_b \"}", "/emp_b/"),
+                ("/emp_a/Operate", "{}", "/emp_a/Operate"),
+                ("/emp_a/Operate", "{\"workEmployee\":null,\"workDuty\":null}", "/emp_a/Operate"),
+                ("/emp_a/Operate", "{\"pipeline\":\"\"}", "/emp_a/Operate"),
+                ("/emp_a/Operate", "{\"workEmployee\":\"\"}", "//"),
+                ("/emp_a/Operate", "{\"workEmployee\":\" \\t\"}", "//"),
+                ("/emp_a/Operate", "{\"workEmployee\":\"emp_b\"}", "/emp_b/"),
+                ("/emp_a/Operate", "{\"workDuty\":\"Test\"}", "/emp_a/Test"),
+                ("/emp_a/Operate", "{\"workEmployee\":\"\",\"workDuty\":\"Test\"}", "//Test"),
+                ("/emp_a/Operate", "{\"pipeline\":\"ppl_b\"}", "ppl_b//")
+            };
+            foreach ((string stored, string json, string after) in rows)
+            {
+                string[] parts = stored.Split('/');
+                TriggerWriteRequest trigger = JsonHelper.Deserialize<TriggerWriteRequest>(json);
+                TriggerWriteRequest tool = JsonHelper.Deserialize<Armada.Server.Mcp.TriggerToolArgs>(json).ToWriteRequest();
+                StandingOrderRequest order = JsonHelper.Deserialize<StandingOrderRequest>(json);
+                foreach ((string who, string? pipeline, string? employee, DutyEnum? duty) in new[]
+                {
+                    ("trigger", trigger.Pipeline, trigger.WorkEmployee, trigger.WorkDuty),
+                    ("trigger tool", tool.Pipeline, tool.WorkEmployee, tool.WorkDuty)
+                })
+                {
+                    DispatchWorker work = new DispatchWorker(parts[0].Length == 0 ? null : parts[0], parts[1].Length == 0 ? null : parts[1], parts[2].Length == 0 ? null : Enum.Parse<DutyEnum>(parts[2]));
+                    work.Apply(pipeline, employee, duty);
+                    AssertEqual(after, work.Pipeline + "/" + work.Employee + "/" + work.Duty, who + ": " + stored + " with " + json);
+                }
+
+                StandingOrderDefinition definition = StandingOrderService.Apply(new StandingOrderDefinition
+                {
+                    Pipeline = parts[0].Length == 0 ? null : parts[0], WorkEmployeeId = parts[1].Length == 0 ? null : parts[1], WorkDuty = parts[2].Length == 0 ? null : Enum.Parse<DutyEnum>(parts[2])
+                }, order);
+                AssertEqual(after, definition.Pipeline + "/" + definition.WorkEmployeeId + "/" + definition.WorkDuty, "standing order: " + stored + " with " + json);
+            }
+
+            AssertThrows<ArgumentException>(() => new DispatchWorker(null, null, null).Apply("ppl_a", null, DutyEnum.Operate));
+            AssertThrows<ArgumentException>(() => new DispatchWorker(null, null, null).Apply("ppl_a", "emp_a", null));
+            foreach (string wrong in new[] { "\"\"", "\" \"", "\"Nonsense\"" })
+            {
+                AssertThrows<System.Text.Json.JsonException>(() => JsonHelper.Deserialize<TriggerWriteRequest>("{\"workDuty\":" + wrong + "}"));
+                AssertThrows<System.Text.Json.JsonException>(() => JsonHelper.Deserialize<StandingOrderRequest>("{\"workDuty\":" + wrong + "}"));
+            }
+
+            return Task.CompletedTask;
+        }
+
+        private static async Task ChangedDutyAsync(CancellationToken ct)
+        {
+            using TriggerTestKit kit = await TriggerTestKit.CreateAsync();
+            DispatchRoutingSuite.World w = await DispatchRoutingSuite.World.CreateAsync(kit.Employees);
+            Employee devops = await EmployeeAsync(w, BuiltInEmployeeNames.DevOpsEngineer);
+            string id = (await kit.CreateAsync(Request(w, "image", r => { r.WorkEmployee = devops.Id; r.WorkDuty = DutyEnum.Operate; }))).Trigger.Id;
+            foreach (DutyEnum duty in new[] { DutyEnum.Judge, (DutyEnum)9999 })
+                await ThrowsAsync<ArgumentException>(() => kit.Triggers.UpdateAsync(kit.Employees.AdminA, id, new TriggerWriteRequest { WorkDuty = duty }, ct));
+            Trigger stored = (await kit.Db.Triggers.ReadByIdAsync(id, ct))!;
+            AssertEqual(devops.Id, stored.WorkEmployeeId, "a refused change stores nothing");
+            AssertEqual(DutyEnum.Operate, stored.WorkDuty, "a refused change stores nothing");
+
+            Employee mine = new Employee("Mine", "employee.worker") { TenantId = EmployeeFixture.TenantA, UserId = w.Fx.AdminA.UserId, Scope = ScopeEnum.UserSpecific, Duties = new List<DutyEnum> { DutyEnum.Operate } };
+            await w.Fx.Db.Employees.CreateAsync(mine);
+            AssertEqual(mine.Id, (await kit.Triggers.UpdateAsync(kit.Employees.AdminA, id, new TriggerWriteRequest { WorkEmployee = mine.Id }, ct)).Trigger.WorkEmployeeId, "the refusals are about reach, not about personal employees");
         }
 
         // The workers a trigger and a standing order both refuse.

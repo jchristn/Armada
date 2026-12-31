@@ -39,7 +39,9 @@ namespace Test.Shared.Suites.E2E
                 Case("chat", "The dispatch form of a conversation with the employee's id", ChatAsync),
                 Case("trigger", "A signed webhook on a trigger that names the employee", TriggerAsync),
                 Case("standing_order", "A wake of a Dispatch order that names the duty", OrderAsync),
-                Case("fleet_action", "A run of a fleet action with the duty", FleetActionAsync)
+                Case("fleet_action", "A run of a fleet action with the duty", FleetActionAsync),
+                Case("mcp_standing_order", "The standing order tools name the worker, and a worker that cannot do it is refused", McpOrderAsync),
+                Case("rest_refuses", "REST answers 400 to a worker that cannot do the work, on create and on update, and stores nothing", RestRefusesAsync)
             });
         }
 
@@ -115,6 +117,84 @@ namespace Test.Shared.Suites.E2E
             HttpResponseMessage started = await w.Person.PostAsync("/api/v1/fleet-actions/" + action.Id + "/run", JsonHelper.ToJsonContent(new { vesselIds = new[] { w.Vessel.Id } }));
             AssertTrue(started.IsSuccessStatusCode, await started.Content.ReadAsStringAsync());
             await w.ExpectDevOpsAsync(await w.StartedAsync());
+        }
+
+        private static async Task McpOrderAsync(World w)
+        {
+            await w.GrantAsync();
+            using HttpClient mcp = new HttpClient { BaseAddress = w.Fx.McpClient.BaseAddress };
+            mcp.DefaultRequestHeaders.Add("Authorization", "Bearer " + w.User.BearerToken);
+            string nobody = "nobody-" + Guid.NewGuid().ToString("N");
+            string refused = await McpTestCalls.CallToolAsync(mcp, "create_standing_order", new { employeeId = w.Head.Id, title = _Title, objective = _Brief, action = "Dispatch", vesselId = w.Vessel.Id, workEmployee = nobody });
+            AssertContains("Employee " + nobody + " was not found", refused);
+            AssertFalse(refused.Contains(w.User.BearerToken, StringComparison.Ordinal), "the refusal repeats no credential");
+            AssertEqual(0L, (await w.Client.StandingOrders.EnumerateAsync(new StandingOrderEnumerateRequest { EmployeeId = w.Head.Id }))!.TotalRecords, "a refused order is not stored");
+
+            string made = await McpTestCalls.CallToolAsync(mcp, "create_standing_order", new { employeeId = w.Head.Id, title = _Title, objective = _Brief, action = "Dispatch", vesselId = w.Vessel.Id, workEmployee = BuiltInEmployeeNames.DevOpsEngineer, workDuty = "Operate" });
+            StandingOrder order = (await w.Client.StandingOrders.EnumerateAsync(new StandingOrderEnumerateRequest { EmployeeId = w.Head.Id }))!.Objects.SingleOrDefault() ?? throw new AssertionException("no order: " + made);
+            AssertEqual(w.DevOps.Id, order.Definition.WorkEmployeeId);
+            AssertEqual(DutyEnum.Operate, order.Definition.WorkDuty);
+            await McpTestCalls.CallToolAsync(mcp, "update_standing_order", new { standingOrderId = order.Id, title = "Images" });
+            StandingOrderDefinition kept = (await w.Client.StandingOrders.GetAsync(order.Id))!.Order.Definition;
+            AssertEqual("Images", kept.Title);
+            AssertEqual(w.DevOps.Id, kept.WorkEmployeeId, "a change of something else keeps the worker");
+            Wake wake = (await w.Client.StandingOrders.WakeAsync(order.Id))!;
+            await w.ExpectDevOpsAsync(await w.StartedAsync(async () => (await w.Client.Wakes.GetAsync(wake.Id))?.Summary));
+        }
+
+        private static async Task RestRefusesAsync(World w)
+        {
+            string nobody = "nobody-" + Guid.NewGuid().ToString("N");
+            string pipeline = w.Vessel.DefaultPipelineId!;
+            object[] workers = new object[]
+            {
+                new { WorkEmployee = nobody },
+                new { WorkEmployee = BuiltInEmployeeNames.DevOpsEngineer, WorkDuty = "Judge" },
+                new { WorkDuty = "Operate", Pipeline = pipeline },
+                new { WorkDuty = "Nonsense" },
+                new { WorkDuty = "" }
+            };
+            object trigger = new { Name = _Title, Kind = "Webhook", TargetKind = "Pipeline", Employee = w.Head.Id, VesselId = w.Vessel.Id };
+            object order = new { EmployeeId = w.Head.Id, Title = _Title, Objective = _Brief, Action = "Dispatch", VesselId = w.Vessel.Id };
+            foreach (object worker in workers)
+            {
+                await RefusedAsync(w, HttpMethod.Post, "/api/v1/triggers", trigger, worker);
+                await RefusedAsync(w, HttpMethod.Post, "/api/v1/standing-orders", order, worker);
+            }
+
+            AssertEqual(0L, (await w.Client.Triggers.ListAsync())!.TotalRecords, "no trigger was stored");
+            AssertEqual(0L, (await w.Client.StandingOrders.EnumerateAsync(new StandingOrderEnumerateRequest { EmployeeId = w.Head.Id }))!.TotalRecords, "no order was stored");
+
+            // The same request with a worker that can do it is accepted, so the refusals are about the worker.
+            Trigger madeTrigger = (await JsonHelper.DeserializeAsync<TriggerWriteResult>(await SendAsync(w, HttpMethod.Post, "/api/v1/triggers", trigger, new { WorkDuty = "Operate" }))).Trigger;
+            StandingOrder madeOrder = await JsonHelper.DeserializeAsync<StandingOrder>(await SendAsync(w, HttpMethod.Post, "/api/v1/standing-orders", order, new { WorkDuty = "Operate" }));
+            foreach (object worker in workers)
+            {
+                await RefusedAsync(w, HttpMethod.Put, "/api/v1/triggers/" + madeTrigger.Id, new { }, worker);
+                await RefusedAsync(w, HttpMethod.Put, "/api/v1/standing-orders/" + madeOrder.Id, new { }, worker);
+            }
+
+            AssertEqual(DutyEnum.Operate, (await w.Client.Triggers.ListAsync())!.Objects.Single().WorkDuty, "a refused change stores nothing");
+            StandingOrderDefinition kept = (await w.Client.StandingOrders.GetAsync(madeOrder.Id))!.Order.Definition;
+            AssertEqual(DutyEnum.Operate, kept.WorkDuty, "a refused change stores nothing");
+            AssertNull(kept.Pipeline);
+        }
+
+        private static async Task RefusedAsync(World w, HttpMethod method, string path, object fields, object worker)
+        {
+            HttpResponseMessage answer = await SendAsync(w, method, path, fields, worker);
+            string body = await answer.Content.ReadAsStringAsync();
+            string because = method + " " + path + " " + JsonHelper.Serialize(worker) + ": " + body;
+            AssertEqual(400, (int)answer.StatusCode, because);
+            AssertFalse(body.Contains("whsec_", StringComparison.Ordinal), "a refusal shows no signing secret");
+        }
+
+        private static Task<HttpResponseMessage> SendAsync(World w, HttpMethod method, string path, object fields, object worker)
+        {
+            Dictionary<string, object?> body = new Dictionary<string, object?>();
+            foreach (object part in new[] { fields, worker })
+                foreach (System.Reflection.PropertyInfo property in part.GetType().GetProperties()) body[property.Name] = property.GetValue(part);
+            return w.Person.SendAsync(new HttpRequestMessage(method, path) { Content = JsonHelper.ToJsonContent(body) });
         }
 
         private static TestCaseDescriptor Case(string id, string name, Func<World, Task> body)
