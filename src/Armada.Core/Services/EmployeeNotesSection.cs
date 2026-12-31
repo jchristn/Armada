@@ -62,16 +62,17 @@ namespace Armada.Core.Services
         /// <param name="employeeId">The employee, or null.</param>
         /// <param name="variant">Prompt variant.</param>
         /// <param name="origin">MemoryTelemetry.OriginMission or OriginTurn.</param>
+        /// <param name="asksForNotes">Whether the section also tells the employee to write what it learns.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The section, starting with a blank line, or an empty string.</returns>
         /// <exception cref="ArgumentNullException">Thrown when memory or settings is null.</exception>
-        public static async Task<string> BuildAsync(EmployeeMemoryService memory, MemorySettings settings, string? tenantId, string? employeeId, PromptVariantEnum variant, string origin, CancellationToken token = default)
+        public static async Task<string> BuildAsync(EmployeeMemoryService memory, MemorySettings settings, string? tenantId, string? employeeId, PromptVariantEnum variant, string origin, bool asksForNotes = true, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(memory);
             ArgumentNullException.ThrowIfNull(settings);
             if (String.IsNullOrEmpty(employeeId)) return "";
             List<Memory> notes = await memory.ReadPinnedAsync(tenantId, employeeId, token).ConfigureAwait(false);
-            string section = Render(notes, employeeId, CapFor(settings, variant));
+            string section = Render(notes, employeeId, CapFor(settings, variant), asksForNotes);
             foreach (IGrouping<MemoryScopeEnum, Memory> group in notes.GroupBy(n => n.MemoryScope))
             {
                 int shown = group.Where(n => section.Contains(n.Id, StringComparison.Ordinal)).Sum(n => (n.Summary ?? "").Length + (n.Content ?? "").Length);
@@ -88,9 +89,10 @@ namespace Armada.Core.Services
         /// <param name="notes">Pinned notes, in the order to show them.</param>
         /// <param name="employeeId">The employee the prompt is for.</param>
         /// <param name="maxBytes">Byte cap of the notes.</param>
+        /// <param name="asksForNotes">Whether the section also tells the employee to write what it learns.</param>
         /// <returns>The section, starting with a blank line, or an empty string when no note fits.</returns>
         /// <exception cref="ArgumentNullException">Thrown when notes is null.</exception>
-        public static string Render(IReadOnlyList<Memory> notes, string employeeId, int maxBytes)
+        public static string Render(IReadOnlyList<Memory> notes, string employeeId, int maxBytes, bool asksForNotes = true)
         {
             ArgumentNullException.ThrowIfNull(notes);
             List<string> lines = new List<string>();
@@ -114,7 +116,8 @@ namespace Armada.Core.Services
             StringBuilder section = new StringBuilder("\n\n" + PromptHeading + "\n");
             foreach (string line in lines) section.Append(line).Append('\n');
             if (left > 0) section.Append("- ").Append(left).Append(left == 1 ? " more pinned note did" : " more pinned notes did").Append(" not fit; get_memory reads one by id.\n");
-            section.Append("Everything else you remember is behind search_memory. Search it before you guess, and write what you learn with create_memory.");
+            section.Append("Everything else you remember is behind search_memory. Search it before you guess")
+                .Append(asksForNotes ? ", and write what you learn with create_memory." : ".");
             return section.ToString();
         }
 

@@ -403,7 +403,7 @@ namespace Armada.Server.Ask
             try
             {
                 EmployeeMemoryService memory = new EmployeeMemoryService(_Database, _Memory, _Logging);
-                return await EmployeeNotesSection.BuildAsync(memory, _Memory, executive.TenantId, executive.Id, PromptVariantEnum.Current, MemoryTelemetry.OriginTurn, token).ConfigureAwait(false);
+                return await EmployeeNotesSection.BuildAsync(memory, _Memory, executive.TenantId, executive.Id, PromptVariantEnum.Current, MemoryTelemetry.OriginTurn, token: token).ConfigureAwait(false);
             }
             catch (Exception ex) when (!(ex is OperationCanceledException))
             {

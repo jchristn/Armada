@@ -51,6 +51,8 @@ namespace Test.Shared.Suites.Services
                 Case("recorded_pipelines_unchanged", "The Recorded and FullPipeline pipelines still end with a Record stage of the Technical Writer", TestTags.Positive, PipelinesAsync),
                 Case("prompt_follows_the_duty", "A Document stage gets the documentation instructions and no word of recording, a Record stage the reverse, with shipped, own and profile instructions", TestTags.Positive, PromptAsync),
                 Case("document_with_model_context", "A Document stage reads enabled vessel context without being told to record new memory, while Record keeps its instructions", TestTags.Negative, DocumentWithModelContextAsync),
+                Case("document_with_pinned_notes", "A Document stage reads its pinned notes without being told to write new ones, while Record and Build keep that line", TestTags.Negative, DocumentWithPinnedNotesAsync),
+                Case("triager_reported_by_contract", "VP Product, the company role and the template describe the Triager by the fields of the triage contract", TestTags.Positive, TriagerWordingAsync),
                 Case("template_of_a_duty", "Which template an employee with several duties uses, duty by duty", TestTags.Positive, TemplateRulesAsync),
                 Case("security_review_decides_nothing", "SecurityReview is no verifying duty, takes no verdict and is told to fix nothing", TestTags.Negative, SecurityRulesAsync),
                 Case("managers_know_their_reports", "The managers' instructions name the new reports; an untouched stored copy of any release upgrades once, an edited one stays", TestTags.Positive, ManagersAsync),
@@ -352,6 +354,52 @@ namespace Test.Shared.Suites.Services
             AssertContains("## Recall Existing Memory", document, "reading existing context remains available");
             AssertFalse(document.Contains("call `update_vessel_context` with `modelContext`", StringComparison.Ordinal),
                 "Document must not be instructed to record vessel memory when model context is enabled");
+            AssertFalse(document.Contains("## Model Context Updates", StringComparison.Ordinal), "nor is the heading left behind");
+            AssertContains("model-context.md` in your worktree", document, "the recorded context is still read");
+            foreach (DutyEnum duty in new[] { DutyEnum.Build, DutyEnum.SecurityReview })
+                AssertContains("## Model Context Updates", await InstructionsAsync(fx, templates, vessel, writer, duty), duty + " is told as before");
+
+            // Without a template service the built-in text is used.
+            AssertContains("update_vessel_context", await InstructionsAsync(fx, null, vessel, writer, DutyEnum.Record), "Record without a template service");
+            AssertFalse((await InstructionsAsync(fx, null, vessel, writer, DutyEnum.Document)).Contains("update_vessel_context", StringComparison.Ordinal), "Document without a template service");
+        }
+
+        private static async Task DocumentWithPinnedNotesAsync(EmployeeFixture fx)
+        {
+            await Seeds(fx).SeedTenantAsync(_Tenant);
+            PromptTemplateService templates = new PromptTemplateService(fx.Db, LocalLogging.Create());
+            await templates.SeedDefaultsAsync();
+            Employee writer = await NamedAsync(fx, "Technical Writer");
+            Vessel vessel = await fx.Db.Vessels.CreateAsync(new Vessel("docs-with-notes", "https://example.invalid/docs.git") { TenantId = _Tenant, EnableModelContext = true });
+            await new EmployeeMemoryService(fx.Db, new ArmadaSettings().Memory, LocalLogging.Create()).CreateAsync(fx.AdminA, writer.Id,
+                new MemoryNoteRequest { MemoryScope = MemoryScopeEnum.Employee, Content = "HOUSE-TERMS: say vessel.", Pinned = true });
+
+            string document = await InstructionsAsync(fx, templates, vessel, writer, DutyEnum.Document);
+            AssertContains("HOUSE-TERMS", document, "the pinned note is read");
+            AssertContains("Everything else you remember is behind search_memory. Search it before you guess.", document);
+            foreach (string directive in new[] { "create_memory", "update_vessel_context" }) AssertFalse(document.Contains(directive, StringComparison.Ordinal), "a Document stage is told of " + directive);
+            foreach (DutyEnum duty in new[] { DutyEnum.Record, DutyEnum.Build })
+                AssertContains("Search it before you guess, and write what you learn with create_memory.", await InstructionsAsync(fx, templates, vessel, writer, duty), duty + " is told as before");
+        }
+
+        private static async Task TriagerWordingAsync(EmployeeFixture fx)
+        {
+            await new PromptTemplateService(fx.Db, LocalLogging.Create()).SeedDefaultsAsync();
+            string manager = (await fx.Db.PromptTemplates.ReadByNameAsync(CompanyStructure.VpProductTemplate))!.Content;
+            string[] texts =
+            {
+                manager.Split('\n').Single(l => l.Contains("duty Triage", StringComparison.Ordinal)),
+                CompanyStructure.Find("triager")!.Description,
+                (await fx.Db.PromptTemplates.ReadByNameAsync(DutyCatalog.TriageTemplateName))!.Description!
+            };
+            string contract = NoCodeContracts.For(StageSubmissionKindEnum.Triage);
+            foreach (string field in new[] { "Classification", "Priority", "Duplicates", "Routing" })
+            {
+                AssertContains("## " + field + ":", contract);
+                foreach (string text in texts) AssertContains(field.ToLowerInvariant(), text);
+            }
+
+            foreach (string text in texts) AssertFalse(text.Contains("reproduction", StringComparison.Ordinal) || text.Contains("severity", StringComparison.Ordinal), text);
         }
 
         private static Task TemplateRulesAsync(EmployeeFixture fx)
@@ -448,7 +496,7 @@ namespace Test.Shared.Suites.Services
             AssertEqual(own.Id, (await EmployeeTemplateService.FindAsync(fx.Db, _Tenant, "researcher"))!.Id, "a template the tenant had before keeps its name");
         }
 
-        private static async Task<string> InstructionsAsync(EmployeeFixture fx, IPromptTemplateService templates, Vessel vessel, Employee employee, DutyEnum duty, MissionModeEnum mode = MissionModeEnum.Implementation)
+        private static async Task<string> InstructionsAsync(EmployeeFixture fx, IPromptTemplateService? templates, Vessel vessel, Employee employee, DutyEnum duty, MissionModeEnum mode = MissionModeEnum.Implementation)
         {
             Mission mission = await fx.Db.Missions.CreateAsync(new Mission(duty + " work", "Do it.")
             {

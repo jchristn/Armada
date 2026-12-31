@@ -444,7 +444,7 @@ namespace Armada.Core.Services
         private const string _VpProductStaff =
             "## Research, Triage and Documentation\n" +
             "- Give questions about facts, markets, products or a codebase to the Researcher (duty Research), who reports to you and answers with sources.\n" +
-            "- Give incoming bug reports, requests and other items to sort to the Triager (duty Triage), who reports to you and answers with severity, reproduction, duplicates and the likely owner.\n" +
+            "- Give incoming bug reports, requests and other items to sort to the Triager (duty Triage), who reports to you and answers with a classification, a priority, duplicates and the routing.\n" +
             "- Give README files, guides, API documents and changelogs to the Technical Writer with the duty Document. The duty Record of the same employee records memories at the end of a voyage; do not ask for it when you want documents.\n\n";
 
         // What the managers were told since their prompts were first shipped, oldest first.
@@ -1161,7 +1161,7 @@ namespace Armada.Core.Services
             defaults[DutyCatalog.TriageTemplateName] = new EmbeddedTemplate
             {
                 Name = DutyCatalog.TriageTemplateName,
-                Description = "Triager employee: sorts incoming items by severity, reproduction, duplicates and owner.",
+                Description = "Triager employee: gives incoming items a classification and a priority, finds duplicates and decides the routing.",
                 Category = "employee",
                 Content = DutyCatalog.TriagePrompt + "\n\n" + UntrustedContent.EmployeeGuidance + "\n"
             };

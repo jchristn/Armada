@@ -76,9 +76,9 @@ built from the mission records only, never from mission or conversation text, an
 later lesson with the same key replaces it; the same lesson is not written again. Failures an employee cannot act on (an
 Admiral restart, an operator's act, a failed parent) teach nothing, and missions of the `Record` duty are left out.
 
-The Technical Writer also has the duty `Document`. Its documentation missions get no instructions about recording memories and no
-tools to write them, and they are learned from like any other work. Only `Record` stages write memories. See
-[DUTIES.md](DUTIES.md#document).
+The Technical Writer also has the duty `Document`. Its documentation missions read the pinned notes and the vessel's model
+context, but are never told to record memories or to update the model context, also on a vessel with `EnableModelContext`. They
+are learned from like any other work. Recording is the work of `Record` stages. See [DUTIES.md](DUTIES.md#document).
 
 ## Session continuity
 

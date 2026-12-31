@@ -53,8 +53,8 @@ namespace Armada.Server.Mcp.Tools
                     type = "object",
                     properties = new
                     {
-                        title = new { type = "string", description = "Voyage title" },
-                        description = new { type = "string", description = "Voyage description" },
+                        title = new { type = "string" },
+                        description = new { type = "string" },
                         vesselId = new { type = "string", description = "Target vessel: its ID (vsl_ prefix), or its name when only one vessel has it" },
                         missions = new
                         {

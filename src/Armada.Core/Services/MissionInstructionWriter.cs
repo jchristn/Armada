@@ -374,7 +374,7 @@ namespace Armada.Core.Services
             }
 
             // Model context updates
-            if (vessel.EnableModelContext)
+            if (vessel.EnableModelContext && IsToldToRecord(mission))
             {
                 sections.Add(new InstructionSection("model context updates",
                     "\n" + await ResolveSectionAsync("mission.model_context_updates", templateParams, token).ConfigureAwait(false),
@@ -1036,12 +1036,19 @@ namespace Armada.Core.Services
             }
         }
 
+        // Documentation work reads what is remembered and is never told to record anything: that is the Record duty of the same
+        // employee.
+        private static bool IsToldToRecord(Mission mission)
+        {
+            return DutyResolver.Of(mission) != DutyEnum.Document;
+        }
+
         private async Task<string> RenderNotesSectionAsync(Mission mission, PromptVariantEnum variant, CancellationToken token)
         {
             try
             {
                 EmployeeMemoryService memory = new EmployeeMemoryService(_Database, _Settings.Memory, _Logging);
-                return await EmployeeNotesSection.BuildAsync(memory, _Settings.Memory, mission.TenantId, mission.EmployeeId, variant, MemoryTelemetry.OriginMission, token).ConfigureAwait(false);
+                return await EmployeeNotesSection.BuildAsync(memory, _Settings.Memory, mission.TenantId, mission.EmployeeId, variant, MemoryTelemetry.OriginMission, IsToldToRecord(mission), token).ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {

@@ -199,7 +199,7 @@ namespace Armada.Core.Services.Organization
                 Staff("researcher", DutyEnum.Research, "vp-product", "Researcher",
                     "Finds out facts about a question or a codebase and reports them with sources. Changes nothing.", added: true),
                 Staff("triager", DutyEnum.Triage, "vp-product", "Triager",
-                    "Sorts incoming items by severity and reproduction, finds duplicates and names the likely owner. Changes nothing.", added: true)
+                    "Sorts incoming items: gives each a classification and a priority, finds duplicates and decides the routing. Changes nothing.", added: true)
             }.AsReadOnly();
         }
 
