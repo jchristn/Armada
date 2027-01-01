@@ -17163,6 +17163,7 @@
     "Choose one or more": "Выберите один или несколько вариантов",
     "Other: answer in your own words, or add to your choice": "Другое: ответьте своими словами или дополните свой выбор",
     "{{done}} of {{total}} questions answered": "Отвечено на вопросы: {{done}} из {{total}}",
+    "Question {{number}} of {{total}}": "Вопрос {{number}} из {{total}}",
     "Close these questions without an answer. The executive goes on when you write to it.": "Закрыть эти вопросы без ответа. Руководитель продолжит, когда вы ему напишете.",
     "The questions could not be dismissed. Try again.": "Не удалось отклонить вопросы. Попробуйте ещё раз.",
     "Nothing was sent, because the questions were already closed.": "Ничего не отправлено, потому что вопросы уже были закрыты.",
