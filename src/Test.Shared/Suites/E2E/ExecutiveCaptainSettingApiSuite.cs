@@ -1,5 +1,6 @@
 namespace Test.Shared.Suites.E2E
 {
+    using System;
     using System.Collections.Generic;
     using System.IO;
     using System.Linq;
@@ -79,6 +80,53 @@ namespace Test.Shared.Suites.E2E
                     AssertEqual("0 UseEligibleCaptain 44", cleared.Executives!.CaptainPriorities.Count + " " + cleared.Executives.PriorityExhaustion + " " + cleared.Executives.HistoryTurns, "an empty list clears it");
                 },
                 tags: new List<string> { TestTags.EndToEnd }));
+            cases.Add(new TestCaseDescriptor(
+                suiteId: SuiteId,
+                caseId: "access_null_bounds_and_hosted",
+                displayName: "Only a global administrator reads or changes the list, null keeps it, a list over the limit is refused, and a hosted Admiral saves runtimes and models",
+                executeAsync: async (CancellationToken ct) =>
+                {
+                    string dataDir = TestTemp.NewDirectory("executive_captain_settings_access");
+                    DatabaseSettings db = new DatabaseSettings { Type = DatabaseTypeEnum.Sqlite, Filename = Path.Combine(dataDir, "armada.db") };
+                    using InProcessArmadaServer server = await InProcessArmadaServer.StartAsync(dataDir, db).ConfigureAwait(false);
+                    await PutAsync(server, "{\"executives\":{\"captainPriorities\":[{\"runtime\":\"Codex\"},{\"runtime\":\"ClaudeCode\"}],\"priorityExhaustion\":\"UseEligibleCaptain\"}}", ct).ConfigureAwait(false);
+                    const string kept = "Codex,ClaudeCode UseEligibleCaptain";
+                    AssertEqual(kept, State(server.Settings.Executives), "saved with names in camel case");
+
+                    E2ETenantUser tenant = await E2ETenantUser.CreateAsync(server.Client, "executive-captains-admin").ConfigureAwait(false);
+                    using HttpClient tenantClient = tenant.CreateClient(server.BaseUrl);
+                    using HttpClient anonymous = new HttpClient { BaseAddress = new Uri(server.BaseUrl) };
+                    foreach ((HttpClient client, HttpStatusCode status) in new[] { (tenantClient, HttpStatusCode.Forbidden), (anonymous, HttpStatusCode.Unauthorized) })
+                    {
+                        using HttpResponseMessage read = await client.GetAsync("/api/v1/settings", ct).ConfigureAwait(false);
+                        AssertStatusCode(status, read, "read");
+                        using HttpResponseMessage write = await client.PutAsync("/api/v1/settings", new StringContent("{\"Executives\":{\"CaptainPriorities\":[]}}", Encoding.UTF8, "application/json"), ct).ConfigureAwait(false);
+                        AssertStatusCode(status, write, "write");
+                        AssertEqual(kept, State(server.Settings.Executives), "nothing changed");
+                    }
+
+                    foreach (string unchanged in new[] { "{\"Executives\":null}", "{\"Executives\":{}}", "{\"Executives\":{\"CaptainPriorities\":null}}" })
+                        AssertEqual(kept, State((await PutAsync(server, unchanged, ct).ConfigureAwait(false)).Executives!), unchanged);
+                    AssertEqual("Codex,ClaudeCode Wait", State((await PutAsync(server, "{\"Executives\":{\"PriorityExhaustion\":\"Wait\"}}", ct).ConfigureAwait(false)).Executives!), "the exhaustion alone");
+                    AssertEqual(120, (await PutAsync(server, "{\"Executives\":{\"TurnTimeoutMinutes\":9999}}", ct).ConfigureAwait(false)).Executives!.TurnTimeoutMinutes, "a number is still clamped");
+
+                    await RefusedAsync(server, "{\"CaptainPriorities\":[" + string.Join(",", Enumerable.Repeat("{\"Runtime\":\"Codex\"}", 257)) + "]}", ct).ConfigureAwait(false);
+                    await RefusedAsync(server, "{\"CaptainPriorities\":[{\"Runtime\":\"Codex\",\"Model\":\" \"}]}", ct).ConfigureAwait(false);
+                    await RefusedAsync(server, "{\"CaptainPriorities\":\"Codex\"}", ct).ConfigureAwait(false);
+                    ArmadaSettings file = await ArmadaSettings.LoadAsync(server.Settings.EffectiveSettingsFilePath).ConfigureAwait(false);
+                    AssertEqual("Codex,ClaudeCode Wait", State(file.Executives), "the file holds the last list that was accepted");
+
+                    server.Settings.HostedMode = true;
+                    try
+                    {
+                        AssertContains("must name a runtime or a model", await RefusedAsync(server, "{\"CaptainPriorities\":[{\"MinimumTier\":\"Premium\"}]}", ct).ConfigureAwait(false));
+                        SettingsData hosted = await PutAsync(server, "{\"Executives\":{\"CaptainPriorities\":[{\"Model\":\"opus\"},{\"Runtime\":\"Codex\"}]}}", ct).ConfigureAwait(false);
+                        AssertEqual("opus", hosted.Executives!.CaptainPriorities[0].Model, "a model is accepted");
+                        AssertEqual(AgentRuntimeEnum.Codex, hosted.Executives.CaptainPriorities[1].Runtime, "and a runtime");
+                    }
+                    finally { server.Settings.HostedMode = false; }
+                },
+                tags: new List<string> { TestTags.EndToEnd }));
             return new TestSuiteDescriptor(SuiteId, "Captains for conversations and disputes over REST", cases);
         }
 
@@ -89,6 +137,11 @@ namespace Test.Shared.Suites.E2E
         private static string Runtimes(ExecutiveSettings settings)
         {
             return string.Join(",", settings.CaptainPriorities.Select(p => p.Runtime));
+        }
+
+        private static string State(ExecutiveSettings settings)
+        {
+            return Runtimes(settings) + " " + settings.PriorityExhaustion;
         }
 
         private static async Task<SettingsData> PutAsync(InProcessArmadaServer server, string body, CancellationToken token)

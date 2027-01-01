@@ -197,6 +197,37 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(selfHosted.Id, next.CaptainId, "now the other captain may answer");
             }));
 
+            cases.Add(CaseAsync("server_captains_named_only_when_they_limit", "The waiting reason names the server setting for a turn it limits, and not for one whose conversation or employee names the captain, nor for one that is frozen", async s =>
+            {
+                const string limit = "The server setting";
+                Captain captain = await s.CaptainAsync(1, null).ConfigureAwait(false);
+                s.Settings.Executives.CaptainPriorities = new List<EmployeeCaptainPriority> { new EmployeeCaptainPriority { Runtime = captain.Runtime } };
+                AssertTrue((await s.AdmitAsync(await s.TurnAsync(captain).ConfigureAwait(false)).ConfigureAwait(false)).Admitted, "the only captain is busy");
+                Employee own = await s.Db.Employees.CreateAsync(new Employee("Own routing", EmployeeSeedService.ExecutiveTemplateName) { TenantId = Constants.DefaultTenantId, HasOffice = true, DefaultCaptainId = captain.Id }).ConfigureAwait(false);
+                Employee none = await s.Db.Employees.CreateAsync(new Employee("No routing", EmployeeSeedService.ExecutiveTemplateName) { TenantId = Constants.DefaultTenantId, HasOffice = true }).ConfigureAwait(false);
+
+                using CancellationTokenSource stop = new CancellationTokenSource();
+                async Task<string> DetailAsync(Turn turn, MissionAssignmentBlockerReasonEnum reason)
+                {
+                    _ = s.Admiral.Turns.WaitForAdmissionAsync(turn, stop.Token).ContinueWith(t => t.Exception, TaskScheduler.Default);
+                    await s.ExpectWaitAsync(turn, reason).ConfigureAwait(false);
+                    return (await s.Db.Turns.ReadAsync(turn.Id).ConfigureAwait(false))!.WaitDetail!;
+                }
+
+                TurnService turns = new TurnService(s.Db, s.Logging);
+                Task<Turn> For(Employee employee) => turns.CreateAsync(new Turn { TenantId = Constants.DefaultTenantId, UserId = Constants.DefaultUserId, EmployeeId = employee.Id });
+                AssertContains(limit, await DetailAsync(await For(none).ConfigureAwait(false), MissionAssignmentBlockerReasonEnum.CaptainConcurrencyLimit).ConfigureAwait(false), "an employee without routing is limited");
+                AssertFalse((await DetailAsync(await For(own).ConfigureAwait(false), MissionAssignmentBlockerReasonEnum.CaptainConcurrencyLimit).ConfigureAwait(false)).Contains(limit, StringComparison.Ordinal), "one with a default captain is not");
+                AssertFalse((await DetailAsync(await s.TurnAsync(captain).ConfigureAwait(false), MissionAssignmentBlockerReasonEnum.CaptainConcurrencyLimit).ConfigureAwait(false)).Contains(limit, StringComparison.Ordinal), "nor a turn that names its captain");
+
+                s.Settings.Executives.CaptainPriorities = new List<EmployeeCaptainPriority> { new EmployeeCaptainPriority { CaptainId = "cpt_deleted" } };
+                AssertContains(limit, await DetailAsync(await For(none).ConfigureAwait(false), MissionAssignmentBlockerReasonEnum.NoEligibleCaptain).ConfigureAwait(false), "and nobody matches a captain that was deleted");
+
+                s.Admiral.Turns.Freezes = new StubFreezeGate { Hold = new FreezeHold { FreezeId = "frz_test", Reason = "end of month" } };
+                AssertFalse((await DetailAsync(await For(none).ConfigureAwait(false), MissionAssignmentBlockerReasonEnum.Frozen).ConfigureAwait(false)).Contains(limit, StringComparison.Ordinal), "a freeze holds a turn whatever captains are listed");
+                stop.Cancel();
+            }));
+
             cases.Add(CaseAsync("stopped_turn_is_never_claimed", "A turn stopped while it waits ends Cancelled and the dispatcher leaves it alone", async s =>
             {
                 Captain captain = await s.CaptainAsync(1, null).ConfigureAwait(false);

@@ -193,6 +193,88 @@ namespace Test.Shared.Suites.Services
                 await AssertThrowsAsync<System.Text.Json.JsonException>(() => ArmadaSettings.LoadAsync(path), "another wrong value is still reported").ConfigureAwait(false);
             }));
 
+            cases.Add(Case("listed_captains_of_others_stay_out", "An entry that names a runtime never reaches a captain of another tenant, of another person, or one that is inactive, with either exhaustion", () =>
+            {
+                ArmadaSettings settings = Listed(AgentRuntimeEnum.Codex);
+                List<Captain> captains = new List<Captain>
+                {
+                    new Captain("foreign", AgentRuntimeEnum.Codex) { Id = "cpt_foreign", TenantId = "ten_other" },
+                    new Captain("private", AgentRuntimeEnum.Codex) { Id = "cpt_private", TenantId = Constants.DefaultTenantId, UserId = "usr_somebody_else" },
+                    new Captain("inactive", AgentRuntimeEnum.Codex) { Id = "cpt_inactive", TenantId = Constants.DefaultTenantId, Active = false },
+                    new Captain("unlisted", AgentRuntimeEnum.ClaudeCode) { Id = "cpt_unlisted", TenantId = Constants.DefaultTenantId }
+                };
+                Turn turn = new Turn { TenantId = Constants.DefaultTenantId, UserId = Constants.DefaultUserId };
+                AssertEqual(0, ExecutiveCaptainRouter.Candidates(Executive(), turn, captains, settings).Count, "none of the listed ones may answer, and the other one is not listed");
+                settings.Executives.PriorityExhaustion = EmployeePriorityExhaustionEnum.UseEligibleCaptain;
+                AssertEqual("unlisted", ExecutiveCaptainRouter.Candidates(Executive(), turn, captains, settings).Single().Name, "the fallback adds only a captain that may answer");
+                captains.Add(new Captain("mine", AgentRuntimeEnum.Codex) { Id = "cpt_mine", TenantId = Constants.DefaultTenantId, UserId = Constants.DefaultUserId });
+                AssertEqual("mine,unlisted", String.Join(",", ExecutiveCaptainRouter.Candidates(Executive(), turn, captains, settings).Select(c => c.Name)), "the captain of the person who asks is found by the same entry");
+            }));
+
+            cases.Add(CaseAsync("milestone_texts_follow_the_setting", "A milestone text is written by a listed captain only; with none idle the plain sentence is used, unless others may take over", async token =>
+            {
+                using AskTestHarness h = await AskTestHarness.CreateAsync().ConfigureAwait(false);
+                await h.Db.Driver.Captains.CreateAsync(new Captain("idle-claude", AgentRuntimeEnum.ClaudeCode) { TenantId = Constants.DefaultTenantId }, token).ConfigureAwait(false);
+                Conversation conversation = await h.Threads.CreateConversationAsync(AskTestHarness.User("usr_milestone"), new ConversationCreateRequest()).ConfigureAwait(false);
+                AssertNull(conversation.CaptainId, "the conversation names no captain");
+                TrackedWorkSnapshot snapshot = new TrackedWorkSnapshot { EntityType = TrackedEntityTypeEnum.Job, EntityId = "job_1", Title = "Health", Status = "Running" };
+                h.Runner.Reply = "Underway.";
+                AssertEqual("Underway.", await h.Turns.NarrateAsync(conversation, "Started.", snapshot, token).ConfigureAwait(false), "without the setting the idle captain writes it");
+                int calls = h.Runner.Calls.Count;
+                AssertTrue(calls > 0, "the runner sees a call when there is one");
+
+                h.Settings.Executives.CaptainPriorities = new List<EmployeeCaptainPriority> { new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.Codex } };
+                AssertNull(await h.Turns.NarrateAsync(conversation, "Started.", snapshot, token).ConfigureAwait(false), "the idle captain is not listed");
+                AssertEqual(calls, h.Runner.Calls.Count, "and was not started");
+                h.Settings.Executives.PriorityExhaustion = EmployeePriorityExhaustionEnum.UseEligibleCaptain;
+                AssertEqual("Underway.", await h.Turns.NarrateAsync(conversation, "Started.", snapshot, token).ConfigureAwait(false), "now it may take over");
+            }));
+
+            cases.Add(CaseAsync("blank_and_misplaced_values_are_refused", "Blank, unknown and misplaced values of an entry are refused with the field that holds them", async token =>
+            {
+                using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                foreach ((EmployeeCaptainPriority? entry, string expected) in new (EmployeeCaptainPriority?, string)[]
+                {
+                    (null, "Executives.CaptainPriorities[0] must not be null"),
+                    (new EmployeeCaptainPriority { Model = "" }, "Executives.CaptainPriorities[0].Model must not be blank"),
+                    (new EmployeeCaptainPriority { Model = "  " }, "Executives.CaptainPriorities[0].Model must not be blank"),
+                    (new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.Codex, CaptainId = "" }, "Executives.CaptainPriorities[0].CaptainId must not be blank"),
+                    (new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.Codex, LoginId = " " }, "Executives.CaptainPriorities[0].LoginId must not be blank"),
+                    (new EmployeeCaptainPriority { Runtime = (AgentRuntimeEnum)999 }, "Executives.CaptainPriorities[0].Runtime is invalid"),
+                    (new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.Codex, Endpoint = "http://x" }, "Executives.CaptainPriorities[0].Endpoint requires Runtime")
+                })
+                    foreach (bool hosted in new[] { false, true })
+                        AssertContains(expected, await ExecutiveCaptainSettingsValidator.ValidateAsync(db.Driver, new List<EmployeeCaptainPriority> { entry! }, new List<EmployeeCaptainPriority>(), hosted, token).ConfigureAwait(false) ?? "accepted", "hosted " + hosted);
+                AssertNull(await ExecutiveCaptainSettingsValidator.ValidateAsync(db.Driver, new List<EmployeeCaptainPriority>(), new List<EmployeeCaptainPriority>(), true, token).ConfigureAwait(false), "an empty list clears the setting");
+            }));
+
+            cases.Add(CaseAsync("settings_file_keeps_explicit_values", "Empty, blank and explicit values of the settings file are read as they are, and a saved setting comes back the same", async token =>
+            {
+                string path = Path.Combine(TestTemp.NewDirectory("executive_captains_values"), "settings.json");
+                foreach ((string group, string expected) in new (string, string)[]
+                {
+                    ("{}", "selfhosted,claude,codex"),
+                    ("{\"captainPriorities\":[]}", "selfhosted,claude,codex"),
+                    ("{\"captainPriorities\":null}", "selfhosted,claude,codex"),
+                    ("{\"captainPriorities\":[{\"runtime\":\"Codex\",\"model\":\" \"}]}", ""),
+                    ("{\"captainPriorities\":[{}]}", ""),
+                    ("{\"captainPriorities\":[{}],\"priorityExhaustion\":\"UseEligibleCaptain\"}", "selfhosted,claude,codex"),
+                    ("{\"captainPriorities\":[{\"runtime\":\"Codex\"}],\"priorityExhaustion\":\"UseEligibleCaptain\"}", "codex,selfhosted,claude"),
+                    ("{\"captainPriorities\":[{\"runtime\":\"Codex\"}],\"priorityExhaustion\":\"\"}", "codex")
+                })
+                {
+                    await File.WriteAllTextAsync(path, "{\"executives\":" + group + "}", token).ConfigureAwait(false);
+                    AssertEqual(expected, Names(null, TurnKindEnum.Message, await ArmadaSettings.LoadAsync(path).ConfigureAwait(false)), group);
+                }
+
+                ArmadaSettings saved = Listed(AgentRuntimeEnum.Codex, AgentRuntimeEnum.ClaudeCode);
+                saved.Executives.CaptainPriorities[1].Model = "opus";
+                saved.Executives.PriorityExhaustion = EmployeePriorityExhaustionEnum.UseEligibleCaptain;
+                await saved.SaveAsync(path).ConfigureAwait(false);
+                ArmadaSettings read = await ArmadaSettings.LoadAndUpgradeAsync(path).ConfigureAwait(false);
+                AssertEqual("Codex/,ClaudeCode/opus UseEligibleCaptain", String.Join(",", read.Executives.CaptainPriorities.Select(p => p.Runtime + "/" + p.Model)) + " " + read.Executives.PriorityExhaustion);
+            }));
+
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Captains for conversations and disputes", cases: cases);
         }
 
