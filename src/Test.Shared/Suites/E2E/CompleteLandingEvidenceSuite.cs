@@ -271,10 +271,11 @@ namespace Test.Shared.Suites.E2E
                     }
                     return response;
                 });
+                // A dock is two levels down (docks/vessel/dock). The Harbor refuses to remove a direct child of its docks folder.
                 using InProcessHarbor? harbor = scenario?.StartsWith("harbor", StringComparison.Ordinal) == true || scenario == "disconnected_harbor"
                     ? await InProcessHarbor.ConnectAsync(server.Server.HarborConnections, "hbr_" + Guid.NewGuid().ToString("N"), Constants.DefaultTenantId,
                         Constants.DefaultUserId, new AgentRuntimeFactory(logging), new[] { "git" }, logging, commands: hostCommands,
-                        docks: new HarborDockManager(() => new HarborDockSettings { DocksDirectory = Path.GetDirectoryName(fx.Dock.WorktreePath)!, ReposDirectory = Path.GetDirectoryName(fx.Repos.VesselRepo)! }, logging)).ConfigureAwait(false)
+                        docks: new HarborDockManager(() => new HarborDockSettings { DocksDirectory = Path.GetDirectoryName(Path.GetDirectoryName(fx.Dock.WorktreePath))!, ReposDirectory = Path.GetDirectoryName(fx.Repos.VesselRepo)! }, logging)).ConfigureAwait(false)
                     : null;
                 if (harbor != null)
                 {
