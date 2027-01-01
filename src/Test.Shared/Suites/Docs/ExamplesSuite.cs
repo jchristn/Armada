@@ -40,7 +40,7 @@ namespace Test.Shared.Suites.Docs
         };
 
         // Commands that only read, so they are run against the throwaway Admiral.
-        private static readonly HashSet<string> _Reads = new HashSet<string>(StringComparer.Ordinal) { "list", "show", "tree", "revisions", "failure", "reveals", "runs", "inbox", "whoami", "usage", "priorities", "ladder", "gaps", "retention", "objects", "recovery-stats", "timeline", "directory", "tasks", "stage-time" };
+        private static readonly HashSet<string> _Reads = new HashSet<string>(StringComparer.Ordinal) { "list", "show", "tree", "revisions", "failure", "reveals", "runs", "inbox", "whoami", "usage", "priorities", "ladder", "gaps", "retention", "objects", "recovery-stats", "timeline", "directory", "tasks", "stage-time", "status" };
 
         // Read commands that are not run.
         private static readonly IReadOnlyDictionary<string, string> _ReadsSkipped = new Dictionary<string, string>(StringComparer.Ordinal)

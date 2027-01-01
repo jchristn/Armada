@@ -52319,6 +52319,68 @@
       ]
     },
     {
+      "command": "mission retry-landing",
+      "description": "Retry the landing of finished work that has not landed (WorkProduced or LandingFailed)",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "mission",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
       "command": "mission selection",
       "description": "Inspect captain selection, history or a read-only preview",
       "parameters": [
@@ -59524,6 +59586,14 @@
         },
         {
           "kind": "option",
+          "name": "max-results",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
           "name": "profile",
           "short": null,
           "valueKind": "scalar",
@@ -59540,6 +59610,14 @@
         },
         {
           "kind": "option",
+          "name": "skip",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
           "name": "token",
           "short": null,
           "valueKind": "scalar",
@@ -59549,6 +59627,14 @@
         {
           "kind": "option",
           "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "work",
           "short": null,
           "valueKind": "flag",
           "type": "Boolean",

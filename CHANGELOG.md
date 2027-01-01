@@ -6,6 +6,14 @@ All notable changes to Armada are documented in this file.
 
 ## Unreleased
 
+### Open work and landings in the CLI
+
+- **New command `armada status --work`** lists each unfinished mission with its state, vessel, Harbor and dock, since when, the reason the
+  Admiral recorded and the next step. Without a recorded reason it says so. Inside a repository it lists that vessel, with `--all`
+  everything. `--max-results` and `--skip` page the list, and `--json` prints it for scripts. `armada status` without `--work` is as before.
+- **New command `armada mission retry-landing <mission>`** lands finished work that has not landed. It asks first (`--yes` skips the
+  question), says whether the work landed, was queued or opened a pull request, and fails with the Admiral's message on a refusal.
+
 ### Work sent to the wrong employee is found at dispatch
 
 - **A dispatch that names nobody goes to the right employee.** When its text clearly asks for work of another duty, such as

@@ -33,7 +33,7 @@ Client contract version: `2.1` (reported as `ContractVersion` by
 | WebSocket endpoints | 2 | 1 |
 | WebSocket commands | 748 | 0 |
 | WebSocket event types | 119 | 0 |
-| CLI commands | 352 | 0 |
+| CLI commands | 353 | 0 |
 | Settings keys | 575 | 12 |
 | A2A protocol endpoints | 15 | 0 |
 
@@ -1712,6 +1712,7 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada mission list` |  | `--captain\|-c`, `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--status\|-s`, `--token`, `--verbose`, `--vessel\|-v`, `--voyage` |
 | `armada mission restart` | `<mission>*` | `--captain`, `--description\|-d`, `--json`, `--profile`, `--server`, `--stage-budget`, `--title\|-t`, `--token`, `--verbose`, `--yes\|-y` |
 | `armada mission retry` | `<mission>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada mission retry-landing` | `<mission>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose`, `--yes\|-y` |
 | `armada mission selection` | `<mission>*` | `--continuation-token`, `--decision`, `--history`, `--json`, `--max-results`, `--outcome`, `--preview`, `--profile`, `--server`, `--skip`, `--tenant`, `--token`, `--verbose` |
 | `armada mission selection-recovery` | `<mission>*` | `--allow-fallback`, `--expected-revision`, `--json`, `--profile`, `--reason`, `--reserve-exception`, `--server`, `--token`, `--verbose`, `--yes\|-y` |
 | `armada mission show` | `<mission>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
@@ -1808,7 +1809,7 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada server start` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
 | `armada server status` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
 | `armada server stop` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose`, `--yes\|-y` |
-| `armada status` |  | `--all\|-a`, `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada status` |  | `--all\|-a`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose`, `--work` |
 | `armada token create` |  | `--approve`, `--days`, `--harbor`, `--json`, `--kind`, `--name`, `--profile`, `--reveal`, `--server`, `--token`, `--user`, `--verbose` |
 | `armada token enroll` |  | `--harbor`, `--hours`, `--json`, `--name`, `--profile`, `--redeem`, `--server`, `--token`, `--user`, `--verbose` |
 | `armada token list` |  | `--json`, `--profile`, `--server`, `--sessions`, `--token`, `--verbose` |

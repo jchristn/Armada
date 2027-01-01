@@ -1,9 +1,14 @@
 namespace Armada.Helm.Commands
 {
     using System;
+    using System.Collections.Generic;
     using System.ComponentModel;
+    using System.Globalization;
+    using System.Linq;
+    using System.Net;
     using System.Net.Http;
     using System.Threading;
+    using System.Threading.Tasks;
     using Spectre.Console;
     using Spectre.Console.Cli;
     using Armada.Core.Enums;
@@ -24,9 +29,22 @@ namespace Armada.Helm.Commands
         /// </summary>
         public const int ActiveVoyagePageSize = 25;
 
+        /// <summary>
+        /// Missions that <c>--work</c> lists when <c>--max-results</c> is not given.
+        /// </summary>
+        public const int OpenWorkPageSize = 100;
+
+        // Characters of a reason in the table. JSON carries all of it.
+        private const int _ReasonLength = 300;
+
+        // Missions read at the same time for the rows of one page.
+        private const int _OpenWorkReads = 8;
+
         /// <inheritdoc />
         public override async Task<int> ExecuteAsync(CommandContext context, StatusSettings settings, CancellationToken cancellationToken)
         {
+            if (settings.Work) return await ShowWorkAsync(settings).ConfigureAwait(false);
+
             ArmadaStatus? status = await GetAsync<ArmadaStatus>("/api/v1/status").ConfigureAwait(false);
 
             if (IsJsonMode(settings))
@@ -42,30 +60,8 @@ namespace Armada.Helm.Commands
             }
 
             // Contextual: detect current vessel from CWD
-            string? contextVesselId = null;
-            string? contextVesselName = null;
-            if (!settings.All)
-            {
-                string cwd = Directory.GetCurrentDirectory();
-                if (GitInference.IsGitRepository(cwd))
-                {
-                    string? remoteUrl = GitInference.GetRemoteUrl(cwd);
-                    if (!string.IsNullOrEmpty(remoteUrl))
-                    {
-                        EnumerationResult<Vessel>? vesselResult = await GetAllAsync<Vessel>("/api/v1/vessels").ConfigureAwait(false);
-                        List<Vessel>? vessels = vesselResult?.Objects;
-                        if (vessels != null)
-                        {
-                            Vessel? match = EntityResolver.ResolveVesselByRemoteUrl(vessels, remoteUrl);
-                            if (match != null)
-                            {
-                                contextVesselId = match.Id;
-                                contextVesselName = match.Name;
-                            }
-                        }
-                    }
-                }
-            }
+            Vessel? contextVessel = settings.All ? null : await FindContextVesselAsync().ConfigureAwait(false);
+            string? contextVesselName = contextVessel?.Name;
 
             // Header
             Program.WriteBanner();
@@ -212,6 +208,152 @@ namespace Armada.Helm.Commands
             }
 
             return 0;
+        }
+
+        // The vessel of the repository in the current folder, or null outside one and for one that is not registered.
+        private async Task<Vessel?> FindContextVesselAsync()
+        {
+            string cwd = Directory.GetCurrentDirectory();
+            if (!GitInference.IsGitRepository(cwd)) return null;
+            string? remoteUrl = GitInference.GetRemoteUrl(cwd);
+            if (String.IsNullOrEmpty(remoteUrl)) return null;
+            EnumerationResult<Vessel> vessels = await GetAllAsync<Vessel>("/api/v1/vessels").ConfigureAwait(false);
+            return EntityResolver.ResolveVesselByRemoteUrl(vessels.Objects, remoteUrl);
+        }
+
+        private async Task<int> ShowWorkAsync(StatusSettings settings)
+        {
+            Vessel? vessel = settings.All ? null : await FindContextVesselAsync().ConfigureAwait(false);
+            EnumerationResult<StatusWorkRow> page = await ReadWorkAsync(vessel?.Id, settings.Skip ?? 0, settings.MaxResults ?? OpenWorkPageSize).ConfigureAwait(false);
+
+            if (IsJsonMode(settings))
+            {
+                WriteJson(page);
+                return 0;
+            }
+
+            string scope = vessel == null ? "" : " for " + vessel.Name;
+            string hint = vessel == null ? "" : " [dim](use --all for everything)[/]";
+            if (page.TotalRecords == 0)
+            {
+                AnsiConsole.MarkupLine("[green]No work is open" + Markup.Escape(scope) + ".[/]" + hint);
+                return 0;
+            }
+
+            if (page.Objects.Count == 0)
+            {
+                AnsiConsole.MarkupLine("[gold1]Nothing more to list" + Markup.Escape(scope) + ":[/] " + page.TotalRecords + " open, " + page.Skip + " skipped." + hint);
+                return 0;
+            }
+
+            WriteWork(page, "Open work" + scope, hint);
+            return 0;
+        }
+
+        private static void WriteWork(EnumerationResult<StatusWorkRow> page, string title, string hint)
+        {
+            if (hint.Length > 0) AnsiConsole.MarkupLine(hint.Trim());
+            Table table = TableRenderer.CreateTable(title, null);
+            foreach (string column in new[] { "Work", "State", "Where", "Since", "Reason", "Next" }) table.AddColumn(column);
+            foreach (StatusWorkRow item in page.Objects)
+            {
+                string where = Markup.Escape(item.VesselName ?? item.VesselId ?? "no vessel");
+                if (item.HarborId != null) where += "\n[dim]Harbor " + Markup.Escape(item.HarborName ?? item.HarborId) + "[/]";
+                if (item.DockId != null) where += "\n[dim]" + Markup.Escape(item.DockId) + "[/]";
+                table.AddRow(
+                    "[bold]" + Markup.Escape(item.Title) + "[/]\n[dim]" + Markup.Escape(item.MissionId) + "[/]",
+                    "[" + TableRenderer.MissionStatusColor(item.State.ToString()) + "]" + item.State + "[/]",
+                    where,
+                    item.SinceUtc.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + " UTC",
+                    item.Reason == null ? "[dim]No reason recorded[/]" : Markup.Escape(item.Reason.Length > _ReasonLength ? item.Reason.Substring(0, _ReasonLength) + "..." : item.Reason),
+                    Markup.Escape(item.Next));
+            }
+
+            AnsiConsole.Write(table);
+
+            // Written past the console, which would wrap an ID and break the command.
+            List<string> commands = page.Objects.Where(i => i.NextCommand != null).Select(i => i.NextCommand!).Distinct(StringComparer.Ordinal).ToList();
+            if (commands.Count > 0) AnsiConsole.MarkupLine("[dim]Commands for the next steps:[/]");
+            foreach (string command in commands) AnsiConsole.Profile.Out.Writer.WriteLine("  " + command);
+            TableRenderer.RenderPaginationHeader(page);
+        }
+
+        // The list routes filter by one status, so the newest of each open status are read and merged, newest first.
+        private async Task<EnumerationResult<StatusWorkRow>> ReadWorkAsync(string? vesselId, int skip, int maxResults)
+        {
+            long total = 0;
+            Dictionary<string, MissionSummary> open = new Dictionary<string, MissionSummary>(StringComparer.Ordinal);
+            foreach (MissionStatusEnum status in StatusWorkRules.Statuses)
+            {
+                long wanted = (long)skip + maxResults;
+                EnumerationQuery query = new EnumerationQuery { Status = status.ToString(), VesselId = vesselId, MaxResults = (int)Math.Min(wanted, CollectionLimits.MaxPageSize) };
+                long read = 0;
+                while (true)
+                {
+                    EnumerationResult<MissionSummary> part = await PostAsync<EnumerationResult<MissionSummary>>("/api/v1/missions/summaries/enumerate", query).ConfigureAwait(false)
+                        ?? throw new HttpRequestException("The Admiral returned no list of " + status + " missions.");
+                    if (read == 0) total += part.TotalRecords;
+                    read += part.Objects.Count;
+                    foreach (MissionSummary summary in part.Objects)
+                    {
+                        // It changed its status between two reads and was counted under both.
+                        if (!open.TryAdd(summary.Id, summary)) total--;
+                    }
+
+                    if (read >= wanted || !query.MoveNext(part)) break;
+                }
+            }
+
+            List<string> ids = open.Values.OrderByDescending(m => m.CreatedUtc).ThenByDescending(m => m.Id, StringComparer.Ordinal).Skip(skip).Take(maxResults).Select(m => m.Id).ToList();
+            List<StatusWorkRow> items = new List<StatusWorkRow>();
+            foreach (string[] group in ids.Chunk(_OpenWorkReads))
+            {
+                Mission?[] missions = await Task.WhenAll(group.Select(ReadOpenMissionAsync)).ConfigureAwait(false);
+                items.AddRange(missions.Where(m => m != null).Select(m => StatusWorkRules.Describe(m!)));
+                total -= missions.Count(m => m == null);
+            }
+
+            await SetNamesAsync(items).ConfigureAwait(false);
+            return new EnumerationResult<StatusWorkRow> { Objects = items, TotalRecords = total, Skip = skip, MaxResults = maxResults };
+        }
+
+        // Only the read of one mission explains why it waits. Null when it ended or was deleted since it was listed.
+        private async Task<Mission?> ReadOpenMissionAsync(string id)
+        {
+            try
+            {
+                Mission? mission = await GetAsync<Mission>("/api/v1/missions/" + Uri.EscapeDataString(id)).ConfigureAwait(false);
+                return mission == null || MissionStateMachine.IsTerminal(mission.Status) ? null : mission;
+            }
+            catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+            {
+                return null;
+            }
+        }
+
+        // A name that cannot be read leaves the ID in its place.
+        private async Task SetNamesAsync(List<StatusWorkRow> items)
+        {
+            EntityNames vessels = await ReadNamesAsync(items.Select(i => i.VesselId)).ConfigureAwait(false);
+            Dictionary<string, string> harbors = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (string id in items.Where(i => !String.IsNullOrEmpty(i.HarborId)).Select(i => i.HarborId!).Distinct(StringComparer.Ordinal))
+            {
+                try
+                {
+                    Harbor? harbor = await GetAsync<Harbor>("/api/v1/harbors/" + Uri.EscapeDataString(id)).ConfigureAwait(false);
+                    if (harbor != null) harbors[id] = harbor.Name;
+                }
+                catch (Exception ex) when (ex is HttpRequestException || ex is AdmiralTargetException)
+                {
+                    // The row shows the ID.
+                }
+            }
+
+            foreach (StatusWorkRow item in items)
+            {
+                if (item.VesselId != null && vessels.ById.TryGetValue(item.VesselId, out string? vessel)) item.VesselName = vessel;
+                if (item.HarborId != null && harbors.TryGetValue(item.HarborId, out string? harbor)) item.HarborName = harbor;
+            }
         }
 
         // A freeze holds work until a person releases it; nothing else on this screen would say why work is not moving.

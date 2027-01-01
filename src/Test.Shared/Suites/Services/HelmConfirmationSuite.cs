@@ -7,6 +7,7 @@ namespace Test.Shared.Suites.Services
     using System.Threading.Tasks;
     using System.Xml.Linq;
     using Armada.Client;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Helm;
     using Test.Shared.Infrastructure;
@@ -24,12 +25,12 @@ namespace Test.Shared.Suites.Services
 
         private static readonly HashSet<string> _Verbs = new HashSet<string>(StringComparer.Ordinal)
         {
-            "cancel", "clean", "clear", "delete", "disconnect", "gc", "purge", "remove", "reset", "restart", "retire", "revert", "revoke", "rotate", "rotate-key", "stop"
+            "cancel", "clean", "clear", "delete", "disconnect", "gc", "purge", "remove", "reset", "restart", "retire", "retry-landing", "revert", "revoke", "rotate", "rotate-key", "stop"
         };
 
         private static readonly string[] _Commands = new[]
         {
-            "mission cancel msn_1", "voyage cancel vyg_1", "blackbox delete bbx_1 bbx_2", "blackbox gc", "battery cancel btr_1", "executive retire Lead",
+            "mission cancel msn_1", "mission retry-landing msn_1", "voyage cancel vyg_1", "blackbox delete bbx_1 bbx_2", "blackbox gc", "battery cancel btr_1", "executive retire Lead",
             "executive members remove Lead usr_1", "authority revoke Worker aui_1", "employee retire Worker", "employee memory remove Worker mem_1", "a2a peer remove peer_1",
             "org disconnect tcn_1", "org revert mfa_1", "action cancel far_1", "playbook remove pbk_1", "backlog delete obj_1", "vessel remove vsl_1", "captain stop cpt_1",
             "captain remove cpt_1", "freeze tenant --cancel", "budget clear bdg_1", "trial stop trl_1", "fleet remove flt_1", "server stop", "server restart",
@@ -111,6 +112,7 @@ namespace Test.Shared.Suites.Services
             Employee lead = new Employee("Lead", "employee.worker") { Id = "emp_lead", OwnerUserId = "usr_1", HasOffice = true };
             stub.Replies["GET /api/v1/employees/by-name/Worker"] = Json(worker);
             stub.Replies["GET /api/v1/employees/by-name/Lead"] = Json(lead);
+            stub.Replies["GET /api/v1/missions/msn_1"] = Json(new Mission("Add the export", "text") { Id = "msn_1", Status = MissionStatusEnum.LandingFailed });
             stub.Replies["GET /api/v1/fleets"] = Page(new Fleet("web") { Id = "flt_1" });
             stub.Replies["GET /api/v1/playbooks/pbk_1"] = Json(new Playbook("rules.md", "text") { Id = "pbk_1" });
             stub.Replies["GET /api/v1/objectives/obj_1"] = Json(new Objective { Id = "obj_1", Title = "Goal" });

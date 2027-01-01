@@ -77,6 +77,7 @@ namespace Armada.Helm
             HelpHeading("Common");
             HelpRow("go \"<task>\"", "Dispatch a task (--captain, --login, --runtime, --strategy)");
             HelpRow("status [--all]", "System status dashboard (--all for everything)");
+            HelpRow("status --work [--all]", "Open work: state, place, reason and next step of each mission");
             HelpRow("watch [--interval N]", "Live-updating status dashboard");
             HelpRow("inbox [--critical]", "Items awaiting your attention");
             HelpRow("inbox answer <id> <option>", "Answer an item as armada inbox listed it (--reason, --choice, --current)");
@@ -94,6 +95,7 @@ namespace Armada.Helm
             HelpRow("mission cancel <id>", "Cancel a mission");
             HelpRow("mission restart <id>", "Restart a failed mission (edit instructions)");
             HelpRow("mission retry <id>", "Retry a failed mission as it was defined");
+            HelpRow("mission retry-landing <id>", "Land finished work that has not landed");
             HelpRow("mission failure <id>", "Show the mission's black box entry (--brief)");
             HelpRow("mission lint-brief", "Lint a mission brief before dispatch (--brief-file, --vessel)");
             HelpRow("mission selection <id>", "Captain selection: summary, --history, or --preview");
@@ -366,7 +368,8 @@ namespace Armada.Helm
             config.AddCommand<StatusCommand>("status")
                 .WithDescription("Show status dashboard (contextual to current repo)")
                 .WithExample("status")
-                .WithExample("status", "--all");
+                .WithExample("status", "--all")
+                .WithExample("status", "--work");
 
             config.AddCommand<WatchCommand>("watch")
                 .WithDescription("Live-updating status dashboard")
@@ -446,6 +449,9 @@ namespace Armada.Helm
                     .WithDescription("Restart a failed mission, or a stage held over its budget (with optional instruction, budget or captain changes)");
                 mission.AddCommand<MissionRetryCommand>("retry")
                     .WithDescription("Retry a failed mission (starts it again as it was defined)");
+                mission.AddCommand<MissionRetryLandingCommand>("retry-landing")
+                    .WithDescription("Retry the landing of finished work that has not landed (WorkProduced or LandingFailed)")
+                    .WithExample("mission", "retry-landing", "msn_abc123");
                 mission.AddCommand<MissionFailureCommand>("failure")
                     .WithDescription("Show the mission's black box entry (alias of blackbox show)")
                     .WithExample("mission", "failure", "msn_abc123", "--brief");

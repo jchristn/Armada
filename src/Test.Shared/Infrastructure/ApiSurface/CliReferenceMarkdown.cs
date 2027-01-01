@@ -53,7 +53,8 @@ namespace Test.Shared.Infrastructure.ApiSurface
             sb.Append("A command that talks to an Admiral takes the first five. The last three page a command that prints a list; a command that\n");
             sb.Append("takes them says so. A list without them prints every record.\n\n");
             sb.Append("| Option | What it does |\n|---|---|\n");
-            List<XElement> all = model.Descendants("Option").ToList();
+            // The words of the commands that take all paging options, not of one that takes some of them for a special case.
+            List<XElement> all = model.Descendants("Option").OrderByDescending(o => o.Parent!.Elements("Option").Any(p => (string?)p.Attribute("Long") == "continuation-token")).ToList();
             foreach (string shared in _Shared) sb.Append(Row(all.First(o => (string?)o.Attribute("Long") == shared)));
             sb.Append("\n`--help` (`-h`) prints the help of a command, and `armada --version` the version.\n\n");
             sb.Append("## Commands\n\n| Command | What it does |\n|---|---|\n");
@@ -87,7 +88,11 @@ namespace Test.Shared.Infrastructure.ApiSurface
             foreach (XElement option in options.Where(Required)) sb.Append(" " + Spelling(option));
             if (options.Any(o => !Required(o))) sb.Append(" [options]");
             sb.Append("\n```\n");
-            if (parameters.Any(p => (string?)p.Attribute("Long") == "skip")) sb.Append("\nTakes the paging options `--max-results`, `--skip` and `--continuation-token`.\n");
+            if (parameters.Any(p => (string?)p.Attribute("Long") == "skip"))
+            {
+                bool token = parameters.Any(p => (string?)p.Attribute("Long") == "continuation-token");
+                sb.Append("\nTakes the paging options `--max-results`" + (token ? ", `--skip` and `--continuation-token`" : " and `--skip`") + ".\n");
+            }
             if (arguments.Count + options.Count > 0)
             {
                 sb.Append("\n| Argument or option | What it does |\n|---|---|\n");

@@ -3927,6 +3927,23 @@ Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 |---|---|
 | `mission` | Mission ID or title |
 
+### armada mission retry-landing
+
+Retry the landing of finished work that has not landed (WorkProduced or LandingFailed)
+
+```
+armada mission retry-landing <mission> [options]
+```
+
+| Argument or option | What it does |
+|---|---|
+| `mission` | Mission ID or title |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
+
+```bash
+armada mission retry-landing msn_abc123
+```
+
 ### armada mission selection
 
 Inspect captain selection, history or a read-only preview
@@ -5508,13 +5525,17 @@ Show status dashboard (contextual to current repo)
 armada status [options]
 ```
 
+Takes the paging options `--max-results` and `--skip`.
+
 | Argument or option | What it does |
 |---|---|
 | `-a, --all` | Show status for all vessels |
+| `--work` | List the open work: each unfinished mission with its state, place, reason and next step. Only this list takes --max-results and --skip |
 
 ```bash
 armada status
 armada status --all
+armada status --work
 ```
 
 ## armada token

@@ -1549,10 +1549,10 @@ Status: **Not handled**. Severity M, likelihood M. Fix: FX-02, FX-01.
 
 Status: **Partly handled**. Severity M, likelihood M. Fix: FX-16, FX-21.
 
-- **What happens today:** Accepted for WorkProduced and LandingFailed. Refused when a parent has not landed, a landing runs, the branch or repository is missing, or landing mode is None. A missing worktree is rebuilt from the branch. If the Harbor is away the attempt fails and says to reconnect it. There is no CLI command for it; REST, MCP, dashboard and terminal UI have it.
+- **What happens today:** Accepted for WorkProduced and LandingFailed. Refused when a parent has not landed, a landing runs, the branch or repository is missing, or landing mode is None. A missing worktree is rebuilt from the branch. If the Harbor is away the attempt fails and says to reconnect it. REST, MCP, dashboard, terminal UI and the CLI (`armada mission retry-landing`) have it. Each call is one attempt; no wish to land is stored.
 - **Impact:** The person must watch for the Harbor to come back and press again.
 - **Root cause:** The request is an attempt, not a wish that is kept.
-- **Recommended fix:** Accept "land when Harbor X is back" as a stored wish. Add `armada mission retry-landing`.
+- **Recommended fix:** Accept "land when Harbor X is back" as a stored wish. The CLI command exists; the stored wish is still open.
 - **Rejected:** Landing on another host. The branch may exist only there.
 - **Test:** Request while the Harbor is offline; it lands after the reconnect.
 
@@ -1716,10 +1716,10 @@ Status: **Partly handled**. Severity M, likelihood M. Fix: FX-06, FX-16.
 
 Status: **Not handled**. Severity M, likelihood M. Fix: FX-15, FX-16.
 
-- **What happens today:** The MCP `status` tool gives counts and the last ten events. The CLI waits for the server after `server restart` and says that it is back, without saying what happened to the work.
+- **What happens today:** The MCP `status` tool gives counts and the last ten events. The CLI waits for the server after `server restart` and says that it is back, without saying what happened to the work. `armada status --work` lists each unfinished mission with its state, place, reason and next step. The CLI builds that list itself from the mission routes: it covers missions only, says when no reason is recorded, and does not know about the restart.
 - **Impact:** An executive agent that manages missions does not know that a restart happened and may dispatch the same work again.
 - **Root cause:** As G01.
-- **Recommended fix:** `restart_report` and `where_things_stand` as read tools, `armada status --work` in the CLI, and one line in the next turn of each executive with open work.
+- **Recommended fix:** `restart_report` and `where_things_stand` as read tools, `armada status --work` on the shared server function of FX-16 instead of its own list, and one line in the next turn of each executive with open work.
 - **Rejected:** Starting a turn for every executive after each restart. It costs tokens.
 - **Test:** After a restart the tool names the interrupted missions.
 
