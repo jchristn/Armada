@@ -41,7 +41,8 @@ namespace Armada.Core.Services
             foreach (Mission mission in missions)
             {
                 if (mission.Status != MissionStatusEnum.WorkProduced || !dependedOn.Contains(mission.Id)) continue;
-                if (!mission.CompletedUtc.HasValue) mission.CompletedUtc = DateTime.UtcNow;
+                // A time already stored is older: when a blocked stage failed, or when a reviewed one waited for its review.
+                mission.CompletedUtc = DateTime.UtcNow;
                 if (!await transitions.TryTransitionAsync(mission, new[] { MissionStatusEnum.WorkProduced }, MissionStatusEnum.Complete, null, token).ConfigureAwait(false)) continue;
                 settled++;
             }

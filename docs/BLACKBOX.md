@@ -117,8 +117,12 @@ counts, also one that writes no completion event: an intermediate stage settled 
 mission, or approved work that lands nothing. This covers non-terminal entries (an `UnconfirmedStop` the mission recovered
 from) and terminal ones the mission later got past (a `LandingFailed` reconciled to `Complete`). Entries an operator
 already resolved are left alone, and an entry an operator reopened is not resolved again for the same completion. A pinned
-entry is resolved and stays pinned. Each resolution emits `blackbox.resolved`; no
-mission event is written.
+entry is resolved and stays pinned. Each resolution emits `blackbox.resolved`; no mission event is written.
+
+A stage that failed or waited for a review and completed later takes the time it became `Complete` as its completion time.
+Older versions could keep the time of the failure. An entry that recorded the mission as `Failed` is therefore also
+resolved when it is newer than the stored completion time but not newer than the mission's last change; its note then
+names the time of that last change.
 
 One pass looks at 200 Open entries at most, oldest first. The next pass goes on behind them and starts again at the oldest
 after the end of the list, so entries that stay Open (the mission is not `Complete`, or the entry was captured after the

@@ -313,7 +313,8 @@ namespace Armada.Core.Services
                     Mission? handedOff = await _Database.Missions.ReadAsync(mission.Id, token).ConfigureAwait(false);
                     // A plan whose fan-out was refused stays WorkProduced, where recovery runs it again.
                     bool fannedOut = handedOff != null && (DutyResolver.Of(handedOff) != DutyEnum.Plan || handedOff.FanOutCompletedUtc.HasValue);
-                    if (fannedOut) await _Service.Transitions.TryTransitionAsync(handedOff!, new[] { MissionStatusEnum.WorkProduced }, MissionStatusEnum.Complete, null, token).ConfigureAwait(false);
+                    // The stored time is when the stage started to wait for this review.
+                    if (fannedOut) await _Service.Transitions.TryTransitionAsync(handedOff!, new[] { MissionStatusEnum.WorkProduced }, MissionStatusEnum.Complete, completed => completed.CompletedUtc = DateTime.UtcNow, token).ConfigureAwait(false);
                 }).ConfigureAwait(false);
                 if (!approved) return mission;
 

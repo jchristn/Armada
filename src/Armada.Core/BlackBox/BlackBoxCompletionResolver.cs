@@ -17,8 +17,9 @@ namespace Armada.Core.BlackBox
     /// unconfirmed stop the mission recovered from) or a terminal one the mission later got past (a LandingFailed
     /// reconciled to Complete). Each Open entry captured before the completion is set to Resolved with a System note
     /// naming the completion time and commit, and its expiry is recomputed. Entries an operator already resolved, or
-    /// reopened after this class resolved them, are left alone; a pinned entry is resolved and stays pinned. Driven by the Open entries themselves, so it does not matter
-    /// which path completed the mission or whether that path wrote an event. Thread-safe.
+    /// reopened after this class resolved them, are left alone; a pinned entry is resolved and stays pinned. Driven by the
+    /// Open entries themselves, so it does not matter which path completed the mission or whether that path wrote an
+    /// event. Thread-safe.
     /// </summary>
     public class BlackBoxCompletionResolver
     {
@@ -40,6 +41,7 @@ namespace Armada.Core.BlackBox
         private readonly SemaphoreSlim _PassLock = new SemaphoreSlim(1, 1);
         private string? _NextPage = null;
         private const int _PageSize = 100;
+        private const string _NotePrefix = "Mission completed after this failure at ";
         private const string _ReconciledEventType = "mission.landing_reconciled";
         private static readonly AuthContext _System = new AuthContext { IsAuthenticated = true, IsAdmin = true };
 
@@ -125,7 +127,7 @@ namespace Armada.Core.BlackBox
         public static string Note(Mission mission, DateTime completedUtc, string? landingCommit)
         {
             if (mission == null) throw new ArgumentNullException(nameof(mission));
-            string note = "Mission completed after this failure at " + completedUtc.ToString("u") + "; commit " + (String.IsNullOrWhiteSpace(mission.CommitHash) ? "unknown" : mission.CommitHash);
+            string note = _NotePrefix + completedUtc.ToString("u") + "; commit " + (String.IsNullOrWhiteSpace(mission.CommitHash) ? "unknown" : mission.CommitHash);
             if (!String.IsNullOrWhiteSpace(landingCommit) && !String.Equals(landingCommit, mission.CommitHash, StringComparison.OrdinalIgnoreCase))
                 note += "; landed as " + landingCommit;
             return note + ".";
@@ -147,20 +149,30 @@ namespace Armada.Core.BlackBox
 
             if (mission == null || mission.Status != MissionStatusEnum.Complete) return false;
             DateTime completedUtc = mission.CompletedUtc ?? mission.LastUpdateUtc;
-            if (entry.CreatedUtc > completedUtc) return false;
+            bool failureTimeStored = false;
+            if (entry.CreatedUtc > completedUtc)
+            {
+                // Older versions could complete a stage that had failed and keep the time of the failure. The entry saw the
+                // mission Failed, so the mission completed later: at its last change, as far as the row tells.
+                failureTimeStored = String.Equals(entry.StatusAfter, nameof(MissionStatusEnum.Failed), StringComparison.Ordinal) && entry.CreatedUtc <= mission.LastUpdateUtc;
+                if (!failureTimeStored) return false;
+                completedUtc = mission.LastUpdateUtc;
+            }
 
-            if (!notes.TryGetValue(mission.Id, out string? note))
+            string noteKey = mission.Id + "|" + completedUtc.Ticks;
+            if (!notes.TryGetValue(noteKey, out string? note))
             {
                 note = Note(mission, completedUtc, await LandingCommitAsync(mission.Id, token).ConfigureAwait(false));
-                notes[mission.Id] = note;
+                notes[noteKey] = note;
             }
 
             // The page may be some time old: an operator's resolution made since then stands.
             BlackBoxEntry? current = await _Database.BlackBoxEntries.ReadAsync(entry.Id, null, false, token).ConfigureAwait(false);
             if (current == null || current.Resolution != BlackBoxResolutionEnum.Open) return false;
 
-            // Closed for this completion before and Open again: an operator reopened it.
-            string sameCompletion = Note(mission, completedUtc, null).TrimEnd('.');
+            // Closed for this completion before and Open again: an operator reopened it. The time of the last change can
+            // have moved since then, so it does not identify the completion.
+            string sameCompletion = failureTimeStored ? _NotePrefix : Note(mission, completedUtc, null).TrimEnd('.');
             EnumerationResult<BlackBoxNote> written = await _Database.BlackBoxNotes.EnumerateAsync(entry.Id, new EnumerationQuery { MaxResults = CollectionLimits.MaxPageSize }, token).ConfigureAwait(false);
             if (written.Objects.Any(n => n.AuthorKind == BlackBoxNoteAuthorKindEnum.System && n.Body.StartsWith(sameCompletion, StringComparison.Ordinal))) return false;
 

@@ -142,6 +142,85 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(0, await bb.Insights.Completions.RunOnceAsync().ConfigureAwait(false), "an entry is closed once");
             }));
 
+            cases.Add(Case("blocked_verifier_sent_back_is_closed_once_settled", "The entry of a blocked verifier that was sent back to its Worker is closed once the stage is settled, although it was captured after the stage's failure time", TestTags.Positive, async () =>
+            {
+                using TestDatabase t = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                using BlackBoxRuntime bb = BlackBoxTestKit.Runtime(t.Driver);
+                MissionService missions = CreateMissionService(t);
+                Voyage voyage = await t.Driver.Voyages.CreateAsync(new Voyage("blocked") { Status = VoyageStatusEnum.Failed }).ConfigureAwait(false);
+                Mission worker = await t.Driver.Missions.CreateAsync(new Mission("[Worker] Task", "Do it.") { VoyageId = voyage.Id, EmployeeName = "Worker", Status = MissionStatusEnum.WorkProduced, BranchName = "armada/blocked" }).ConfigureAwait(false);
+                DateTime failedUtc = DateTime.UtcNow.AddMinutes(-10);
+                Mission tester = await t.Driver.Missions.CreateAsync(new Mission("[Test Engineer] Task", "Verify.")
+                {
+                    VoyageId = voyage.Id, EmployeeName = "Test Engineer", Status = MissionStatusEnum.Failed, BranchName = "armada/blocked", DependsOnMissionId = worker.Id, CommitHash = "abc1234",
+                    CompletedUtc = failedUtc, FailureKind = MissionFailureKindEnum.JudgeRejected, FailureReason = "blocked", AgentOutput = "## Affected Case\nFile: src/a.cs:1\nwrong\n" + VerifierContract.BlockedMarker
+                }).ConfigureAwait(false);
+                string id = await FailedEntryAsync(t, tester.Id, failedUtc.AddMilliseconds(8)).ConfigureAwait(false);
+
+                await missions.RestartAsync(tester).ConfigureAwait(false);
+                AssertEqual(MissionStatusEnum.WorkProduced, (await t.Driver.Missions.ReadAsync(tester.Id).ConfigureAwait(false))!.Status, "the blocked stage keeps its finding as produced work");
+                AssertEqual(0, await bb.Insights.Completions.RunOnceAsync().ConfigureAwait(false), "the rework has not finished");
+
+                List<Mission> voyageMissions = await t.Driver.Missions.EnumerateByVoyageAsync(voyage.Id).ConfigureAwait(false);
+                DateTime settleStart = DateTime.UtcNow;
+                await PipelineStageSettler.SettleAsync(t.Driver, voyageMissions).ConfigureAwait(false);
+                Mission settled = (await t.Driver.Missions.ReadAsync(tester.Id).ConfigureAwait(false))!;
+                AssertEqual(MissionStatusEnum.Complete, settled.Status);
+                AssertTrue(settled.CompletedUtc!.Value >= settleStart.AddSeconds(-1), "the completion time is the settlement, not the failure: " + settled.CompletedUtc.Value.ToString("O"));
+
+                AssertEqual(1, await bb.Insights.Completions.RunOnceAsync().ConfigureAwait(false));
+                BlackBoxEntry entry = (await t.Driver.BlackBoxEntries.ReadAsync(id).ConfigureAwait(false))!;
+                AssertEqual(BlackBoxResolutionEnum.Resolved, entry.Resolution);
+                AssertEqual("Mission completed after this failure at " + settled.CompletedUtc.Value.ToString("u") + "; commit abc1234.", entry.ResolutionNote);
+            }));
+
+            cases.Add(Case("entry_captured_during_review_is_closed_after_approval", "An entry captured while a stage waited for its review is closed once the approval completes the stage", TestTags.Positive, async () =>
+            {
+                using TestDatabase t = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                using BlackBoxRuntime bb = BlackBoxTestKit.Runtime(t.Driver);
+                MissionService missions = CreateMissionService(t);
+                Voyage voyage = await t.Driver.Voyages.CreateAsync(new Voyage("review") { Status = VoyageStatusEnum.InProgress }).ConfigureAwait(false);
+                DateTime producedUtc = DateTime.UtcNow.AddMinutes(-10);
+                Mission stage = await t.Driver.Missions.CreateAsync(new Mission("[Worker] Task", "Do it.") { VoyageId = voyage.Id, EmployeeName = "Worker", Status = MissionStatusEnum.Review, RequiresReview = true, CompletedUtc = producedUtc, CommitHash = "abc1234" }).ConfigureAwait(false);
+                await t.Driver.Missions.CreateAsync(new Mission("[Judge] Task", "Review.") { VoyageId = voyage.Id, EmployeeName = "Judge", Status = MissionStatusEnum.Pending, DependsOnMissionId = stage.Id }).ConfigureAwait(false);
+                BlackBoxEntry held = BlackBoxTestKit.Entry(null, stage.Id, producedUtc.AddMinutes(5));
+                held.Step = BlackBoxStepEnum.UnconfirmedStop;
+                held.StatusBefore = "Review";
+                held.StatusAfter = "Review";
+                string id = (await t.Driver.BlackBoxEntries.CreateAsync(held).ConfigureAwait(false)).Id;
+
+                await missions.ApproveReviewAsync(stage.Id, "usr_reviewer").ConfigureAwait(false);
+                AssertEqual(MissionStatusEnum.Complete, (await t.Driver.Missions.ReadAsync(stage.Id).ConfigureAwait(false))!.Status);
+                AssertEqual(1, await bb.Insights.Completions.RunOnceAsync().ConfigureAwait(false));
+                AssertEqual(BlackBoxResolutionEnum.Resolved, (await t.Driver.BlackBoxEntries.ReadAsync(id).ConfigureAwait(false))!.Resolution);
+            }));
+
+            cases.Add(Case("stored_failure_time_still_closes", "A mission stored Complete with the time of its failure has that failure's entry closed with the time of its last change, once, also after later changes of the mission", TestTags.Positive, async () =>
+            {
+                using TestDatabase t = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                using BlackBoxRuntime bb = BlackBoxTestKit.Runtime(t.Driver);
+                DateTime failedUtc = DateTime.UtcNow.AddDays(-1);
+                Mission stored = await t.Driver.Missions.CreateAsync(new Mission("tester", "t") { Status = MissionStatusEnum.Complete, CompletedUtc = failedUtc, CommitHash = "abc1234" }).ConfigureAwait(false);
+                stored = (await t.Driver.Missions.ReadAsync(stored.Id).ConfigureAwait(false))!;
+                string id = await FailedEntryAsync(t, stored.Id, failedUtc.AddMilliseconds(8)).ConfigureAwait(false);
+                BlackBoxEntry late = BlackBoxTestKit.Entry(null, stored.Id, failedUtc.AddMinutes(1));
+                late.StatusAfter = "Complete";
+                string lateId = (await t.Driver.BlackBoxEntries.CreateAsync(late).ConfigureAwait(false)).Id;
+                string newerId = await FailedEntryAsync(t, stored.Id, stored.LastUpdateUtc.AddHours(1)).ConfigureAwait(false);
+
+                AssertEqual(1, await bb.Insights.Completions.RunOnceAsync().ConfigureAwait(false));
+                BlackBoxEntry entry = (await t.Driver.BlackBoxEntries.ReadAsync(id).ConfigureAwait(false))!;
+                AssertEqual(BlackBoxResolutionEnum.Resolved, entry.Resolution);
+                AssertEqual("Mission completed after this failure at " + stored.LastUpdateUtc.ToString("u") + "; commit abc1234.", entry.ResolutionNote);
+                AssertEqual(BlackBoxResolutionEnum.Open, (await t.Driver.BlackBoxEntries.ReadAsync(lateId).ConfigureAwait(false))!.Resolution, "captured when the mission was already Complete");
+                AssertEqual(BlackBoxResolutionEnum.Open, (await t.Driver.BlackBoxEntries.ReadAsync(newerId).ConfigureAwait(false))!.Resolution, "captured after the last change of the mission");
+
+                await bb.Service.ResolveAsync(BlackBoxTestKit.Admin(), id, new BlackBoxResolveRequest { Resolution = BlackBoxResolutionEnum.Open }).ConfigureAwait(false);
+                stored.LastUpdateUtc = DateTime.UtcNow.AddMinutes(5);
+                await t.Driver.Missions.UpdateAsync(stored).ConfigureAwait(false);
+                AssertEqual(0, await bb.Insights.Completions.RunOnceAsync().ConfigureAwait(false), "the operator's decision to reopen stands after a later change of the mission");
+            }));
+
             cases.Add(Case("entry_after_completion_stays_open", "An entry captured after the completion stays Open; an earlier one of the same mission is closed", TestTags.Negative, async () =>
             {
                 using TestDatabase t = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
@@ -415,6 +494,22 @@ namespace Test.Shared.Suites.Services
             List<Mission> missions = await t.Driver.Missions.EnumerateByVoyageAsync(voyage.Id).ConfigureAwait(false);
             AssertEqual(1, await PipelineStageSettler.SettleAsync(t.Driver, missions).ConfigureAwait(false), "the stage is settled");
             return (await t.Driver.Missions.ReadAsync(stage.Id).ConfigureAwait(false))!;
+        }
+
+        private static MissionService CreateMissionService(TestDatabase t)
+        {
+            ArmadaSettings settings = BlackBoxTestKit.Settings();
+            StubGitService git = new StubGitService();
+            DockService docks = new DockService(BlackBoxTestKit.Logging(), t.Driver, settings, git);
+            CaptainService captains = new CaptainService(BlackBoxTestKit.Logging(), t.Driver, settings, git, docks);
+            return new MissionService(BlackBoxTestKit.Logging(), t.Driver, settings, docks, captains, git: git);
+        }
+
+        private static async Task<string> FailedEntryAsync(TestDatabase t, string missionId, DateTime capturedUtc)
+        {
+            BlackBoxEntry entry = BlackBoxTestKit.Entry(null, missionId, capturedUtc);
+            entry.StatusAfter = "Failed";
+            return (await t.Driver.BlackBoxEntries.CreateAsync(entry).ConfigureAwait(false)).Id;
         }
 
         private static async Task CreateEntriesAsync(TestDatabase t, string missionId, DateTime firstUtc, int count)
