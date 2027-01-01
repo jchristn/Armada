@@ -575,6 +575,29 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(HarborJobOutcomeEnum.Stopped, (await testDb.Driver.HarborJobs.ReadByJobIdAsync("job_kill").ConfigureAwait(false))!.Outcome, "the intent noted in memory was kept for the exit");
             }));
 
+            foreach (bool stopping in new[] { false, true })
+            {
+                bool stop = stopping;
+                cases.Add(CaseAsync("given_up_" + (stop ? "stop_intent" : "exit") + "_is_not_stored_later", "A write given up at its deadline rolls back when the other process's lock ends, so it cannot overwrite what was stored after it", TestTags.Negative, async () =>
+                {
+                    using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                    HarborJobRecordService records = new HarborJobRecordService(testDb.Driver, Quiet()) { ExitDeadline = TimeSpan.FromSeconds(1) };
+                    await records.StoreLaunchAsync("hbr_late", null, Launch("job_late", HarborJobKindEnum.Mission, "ClaudeCode")).ConfigureAwait(false);
+
+                    await using (HarborJobTableLock held = await HarborJobTableLock.StartOutsideAsync(testDb).ConfigureAwait(false))
+                    {
+                        if (stop) await AssertThrowsAsync<TimeoutException>(() => records.StoreStopIntentAsync("job_late")).ConfigureAwait(false);
+                        else await AssertThrowsAsync<TimeoutException>(() => records.StoreExitAsync("hbr_late", null, new HarborExited { JobId = "job_late", ExitCode = 7 })).ConfigureAwait(false);
+                    }
+
+                    // Writes run in order, so once this one is stored the one given up has ended too.
+                    await records.StoreLaunchAsync("hbr_late", null, Launch("job_after", HarborJobKindEnum.Mission, "ClaudeCode")).ConfigureAwait(false);
+                    HarborJobRecord row = (await testDb.Driver.HarborJobs.ReadByJobIdAsync("job_late").ConfigureAwait(false))!;
+                    AssertNull(row.EndedUtc, "the exit reported as not stored stayed unstored");
+                    AssertFalse(row.StopRequested, "the stop intent reported as not stored stayed unstored");
+                }));
+            }
+
             cases.Add(CaseAsync("cancelled_writes_are_not_timeouts", "A cancelled exit write reports the cancellation, and a launch cancelled before its row is stored sends nothing and proves it", TestTags.Negative, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
