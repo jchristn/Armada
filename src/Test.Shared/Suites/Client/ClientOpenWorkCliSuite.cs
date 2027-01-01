@@ -50,6 +50,12 @@ namespace Test.Shared.Suites.Client
                 Case("changed", "A mission that ends or changes its status while the list is read is not shown twice or as open", TestTags.Positive, ChangedAsync),
                 Case("unreadable", "A list that cannot be read fails, and never says that no work is open", TestTags.Negative, UnreadableAsync),
                 Case("without_work", "Without --work the dashboard and its JSON are as before, and paging options are refused", TestTags.Positive, WithoutAsync),
+                Case("since", "Since is the start of the state where the Admiral records one, else the last change", TestTags.Positive, SinceAsync),
+                Case("every_status", "The command lists each open status, and the finished ones not", TestTags.Positive, EveryStatusAsync),
+                Case("reasons", "A blank reason counts as none, and a long one is cut in the table only", TestTags.Positive, ReasonsAsync),
+                Case("deep_page", "A page past the largest page of the Admiral is read through, and is right", TestTags.Positive, DeepPageAsync),
+                Case("row_unreadable", "A mission that cannot be read fails the list instead of being left out", TestTags.Negative, RowUnreadableAsync),
+                Case("without_work_scope", "Without --work the dashboard in a repository names its vessel as before", TestTags.Positive, WithoutScopeAsync),
                 new TestCaseDescriptor(Suite, "admiral", "Against an Admiral each open mission of the database is listed once", AdmiralAsync, new List<string> { TestTags.Positive })
             });
         }
@@ -134,7 +140,7 @@ namespace Test.Shared.Suites.Client
             using HelmStubServer server = new HelmStubServer(Stub(Open("msn_quiet", MissionStatusEnum.InProgress, 0)));
             HelmCliRun run = await server.RunAsync("work-no-reason", "status", "--work", "--all", "--json").ConfigureAwait(false);
             AssertContains("\"Reason\": null", run.StandardOutput);
-string shown = await TextAsync(server, "--all").ConfigureAwait(false);
+            string shown = await TextAsync(server, "--all").ConfigureAwait(false);
             AssertContains("No reason", shown);
             AssertContains("recorded", shown, "the cell wraps");
         }
@@ -258,6 +264,127 @@ string shown = await TextAsync(server, "--all").ConfigureAwait(false);
                 AssertTrue((await server.RunAsync("status-paging", "status", "--all", option, "5").ConfigureAwait(false)).ExitCode != 0, option + " needs --work");
             foreach (string wrong in new[] { "--max-results=0", "--max-results=1001", "--skip=-1" })
                 AssertTrue((await server.RunAsync("status-range", "status", "--work", wrong).ConfigureAwait(false)).ExitCode != 0, wrong + " is refused");
+        }
+
+        private static Task SinceAsync()
+        {
+            foreach (MissionStatusEnum status in StatusWorkRules.Statuses)
+            {
+                Mission mission = Open("msn_since", status, 0);
+                mission.LastUpdateUtc = _Start.AddMinutes(50);
+                DateTime bare = status == MissionStatusEnum.Pending ? _Start : _Start.AddMinutes(50);
+                AssertEqual(bare, StatusWorkRules.Describe(mission).SinceUtc, status + " without a recorded start");
+                mission.ReadyUtc = _Start.AddMinutes(1);
+                mission.AssignedUtc = _Start.AddMinutes(2);
+                mission.StartedUtc = _Start.AddMinutes(3);
+                mission.ReviewRequestedUtc = _Start.AddMinutes(4);
+                int minute = status switch
+                {
+                    MissionStatusEnum.Pending => 1,
+                    MissionStatusEnum.Assigned => 2,
+                    MissionStatusEnum.InProgress => 3,
+                    MissionStatusEnum.Review => 4,
+                    _ => 50
+                };
+                AssertEqual(_Start.AddMinutes(minute), StatusWorkRules.Describe(mission).SinceUtc, status + " with recorded starts");
+            }
+
+            return Task.CompletedTask;
+        }
+
+        private static async Task EveryStatusAsync()
+        {
+            Mission[] missions = Enum.GetValues<MissionStatusEnum>().Select((s, i) => Open("msn_" + s, s, i)).ToArray();
+            using HelmStubServer server = new HelmStubServer(Stub(missions));
+            EnumerationResult<StatusWorkRow> page = await JsonAsync(server, "--all").ConfigureAwait(false);
+            string expected = String.Join(",", Enum.GetValues<MissionStatusEnum>().Where(s => s != MissionStatusEnum.Complete && s != MissionStatusEnum.Failed && s != MissionStatusEnum.Cancelled).Order());
+            AssertEqual(expected, String.Join(",", page.Objects.Select(r => r.State).Order()));
+            AssertEqual((long)missions.Length - 3, page.TotalRecords);
+            string shown = await TextAsync(server, "--all").ConfigureAwait(false);
+            foreach (MissionStatusEnum status in new[] { MissionStatusEnum.WorkProduced, MissionStatusEnum.LandingFailed }) AssertContains("  armada mission retry-landing msn_" + status + "\n", shown);
+            AssertFalse(shown.Contains("msn_Complete", StringComparison.Ordinal), shown);
+        }
+
+        private static async Task ReasonsAsync()
+        {
+            Mission blank = Open("msn_blank", MissionStatusEnum.LandingFailed, 0);
+            blank.FailureReason = "  \n ";
+            using (HelmStubServer server = new HelmStubServer(Stub(blank)))
+            {
+                AssertNull((await JsonAsync(server, "--all").ConfigureAwait(false)).Objects.Single().Reason);
+                AssertContains("No reason", await TextAsync(server, "--all").ConfigureAwait(false));
+            }
+
+            Mission wordy = Open("msn_wordy", MissionStatusEnum.LandingFailed, 0);
+            wordy.FailureReason = "[begin] " + String.Concat(Enumerable.Repeat("word ", 100)) + "finish";
+            using (HelmStubServer server = new HelmStubServer(Stub(wordy)))
+            {
+                AssertEqual(wordy.FailureReason, (await JsonAsync(server, "--all").ConfigureAwait(false)).Objects.Single().Reason, "all of it in JSON");
+                string shown = await TextAsync(server, "--all").ConfigureAwait(false);
+                AssertContains("[begin]", shown);
+                AssertContains("...", shown, "the cut is marked");
+                AssertFalse(shown.Contains("finish", StringComparison.Ordinal), shown);
+            }
+        }
+
+        private static async Task DeepPageAsync()
+        {
+            // The last record of the first read and the first of the second are both on the page.
+            Mission[] missions = Enumerable.Range(0, 1010).Select(i => Open("msn_" + i.ToString("D4"), MissionStatusEnum.InProgress, i)).ToArray();
+            StubHttpHandler stub = Stub(missions);
+            using HelmStubServer server = new HelmStubServer(stub);
+            EnumerationResult<StatusWorkRow> page = await JsonAsync(server, "--all", "--skip", "998", "--max-results", "4").ConfigureAwait(false);
+            AssertEqual("msn_0011,msn_0010,msn_0009,msn_0008", String.Join(",", page.Objects.Select(r => r.MissionId)));
+            AssertEqual(1010L, page.TotalRecords, "counted once");
+            AssertEqual(2, stub.BodiesFor<EnumerationQuery>("POST", ListPath).Count(q => q.Status == "InProgress"), "read through the second page");
+        }
+
+        private static async Task RowUnreadableAsync()
+        {
+            StubHttpHandler stub = Stub(Open("msn_good", MissionStatusEnum.InProgress, 0), Open("msn_bad", MissionStatusEnum.LandingFailed, 1));
+            stub.Json("GET", "/api/v1/missions/msn_bad", "{\"Message\":\"The database is busy\"}", HttpStatusCode.InternalServerError);
+            using HelmStubServer server = new HelmStubServer(stub);
+            foreach (string[] args in new[] { new[] { "status", "--work", "--all" }, new[] { "status", "--work", "--all", "--json" } })
+            {
+                HelmCliRun run = await server.RunAsync("work-row-unreadable", args).ConfigureAwait(false);
+                AssertTrue(run.ExitCode != 0, run.Output);
+                AssertContains("The database is busy", run.StandardError.ReplaceLineEndings(" "));
+                AssertEqual("", (run.Output + run.StandardOutput).Trim(), "no list that leaves it out");
+            }
+
+            AssertEqual(2, stub.CountFor("GET", "/api/v1/missions/msn_bad"), "it was asked for");
+        }
+
+        private static async Task WithoutScopeAsync()
+        {
+            StubHttpHandler stub = Stub();
+            stub.Json("GET", "/api/v1/status", ArmadaJson.Serialize(new ArmadaStatus { TotalCaptains = 1, IdleCaptains = 1, TimestampUtc = _Start }));
+            stub.Page("/api/v1/freezes/enumerate", "[]");
+            using HelmStubServer server = new HelmStubServer(stub);
+            string repository = TestTemp.NewDirectory("helm-status-scope");
+            await GitAsync(repository, "init", "-q").ConfigureAwait(false);
+            await GitAsync(repository, "remote", "add", "origin", Remote).ConfigureAwait(false);
+            string previous = Directory.GetCurrentDirectory();
+            try
+            {
+                Directory.SetCurrentDirectory(repository);
+                HelmCliRun run = await server.RunAsync("status-scope", "status").ConfigureAwait(false);
+                AssertEqual(0, run.ExitCode, run.StandardError);
+                AssertContains("Status for web  (use --all for global view)", run.Output);
+                AssertFalse(run.Output.Contains("Multi-Agent Orchestration System", StringComparison.Ordinal), run.Output);
+
+                int vessels = stub.CountFor("GET", "/api/v1/vessels");
+                run = await server.RunAsync("status-scope-all", "status", "--all").ConfigureAwait(false);
+                AssertContains("Multi-Agent Orchestration System", run.Output);
+                AssertEqual(vessels, stub.CountFor("GET", "/api/v1/vessels"), "--all looks no vessel up");
+                run = await server.RunAsync("status-scope-json", "status", "--json").ConfigureAwait(false);
+                AssertEqual(1, ArmadaJson.Deserialize<ArmadaStatus>(run.StandardOutput)!.TotalCaptains);
+                AssertEqual(vessels, stub.CountFor("GET", "/api/v1/vessels"), "--json looks no vessel up");
+            }
+            finally
+            {
+                Directory.SetCurrentDirectory(previous);
+            }
         }
 
         private async Task AdmiralAsync(CancellationToken token)

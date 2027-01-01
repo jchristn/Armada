@@ -42,7 +42,11 @@ namespace Test.Shared.Suites.Client
                 Case("unknown_mission", "An unknown mission is not found, and nothing is sent", TestTags.Negative, UnknownAsync),
                 Case("declined", "Without a confirmation nothing is sent, with and without --json", TestTags.Negative, DeclinedAsync),
                 Case("json", "--json prints the result alone", TestTags.Positive, JsonAsync),
-                Case("no_answer", "An empty answer is a failure, not a success", TestTags.Negative, EmptyAsync)
+                Case("no_answer", "An empty answer is a failure, not a success", TestTags.Negative, EmptyAsync),
+                Case("other_failures", "A refused sign-in, a missing right and a broken Admiral fail without a claim of success or the token", TestTags.Negative, OtherFailuresAsync),
+                Case("unreadable_mission", "A mission that cannot be read is not called unknown, and nothing is sent", TestTags.Negative, UnreadableMissionAsync),
+                Case("ambiguous_title", "A title that two missions share lands neither", TestTags.Negative, AmbiguousTitleAsync),
+                Case("other_result", "A result that the CLI does not know is repeated, not called landed", TestTags.Negative, OtherResultAsync)
             });
         }
 
@@ -178,6 +182,70 @@ namespace Test.Shared.Suites.Client
                 AssertEqual(1, run.ExitCode, body);
                 AssertContains("did not say what happened", run.StandardError.ReplaceLineEndings(" "));
             }
+        }
+
+        private static async Task OtherFailuresAsync()
+        {
+            StubHttpHandler stub = Stub("landed", MissionStatusEnum.Complete);
+            using HelmStubServer server = new HelmStubServer(stub);
+            int sent = 0;
+            foreach (HttpStatusCode code in new[] { HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden, HttpStatusCode.InternalServerError, HttpStatusCode.BadGateway })
+            {
+                // A proxy answers with a page, the Admiral with an error that can hold text in brackets.
+                bool page = code == HttpStatusCode.BadGateway;
+                stub.Json("POST", LandingPath, page ? "<html>Bad gateway</html>" : "{\"Message\":\"Stopped at [src/app.ts]\"}", code);
+                foreach (bool json in new[] { false, true })
+                {
+                    string[] args = json ? new[] { "mission", "retry-landing", Id, "--yes", "--json" } : new[] { "mission", "retry-landing", Id, "--yes" };
+                    HelmCliRun run = await server.RunAsync("retry-landing-" + (int)code, args).ConfigureAwait(false);
+                    AssertEqual(++sent, stub.CountFor("POST", LandingPath), (int)code + ": the Admiral was asked once");
+                    AssertTrue(run.ExitCode != 0, (int)code + " fails");
+                    AssertTrue(run.StandardError.Trim().Length > 0, (int)code + " is explained");
+                    // A rejected credential gets the CLI's own advice on signing in.
+                    if (code == HttpStatusCode.Unauthorized) AssertContains("rejected the credential", Regex.Replace(run.StandardError, "\\s+", " "));
+                    else if (!page) AssertContains("Stopped at [src/app.ts]", Regex.Replace(run.StandardError, "\\s+", " "));
+                    AssertFalse((run.Output + run.StandardOutput).Contains("landed", StringComparison.OrdinalIgnoreCase), run.Output);
+                    AssertEqual("", run.StandardOutput.Trim(), "no result");
+                    AssertFalse((run.Output + run.StandardError).Contains("stub", StringComparison.OrdinalIgnoreCase), "the token of the run is not shown: " + run.StandardError);
+                }
+            }
+        }
+
+        private static async Task UnreadableMissionAsync()
+        {
+            StubHttpHandler stub = Stub("landed", MissionStatusEnum.Complete);
+            stub.Json("GET", MissionPath, "{\"Message\":\"The database is busy\"}", HttpStatusCode.InternalServerError);
+            using HelmStubServer server = new HelmStubServer(stub);
+            HelmCliRun run = await server.RunAsync("retry-landing-unreadable", "mission", "retry-landing", Id, "--yes").ConfigureAwait(false);
+            AssertTrue(run.ExitCode != 0, run.Output);
+            AssertEqual(1, stub.CountFor("GET", MissionPath), "looked up");
+            AssertContains("The database is busy", run.StandardError.ReplaceLineEndings(" "));
+            AssertFalse(run.StandardError.Contains("Mission not found", StringComparison.Ordinal), run.StandardError);
+            AssertEqual(0, stub.CountFor("POST", LandingPath), "nothing sent");
+        }
+
+        private static async Task AmbiguousTitleAsync()
+        {
+            StubHttpHandler stub = Stub("landed", MissionStatusEnum.Complete);
+            Mission other = Waiting();
+            other.Id = "msn_other";
+            stub.Json("GET", "/api/v1/missions", ArmadaJson.Serialize(new EnumerationResult<Mission> { Objects = new List<Mission> { Waiting(), other }, TotalRecords = 2 }));
+            using HelmStubServer server = new HelmStubServer(stub);
+            HelmCliRun run = await server.RunAsync("retry-landing-ambiguous", "mission", "retry-landing", "export", "--yes").ConfigureAwait(false);
+            AssertEqual(1, run.ExitCode, run.Output);
+            AssertContains("Mission not found: export", run.StandardError);
+            AssertEqual(1, stub.CountFor("GET", "/api/v1/missions"), "the titles were read");
+            AssertFalse(stub.Log.Exists(r => r.Method == "POST"), String.Join(", ", stub.Requests));
+        }
+
+        private static async Task OtherResultAsync()
+        {
+            StubHttpHandler stub = Stub("in_progress", MissionStatusEnum.WorkProduced);
+            using HelmStubServer server = new HelmStubServer(stub);
+            string shown = await server.FitsAsync("retry-landing-other", "mission", "retry-landing", Id, "--yes").ConfigureAwait(false);
+            AssertContains("The Admiral answered: in_progress.", shown);
+            AssertContains("Mission status: WorkProduced", shown);
+            AssertFalse(shown.Contains("The work landed", StringComparison.Ordinal), shown);
         }
 
         private static StubHttpHandler Stub(string status, MissionStatusEnum after)
