@@ -2,7 +2,7 @@
 """The inventory of what ships in 2.0.0 (AG-0.32).
 
 Every file git tracks belongs to the first entry below whose pattern matches its path. An entry names the items of
-AGENTS_PLAN.md that update it, or says why it needs no change.
+the 2.0.0 plan (AGENTS_PLAN.md, in the root or in archive/) that update it, or says why it needs no change.
 
   release-inventory.py             write docs/RELEASE_INVENTORY_2.0.md
   release-inventory.py --check     fail when a file has no entry, an entry matches no file, an item does not exist, an
@@ -16,6 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 PAGE = ROOT / "docs" / "RELEASE_INVENTORY_2.0.md"
+PLANS = [ROOT / "AGENTS_PLAN.md", ROOT / "archive" / "AGENTS_PLAN.md"]
 REMOVED_WORDS = re.compile(r"persona|ask armada", re.IGNORECASE)
 TEXT = {".md", ".txt", ".json", ".yaml", ".yml", ".sh", ".bat", ".py", ".cs", ".ts", ".tsx", ".js", ".mjs", ".html", ".csproj"}
 
@@ -50,7 +51,7 @@ ENTRIES = [
     ("Root documents", "Building installers", r"BUILDING_INSTALLERS\.md$", "AG-12.9", ""),
     ("Root documents", "Instructions for coding agents", r"(CLAUDE|AGENTS)\.md$", "AG-12.11", ""),
     ("Root documents", "License", r"LICENSE\.md$", "", "The license does not change"),
-    ("Root documents", "Plans", r"AGENTS_PLAN\.md$", "", "Working documents. They describe the change and do not ship"),
+    ("Root documents", "Plans", r"(RESTART_DURABILITY|RELIABILITY_SIMPLICITY)_PLAN\.md$", "", "Working documents. They plan work after 2.0.0 and do not ship"),
     ("Root documents", "Archived plans and reviews", r"archive/", "", HISTORY),
 
     ("API artifacts", "Postman collections, mocks and simulations", r"(Armada\.postman_collection\.json$|postman/)", "AG-1.23 AG-2.36", ""),
@@ -161,7 +162,7 @@ def render(groups):
     lines = [
         "# What ships in 2.0.0",
         "",
-        "Every file in the repository belongs to one row. A row names the items of `AGENTS_PLAN.md` that update it for 2.0.0,",
+        "Every file in the repository belongs to one row. A row names the items of `archive/AGENTS_PLAN.md` that update it for 2.0.0,",
         "or says why it needs no change. `scripts/common/release-inventory.py` generates this page from its own table:",
         "change the table, not the page. With `--check` the script fails when a file has no row.",
     ]
@@ -180,7 +181,10 @@ def render(groups):
 
 def problems(groups, orphans, page, want_finished):
     found = ["no entry: " + path for path in orphans]
-    plan = (ROOT / "AGENTS_PLAN.md").read_text(encoding="utf-8")
+    source = next((p for p in PLANS if p.is_file()), None)
+    if source is None:
+        sys.exit("AGENTS_PLAN.md is in neither the repository root nor archive/")
+    plan = source.read_text(encoding="utf-8")
     state = dict((m[1], m[0]) for m in re.findall(r"^- \[(.)\] \*\*(AG-\d+\.\d+)\*\*", plan, re.M))
     for entry, paths in zip(ENTRIES, groups):
         if not paths:

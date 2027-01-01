@@ -1,6 +1,6 @@
 # What ships in 2.0.0
 
-Every file in the repository belongs to one row. A row names the items of `AGENTS_PLAN.md` that update it for 2.0.0,
+Every file in the repository belongs to one row. A row names the items of `archive/AGENTS_PLAN.md` that update it for 2.0.0,
 or says why it needs no change. `scripts/common/release-inventory.py` generates this page from its own table:
 change the table, not the page. With `--check` the script fails when a file has no row.
 
@@ -39,8 +39,8 @@ change the table, not the page. With `--check` the script fails when a file has 
 | Building installers | `BUILDING_INSTALLERS.md` | AG-12.9 |
 | Instructions for coding agents | `AGENTS.md`, `CLAUDE.md` | AG-12.11 |
 | License | `LICENSE.md` | No change. The license does not change. |
-| Plans | `AGENTS_PLAN.md` | No change. Working documents. They describe the change and do not ship. |
-| Archived plans and reviews | `archive/ARMADA.md`, `archive/CAPTAIN_MAP.md`, `archive/CAPTAIN_USAGE_PLAN.md`, `archive/CODEHUB_CAPABILITIES_PLAN.md` and 50 more | No change. History: a record of work already done. It keeps the words of its time. |
+| Plans | `RELIABILITY_SIMPLICITY_PLAN.md`, `RESTART_DURABILITY_PLAN.md` | No change. Working documents. They plan work after 2.0.0 and do not ship. |
+| Archived plans and reviews | `archive/AGENTS_PLAN.md`, `archive/ARMADA.md`, `archive/CAPTAIN_MAP.md`, `archive/CAPTAIN_USAGE_PLAN.md` and 52 more | No change. History: a record of work already done. It keeps the words of its time. |
 
 ## API artifacts
 
