@@ -35,7 +35,7 @@ namespace Armada.Client
         public int? Count { get; private set; } = null;
 
         /// <summary>
-        /// The dashboard page of what waits: the item when there is one, else the Needs You page.
+        /// The dashboard page of what waits: the item when there is one (a question at its card), else the Needs You page.
         /// </summary>
         public string Href { get; private set; } = Page;
 
@@ -141,7 +141,11 @@ namespace Armada.Client
 
         private static string HrefOf(InboxItem item)
         {
-            return item.Href.StartsWith('/') ? item.Href : Page;
+            if (!item.Href.StartsWith('/')) return Page;
+            // The same link as inboxItemHref of the dashboard: a question opens at its card in the conversation.
+            return item.Kind == InboxItemKinds.Question && !String.IsNullOrEmpty(item.EntityId)
+                ? item.Href + "?question=" + Uri.EscapeDataString(item.EntityId)
+                : item.Href;
         }
 
         private static string KeyOf(InboxItem item)
