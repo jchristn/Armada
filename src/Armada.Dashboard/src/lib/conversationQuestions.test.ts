@@ -3,7 +3,10 @@ import type { InboxItem } from 'armada-ai-client/types/models';
 import { DATABASE, NAME, PLATFORMS, questionMessage, questionSet, SHIP } from '../test/questionSets';
 import { conversationReducer, initialConversation, questionSetForMessage, type ConversationState } from './askConversation';
 import { parseAskEvent } from './askEvents';
-import { answersOf, draftsFor, inboxItemHref, isAnswered, isQuestionClosedError, linkedQuestionSet, mergeQuestionSet, pickChoice, questionChoices, questionOutcome, readQuestionSet } from './conversationQuestions';
+import {
+  ANSWER_TEXT_LIMIT, answersOf, backStep, canGoOn, draftsFor, inboxItemHref, isAnswered, isLastStep, isQuestionClosedError, linkedQuestionSet, mergeQuestionSet, nextStep, pickChoice,
+  questionChoices, questionOutcome, readQuestionSet, restoreQuestions, startStep, type QuestionDraft,
+} from './conversationQuestions';
 import { inboxActionLabel, INBOX_KINDS, inboxTier } from './inboxKinds';
 
 vi.mock('armada-ai-client', async (importOriginal) => ({ ...await importOriginal<typeof import('armada-ai-client')>(), enumerateConversationMessages: vi.fn() }));
@@ -48,6 +51,68 @@ describe('drafts and answers', () => {
     ]);
     expect(draftsFor(questionSet(), 'broken')).toEqual([{ choices: [], text: '' }]);
     expect(draftsFor(questionSet(), [{ choices: [1], text: '' }, { choices: [1], text: '' }])).toEqual([{ choices: [], text: '' }]);
+  });
+});
+
+/*
+ * case | questions | answers | step | can go on, next, back, is last, restored
+ * The same rows are in ConversationQuestionsSuite.cs, which fails when the two tables differ. An answer is `-` for none, option
+ * numbers joined by `+`, a word for text, or both joined by `&`. The step `none` is the start, and answers kept without a step.
+ */
+const STEPS = [
+  'one_question_empty | 1 | - | 1 | no 1 1 yes 1',
+  'one_question_answered | 1 | 2 | 1 | yes 1 1 yes 1',
+  'first_waits_for_an_answer | 4 | - - - - | 1 | no 1 1 no 1',
+  'first_answered | 4 | 2 - - - | 1 | yes 2 1 no 1',
+  'second_waits_for_an_answer | 4 | 2 - - - | 2 | no 2 1 no 2',
+  'second_with_several_choices | 4 | 2 1+3 - - | 2 | yes 3 1 no 2',
+  'third_answered | 4 | 2 1+3 1 - | 3 | yes 4 2 no 3',
+  'last_waits_for_an_answer | 4 | 2 1+3 1 - | 4 | no 4 3 yes 4',
+  'last_answered | 4 | 2 1+3 1 words | 4 | yes 4 3 yes 4',
+  'back_at_second_with_later_answers | 4 | 2 1+3 1 words | 2 | yes 3 1 no 2',
+  'own_words_in_place_of_a_choice | 4 | words - - - | 1 | yes 2 1 no 1',
+  'own_words_beside_a_choice | 4 | 2&words - - - | 1 | yes 2 1 no 1',
+  'blank_words_are_no_answer | 4 | 2 blank - - | 2 | no 2 1 no 2',
+  'longest_words | 4 | longest - - - | 1 | yes 2 1 no 1',
+  'words_too_long | 4 | toolong - - - | 1 | no 1 1 no 1',
+  'choice_outside_the_options | 4 | 3 - - - | 1 | no 1 1 no 1',
+  'several_choices_where_one_counts | 4 | 1+2 - - - | 1 | no 1 1 no 1',
+  'choice_for_open_text | 4 | 2 1+3 1 1 | 4 | no 4 3 yes 4',
+  'restore_stops_at_an_unanswered_question | 4 | 2 - 1 words | 4 | yes 4 3 yes 2',
+  'restore_without_a_step | 4 | 2 1+3 1 - | none | yes 2 1 no 1',
+  'step_before_the_first | 4 | 2 - - - | 0 | yes 2 1 no 1',
+  'step_after_the_last | 4 | 2 1+3 1 words | 9 | yes 4 3 yes 4',
+];
+const STEP_TEXT: Record<string, string> = { words: 'own words', blank: ' \n', longest: ` ${'t'.repeat(ANSWER_TEXT_LIMIT)} `, toolong: 't'.repeat(ANSWER_TEXT_LIMIT + 1) };
+
+function stepDraft(cell: string): QuestionDraft {
+  const parts = cell === '-' ? [] : cell.split('&');
+  return { choices: parts.filter((part) => /^\d/.test(part)).flatMap((part) => part.split('+').map(Number)), text: parts.map((part) => STEP_TEXT[part] ?? '').join('') };
+}
+
+describe('steps', () => {
+  const four = questionSet([DATABASE, PLATFORMS, SHIP, NAME]);
+
+  it.each(STEPS.map((row) => row.split(' | ')))('steps_%s', (_name, questions, answers, at, expected) => {
+    const set = questionSet(four.questions.slice(0, Number(questions)));
+    const drafts = answers.split(' ').map(stepDraft);
+    const step = at === 'none' ? startStep() : Number(at);
+    const word = (value: boolean) => (value ? 'yes' : 'no');
+    const restored = restoreQuestions(set, at === 'none' ? drafts : { drafts, step }).step;
+    expect([word(canGoOn(set, drafts, step)), nextStep(set, drafts, step), backStep(set, step), word(isLastStep(set, step)), restored].join(' ')).toBe(expected);
+  });
+
+  it('loads what was kept, in the new form and the old one', () => {
+    const drafts = [{ choices: [2], text: '' }, { choices: [1, 3], text: 'a' }, { choices: [], text: '' }, { choices: [], text: 'later' }];
+    expect(restoreQuestions(four, JSON.parse(JSON.stringify({ drafts, step: 3 })))).toEqual({ drafts, step: 3 });
+    expect(restoreQuestions(four, drafts)).toEqual({ drafts, step: 1 });
+  });
+
+  it('starts at question 1 with what it cannot read', () => {
+    const empty = { drafts: draftsFor(four), step: 1 };
+    for (const kept of [undefined, null, 'broken', 7, {}, { step: 3 }, { drafts: [{ choices: [1], text: '' }], step: 2 }]) expect(restoreQuestions(four, kept)).toEqual(empty);
+    const drafts = [DATABASE, PLATFORMS, SHIP, NAME].map(() => ({ choices: [], text: 'x' }));
+    for (const step of ['3', 2.5, null, Number.NaN]) expect(restoreQuestions(four, { drafts, step })).toEqual({ drafts, step: 1 });
   });
 });
 

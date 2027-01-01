@@ -2,6 +2,7 @@ namespace Test.Shared.Suites.Services
 {
     using System;
     using System.Collections.Generic;
+    using System.IO;
     using System.Linq;
     using System.Threading.Tasks;
     using Armada.Core;
@@ -26,10 +27,39 @@ namespace Test.Shared.Suites.Services
     {
         private const string SuiteId = "Services.ConversationQuestions";
 
+        // case | questions | answers | step | can go on, next, back, is last, restored
+        // The same rows are in conversationQuestions.test.ts of the dashboard. An answer is "-" for none, option numbers joined
+        // by "+", a word for text, or both joined by "&". The step "none" is the start, and answers kept without a step.
+        private static readonly string[] _Steps = new[]
+        {
+            "one_question_empty | 1 | - | 1 | no 1 1 yes 1",
+            "one_question_answered | 1 | 2 | 1 | yes 1 1 yes 1",
+            "first_waits_for_an_answer | 4 | - - - - | 1 | no 1 1 no 1",
+            "first_answered | 4 | 2 - - - | 1 | yes 2 1 no 1",
+            "second_waits_for_an_answer | 4 | 2 - - - | 2 | no 2 1 no 2",
+            "second_with_several_choices | 4 | 2 1+3 - - | 2 | yes 3 1 no 2",
+            "third_answered | 4 | 2 1+3 1 - | 3 | yes 4 2 no 3",
+            "last_waits_for_an_answer | 4 | 2 1+3 1 - | 4 | no 4 3 yes 4",
+            "last_answered | 4 | 2 1+3 1 words | 4 | yes 4 3 yes 4",
+            "back_at_second_with_later_answers | 4 | 2 1+3 1 words | 2 | yes 3 1 no 2",
+            "own_words_in_place_of_a_choice | 4 | words - - - | 1 | yes 2 1 no 1",
+            "own_words_beside_a_choice | 4 | 2&words - - - | 1 | yes 2 1 no 1",
+            "blank_words_are_no_answer | 4 | 2 blank - - | 2 | no 2 1 no 2",
+            "longest_words | 4 | longest - - - | 1 | yes 2 1 no 1",
+            "words_too_long | 4 | toolong - - - | 1 | no 1 1 no 1",
+            "choice_outside_the_options | 4 | 3 - - - | 1 | no 1 1 no 1",
+            "several_choices_where_one_counts | 4 | 1+2 - - - | 1 | no 1 1 no 1",
+            "choice_for_open_text | 4 | 2 1+3 1 1 | 4 | no 4 3 yes 4",
+            "restore_stops_at_an_unanswered_question | 4 | 2 - 1 words | 4 | yes 4 3 yes 2",
+            "restore_without_a_step | 4 | 2 1+3 1 - | none | yes 2 1 no 1",
+            "step_before_the_first | 4 | 2 - - - | 0 | yes 2 1 no 1",
+            "step_after_the_last | 4 | 2 1+3 1 words | 9 | yes 4 3 yes 4"
+        };
+
         /// <inheritdoc />
         public TestSuiteDescriptor Build()
         {
-            return new TestSuiteDescriptor(SuiteId, "Questions in a conversation", new List<TestCaseDescriptor>
+            List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>
             {
                 Rule("kinds", "Every kind is kept with its options and recommendation, and reads as a numbered list", TestTags.Positive, Kinds),
                 Rule("question_limits", "What cannot be asked is refused, and the limits themselves are allowed", TestTags.Negative, QuestionLimits),
@@ -50,8 +80,80 @@ namespace Test.Shared.Suites.Services
                 Case("stopped_before_the_message", "A typed message that never arrived leaves the set open, and it can still be answered or replied to", TestTags.Reliability, StoppedBeforeMessageAsync),
                 Case("close_cut_off", "A set that a stored message replied to closes before the next turn reads that message, without a restart", TestTags.Reliability, CloseCutOffAsync),
                 Case("needs_you", "The open set waits in Needs You with a link to its conversation and leaves when it closes", TestTags.Positive, NeedsYouAsync),
-                Case("conversation_deleted", "Deleting the conversation takes its questions along and clears what announced them", TestTags.Positive, DeletedAsync)
-            });
+                Case("conversation_deleted", "Deleting the conversation takes its questions along and clears what announced them", TestTags.Positive, DeletedAsync),
+                Rule("steps_table_matches_typescript", "The dashboard's tests run the same table of steps", TestTags.Positive, StepsMatchTypeScript),
+                Rule("steps_bad_input", "A set without questions goes nowhere, and a missing set or list of answers is refused", TestTags.Negative, StepsBadInput)
+            };
+            cases.AddRange(_Steps.Select(row => Rule("steps_" + row.Split(" | ")[0], "One question at a time: " + row.Split(" | ")[0].Replace('_', ' '), TestTags.Positive, () => Step(row))));
+            return new TestSuiteDescriptor(SuiteId, "Questions in a conversation", cases);
+        }
+
+        private static void Step(string row)
+        {
+            string[] cells = row.Split(" | ");
+            ConversationQuestionSet set = new ConversationQuestionSet
+            {
+                Questions = new List<ConversationQuestion>
+                {
+                    Choice(ConversationQuestionKindEnum.SingleChoice, "SQLite", "PostgreSQL"),
+                    Choice(ConversationQuestionKindEnum.MultiChoice, "Linux", "macOS", "Windows"),
+                    new ConversationQuestion { Kind = ConversationQuestionKindEnum.YesNo, Question = "Ship today?" },
+                    Open("What is it called?")
+                }.Take(Int32.Parse(cells[1])).ToList()
+            };
+            List<ConversationQuestionAnswer> answers = cells[2].Split(' ').Select((cell, index) => StepAnswer(index + 1, cell)).Where(a => a != null).Select(a => a!).ToList();
+            int? kept = cells[3] == "none" ? null : Int32.Parse(cells[3]);
+            int step = kept ?? ConversationQuestionSteps.Start();
+            AssertEqual(cells[4], String.Join(' ',
+                ConversationQuestionSteps.CanGoOn(set, answers, step) ? "yes" : "no",
+                ConversationQuestionSteps.Next(set, answers, step),
+                ConversationQuestionSteps.Back(set, step),
+                ConversationQuestionSteps.IsLast(set, step) ? "yes" : "no",
+                ConversationQuestionSteps.Restore(set, answers, kept)), row);
+        }
+
+        private static ConversationQuestionAnswer? StepAnswer(int question, string cell)
+        {
+            if (cell == "-") return null;
+            ConversationQuestionAnswer answer = Answer(question, null);
+            foreach (string part in cell.Split('&'))
+            {
+                if (Char.IsDigit(part[0])) answer.Choices = part.Split('+').Select(Int32.Parse).ToList();
+                else answer.Text = part switch
+                {
+                    "words" => "own words",
+                    "blank" => " \n",
+                    "longest" => " " + new string('t', ConversationQuestionAnswer.MaxTextLength) + " ",
+                    "toolong" => new string('t', ConversationQuestionAnswer.MaxTextLength + 1),
+                    _ => throw new InvalidOperationException("Unknown answer " + part)
+                };
+            }
+
+            return answer;
+        }
+
+        private static void StepsMatchTypeScript()
+        {
+            string source = File.ReadAllText(Path.Combine(DashboardSource.RepoRoot(), "src", "Armada.Dashboard", "src", "lib", "conversationQuestions.test.ts"));
+            string table = source.Split("const STEPS = [")[1].Split("];")[0];
+            AssertEqual(String.Join("\n", _Steps), String.Join("\n", table.Split('\'').Where((_, index) => index % 2 == 1)));
+        }
+
+        private static void StepsBadInput()
+        {
+            ConversationQuestionSet empty = new ConversationQuestionSet();
+            List<ConversationQuestionAnswer> none = new List<ConversationQuestionAnswer>();
+            AssertFalse(ConversationQuestionSteps.CanGoOn(empty, none, 1));
+            AssertEqual(1, ConversationQuestionSteps.Next(empty, none, 1));
+            AssertEqual(1, ConversationQuestionSteps.Back(empty, 1));
+            AssertEqual(1, ConversationQuestionSteps.Restore(empty, none, 3));
+            AssertContains("set", Refusal(() => ConversationQuestionSteps.CanGoOn(null!, none, 1)));
+            AssertContains("set", Refusal(() => ConversationQuestionSteps.Next(null!, none, 1)));
+            AssertContains("set", Refusal(() => ConversationQuestionSteps.Back(null!, 1)));
+            AssertContains("set", Refusal(() => ConversationQuestionSteps.IsLast(null!, 1)));
+            AssertContains("set", Refusal(() => ConversationQuestionSteps.Restore(null!, none, 1)));
+            AssertContains("answers", Refusal(() => ConversationQuestionSteps.CanGoOn(empty, null!, 1)));
+            AssertContains("answers", Refusal(() => ConversationQuestionSteps.Restore(empty, null!, null)));
         }
 
         private static void Kinds()

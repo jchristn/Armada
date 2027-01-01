@@ -17163,6 +17163,7 @@
     "Choose one or more": "اختر خيارًا واحدًا أو أكثر",
     "Other: answer in your own words, or add to your choice": "غير ذلك: أجب بكلماتك، أو أضف إلى اختيارك",
     "{{done}} of {{total}} questions answered": "تمت الإجابة عن {{done}} من {{total}} من الأسئلة",
+    "Question {{number}} of {{total}}": "السؤال {{number}} من {{total}}",
     "Close these questions without an answer. The executive goes on when you write to it.": "إغلاق هذه الأسئلة دون إجابة. يتابع المدير التنفيذي عندما تكتب إليه.",
     "The questions could not be dismissed. Try again.": "تعذر تجاهل الأسئلة. حاول مرة أخرى.",
     "Nothing was sent, because the questions were already closed.": "لم يُرسل شيء، لأن الأسئلة كانت مغلقة بالفعل.",

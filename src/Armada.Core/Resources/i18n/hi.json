@@ -17163,6 +17163,7 @@
     "Choose one or more": "एक या अधिक चुनें",
     "Other: answer in your own words, or add to your choice": "अन्य: अपने शब्दों में उत्तर दें, या अपने चयन में कुछ जोड़ें",
     "{{done}} of {{total}} questions answered": "{{total}} में से {{done}} प्रश्नों के उत्तर दिए गए",
+    "Question {{number}} of {{total}}": "प्रश्न {{number}} / {{total}}",
     "Close these questions without an answer. The executive goes on when you write to it.": "इन प्रश्नों को बिना उत्तर बंद करें। जब आप एग्ज़ीक्यूटिव को लिखेंगे, तब वह आगे बढ़ेगा।",
     "The questions could not be dismissed. Try again.": "प्रश्न खारिज नहीं किए जा सके। फिर से प्रयास करें।",
     "Nothing was sent, because the questions were already closed.": "कुछ नहीं भेजा गया, क्योंकि प्रश्न पहले ही बंद हो चुके थे।",

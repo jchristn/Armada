@@ -17101,6 +17101,7 @@
     "Choose one or more": "1 つ以上選択してください",
     "Other: answer in your own words, or add to your choice": "その他: 自分の言葉で答えるか、選択に補足してください",
     "{{done}} of {{total}} questions answered": "{{total}} 件中 {{done}} 件の質問に回答済み",
+    "Question {{number}} of {{total}}": "質問 {{number}} / {{total}}",
     "Close these questions without an answer. The executive goes on when you write to it.": "回答せずにこれらの質問を閉じます。エグゼクティブは、あなたがメッセージを書くと続行します。",
     "The questions could not be dismissed. Try again.": "質問を却下できませんでした。もう一度お試しください。",
     "Nothing was sent, because the questions were already closed.": "質問はすでに閉じられていたため、何も送信されませんでした。",
