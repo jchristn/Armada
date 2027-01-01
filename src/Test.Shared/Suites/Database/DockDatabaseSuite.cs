@@ -409,6 +409,21 @@ namespace Test.Shared.Suites.Database
                 }
             }));
 
+            cases.Add(CaseAsync("dock_find_available_skips_pending_release_in_tenant", "Dock_FindAvailable_InTenant_SkipsADockThatIsBeingReleased", TestTags.Negative, async () =>
+            {
+                TestDatabaseSetup setup = await SetupWithVesselAsync();
+                using (setup.Database)
+                {
+                    DatabaseDriver db = setup.Database.Driver;
+                    Dock dock = await db.Docks.CreateAsync(new Dock(setup.Vessel.Id) { TenantId = Constants.DefaultTenantId });
+                    AssertEqual(dock.Id, (await db.Docks.FindAvailableAsync(Constants.DefaultTenantId, setup.Vessel.Id))?.Id, "the query sees the dock while nothing is pending");
+
+                    dock.State = DockStateEnum.Reclaiming;
+                    await db.Docks.UpdateAsync(dock);
+                    AssertNull(await db.Docks.FindAvailableAsync(Constants.DefaultTenantId, setup.Vessel.Id), "a dock that is being released");
+                }
+            }));
+
             cases.Add(CaseAsync("dock_find_available_none", "Dock_FindAvailable_None", TestTags.Negative, async () =>
             {
                 TestDatabaseSetup setup = await SetupWithVesselAsync();

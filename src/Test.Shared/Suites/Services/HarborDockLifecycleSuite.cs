@@ -4,9 +4,12 @@ namespace Test.Shared.Suites.Services
     using System.Collections.Generic;
     using System.IO;
     using System.Linq;
+    using System.Net;
+    using System.Net.Http;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core;
+    using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Harbor;
     using Armada.Core.Models;
@@ -14,6 +17,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Services.Interfaces;
     using Armada.Core.Settings;
     using Armada.Runtimes;
+    using Armada.Runtimes.Mcp;
     using Armada.Server;
     using SyslogLogging;
     using Test.Shared.Infrastructure;
@@ -817,6 +821,59 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(0, await s.CountReclaimedAsync(dock.Id).ConfigureAwait(false));
             }));
 
+            foreach (bool useMcp in new[] { false, true })
+            {
+                string surface = useMcp ? "mcp" : "rest";
+                cases.Add(CaseAsync("live_server_link_releases_pending_dock_" + surface, "On a running server, deleting a dock of an offline Harbor over " + surface.ToUpperInvariant() + " is a conflict that keeps the dock pending, and the link alone releases it within 15 seconds, once (A23, F09, G05)", TestTags.Reliability, () => LiveLinkReleasesAsync(useMcp)));
+            }
+
+            cases.Add(CaseAsync("late_removal_is_confirmed_by_the_next_attempt", "A Harbor that removes the worktree after the Admiral stopped waiting leaves the dock pending; the next attempt finds it gone and records one dock.reclaimed", TestTags.Reliability, async () =>
+            {
+                using HarborDockGitFixture git = await HarborDockGitFixture.CreateAsync().ConfigureAwait(false);
+                using Scenario s = await Scenario.CreateAsync(git).ConfigureAwait(false);
+                using InProcessHarbor harbor = await s.ConnectMappedAsync("hbr_late").ConfigureAwait(false);
+                Dock dock = await s.ProvisionForAsync("hbr_late", MissionStatusEnum.WorkProduced).ConfigureAwait(false);
+                dock.State = DockStateEnum.Reclaiming;
+                dock.ReclaimRequestedUtc = DateTime.UtcNow;
+                dock.ReclaimReason = "pipeline handoff";
+                dock.ReclaimAttempts = 1;
+                dock.ReclaimLastError = "did not answer";
+                await s.Db.Driver.Docks.UpdateAsync(dock).ConfigureAwait(false);
+                await HarborDockGitFixture.GitAsync(git.Checkout, "worktree", "remove", "--force", dock.WorktreePath!).ConfigureAwait(false);
+                AssertFalse(Directory.Exists(dock.WorktreePath!), "the Harbor finished after the answer was given up on");
+                AssertTrue((await s.ReadDockAsync(dock.Id).ConfigureAwait(false)).Active, "nobody confirmed it yet");
+
+                s.Docks.UtcNow = () => DateTime.UtcNow.AddSeconds(11);
+                AssertEqual(1, await s.Docks.RetryPendingReclaimsAsync().ConfigureAwait(false));
+                Dock released = await s.ReadDockAsync(dock.Id).ConfigureAwait(false);
+                AssertFalse(released.Active);
+                AssertNull(released.ReclaimReason);
+                AssertEqual(0, await s.Docks.RetryPendingReclaimsAsync().ConfigureAwait(false));
+                AssertEqual(1, await s.CountReclaimedAsync(dock.Id).ConfigureAwait(false), "exactly one dock.reclaimed");
+            }));
+
+            cases.Add(CaseAsync("release_cut_off_by_a_crash_is_resumed", "A release stored before its first attempt ended is resumed by a new dock service, after 10 seconds and not before", TestTags.Reliability, async () =>
+            {
+                using HarborDockGitFixture git = await HarborDockGitFixture.CreateAsync().ConfigureAwait(false);
+                using Scenario s = await Scenario.CreateAsync(git).ConfigureAwait(false);
+                using InProcessHarbor harbor = await s.ConnectMappedAsync("hbr_crash").ConfigureAwait(false);
+                Dock dock = await s.ProvisionForAsync("hbr_crash", MissionStatusEnum.WorkProduced).ConfigureAwait(false);
+                dock.State = DockStateEnum.Reclaiming;
+                dock.CaptainId = null;
+                dock.ReclaimRequestedUtc = DateTime.UtcNow;
+                dock.ReclaimReason = "pipeline handoff";
+                await s.Db.Driver.Docks.UpdateAsync(dock).ConfigureAwait(false);
+
+                GitService gitService = new GitService(s.Logging);
+                DockService restarted = new DockService(s.Logging, s.Db.Driver, s.Settings, gitService) { Hosts = new DockHostResolver(gitService, s.Logging, s.Manager) };
+                AssertEqual(0, await restarted.RetryPendingReclaimsAsync().ConfigureAwait(false), "not due yet");
+                AssertTrue(Directory.Exists(dock.WorktreePath!));
+                restarted.UtcNow = () => DateTime.UtcNow.AddSeconds(11);
+                AssertEqual(1, await restarted.RetryPendingReclaimsAsync().ConfigureAwait(false), "the stored reason passes the lease of the WorkProduced mission");
+                AssertFalse(Directory.Exists(dock.WorktreePath!));
+                AssertEqual(1, await s.CountReclaimedAsync(dock.Id).ConfigureAwait(false));
+            }));
+
             cases.Add(CaseAsync("provision_failure_names_harbor_and_setting", "A Harbor that cannot create the dock fails provisioning with a reason naming the Harbor, the vessel, and the setting", TestTags.Negative, async () =>
             {
                 using HarborDockGitFixture git = await HarborDockGitFixture.CreateAsync().ConfigureAwait(false);
@@ -918,6 +975,110 @@ namespace Test.Shared.Suites.Services
             }
 
             return await condition().ConfigureAwait(false);
+        }
+
+        // The server's health pass runs every 300 seconds here, so only the link can release the dock in time.
+        private async Task LiveLinkReleasesAsync(bool useMcp)
+        {
+            E2EServerFixture server = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
+            AssertTrue(server.Settings.HeartbeatIntervalSeconds >= 60, "the health pass is no help within 15 seconds");
+            LoggingModule logging = LocalLogging.Create();
+            using DatabaseDriver db = DatabaseDriverFactory.Create(new DatabaseSettings { Type = DatabaseTypeEnum.Sqlite, Filename = Path.Combine(server.TempDir, "armada.db") }, logging);
+            await db.InitializeAsync().ConfigureAwait(false);
+            RealLandingFixture fx = await RealLandingFixture.CreateAsync(db, LandingModeEnum.MergeAndPush).ConfigureAwait(false);
+            string harborId = "hbr_" + Guid.NewGuid().ToString("N");
+            fx.Mission.Status = MissionStatusEnum.LandingFailed;
+            await db.Missions.UpdateAsync(fx.Mission).ConfigureAwait(false);
+            fx.Dock.HarborId = harborId;
+            fx.Dock.RepositoryPath = fx.Repos.VesselRepo;
+            await db.Docks.UpdateAsync(fx.Dock).ConfigureAwait(false);
+            string url = "/api/v1/docks/" + fx.Dock.Id;
+
+            // The Harbor is registered and then offline, as one that was shut down.
+            using (InProcessHarbor before = await ConnectToServerAsync(server, fx, harborId, logging).ConfigureAwait(false))
+            {
+                AssertTrue(server.Server.HarborConnections.IsConnected(harborId), "the link is seen while it is up");
+                await before.DisconnectAsync().ConfigureAwait(false);
+            }
+            AssertFalse(server.Server.HarborConnections.IsConnected(harborId));
+
+            using McpToolClient mcp = new McpToolClient("http://127.0.0.1:" + server.McpPort + "/mcp", null, new Dictionary<string, string> { ["Authorization"] = "Bearer " + server.AdminToken });
+            await mcp.InitializeAsync().ConfigureAwait(false);
+            if (useMcp)
+            {
+                foreach (string tool in new[] { "delete_dock", "purge_dock" })
+                {
+                    Armada.Runtimes.Mcp.McpToolCallResult refused = await mcp.CallToolResultAsync(tool, JsonHelper.Serialize(new { dockId = fx.Dock.Id })).ConfigureAwait(false);
+                    AssertTrue(refused.IsError, tool + ": " + refused.Text);
+                    AssertEqual(McpToolErrorCodeEnum.Conflict, JsonHelper.Deserialize<McpToolError>(refused.Text).ErrorCode, tool);
+                    AssertContains("not confirmed removed", refused.Text, tool);
+                }
+            }
+            else
+            {
+                foreach (string path in new[] { url, url + "/purge" })
+                {
+                    using HttpResponseMessage refused = await server.AuthClient.DeleteAsync(path).ConfigureAwait(false);
+                    string body = await refused.Content.ReadAsStringAsync().ConfigureAwait(false);
+                    AssertEqual(HttpStatusCode.Conflict, refused.StatusCode, path + ": " + body);
+                    AssertContains("not confirmed removed", body, path);
+                }
+                using HttpResponseMessage batch = await server.AuthClient.PostAsync("/api/v1/docks/delete/multiple", JsonHelper.ToJsonContent(new { Ids = new[] { fx.Dock.Id } })).ConfigureAwait(false);
+                DeleteMultipleResult result = await JsonHelper.DeserializeAsync<DeleteMultipleResult>(batch).ConfigureAwait(false);
+                AssertEqual(0, result.Deleted);
+                AssertEqual(fx.Dock.Id, result.Skipped.Single().Id);
+            }
+
+            using (HttpResponseMessage shown = await server.AuthClient.GetAsync(url).ConfigureAwait(false))
+            {
+                Dock pending = await JsonHelper.DeserializeAsync<Dock>(shown).ConfigureAwait(false);
+                AssertTrue(pending.Active, "the dock view does not call it released");
+                AssertEqual(DockStateEnum.Reclaiming, pending.State);
+                AssertNotNull(pending.ReclaimRequestedUtc);
+                AssertEqual(useMcp ? 2 : 3, pending.ReclaimAttempts);
+                AssertContains("not connected", pending.ReclaimLastError ?? "");
+                AssertEqual("purged by a person", pending.ReclaimReason);
+            }
+            AssertTrue(Directory.Exists(fx.Dock.WorktreePath!));
+            AssertEqual(0, await CountReclaimedAsync(db, fx.Dock.Id).ConfigureAwait(false));
+
+            System.Diagnostics.Stopwatch sinceLink = System.Diagnostics.Stopwatch.StartNew();
+            using InProcessHarbor back = await ConnectToServerAsync(server, fx, harborId, logging).ConfigureAwait(false);
+            while ((await db.Docks.ReadAsync(fx.Dock.Id).ConfigureAwait(false))!.Active && sinceLink.Elapsed < TimeSpan.FromSeconds(15)) await Task.Delay(100).ConfigureAwait(false);
+
+            AssertFalse(Directory.Exists(fx.Dock.WorktreePath!), "the worktree is gone within 15 seconds of the link: " + sinceLink.Elapsed);
+            AssertFalse((await db.Docks.ReadAsync(fx.Dock.Id).ConfigureAwait(false))!.Active);
+            AssertFalse(await fx.Git.IsWorktreeRegisteredAsync(fx.Repos.VesselRepo, fx.Dock.WorktreePath!).ConfigureAwait(false), "the branch is free");
+            // The row is written before the event, so give the event its moment, then make sure that no second one follows.
+            System.Diagnostics.Stopwatch recorded = System.Diagnostics.Stopwatch.StartNew();
+            while (await CountReclaimedAsync(db, fx.Dock.Id).ConfigureAwait(false) == 0 && recorded.Elapsed < TimeSpan.FromSeconds(5)) await Task.Delay(50).ConfigureAwait(false);
+            await Task.Delay(1000).ConfigureAwait(false);
+            AssertEqual(1, await CountReclaimedAsync(db, fx.Dock.Id).ConfigureAwait(false), "exactly one dock.reclaimed");
+
+            if (useMcp)
+            {
+                Armada.Runtimes.Mcp.McpToolCallResult deleted = await mcp.CallToolResultAsync("delete_dock", JsonHelper.Serialize(new { dockId = fx.Dock.Id })).ConfigureAwait(false);
+                AssertFalse(deleted.IsError, deleted.Text);
+            }
+            else
+            {
+                using HttpResponseMessage deleted = await server.AuthClient.DeleteAsync(url).ConfigureAwait(false);
+                AssertEqual(HttpStatusCode.NoContent, deleted.StatusCode);
+            }
+            AssertNull(await db.Docks.ReadAsync(fx.Dock.Id).ConfigureAwait(false));
+        }
+
+        private static Task<InProcessHarbor> ConnectToServerAsync(E2EServerFixture server, RealLandingFixture fx, string harborId, LoggingModule logging)
+        {
+            // A dock is two levels down (docks/vessel/dock), as on a real Harbor.
+            HarborDockSettings settings = new HarborDockSettings { DocksDirectory = Path.GetDirectoryName(Path.GetDirectoryName(fx.Dock.WorktreePath))!, ReposDirectory = Path.GetDirectoryName(fx.Repos.VesselRepo)! };
+            return InProcessHarbor.ConnectAsync(server.Server.HarborConnections, harborId, Constants.DefaultTenantId, Constants.DefaultUserId, new AgentRuntimeFactory(logging), new[] { "git" }, logging,
+                docks: new HarborDockManager(() => settings, logging));
+        }
+
+        private static async Task<int> CountReclaimedAsync(DatabaseDriver db, string dockId)
+        {
+            return (await db.Events.EnumerateRecentAsync(200).ConfigureAwait(false)).Count(e => e.EventType == "dock.reclaimed" && e.EntityId == dockId);
         }
 
         private static TestCaseDescriptor CaseAsync(string caseId, string displayName, string tag, Func<Task> body)
