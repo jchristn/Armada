@@ -521,6 +521,60 @@ namespace Test.Shared.Suites.Services
                 AssertEqual((int?)7, (await testDb.Driver.HarborJobs.ReadByJobIdAsync("job_locked").ConfigureAwait(false))!.ExitCode, "the same exit is stored once the lock is gone");
             }));
 
+            cases.Add(CaseAsync("exit_write_is_bounded_while_another_process_holds_the_database", "An exit write that another process's lock on the database blocks ends at the deadline, without holding the calling thread", TestTags.Negative, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                HarborJobRecordService records = new HarborJobRecordService(testDb.Driver, Quiet()) { ExitDeadline = TimeSpan.FromSeconds(1) };
+                await records.StoreLaunchAsync("hbr_outside", null, Launch("job_outside", HarborJobKindEnum.Mission, "ClaudeCode")).ConfigureAwait(false);
+                HarborExited exited = new HarborExited { JobId = "job_outside", ExitCode = 7 };
+
+                await using (HarborJobTableLock held = await HarborJobTableLock.StartOutsideAsync(testDb).ConfigureAwait(false))
+                {
+                    Stopwatch elapsed = Stopwatch.StartNew();
+                    Task store = records.StoreExitAsync("hbr_outside", null, exited);
+                    AssertTrue(elapsed.Elapsed < TimeSpan.FromMilliseconds(900), "the calling thread was held for " + elapsed.Elapsed.TotalSeconds + "s");
+                    await AssertThrowsAsync<TimeoutException>(() => store).ConfigureAwait(false);
+                    AssertTrue(elapsed.Elapsed < TimeSpan.FromSeconds(3), "the caller waited " + elapsed.Elapsed.TotalSeconds + "s for a deadline of 1s");
+
+                    // The write given up above still waits in the database; the next one is bounded all the same.
+                    elapsed.Restart();
+                    await AssertThrowsAsync<TimeoutException>(() => records.StoreExitOnceAsync("hbr_outside", null, exited)).ConfigureAwait(false);
+                    AssertTrue(elapsed.Elapsed < TimeSpan.FromSeconds(3), "the single try waited " + elapsed.Elapsed.TotalSeconds + "s for a deadline of 1s");
+                }
+
+                records.ExitDeadline = TimeSpan.FromSeconds(10);
+                await records.StoreExitAsync("hbr_outside", null, exited).ConfigureAwait(false);
+                AssertEqual((int?)7, (await testDb.Driver.HarborJobs.ReadByJobIdAsync("job_outside").ConfigureAwait(false))!.ExitCode, "the same exit is stored once the lock is gone");
+            }));
+
+            cases.Add(CaseAsync("stop_is_bounded_while_another_process_holds_the_database", "A stop is sent, and a confirmed stop keeps its own time limit, although another process's lock on the database blocks the intent", TestTags.Negative, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                HarborConnectionManager manager = CreateManager(testDb.Driver, new ManualUtcClock(_Start), out HarborMetricsRecorder recorder);
+                ConcurrentQueue<HarborMessage> sent = new ConcurrentQueue<HarborMessage>();
+                await manager.OnHandshakeAsync(Handshake("hbr_slow"), null, null, (message, token) => { sent.Enqueue(message); return Task.CompletedTask; }).ConfigureAwait(false);
+                foreach (string job in new[] { "job_kill", "job_confirm" })
+                    await manager.LaunchAsync("hbr_slow", Launch(job, HarborJobKindEnum.Mission, "ClaudeCode"), new RecordingHarborJobListener()).ConfigureAwait(false);
+
+                await using (HarborJobTableLock held = await HarborJobTableLock.StartOutsideAsync(testDb).ConfigureAwait(false))
+                {
+                    Stopwatch elapsed = Stopwatch.StartNew();
+                    await AssertThrowsAsync<TimeoutException>(() => manager.StopJobAndConfirmAsync("hbr_slow", "job_confirm", TimeSpan.FromSeconds(1))).ConfigureAwait(false);
+                    AssertTrue(elapsed.Elapsed < TimeSpan.FromSeconds(3), "the confirmed stop waited " + elapsed.Elapsed.TotalSeconds + "s for a limit of 1s");
+                    AssertTrue(manager.OwnedJobIds("hbr_slow").Contains("job_confirm"), "an unconfirmed stop keeps the job owned");
+
+                    recorder.JobRecords.ExitDeadline = TimeSpan.FromSeconds(1);
+                    elapsed.Restart();
+                    await manager.KillJobAsync("hbr_slow", "job_kill", 1000).ConfigureAwait(false);
+                    AssertTrue(elapsed.Elapsed < TimeSpan.FromSeconds(3), "the stop waited " + elapsed.Elapsed.TotalSeconds + "s for a deadline of 1s");
+                    AssertEqual("job_kill", sent.OfType<HarborKillRequest>().Single().JobId, "the stop was sent");
+                }
+
+                recorder.JobRecords.ExitDeadline = TimeSpan.FromSeconds(10);
+                await manager.OnMessageAsync("hbr_slow", new HarborExited { JobId = "job_kill", ExitCode = 137 }).ConfigureAwait(false);
+                AssertEqual(HarborJobOutcomeEnum.Stopped, (await testDb.Driver.HarborJobs.ReadByJobIdAsync("job_kill").ConfigureAwait(false))!.Outcome, "the intent noted in memory was kept for the exit");
+            }));
+
             cases.Add(CaseAsync("cancelled_writes_are_not_timeouts", "A cancelled exit write reports the cancellation, and a launch cancelled before its row is stored sends nothing and proves it", TestTags.Negative, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);

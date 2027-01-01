@@ -5,20 +5,22 @@ namespace Test.Shared.Suites.Services
     using System.Threading.Tasks;
     using Armada.Core.Database.Sqlite;
     using Armada.Core.Enums;
+    using Microsoft.Data.Sqlite;
     using Npgsql;
     using Test.Shared.Infrastructure;
 
     /// <summary>
     /// Makes writes to the Harbor job table wait, so that they neither succeed nor fail: on PostgreSQL by a table lock of
     /// another session, on SQLite by another writer of this process that holds the write gate. Dispose ends it. A lock that
-    /// another process holds on the SQLite file is a different case: it blocks the calling thread inside SQLite.
+    /// another process holds on the SQLite file is a different case, because it blocks the calling thread inside SQLite:
+    /// <see cref="StartOutsideAsync"/> makes that one.
     /// </summary>
     public sealed class HarborJobTableLock : IAsyncDisposable
     {
-        private readonly NpgsqlConnection? _Connection;
+        private readonly DbConnection? _Connection;
         private readonly SqliteWriteLease? _Lease;
 
-        private HarborJobTableLock(NpgsqlConnection? connection, SqliteWriteLease? lease)
+        private HarborJobTableLock(DbConnection? connection, SqliteWriteLease? lease)
         {
             _Connection = connection;
             _Lease = lease;
@@ -44,6 +46,22 @@ namespace Test.Shared.Suites.Services
             return new HarborJobTableLock(connection, null);
         }
 
+        /// <summary>
+        /// Take the lock as another process would: on SQLite a connection that does not use the write gate of this process
+        /// holds the write lock of the file. On PostgreSQL this is the same lock as <see cref="StartAsync"/>.
+        /// </summary>
+        /// <param name="database">Test database.</param>
+        /// <returns>The held lock.</returns>
+        public static async Task<HarborJobTableLock> StartOutsideAsync(TestDatabase database)
+        {
+            if (TestDatabaseConfig.Type != DatabaseTypeEnum.Sqlite) return await StartAsync(database).ConfigureAwait(false);
+
+            SqliteConnection connection = new SqliteConnection(database.ConnectionString);
+            await connection.OpenAsync().ConfigureAwait(false);
+            await ExecuteAsync(connection, "BEGIN IMMEDIATE;").ConfigureAwait(false);
+            return new HarborJobTableLock(connection, null);
+        }
+
         /// <inheritdoc />
         public async ValueTask DisposeAsync()
         {
@@ -53,7 +71,7 @@ namespace Test.Shared.Suites.Services
             await _Connection.DisposeAsync().ConfigureAwait(false);
         }
 
-        private static async Task ExecuteAsync(NpgsqlConnection connection, string sql)
+        private static async Task ExecuteAsync(DbConnection connection, string sql)
         {
             using DbCommand command = connection.CreateCommand();
             command.CommandText = sql;

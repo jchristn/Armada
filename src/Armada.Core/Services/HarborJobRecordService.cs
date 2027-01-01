@@ -26,8 +26,8 @@ namespace Armada.Core.Services
         public const int ExitAttempts = 3;
 
         /// <summary>
-        /// How long all attempts to write one exit may take together. Must stay below the time after which a silent link counts
-        /// as dead. Positive; default 10 seconds.
+        /// How long all attempts to write one exit may take together, and how long a stop waits for its intent to be stored. Must
+        /// stay below the time after which a silent link counts as dead. Positive; default 10 seconds.
         /// </summary>
         public TimeSpan ExitDeadline
         {
@@ -142,14 +142,22 @@ namespace Armada.Core.Services
         /// </summary>
         /// <param name="jobId">Job identifier.</param>
         /// <param name="token">Cancellation token.</param>
+        /// <exception cref="TimeoutException">Thrown when the database did not answer within <see cref="ExitDeadline"/>.</exception>
         public async Task StoreStopIntentAsync(string jobId, CancellationToken token = default)
         {
             if (String.IsNullOrWhiteSpace(jobId)) return;
             _StopRequested[jobId] = true;
-            HarborJobRecord? record = await _Database.HarborJobs.ReadByJobIdAsync(jobId, token).ConfigureAwait(false);
-            if (record == null || record.EndedUtc.HasValue) return;
-            record.StopRequested = true;
-            await _Database.HarborJobs.UpdateAsync(record, token).ConfigureAwait(false);
+            using CancellationTokenSource deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
+            deadline.CancelAfter(_ExitDeadline);
+            CancellationToken limit = deadline.Token;
+            try
+            {
+                await RunWithinAsync(() => WriteStopIntentAsync(jobId, limit), limit).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (!token.IsCancellationRequested)
+            {
+                throw new TimeoutException("The intent to stop job " + jobId + " could not be stored within " + _ExitDeadline.TotalSeconds + " seconds.");
+            }
         }
 
         /// <summary>
@@ -207,6 +215,22 @@ namespace Armada.Core.Services
 
         #region Private-Methods
 
+        // Runs a write on another thread and stops waiting for it when the token is cancelled. A provider may not watch its token
+        // while it waits for a lock, and SQLite blocks the thread that calls it while another process holds the file's write lock.
+        // A write given up this way sees the cancelled token at its next step, so it rolls back instead of committing late.
+        private static Task RunWithinAsync(Func<Task> write, CancellationToken token)
+        {
+            return Task.Run(write, token).WaitAsync(token);
+        }
+
+        private async Task WriteStopIntentAsync(string jobId, CancellationToken token)
+        {
+            HarborJobRecord? record = await _Database.HarborJobs.ReadByJobIdAsync(jobId, token).ConfigureAwait(false);
+            if (record == null || record.EndedUtc.HasValue) return;
+            record.StopRequested = true;
+            await _Database.HarborJobs.UpdateAsync(record, token).ConfigureAwait(false);
+        }
+
         private async Task WriteExitWithTriesAsync(string harborId, string? tenantId, HarborExited exited, int attempts, CancellationToken token)
         {
             if (String.IsNullOrWhiteSpace(harborId)) throw new ArgumentNullException(nameof(harborId));
@@ -214,14 +238,14 @@ namespace Armada.Core.Services
             DateTime endedUtc = _Clock();
             using CancellationTokenSource deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
             deadline.CancelAfter(_ExitDeadline);
+            CancellationToken limit = deadline.Token;
             TimeSpan wait = _ExitRetryDelay;
             Exception? last = null;
             for (int attempt = 1; ; attempt++)
             {
                 try
                 {
-                    // The wait is bounded here too: a provider may not watch its token while it waits for a lock.
-                    await WriteExitAsync(harborId, tenantId, exited, endedUtc, deadline.Token).WaitAsync(deadline.Token).ConfigureAwait(false);
+                    await RunWithinAsync(() => WriteExitAsync(harborId, tenantId, exited, endedUtc, limit), limit).ConfigureAwait(false);
                     _StopRequested.TryRemove(exited.JobId, out bool _);
                     _FirstOutput.TryRemove(exited.JobId, out DateTime _);
                     return;
@@ -238,7 +262,7 @@ namespace Armada.Core.Services
 
                 try
                 {
-                    await Task.Delay(wait, deadline.Token).ConfigureAwait(false);
+                    await Task.Delay(wait, limit).ConfigureAwait(false);
                 }
                 catch (OperationCanceledException) when (!token.IsCancellationRequested)
                 {

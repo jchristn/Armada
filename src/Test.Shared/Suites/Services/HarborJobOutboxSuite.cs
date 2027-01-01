@@ -2,6 +2,7 @@ namespace Test.Shared.Suites.Services
 {
     using System;
     using System.Collections.Generic;
+    using System.Diagnostics;
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
@@ -242,6 +243,46 @@ namespace Test.Shared.Suites.Services
                 AssertEqual("0", String.Join(",", restored.Exits), "one completion");
                 AssertEqual((int?)0, (await testDb.Driver.HarborJobs.ReadByJobIdAsync("job-q").ConfigureAwait(false))!.ExitCode);
             }));
+
+            foreach (bool confirmed in new[] { true, false })
+            {
+                bool confirms = confirmed;
+                cases.Add(CaseAsync("exit_blocked_by_another_process_is_bounded_" + (confirms ? "acknowledged" : "legacy"), "An exit that another process's lock on the database blocks holds the link's messages no longer than the deadline, and is " + (confirms ? "not acknowledged" : "kept") + " until it is stored", TestTags.Reliability, async () =>
+                {
+                    using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                    HarborConnectionManager manager = NewRecordingManager(testDb);
+                    manager.Metrics!.JobRecords.ExitDeadline = TimeSpan.FromSeconds(1);
+                    List<HarborMessage> sent = new List<HarborMessage>();
+                    CountingListener listener = new CountingListener();
+                    await manager.OnHandshakeAsync(confirms ? Handshake("hbr_held", "epoch-1") : Unconfirmed("hbr_held"), null, null, Recorder(sent)).ConfigureAwait(false);
+                    await manager.LaunchAsync("hbr_held", new HarborLaunchRequest { JobId = "job-h", Runtime = "ClaudeCode" }, listener).ConfigureAwait(false);
+                    await manager.OnMessageAsync("hbr_held", new HarborStarted { JobId = "job-h", ProcessId = 1, OutboxSequence = 1 }).ConfigureAwait(false);
+                    HarborExited exited = new HarborExited { JobId = "job-h", ExitCode = 3, OutboxSequence = 2 };
+
+                    await using (HarborJobTableLock held = await HarborJobTableLock.StartOutsideAsync(testDb).ConfigureAwait(false))
+                    {
+                        Stopwatch elapsed = Stopwatch.StartNew();
+                        Exception? error = null;
+                        try { await manager.OnMessageAsync("hbr_held", exited).ConfigureAwait(false); }
+                        catch (Exception e) { error = e; }
+                        AssertTrue(elapsed.Elapsed < TimeSpan.FromSeconds(3), "the link waited " + elapsed.Elapsed.TotalSeconds + "s for a deadline of 1s");
+                        if (confirms) AssertTrue(error is TimeoutException, "the error leaves the message handler, got " + error);
+                        else AssertNull(error, "the link stays and the exit is kept");
+
+                        AssertTrue(manager.OwnedJobIds("hbr_held").Contains("job-h"), "the job is still owned");
+                        AssertEqual(0, listener.Exits.Count + listener.Failures.Count, "the listener was not called");
+                    }
+
+                    await manager.OnMessageAsync("hbr_held", new HarborHeartbeat { Sequence = 1, LiveJobIds = new List<string>() }).ConfigureAwait(false);
+                    AssertEqual(1L, sent.OfType<HarborHeartbeatAck>().Last().LastJobSequence, "the exit is not confirmed");
+                    manager.Metrics.JobRecords.ExitDeadline = TimeSpan.FromSeconds(10);
+                    if (confirms) await manager.OnMessageAsync("hbr_held", exited).ConfigureAwait(false);
+                    else await manager.SweepAsync().ConfigureAwait(false);
+                    AssertEqual("3", String.Join(",", listener.Exits), "one completion, with the real exit code");
+                    AssertEqual(0, listener.Failures.Count);
+                    AssertEqual((int?)3, (await testDb.Driver.HarborJobs.ReadByJobIdAsync("job-h").ConfigureAwait(false))!.ExitCode, "the end is stored");
+                }));
+            }
 
             foreach (bool older in new[] { false, true })
             {
