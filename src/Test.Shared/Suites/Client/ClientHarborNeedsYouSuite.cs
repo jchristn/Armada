@@ -7,6 +7,7 @@ namespace Test.Shared.Suites.Client
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Client;
+    using Armada.Core.Harbor;
     using Armada.Core.Hosting;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
@@ -29,6 +30,7 @@ namespace Test.Shared.Suites.Client
                 Case("notices", "The first tier is told once, more than one together, and the count holds every item", NoticesAsync),
                 Case("preferences", "Delivery preferences and quiet hours hold a notice; an item still waiting when quiet hours end is told then", PreferencesAsync),
                 Case("question_link", "A question opens its card in the conversation, from the tray and from the notice; other links stay as they are", QuestionLinkAsync),
+                Case("question_among_others", "A question's link does not outlive it, does not reach other items, and keeps its set in the address the browser gets", QuestionAmongOthersAsync),
                 Case("commands", "Text from outside reaches a notification as data only", () => { Commands(); return Task.CompletedTask; })
             });
         }
@@ -93,6 +95,55 @@ namespace Test.Shared.Suites.Client
             await OpensAsync("proposal", "\"prp_1\"", "/inbox?item=prp_1", "/inbox?item=prp_1").ConfigureAwait(false);
         }
 
+        private static async Task QuestionAmongOthersAsync()
+        {
+            const string card = "/conversations/ath_1?question=cqs_1";
+            string items = Page(Question("cqs_1", "ath_1"), Item("msn_1", "Problem"));
+            System.Net.HttpStatusCode status = System.Net.HttpStatusCode.OK;
+            StubHttpHandler stub = new StubHttpHandler();
+            stub.On("POST", "/api/v1/inbox/enumerate", body => StubHttpHandler.Response(status, items));
+            stub.Json("GET", "/api/v1/inbox/preferences", "{}");
+            bool signedIn = true;
+            HarborNeedsYouMonitor monitor = new HarborNeedsYouMonitor(() => signedIn ? new ArmadaClient(new ArmadaClientOptions(Url) { Token = "ses" }, stub) : null);
+
+            HarborNotice? notice = await monitor.RefreshAsync().ConfigureAwait(false);
+            AssertEqual(card, notice?.Href, "the notice opens the question although another item waits");
+            AssertEqual(HarborNeedsYouMonitor.Page, monitor.Href, "the tray opens the page while two items wait");
+
+            items = Page(Question("cqs_1", "ath_1"));
+            AssertNull(await monitor.RefreshAsync().ConfigureAwait(false), "told once");
+            AssertEqual(card, monitor.Href, "the tray opens the question once it waits alone");
+            AssertEqual("http://127.0.0.1:7890/dashboard" + card, HarborRunningJobView.DashboardPage("http://127.0.0.1:7890/dashboard/", monitor.Href), "the browser's address");
+
+            status = System.Net.HttpStatusCode.InternalServerError;
+            AssertNull(await monitor.RefreshAsync().ConfigureAwait(false), "a failed read tells nothing");
+            AssertEqual(card, monitor.Href, "a failed read leaves the link");
+            AssertEqual(1, monitor.Count, "a failed read leaves the count");
+            status = System.Net.HttpStatusCode.OK;
+
+            items = Page(Question("cqs_2", "ath_2"));
+            AssertEqual("/conversations/ath_2?question=cqs_2", (await monitor.RefreshAsync().ConfigureAwait(false))?.Href, "the next question's notice names its own set");
+            AssertEqual("/conversations/ath_2?question=cqs_2", monitor.Href, "the next question's tray link names its own set");
+
+            items = Page(Question("cqs_3", "ath_3"), Question("cqs_4", "ath_4"));
+            AssertEqual(HarborNeedsYouMonitor.Page, (await monitor.RefreshAsync().ConfigureAwait(false))?.Href, "two questions at once open the page");
+
+            items = Page();
+            AssertNull(await monitor.RefreshAsync().ConfigureAwait(false));
+            AssertEqual(HarborNeedsYouMonitor.Page, monitor.Href, "a closed question leaves no link");
+
+            items = Page(Question("cqs_5", "ath_5"));
+            await monitor.RefreshAsync().ConfigureAwait(false);
+            AssertEqual("/conversations/ath_5?question=cqs_5", monitor.Href, "a question waits before sign-out");
+            signedIn = false;
+            AssertNull(await monitor.RefreshAsync().ConfigureAwait(false));
+            AssertEqual(HarborNeedsYouMonitor.Page, monitor.Href, "sign-out leaves no link");
+
+            signedIn = true;
+            items = Page("{\"Kind\":\"question\",\"Id\":\"cqs_6\",\"Tier\":\"Decision\",\"Title\":\"Title\",\"Href\":\"/conversations/ath_6\"}");
+            AssertEqual("/conversations/ath_6", (await monitor.RefreshAsync().ConfigureAwait(false))?.Href, "no set in the answer: the conversation");
+        }
+
         private static async Task OpensAsync(string kind, string entityId, string href, string expected)
         {
             StubHttpHandler stub = new StubHttpHandler();
@@ -129,6 +180,11 @@ namespace Test.Shared.Suites.Client
         private static string Item(string id, string tier)
         {
             return "{\"Kind\":\"proposal\",\"Id\":\"" + id + "\",\"Tier\":\"" + tier + "\",\"Title\":\"Title " + id + "\",\"Detail\":\"Detail\",\"Href\":\"/inbox?item=" + id + "\"}";
+        }
+
+        private static string Question(string set, string conversation)
+        {
+            return "{\"Kind\":\"question\",\"Id\":\"" + set + "\",\"Tier\":\"Decision\",\"Title\":\"Title\",\"Detail\":\"Detail\",\"EntityType\":\"conversation_question_set\",\"EntityId\":\"" + set + "\",\"Href\":\"/conversations/" + conversation + "\"}";
         }
 
         private static string Page(params string[] items)
