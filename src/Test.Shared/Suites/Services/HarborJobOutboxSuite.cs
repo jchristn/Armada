@@ -328,6 +328,102 @@ namespace Test.Shared.Suites.Services
                 AssertNull((await testDb.Driver.HarborJobs.ReadByJobIdAsync("job-theirs").ConfigureAwait(false))!.EndedUtc, "a Harbor cannot end another Harbor's job");
             }));
 
+            cases.Add(CaseAsync("kept_exits_are_stored_by_the_background_sweep", "Exits kept on a link that does not confirm results are written again on their own after that link closed, each completing its own job once", TestTags.Reliability, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                HarborConnectionManager manager = NewRecordingManager(testDb);
+                manager.SweepInterval = TimeSpan.FromMilliseconds(100);
+                manager.VanishedJobGrace = TimeSpan.Zero;
+                await manager.OnHandshakeAsync(Unconfirmed("hbr_loop"), null, null, Recorder(new List<HarborMessage>())).ConfigureAwait(false);
+                CountingListener[] listeners = new[] { new CountingListener(), new CountingListener() };
+                for (int i = 0; i < 2; i++)
+                {
+                    await manager.LaunchAsync("hbr_loop", new HarborLaunchRequest { JobId = "job-loop-" + i, Runtime = "ClaudeCode" }, listeners[i]).ConfigureAwait(false);
+                    await manager.OnMessageAsync("hbr_loop", new HarborStarted { JobId = "job-loop-" + i, ProcessId = 10 + i }).ConfigureAwait(false);
+                }
+
+                await using HarborJobTableFault fault = await HarborJobTableFault.StartAsync(testDb, "UPDATE").ConfigureAwait(false);
+                for (int i = 0; i < 2; i++)
+                    await manager.OnMessageAsync("hbr_loop", new HarborExited { JobId = "job-loop-" + i, ExitCode = 20 + i }).ConfigureAwait(false);
+
+                // The Harbor comes back without the jobs, then goes away: neither may pass for a vanished job.
+                await manager.OnHandshakeAsync(Unconfirmed("hbr_loop"), null, null, Recorder(new List<HarborMessage>())).ConfigureAwait(false);
+                await manager.OnDisconnectedAsync("hbr_loop").ConfigureAwait(false);
+                await Task.Delay(500).ConfigureAwait(false);
+                AssertFalse(manager.IsConnected("hbr_loop"));
+                AssertEqual(0, listeners.Sum(item => item.Exits.Count + item.Failures.Count), "nothing completes or vanishes while the write is refused");
+                AssertEqual(2, manager.OwnedJobIds("hbr_loop").Count, "both jobs stay owned");
+
+                await fault.LiftAsync().ConfigureAwait(false);
+                await WaitUntilAsync(() => listeners.All(item => item.Exits.Count > 0)).ConfigureAwait(false);
+                await Task.Delay(300).ConfigureAwait(false);
+                for (int i = 0; i < 2; i++)
+                {
+                    AssertEqual((20 + i).ToString(), String.Join(",", listeners[i].Exits), "one completion with the job's own exit code");
+                    AssertEqual(0, listeners[i].Failures.Count);
+                    HarborJobRecord row = (await testDb.Driver.HarborJobs.ReadByJobIdAsync("job-loop-" + i).ConfigureAwait(false))!;
+                    AssertEqual((int?)(20 + i), row.ExitCode);
+                    AssertEqual(HarborJobOutcomeEnum.Failed, row.Outcome, "the exit wins over a lost verdict");
+                }
+            }));
+
+            cases.Add(CaseAsync("stop_while_an_exit_is_kept", "A stop of a job whose exit waits for the database is sent, and the exit is stored as stopped without calling the listener that was given up", TestTags.Reliability, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                HarborConnectionManager manager = NewRecordingManager(testDb);
+                List<HarborMessage> sent = new List<HarborMessage>();
+                CountingListener listener = new CountingListener();
+                await manager.OnHandshakeAsync(Unconfirmed("hbr_kept"), null, null, Recorder(sent)).ConfigureAwait(false);
+                await manager.LaunchAsync("hbr_kept", new HarborLaunchRequest { JobId = "job-kept", Runtime = "ClaudeCode" }, listener).ConfigureAwait(false);
+                await using HarborJobTableFault fault = await HarborJobTableFault.StartAsync(testDb, "UPDATE").ConfigureAwait(false);
+                await manager.OnMessageAsync("hbr_kept", new HarborExited { JobId = "job-kept", ExitCode = 143 }).ConfigureAwait(false);
+                await manager.KillJobAsync("hbr_kept", "job-kept", 1000).ConfigureAwait(false);
+                AssertEqual(1, sent.OfType<HarborKillRequest>().Count());
+                await fault.LiftAsync().ConfigureAwait(false);
+                AssertEqual(1, await manager.SweepAsync().ConfigureAwait(false), "the kept exit was stored");
+                AssertEqual(0, await manager.SweepAsync().ConfigureAwait(false), "and is not kept any more");
+                HarborJobRecord row = (await testDb.Driver.HarborJobs.ReadByJobIdAsync("job-kept").ConfigureAwait(false))!;
+                AssertEqual((int?)143, row.ExitCode);
+                AssertEqual(HarborJobOutcomeEnum.Stopped, row.Outcome);
+                AssertEqual(0, listener.Exits.Count + listener.Failures.Count);
+            }));
+
+            cases.Add(CaseAsync("link_kind_follows_the_latest_handshake", "The Admiral logs which link does not confirm results and why, says nothing for one that does, and judges a refused exit by the latest handshake", TestTags.Reliability, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                List<string> warnings = new List<string>();
+                LoggingModule logging = Logging();
+                logging.MessageLogged += entry =>
+                {
+                    if (entry.Severity == Severity.Warn && entry.Message.Contains("does not confirm results: ", StringComparison.Ordinal)) lock (warnings) warnings.Add(entry.Message);
+                };
+                HarborConnectionManager manager = new HarborConnectionManager(new HarborService(testDb.Driver, logging), logging, null) { SweepInterval = TimeSpan.Zero };
+                manager.Metrics = new HarborMetricsRecorder(testDb.Driver, logging, new Armada.Core.Settings.HarborServerSettings());
+                HarborHandshake off = Handshake("hbr_kind", "epoch-1");
+                off.HeartbeatIntervalMs = 0;
+                await manager.OnHandshakeAsync(off, null, null, Recorder(new List<HarborMessage>())).ConfigureAwait(false);
+                AssertContains("heartbeats are off", warnings.Single());
+                HarborHandshake old = Handshake("hbr_kind", "epoch-1");
+                old.JobOutboxEpoch = null;
+                await manager.OnHandshakeAsync(old, null, null, Recorder(new List<HarborMessage>())).ConfigureAwait(false);
+                AssertEqual(2, warnings.Count);
+                AssertContains("does not number its job messages", warnings[1]);
+                AssertContains("hbr_kind", warnings[1]);
+
+                await manager.OnHandshakeAsync(Handshake("hbr_kind", "epoch-1"), null, null, Recorder(new List<HarborMessage>())).ConfigureAwait(false);
+                AssertEqual(2, warnings.Count, "a link that confirms is not warned about");
+                CountingListener listener = new CountingListener();
+                await manager.LaunchAsync("hbr_kind", new HarborLaunchRequest { JobId = "job-kind", Runtime = "ClaudeCode" }, listener).ConfigureAwait(false);
+                await using HarborJobTableFault fault = await HarborJobTableFault.StartAsync(testDb, "UPDATE").ConfigureAwait(false);
+                Exception? refused = null;
+                try { await manager.OnMessageAsync("hbr_kind", new HarborExited { JobId = "job-kind", ExitCode = 0, OutboxSequence = 1 }).ConfigureAwait(false); }
+                catch (Exception e) { refused = e; }
+                AssertContains("harbor job refused", refused?.Message ?? "", "the link confirms now, so the Harbor sends the exit again");
+                await fault.LiftAsync().ConfigureAwait(false);
+                AssertEqual(0, await manager.SweepAsync().ConfigureAwait(false), "nothing was kept in memory");
+                AssertEqual(0, listener.Exits.Count);
+            }));
+
             cases.Add(CaseAsync("superseded_link_fails_pending_requests", "A request sent over a Harbor link that a reconnect replaces fails at once instead of waiting out its timeout", TestTags.Reliability, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
@@ -494,6 +590,13 @@ namespace Test.Shared.Suites.Services
             await WaitUntilAsync(() => runner.Launched(jobId)).ConfigureAwait(false);
             runner.Start(jobId, 4300);
             await WaitUntilAsync(() => listener.Started).ConfigureAwait(false);
+        }
+
+        private static HarborHandshake Unconfirmed(string harborId)
+        {
+            HarborHandshake handshake = Handshake(harborId, "epoch-off");
+            handshake.HeartbeatIntervalMs = 0;
+            return handshake;
         }
 
         private static HarborHandshake Handshake(string harborId, string epoch, params string[] liveJobIds)

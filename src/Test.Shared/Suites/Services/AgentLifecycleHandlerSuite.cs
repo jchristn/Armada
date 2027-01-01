@@ -1433,6 +1433,39 @@ namespace Test.Shared.Suites.Services
                 handler.DetachHarborMissions();
             }));
 
+            foreach (string changed in new[] { "harbor", "captain", "mission" })
+            {
+                string foreign = changed;
+                cases.Add(CaseAsync("restore_refuses_a_named_job_of_another_" + foreign, "A named job row that belongs to another " + foreign + " is not restored, and the latest row does not stand in for it", TestTags.Negative, async () =>
+                {
+                    using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                    AgentLifecycleHandler handler = CreateHandler(db.Driver, out ArmadaSettings settings);
+                    HarborMissionSeed seed = await SeedHarborMissionAsync(db.Driver, settings, AgentRuntimeEnum.ApiEndpoint).ConfigureAwait(false);
+                    HarborConnectionManager manager = new HarborConnectionManager(new HarborService(db.Driver, CreateLogging()), CreateLogging(), null);
+                    handler.SetHarborConnections(manager);
+                    await db.Driver.HarborJobs.CreateAsync(new HarborJobRecord
+                    {
+                        JobId = "foreign-job",
+                        HarborId = foreign == "harbor" ? "hbr_foreign" : seed.Dock.HarborId!,
+                        CaptainId = foreign == "captain" ? "cpt_foreign" : seed.Captain.Id,
+                        MissionId = foreign == "mission" ? "msn_foreign" : seed.Mission.Id,
+                        Runtime = "ApiEndpoint",
+                        Kind = HarborJobKindEnum.Mission
+                    }).ConfigureAwait(false);
+                    seed.Mission.LaunchJobId = "foreign-job";
+                    await db.Driver.Missions.UpdateAsync(seed.Mission).ConfigureAwait(false);
+                    AssertEqual(0, await handler.RestoreHarborMissionsAsync().ConfigureAwait(false));
+                    AssertEqual(0, manager.OwnedJobIds(seed.Dock.HarborId!).Count + manager.OwnedJobIds("hbr_foreign").Count);
+
+                    // The same mission without the id, as an older version left it, takes its latest own row.
+                    seed.Mission.LaunchJobId = null;
+                    await db.Driver.Missions.UpdateAsync(seed.Mission).ConfigureAwait(false);
+                    AssertEqual(1, await handler.RestoreHarborMissionsAsync().ConfigureAwait(false));
+                    AssertEqual(seed.Job.JobId, String.Join(",", manager.OwnedJobIds(seed.Dock.HarborId!)));
+                    handler.DetachHarborMissions();
+                }));
+            }
+
             cases.Add(CaseAsync("refused_exit_completes_once_after_restart", "An exit that was refused until the Admiral restarted completes its mission once from the replay, without a relaunch", TestTags.Reliability, async () =>
             {
                 using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
