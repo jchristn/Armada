@@ -3,6 +3,7 @@ namespace Test.Shared.Suites.Services
     using System;
     using System.Collections.Generic;
     using System.Linq;
+    using System.Reflection;
     using System.Text.Json;
     using System.Threading;
     using System.Threading.Tasks;
@@ -231,6 +232,112 @@ namespace Test.Shared.Suites.Services
                 AssertEqual((long)half, await OpenCountAsync(t, early.Id).ConfigureAwait(false));
             }));
 
+            cases.Add(Case("entries_with_one_capture_time_are_all_reached", "Entries captured at the same instant on both sides of a page boundary are each closed exactly once", TestTags.Negative, async () =>
+            {
+                using TestDatabase t = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                using BlackBoxRuntime bb = BlackBoxTestKit.Runtime(t.Driver);
+                Mission stage = await SettledStageAsync(t, null).ConfigureAwait(false);
+                DateTime captured = stage.CompletedUtc!.Value.AddMinutes(-1);
+                const int total = 103;
+                for (int i = 0; i < total; i++) await t.Driver.BlackBoxEntries.CreateAsync(BlackBoxTestKit.Entry(null, stage.Id, captured)).ConfigureAwait(false);
+
+                AssertEqual(total, await bb.Insights.Completions.RunOnceAsync().ConfigureAwait(false), "no entry is skipped or repeated at the page boundary");
+                AssertEqual(0L, await OpenCountAsync(t, stage.Id).ConfigureAwait(false));
+            }));
+
+            cases.Add(Case("entry_without_a_mission_row_does_not_block", "An entry whose mission no longer exists and a voyage entry stay Open, and the entries behind them are closed", TestTags.Negative, async () =>
+            {
+                using TestDatabase t = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                using BlackBoxRuntime bb = BlackBoxTestKit.Runtime(t.Driver);
+                Mission stage = await SettledStageAsync(t, null).ConfigureAwait(false);
+                DateTime captured = stage.CompletedUtc!.Value.AddHours(-1);
+                string orphan = (await t.Driver.BlackBoxEntries.CreateAsync(BlackBoxTestKit.Entry(null, "msn_gone", captured)).ConfigureAwait(false)).Id;
+                BlackBoxEntry voyageEntry = BlackBoxTestKit.Entry(null, null, captured);
+                voyageEntry.SubjectType = BlackBoxSubjectTypeEnum.Voyage;
+                voyageEntry.VoyageId = stage.VoyageId;
+                string ofVoyage = (await t.Driver.BlackBoxEntries.CreateAsync(voyageEntry).ConfigureAwait(false)).Id;
+                await CreateEntriesAsync(t, stage.Id, captured.AddMinutes(1), 1).ConfigureAwait(false);
+
+                AssertEqual(1, await bb.Insights.Completions.RunOnceAsync().ConfigureAwait(false));
+                AssertEqual(0L, await OpenCountAsync(t, stage.Id).ConfigureAwait(false));
+                foreach (string id in new[] { orphan, ofVoyage })
+                    AssertEqual(BlackBoxResolutionEnum.Open, (await t.Driver.BlackBoxEntries.ReadAsync(id).ConfigureAwait(false))!.Resolution);
+            }));
+
+            cases.Add(Case("unreadable_landing_evidence_still_closes", "A landing_reconciled event with a payload that is not valid JSON does not stop the closing; the note names no landing commit", TestTags.Negative, async () =>
+            {
+                using TestDatabase t = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                using BlackBoxRuntime bb = BlackBoxTestKit.Runtime(t.Driver);
+                Mission mission = await BlackBoxTestKit.FailedMissionAsync(t.Driver, null, null, MissionFailureKindEnum.Infra, "Landing refused", MissionStatusEnum.LandingFailed).ConfigureAwait(false);
+                await CreateEntriesAsync(t, mission.Id, DateTime.UtcNow.AddMinutes(-1), 1).ConfigureAwait(false);
+                DateTime completed = await CompleteAsync(t, mission, "abc1234", "mission.landing_reconciled", "{not json").ConfigureAwait(false);
+
+                AssertEqual(1, await bb.Insights.Completions.RunOnceAsync().ConfigureAwait(false));
+                AssertEqual("Mission completed after this failure at " + completed.ToString("u") + "; commit abc1234.", (await EntriesAsync(t, mission.Id).ConfigureAwait(false)).Single().ResolutionNote);
+            }));
+
+            cases.Add(Case("operator_resolution_during_the_pass_is_kept", "An entry an operator resolves after the pass read its page keeps the operator's resolution and gets no note", TestTags.Negative, async () =>
+            {
+                using TestDatabase t = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                using BlackBoxRuntime bb = BlackBoxTestKit.Runtime(t.Driver);
+                Mission stage = await SettledStageAsync(t, null).ConfigureAwait(false);
+                DateTime captured = stage.CompletedUtc!.Value.AddMinutes(-5);
+                await CreateEntriesAsync(t, stage.Id, captured, 1).ConfigureAwait(false);
+                string decided = (await t.Driver.BlackBoxEntries.CreateAsync(BlackBoxTestKit.Entry(null, stage.Id, captured.AddMinutes(1))).ConfigureAwait(false)).Id;
+                int calls = 0;
+                IBlackBoxService service = ResolveHookProxy.Create(bb.Service, async (string id) =>
+                {
+                    if (++calls == 1) await bb.Service.ResolveAsync(BlackBoxTestKit.Admin(), decided, new BlackBoxResolveRequest { Resolution = BlackBoxResolutionEnum.WontFix, Note = "operator decision" }).ConfigureAwait(false);
+                });
+
+                AssertEqual(1, await new BlackBoxCompletionResolver(t.Driver, service, BlackBoxTestKit.Logging()).RunOnceAsync().ConfigureAwait(false));
+                AssertEqual(1, calls, "the resolver asks for the first entry only");
+                BlackBoxEntry entry = (await t.Driver.BlackBoxEntries.ReadAsync(decided).ConfigureAwait(false))!;
+                AssertEqual(BlackBoxResolutionEnum.WontFix, entry.Resolution);
+                AssertEqual("operator decision", entry.ResolutionNote);
+                AssertEqual(0, (await t.Driver.BlackBoxNotes.EnumerateAsync(decided, new EnumerationQuery()).ConfigureAwait(false)).Objects.Count, "no note is added");
+            }));
+
+            cases.Add(Case("one_failing_entry_does_not_stop_the_pass", "An entry that cannot be written stays Open, the entries behind it are closed, and a later pass closes it", TestTags.Negative, async () =>
+            {
+                using TestDatabase t = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                using BlackBoxRuntime bb = BlackBoxTestKit.Runtime(t.Driver);
+                Mission stage = await SettledStageAsync(t, null).ConfigureAwait(false);
+                await CreateEntriesAsync(t, stage.Id, stage.CompletedUtc!.Value.AddMinutes(-5), 3).ConfigureAwait(false);
+                int calls = 0;
+                IBlackBoxService service = ResolveHookProxy.Create(bb.Service, (string id) => ++calls == 1 ? Task.FromException(new InvalidOperationException("store unavailable")) : Task.CompletedTask);
+                BlackBoxCompletionResolver resolver = new BlackBoxCompletionResolver(t.Driver, service, BlackBoxTestKit.Logging());
+
+                AssertEqual(2, await resolver.RunOnceAsync().ConfigureAwait(false), "the other entries are closed");
+                AssertEqual(1L, await OpenCountAsync(t, stage.Id).ConfigureAwait(false));
+                AssertEqual(1, await resolver.RunOnceAsync().ConfigureAwait(false), "the failed entry is tried again");
+                AssertEqual(0L, await OpenCountAsync(t, stage.Id).ConfigureAwait(false));
+            }));
+
+            cases.Add(Case("cancelled_pass_stops_and_the_next_finishes", "A pass cancelled between two entries throws, closes nothing more, releases its lock, and the next pass closes the rest", TestTags.Negative, async () =>
+            {
+                using TestDatabase t = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                using BlackBoxRuntime bb = BlackBoxTestKit.Runtime(t.Driver);
+                Mission stage = await SettledStageAsync(t, null).ConfigureAwait(false);
+                await CreateEntriesAsync(t, stage.Id, stage.CompletedUtc!.Value.AddMinutes(-5), 3).ConfigureAwait(false);
+                using CancellationTokenSource stop = new CancellationTokenSource();
+                int calls = 0;
+                IBlackBoxService service = ResolveHookProxy.Create(bb.Service, (string id) =>
+                {
+                    if (++calls != 2) return Task.CompletedTask;
+                    stop.Cancel();
+                    return Task.FromCanceled(stop.Token);
+                });
+                BlackBoxCompletionResolver resolver = new BlackBoxCompletionResolver(t.Driver, service, BlackBoxTestKit.Logging());
+
+                bool cancelled = false;
+                try { await resolver.RunOnceAsync(stop.Token).ConfigureAwait(false); }
+                catch (OperationCanceledException) { cancelled = true; }
+                AssertTrue(cancelled, "the cancellation reaches the caller");
+                AssertEqual(2L, await OpenCountAsync(t, stage.Id).ConfigureAwait(false), "only the entry before the cancellation is closed");
+                AssertEqual(2, await resolver.RunOnceAsync().WaitAsync(TimeSpan.FromSeconds(30)).ConfigureAwait(false), "the next pass runs and closes the rest");
+            }));
+
             cases.Add(Case("insight_pass_runs_the_resolver", "The insight worker's pass resolves entries of completed missions", TestTags.Positive, async () =>
             {
                 using TestDatabase t = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
@@ -328,6 +435,49 @@ namespace Test.Shared.Suites.Services
         private static TestCaseDescriptor Case(string caseId, string displayName, string tag, Func<Task> body)
         {
             return new TestCaseDescriptor(suiteId: SuiteId, caseId: caseId, displayName: displayName, executeAsync: (CancellationToken ct) => body(), tags: new List<string> { tag });
+        }
+
+        #endregion
+
+        #region Public-Classes
+
+        /// <summary>
+        /// A black box service that runs a hook before each ResolveAsync call and passes every call on. Public because
+        /// <see cref="DispatchProxy"/> derives from it.
+        /// </summary>
+        public class ResolveHookProxy : DispatchProxy
+        {
+            private IBlackBoxService _Inner = null!;
+            private Func<string, Task> _BeforeResolve = null!;
+
+            /// <summary>
+            /// Wrap a service.
+            /// </summary>
+            /// <param name="inner">Service that answers the calls.</param>
+            /// <param name="beforeResolve">Runs with the entry id before each resolution; a failure replaces the call.</param>
+            /// <returns>The wrapped service.</returns>
+            public static IBlackBoxService Create(IBlackBoxService inner, Func<string, Task> beforeResolve)
+            {
+                IBlackBoxService service = Create<IBlackBoxService, ResolveHookProxy>();
+                ResolveHookProxy proxy = (ResolveHookProxy)(object)service;
+                proxy._Inner = inner;
+                proxy._BeforeResolve = beforeResolve;
+                return service;
+            }
+
+            /// <inheritdoc />
+            protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
+            {
+                if (targetMethod!.Name == nameof(IBlackBoxService.ResolveAsync))
+                    return ResolveAsync((AuthContext)args![0]!, (string)args[1]!, (BlackBoxResolveRequest)args[2]!, (CancellationToken)args[3]!);
+                return targetMethod.Invoke(_Inner, args);
+            }
+
+            private async Task<BlackBoxEntry> ResolveAsync(AuthContext caller, string entryId, BlackBoxResolveRequest request, CancellationToken token)
+            {
+                await _BeforeResolve(entryId).ConfigureAwait(false);
+                return await _Inner.ResolveAsync(caller, entryId, request, token).ConfigureAwait(false);
+            }
         }
 
         #endregion
