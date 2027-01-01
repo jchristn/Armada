@@ -53,7 +53,13 @@ namespace Test.Shared.Suites.Services
             "restore_stops_at_an_unanswered_question | 4 | 2 - 1 words | 4 | yes 4 3 yes 2",
             "restore_without_a_step | 4 | 2 1+3 1 - | none | yes 2 1 no 1",
             "step_before_the_first | 4 | 2 - - - | 0 | yes 2 1 no 1",
-            "step_after_the_last | 4 | 2 1+3 1 words | 9 | yes 4 3 yes 4"
+            "step_after_the_last | 4 | 2 1+3 1 words | 9 | yes 4 3 yes 4",
+            "one_choice_outside_among_several | 4 | 2 1+4 - - | 2 | no 2 1 no 2",
+            "yes_or_no_outside_the_two | 4 | 2 1+3 3 - | 3 | no 3 2 no 3",
+            "yes_or_no_in_own_words | 4 | 2 1+3 words - | 3 | yes 4 2 no 3",
+            "back_from_an_unanswered_question | 4 | 2 1+3 - - | 3 | no 3 2 no 3",
+            "restore_stops_at_words_too_long | 4 | 2 toolong 1 words | 3 | yes 4 2 no 2",
+            "step_below_zero | 4 | - - - - | -3 | no 1 1 no 1"
         };
 
         /// <inheritdoc />
@@ -82,6 +88,9 @@ namespace Test.Shared.Suites.Services
                 Case("needs_you", "The open set waits in Needs You with a link to its conversation and leaves when it closes", TestTags.Positive, NeedsYouAsync),
                 Case("conversation_deleted", "Deleting the conversation takes its questions along and clears what announced them", TestTags.Positive, DeletedAsync),
                 Rule("steps_table_matches_typescript", "The dashboard's tests run the same table of steps", TestTags.Positive, StepsMatchTypeScript),
+                Rule("steps_walk_through_four_questions", "From the first question to the last, one at a time, each waiting for its answer", TestTags.Positive, StepsWalk),
+                Rule("steps_back_change_and_go_on", "Going back and changing an answer keeps the others", TestTags.Positive, StepsBackAndChange),
+                Rule("steps_answers_by_number", "An answer belongs to the question it names, in any order, and two for one question do not fit", TestTags.Negative, StepsAnswersByNumber),
                 Rule("steps_bad_input", "A set without questions goes nowhere, and a missing set or list of answers is refused", TestTags.Negative, StepsBadInput)
             };
             cases.AddRange(_Steps.Select(row => Rule("steps_" + row.Split(" | ")[0], "One question at a time: " + row.Split(" | ")[0].Replace('_', ' '), TestTags.Positive, () => Step(row))));
@@ -91,16 +100,7 @@ namespace Test.Shared.Suites.Services
         private static void Step(string row)
         {
             string[] cells = row.Split(" | ");
-            ConversationQuestionSet set = new ConversationQuestionSet
-            {
-                Questions = new List<ConversationQuestion>
-                {
-                    Choice(ConversationQuestionKindEnum.SingleChoice, "SQLite", "PostgreSQL"),
-                    Choice(ConversationQuestionKindEnum.MultiChoice, "Linux", "macOS", "Windows"),
-                    new ConversationQuestion { Kind = ConversationQuestionKindEnum.YesNo, Question = "Ship today?" },
-                    Open("What is it called?")
-                }.Take(Int32.Parse(cells[1])).ToList()
-            };
+            ConversationQuestionSet set = StepSet(Int32.Parse(cells[1]));
             List<ConversationQuestionAnswer> answers = cells[2].Split(' ').Select((cell, index) => StepAnswer(index + 1, cell)).Where(a => a != null).Select(a => a!).ToList();
             int? kept = cells[3] == "none" ? null : Int32.Parse(cells[3]);
             int step = kept ?? ConversationQuestionSteps.Start();
@@ -110,6 +110,67 @@ namespace Test.Shared.Suites.Services
                 ConversationQuestionSteps.Back(set, step),
                 ConversationQuestionSteps.IsLast(set, step) ? "yes" : "no",
                 ConversationQuestionSteps.Restore(set, answers, kept)), row);
+        }
+
+        private static ConversationQuestionSet StepSet(int questions)
+        {
+            return new ConversationQuestionSet
+            {
+                Questions = new List<ConversationQuestion>
+                {
+                    Choice(ConversationQuestionKindEnum.SingleChoice, "SQLite", "PostgreSQL"),
+                    Choice(ConversationQuestionKindEnum.MultiChoice, "Linux", "macOS", "Windows"),
+                    new ConversationQuestion { Kind = ConversationQuestionKindEnum.YesNo, Question = "Ship today?" },
+                    Open("What is it called?")
+                }.Take(questions).ToList()
+            };
+        }
+
+        private static void StepsWalk()
+        {
+            ConversationQuestionSet set = StepSet(4);
+            List<ConversationQuestionAnswer> answers = new List<ConversationQuestionAnswer>();
+            int step = ConversationQuestionSteps.Start();
+            List<int> seen = new List<int> { step };
+            foreach (string cell in new[] { "2", "1+3", "1", "words" })
+            {
+                AssertEqual(step, ConversationQuestionSteps.Next(set, answers, step), "waits at " + step);
+                answers.Add(StepAnswer(step, cell)!);
+                AssertEqual(step == 4, ConversationQuestionSteps.IsLast(set, step), "last at " + step);
+                step = ConversationQuestionSteps.Next(set, answers, step);
+                seen.Add(step);
+            }
+
+            AssertEqual("1 2 3 4 4", String.Join(' ', seen));
+            AssertTrue(ConversationQuestionSteps.CanGoOn(set, answers, step));
+            AssertEqual(4, ConversationQuestionRules.Normalize(set.Questions, answers).Count);
+        }
+
+        private static void StepsBackAndChange()
+        {
+            ConversationQuestionSet set = StepSet(4);
+            List<ConversationQuestionAnswer> answers = new[] { "2", "1+3", "1", "words" }.Select((cell, index) => StepAnswer(index + 1, cell)!).ToList();
+            int step = ConversationQuestionSteps.Back(set, 3);
+            AssertEqual(2, step);
+            answers[1] = Answer(2, null);
+            AssertEqual(2, ConversationQuestionSteps.Next(set, answers, step));
+            answers[1] = Answer(2, null, 2);
+            AssertEqual(3, ConversationQuestionSteps.Next(set, answers, step));
+            AssertEqual(3, ConversationQuestionSteps.Restore(set, answers, 3));
+            AssertEqual("1:2: 2:2: 3:1: 4::own words", String.Join(' ', answers.Select(a => a.Question + ":" + String.Join('+', a.Choices) + ":" + a.Text)));
+        }
+
+        private static void StepsAnswersByNumber()
+        {
+            ConversationQuestionSet set = StepSet(4);
+            List<ConversationQuestionAnswer> answers = new List<ConversationQuestionAnswer> { Answer(3, null, 1), Answer(1, null, 2) };
+            AssertTrue(ConversationQuestionSteps.CanGoOn(set, answers, 1));
+            AssertFalse(ConversationQuestionSteps.CanGoOn(set, answers, 2));
+            AssertTrue(ConversationQuestionSteps.CanGoOn(set, answers, 3));
+            AssertEqual(2, ConversationQuestionSteps.Restore(set, answers, 3));
+            answers.Add(Answer(1, "again"));
+            AssertFalse(ConversationQuestionSteps.CanGoOn(set, answers, 1));
+            AssertEqual(1, ConversationQuestionSteps.Restore(set, answers, 3));
         }
 
         private static ConversationQuestionAnswer? StepAnswer(int question, string cell)
