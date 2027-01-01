@@ -1,7 +1,6 @@
 namespace Armada.Core.BlackBox
 {
     using System;
-    using System.Collections.Concurrent;
     using System.Collections.Generic;
     using System.Linq;
     using System.Text.Json;
@@ -10,24 +9,25 @@ namespace Armada.Core.BlackBox
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services;
     using SyslogLogging;
 
     /// <summary>
     /// Resolves the black box entries of a mission that completed after they were captured: a non-terminal entry (an
     /// unconfirmed stop the mission recovered from) or a terminal one the mission later got past (a LandingFailed
     /// reconciled to Complete). Each Open entry captured before the completion is set to Resolved with a System note
-    /// naming the completion time and commit, and its expiry is recomputed. Entries an operator already resolved are left
-    /// alone; a pinned entry is resolved and stays pinned. Driven by mission.completed and mission.landing_reconciled
-    /// events (newest first, bounded), and callable for one mission. Thread-safe.
+    /// naming the completion time and commit, and its expiry is recomputed. Entries an operator already resolved, or
+    /// reopened after this class resolved them, are left alone; a pinned entry is resolved and stays pinned. Driven by the Open entries themselves, so it does not matter
+    /// which path completed the mission or whether that path wrote an event. Thread-safe.
     /// </summary>
     public class BlackBoxCompletionResolver
     {
         #region Public-Members
 
         /// <summary>
-        /// Event types that announce a mission's work is landed.
+        /// Most Open entries one pass looks at. The next pass goes on after them.
         /// </summary>
-        public static readonly IReadOnlyList<string> CompletionEventTypes = new List<string> { "mission.completed", "mission.landing_reconciled" };
+        public const int MaxEntriesPerPass = 200;
 
         #endregion
 
@@ -37,7 +37,10 @@ namespace Armada.Core.BlackBox
         private readonly DatabaseDriver _Database;
         private readonly IBlackBoxService _Service;
         private readonly LoggingModule _Logging;
-        private readonly ConcurrentDictionary<string, DateTime> _Seen = new ConcurrentDictionary<string, DateTime>(StringComparer.Ordinal);
+        private readonly SemaphoreSlim _PassLock = new SemaphoreSlim(1, 1);
+        private string? _NextPage = null;
+        private const int _PageSize = 100;
+        private const string _ReconciledEventType = "mission.landing_reconciled";
         private static readonly AuthContext _System = new AuthContext { IsAuthenticated = true, IsAdmin = true };
 
         #endregion
@@ -63,72 +66,52 @@ namespace Armada.Core.BlackBox
         #region Public-Methods
 
         /// <summary>
-        /// Resolve the open entries of the missions announced complete by recent completion events (the newest 200 of each
-        /// type) that were not handled yet.
+        /// Look at the next <see cref="MaxEntriesPerPass"/> Open entries, oldest first, and resolve those whose mission
+        /// completed after they were captured. The next pass goes on behind the last entry looked at, whether or not it was
+        /// resolved, and starts again at the oldest after the end of the list.
         /// </summary>
         /// <param name="token">Cancellation token.</param>
         /// <returns>Entries resolved.</returns>
         public async Task<int> RunOnceAsync(CancellationToken token = default)
         {
-            int resolved = 0;
-            foreach (string eventType in CompletionEventTypes)
+            await _PassLock.WaitAsync(token).ConfigureAwait(false);
+            try
             {
-                List<ArmadaEvent> events = await _Database.Events.EnumerateByTypeAsync(eventType, BlackBoxInsightLimits.MaxSuccessScan, token).ConfigureAwait(false);
-                foreach (ArmadaEvent e in events.Where(x => !String.IsNullOrEmpty(x.MissionId)).OrderBy(x => x.CreatedUtc).ThenBy(x => x.Id, StringComparer.Ordinal))
+                Dictionary<string, Mission?> missions = new Dictionary<string, Mission?>(StringComparer.Ordinal);
+                Dictionary<string, string> notes = new Dictionary<string, string>(StringComparer.Ordinal);
+                int resolved = 0;
+                for (int seen = 0; seen < MaxEntriesPerPass; seen += _PageSize)
                 {
-                    if (_Seen.ContainsKey(e.Id)) continue;
-                    try
+                    EnumerationResult<BlackBoxEntry> page = await _Database.BlackBoxEntries.EnumerateAsync(new BlackBoxEnumerateRequest
                     {
-                        resolved += await ResolveMissionAsync(e.MissionId!, LandingCommit(e), token).ConfigureAwait(false);
-                        _Seen[e.Id] = e.CreatedUtc;
-                    }
-                    catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
+                        SubjectType = BlackBoxSubjectTypeEnum.Mission,
+                        Resolution = BlackBoxResolutionEnum.Open,
+                        Order = EnumerationOrderEnum.CreatedAscending,
+                        MaxResults = _PageSize,
+                        ContinuationToken = _NextPage
+                    }, token).ConfigureAwait(false);
+                    foreach (BlackBoxEntry entry in page.Objects)
                     {
-                        _Logging.Warn(_Header + "could not resolve the entries of mission " + e.MissionId + ": " + ex.Message);
+                        try
+                        {
+                            if (await ResolveEntryAsync(entry, missions, notes, token).ConfigureAwait(false)) resolved++;
+                        }
+                        catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
+                        {
+                            _Logging.Warn(_Header + "could not resolve entry " + entry.Id + " of mission " + entry.MissionId + ": " + ex.Message);
+                        }
                     }
+
+                    _NextPage = page.ContinuationToken;
+                    if (_NextPage == null) break;
                 }
-            }
 
-            if (_Seen.Count > 10000)
+                return resolved;
+            }
+            finally
             {
-                DateTime cutoff = DateTime.UtcNow.AddDays(-30);
-                foreach (KeyValuePair<string, DateTime> old in _Seen.Where(kv => kv.Value < cutoff).ToList()) _Seen.TryRemove(old.Key, out _);
+                _PassLock.Release();
             }
-
-            return resolved;
-        }
-
-        /// <summary>
-        /// Resolve the Open entries of one mission captured before it completed. Nothing happens unless the mission is
-        /// Complete.
-        /// </summary>
-        /// <param name="missionId">Mission identifier.</param>
-        /// <param name="landingCommit">Commit the work landed as, when known (for example the reconciliation evidence).</param>
-        /// <param name="token">Cancellation token.</param>
-        /// <returns>Entries resolved.</returns>
-        /// <exception cref="ArgumentNullException">Thrown when missionId is null or empty.</exception>
-        public async Task<int> ResolveMissionAsync(string missionId, string? landingCommit = null, CancellationToken token = default)
-        {
-            if (String.IsNullOrWhiteSpace(missionId)) throw new ArgumentNullException(nameof(missionId));
-            Mission? mission = await _Database.Missions.ReadAsync(missionId, token).ConfigureAwait(false);
-            if (mission == null || mission.Status != MissionStatusEnum.Complete) return 0;
-            DateTime completedUtc = mission.CompletedUtc ?? mission.LastUpdateUtc;
-
-            EnumerationResult<BlackBoxEntry> page = await _Database.BlackBoxEntries.EnumerateByMissionAsync(mission.Id, null,
-                new EnumerationQuery { MaxResults = 100, Order = EnumerationOrderEnum.CreatedDescending }, token).ConfigureAwait(false);
-            int resolved = 0;
-            foreach (BlackBoxEntry entry in page.Objects)
-            {
-                if (entry.Resolution != BlackBoxResolutionEnum.Open) continue;
-                if (entry.CreatedUtc > completedUtc) continue;
-                string note = Note(mission, completedUtc, landingCommit);
-                await _Service.ResolveAsync(_System, entry.Id, new BlackBoxResolveRequest { Resolution = BlackBoxResolutionEnum.Resolved, Note = note }, token).ConfigureAwait(false);
-                await _Service.AddNoteAsync(_System, entry.Id, new BlackBoxNoteAddRequest { Body = note, AuthorKind = BlackBoxNoteAuthorKindEnum.System }, BlackBoxNoteAuthorKindEnum.System, token).ConfigureAwait(false);
-                _Logging.Info(_Header + "resolved black box entry " + entry.Id + ": " + note);
-                resolved++;
-            }
-
-            return resolved;
         }
 
         /// <summary>
@@ -152,9 +135,47 @@ namespace Armada.Core.BlackBox
 
         #region Private-Methods
 
-        private string? LandingCommit(ArmadaEvent e)
+        // The missions and notes read in this pass are kept: one mission often has many entries.
+        private async Task<bool> ResolveEntryAsync(BlackBoxEntry entry, Dictionary<string, Mission?> missions, Dictionary<string, string> notes, CancellationToken token)
         {
-            if (!String.Equals(e.EventType, "mission.landing_reconciled", StringComparison.Ordinal) || String.IsNullOrWhiteSpace(e.Payload)) return null;
+            if (String.IsNullOrEmpty(entry.MissionId)) return false;
+            if (!missions.TryGetValue(entry.MissionId, out Mission? mission))
+            {
+                mission = await _Database.Missions.ReadAsync(entry.MissionId, token).ConfigureAwait(false);
+                missions[entry.MissionId] = mission;
+            }
+
+            if (mission == null || mission.Status != MissionStatusEnum.Complete) return false;
+            DateTime completedUtc = mission.CompletedUtc ?? mission.LastUpdateUtc;
+            if (entry.CreatedUtc > completedUtc) return false;
+
+            if (!notes.TryGetValue(mission.Id, out string? note))
+            {
+                note = Note(mission, completedUtc, await LandingCommitAsync(mission.Id, token).ConfigureAwait(false));
+                notes[mission.Id] = note;
+            }
+
+            // The page may be some time old: an operator's resolution made since then stands.
+            BlackBoxEntry? current = await _Database.BlackBoxEntries.ReadAsync(entry.Id, null, false, token).ConfigureAwait(false);
+            if (current == null || current.Resolution != BlackBoxResolutionEnum.Open) return false;
+
+            // Closed for this completion before and Open again: an operator reopened it.
+            string sameCompletion = Note(mission, completedUtc, null).TrimEnd('.');
+            EnumerationResult<BlackBoxNote> written = await _Database.BlackBoxNotes.EnumerateAsync(entry.Id, new EnumerationQuery { MaxResults = CollectionLimits.MaxPageSize }, token).ConfigureAwait(false);
+            if (written.Objects.Any(n => n.AuthorKind == BlackBoxNoteAuthorKindEnum.System && n.Body.StartsWith(sameCompletion, StringComparison.Ordinal))) return false;
+
+            await _Service.ResolveAsync(_System, entry.Id, new BlackBoxResolveRequest { Resolution = BlackBoxResolutionEnum.Resolved, Note = note }, token).ConfigureAwait(false);
+            await _Service.AddNoteAsync(_System, entry.Id, new BlackBoxNoteAddRequest { Body = note, AuthorKind = BlackBoxNoteAuthorKindEnum.System }, BlackBoxNoteAuthorKindEnum.System, token).ConfigureAwait(false);
+            _Logging.Info(_Header + "resolved black box entry " + entry.Id + ": " + note);
+            return true;
+        }
+
+        private async Task<string?> LandingCommitAsync(string missionId, CancellationToken token)
+        {
+            EnumerationResult<ArmadaEvent> events = await _Database.Events.EnumerateAsync(new EnumerationQuery { MissionId = missionId, EventType = _ReconciledEventType, MaxResults = 1 }, token).ConfigureAwait(false);
+            if (events.Objects.Count == 0) return null;
+            ArmadaEvent e = events.Objects[0];
+            if (String.IsNullOrWhiteSpace(e.Payload)) return null;
             try
             {
                 return JsonSerializer.Deserialize<LandingReconciliationEvidence>(e.Payload!)?.EvidenceCommit;

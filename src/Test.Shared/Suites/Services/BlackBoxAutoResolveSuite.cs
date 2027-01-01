@@ -9,6 +9,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.BlackBox;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services;
     using Armada.Core.Settings;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
@@ -56,7 +57,7 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(BlackBoxRetentionPolicy.ComputeExpiry(entry, settings.BlackBox.Retention, null), entry.ExpiresUtc, "expiry recomputed for the resolved entry");
                 EnumerationResult<BlackBoxNote> notes = await t.Driver.BlackBoxNotes.EnumerateAsync(id, new EnumerationQuery()).ConfigureAwait(false);
                 AssertTrue(notes.Objects.Any(n => n.AuthorKind == BlackBoxNoteAuthorKindEnum.System && n.Body == entry.ResolutionNote), "a System note records why");
-                AssertEqual(0, await bb.Insights.Completions.RunOnceAsync().ConfigureAwait(false), "an event is handled once");
+                AssertEqual(0, await bb.Insights.Completions.RunOnceAsync().ConfigureAwait(false), "an entry is closed once");
             }));
 
             cases.Add(Case("landing_failed_reconciled_resolved_with_landing_commit", "A LandingFailed entry is resolved when the landing is reconciled to Complete, naming the commit the work landed as", TestTags.Positive, async () =>
@@ -117,6 +118,119 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(BlackBoxResolutionEnum.Open, (await t.Driver.BlackBoxEntries.ReadAsync(id).ConfigureAwait(false))!.Resolution);
             }));
 
+            cases.Add(Case("settled_stage_entry_is_closed", "The open entry of a stage settled by PipelineStageSettler is closed, although no completion event exists, and no mission event is written", TestTags.Positive, async () =>
+            {
+                using TestDatabase t = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                using BlackBoxRuntime bb = BlackBoxTestKit.Runtime(t.Driver);
+                Mission stage = await SettledStageAsync(t, async (Mission running) =>
+                {
+                    await t.Driver.BlackBoxEntries.CreateAsync(BlackBoxTestKit.Entry(null, running.Id, DateTime.UtcNow.AddMinutes(-5))).ConfigureAwait(false);
+                    AssertEqual(0, await bb.Insights.Completions.RunOnceAsync().ConfigureAwait(false), "nothing to close while the stage is WorkProduced");
+                }).ConfigureAwait(false);
+                List<string> eventsBefore = (await t.Driver.Events.EnumerateByMissionAsync(stage.Id).ConfigureAwait(false)).Select(e => e.Id).ToList();
+                foreach (string completion in new[] { "mission.completed", "mission.landing_reconciled" })
+                    AssertEqual(0, (await t.Driver.Events.EnumerateByTypeAsync(completion).ConfigureAwait(false)).Count, "no " + completion + " event exists");
+
+                AssertEqual(1, await bb.Insights.Completions.RunOnceAsync().ConfigureAwait(false), "the entry of the settled stage is closed");
+                BlackBoxEntry entry = (await EntriesAsync(t, stage.Id).ConfigureAwait(false)).Single();
+                AssertEqual(BlackBoxResolutionEnum.Resolved, entry.Resolution);
+                AssertEqual("Mission completed after this failure at " + stage.CompletedUtc!.Value.ToString("u") + "; commit abc1234.", entry.ResolutionNote);
+                EnumerationResult<BlackBoxNote> notes = await t.Driver.BlackBoxNotes.EnumerateAsync(entry.Id, new EnumerationQuery()).ConfigureAwait(false);
+                AssertEqual(1, notes.Objects.Count(n => n.AuthorKind == BlackBoxNoteAuthorKindEnum.System && n.Body == entry.ResolutionNote), "one System note");
+                AssertEqual(String.Join(",", eventsBefore), String.Join(",", (await t.Driver.Events.EnumerateByMissionAsync(stage.Id).ConfigureAwait(false)).Select(e => e.Id)), "no mission event is written for a stage");
+                AssertEqual(0, await bb.Insights.Completions.RunOnceAsync().ConfigureAwait(false), "an entry is closed once");
+            }));
+
+            cases.Add(Case("entry_after_completion_stays_open", "An entry captured after the completion stays Open; an earlier one of the same mission is closed", TestTags.Negative, async () =>
+            {
+                using TestDatabase t = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                using BlackBoxRuntime bb = BlackBoxTestKit.Runtime(t.Driver);
+                Mission stage = await SettledStageAsync(t, null).ConfigureAwait(false);
+                BlackBoxEntry before = await t.Driver.BlackBoxEntries.CreateAsync(BlackBoxTestKit.Entry(null, stage.Id, stage.CompletedUtc!.Value.AddMinutes(-1))).ConfigureAwait(false);
+                BlackBoxEntry after = await t.Driver.BlackBoxEntries.CreateAsync(BlackBoxTestKit.Entry(null, stage.Id, stage.CompletedUtc!.Value.AddMinutes(1))).ConfigureAwait(false);
+
+                AssertEqual(1, await bb.Insights.Completions.RunOnceAsync().ConfigureAwait(false));
+                AssertEqual(0, await bb.Insights.Completions.RunOnceAsync().ConfigureAwait(false), "a later pass does not close it either");
+                AssertEqual(BlackBoxResolutionEnum.Resolved, (await t.Driver.BlackBoxEntries.ReadAsync(before.Id).ConfigureAwait(false))!.Resolution);
+                BlackBoxEntry kept = (await t.Driver.BlackBoxEntries.ReadAsync(after.Id).ConfigureAwait(false))!;
+                AssertEqual(BlackBoxResolutionEnum.Open, kept.Resolution);
+                AssertNull(kept.ResolutionNote, "no note on an entry that stays Open");
+            }));
+
+            cases.Add(Case("operator_resolution_on_settled_stage_is_kept", "An entry an operator resolved keeps its resolution, note and time when its stage is settled", TestTags.Negative, async () =>
+            {
+                using TestDatabase t = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                using BlackBoxRuntime bb = BlackBoxTestKit.Runtime(t.Driver);
+                Mission stage = await SettledStageAsync(t, null).ConfigureAwait(false);
+                DateTime captured = stage.CompletedUtc!.Value.AddMinutes(-1);
+                string decided = (await t.Driver.BlackBoxEntries.CreateAsync(BlackBoxTestKit.Entry(null, stage.Id, captured)).ConfigureAwait(false)).Id;
+                string open = (await t.Driver.BlackBoxEntries.CreateAsync(BlackBoxTestKit.Entry(null, stage.Id, captured)).ConfigureAwait(false)).Id;
+                BlackBoxEntry expected = await bb.Service.ResolveAsync(BlackBoxTestKit.Admin(), decided, new BlackBoxResolveRequest { Resolution = BlackBoxResolutionEnum.WontFix, Note = "operator decision" }).ConfigureAwait(false);
+
+                AssertEqual(1, await bb.Insights.Completions.RunOnceAsync().ConfigureAwait(false), "only the Open entry is closed");
+                AssertEqual(BlackBoxResolutionEnum.Resolved, (await t.Driver.BlackBoxEntries.ReadAsync(open).ConfigureAwait(false))!.Resolution);
+                BlackBoxEntry entry = (await t.Driver.BlackBoxEntries.ReadAsync(decided).ConfigureAwait(false))!;
+                AssertEqual(BlackBoxResolutionEnum.WontFix, entry.Resolution);
+                AssertEqual("operator decision", entry.ResolutionNote);
+                AssertEqual(expected.ResolvedUtc, entry.ResolvedUtc);
+                AssertEqual(0, (await t.Driver.BlackBoxNotes.EnumerateAsync(decided, new EnumerationQuery()).ConfigureAwait(false)).Objects.Count, "no note is added");
+            }));
+
+            cases.Add(Case("entry_reopened_by_an_operator_stays_open", "An entry closed by the system and reopened by an operator is not closed again for the same completion", TestTags.Negative, async () =>
+            {
+                using TestDatabase t = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                using BlackBoxRuntime bb = BlackBoxTestKit.Runtime(t.Driver);
+                Mission stage = await SettledStageAsync(t, null).ConfigureAwait(false);
+                await CreateEntriesAsync(t, stage.Id, stage.CompletedUtc!.Value.AddMinutes(-1), 1).ConfigureAwait(false);
+                AssertEqual(1, await bb.Insights.Completions.RunOnceAsync().ConfigureAwait(false));
+                string id = (await EntriesAsync(t, stage.Id).ConfigureAwait(false)).Single().Id;
+                await bb.Service.ResolveAsync(BlackBoxTestKit.Admin(), id, new BlackBoxResolveRequest { Resolution = BlackBoxResolutionEnum.Open }).ConfigureAwait(false);
+
+                AssertEqual(0, await bb.Insights.Completions.RunOnceAsync().ConfigureAwait(false), "the operator's decision to reopen stands");
+                AssertEqual(1L, await OpenCountAsync(t, stage.Id).ConfigureAwait(false));
+            }));
+
+            cases.Add(Case("pass_is_limited_and_the_next_continues", "One pass handles at most MaxEntriesPerPass entries; the next pass closes the rest and nothing is deleted", TestTags.Negative, async () =>
+            {
+                using TestDatabase t = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                using BlackBoxRuntime bb = BlackBoxTestKit.Runtime(t.Driver);
+                Mission stage = await SettledStageAsync(t, null).ConfigureAwait(false);
+                int total = BlackBoxCompletionResolver.MaxEntriesPerPass + 3;
+                await CreateEntriesAsync(t, stage.Id, stage.CompletedUtc!.Value.AddHours(-1), total).ConfigureAwait(false);
+
+                AssertEqual(BlackBoxCompletionResolver.MaxEntriesPerPass, await bb.Insights.Completions.RunOnceAsync().ConfigureAwait(false), "the first pass stops at the limit");
+                AssertEqual(3L, await OpenCountAsync(t, stage.Id).ConfigureAwait(false));
+                AssertEqual(3, await bb.Insights.Completions.RunOnceAsync().ConfigureAwait(false), "the next pass closes the rest");
+                AssertEqual(0, await bb.Insights.Completions.RunOnceAsync().ConfigureAwait(false));
+                AssertEqual(total, (await EntriesAsync(t, stage.Id).ConfigureAwait(false)).Count, "every entry is still there");
+            }));
+
+            cases.Add(Case("entries_that_cannot_be_closed_do_not_block", "A full pass of entries that cannot be closed does not keep a later one from being reached, and they are looked at again once their mission completes", TestTags.Negative, async () =>
+            {
+                using TestDatabase t = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                using BlackBoxRuntime bb = BlackBoxTestKit.Runtime(t.Driver);
+                Mission failed = await BlackBoxTestKit.FailedMissionAsync(t.Driver).ConfigureAwait(false);
+                Mission early = await BlackBoxTestKit.FailedMissionAsync(t.Driver, null, null, null, "", MissionStatusEnum.Complete).ConfigureAwait(false);
+                early.CompletedUtc = DateTime.UtcNow.AddDays(-2);
+                await t.Driver.Missions.UpdateAsync(early).ConfigureAwait(false);
+                int half = BlackBoxCompletionResolver.MaxEntriesPerPass / 2;
+                await CreateEntriesAsync(t, failed.Id, DateTime.UtcNow.AddHours(-3), half).ConfigureAwait(false);
+                await CreateEntriesAsync(t, early.Id, DateTime.UtcNow.AddHours(-2), half).ConfigureAwait(false);
+                Mission stage = await SettledStageAsync(t, null).ConfigureAwait(false);
+                await CreateEntriesAsync(t, stage.Id, stage.CompletedUtc!.Value.AddMinutes(-10), 1).ConfigureAwait(false);
+
+                int closed = await bb.Insights.Completions.RunOnceAsync().ConfigureAwait(false) + await bb.Insights.Completions.RunOnceAsync().ConfigureAwait(false);
+                AssertEqual(1, closed, "the entry behind a full pass is reached by the second pass");
+                AssertEqual(0L, await OpenCountAsync(t, stage.Id).ConfigureAwait(false));
+                AssertEqual((long)half, await OpenCountAsync(t, failed.Id).ConfigureAwait(false), "the mission is not Complete");
+                AssertEqual((long)half, await OpenCountAsync(t, early.Id).ConfigureAwait(false), "captured after the completion");
+
+                await CompleteAsync(t, failed, "abc1234", null, null).ConfigureAwait(false);
+                closed = await bb.Insights.Completions.RunOnceAsync().ConfigureAwait(false) + await bb.Insights.Completions.RunOnceAsync().ConfigureAwait(false);
+                AssertEqual(half, closed, "the walk starts again and closes them");
+                AssertEqual((long)half, await OpenCountAsync(t, early.Id).ConfigureAwait(false));
+            }));
+
             cases.Add(Case("insight_pass_runs_the_resolver", "The insight worker's pass resolves entries of completed missions", TestTags.Positive, async () =>
             {
                 using TestDatabase t = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
@@ -171,7 +285,7 @@ namespace Test.Shared.Suites.Services
 
         #region Private-Methods
 
-        private static async Task<DateTime> CompleteAsync(TestDatabase t, Mission mission, string? commit, string eventType, string? payload)
+        private static async Task<DateTime> CompleteAsync(TestDatabase t, Mission mission, string? commit, string? eventType, string? payload)
         {
             Mission current = (await t.Driver.Missions.ReadAsync(mission.Id).ConfigureAwait(false))!;
             current.Status = MissionStatusEnum.Complete;
@@ -180,8 +294,35 @@ namespace Test.Shared.Suites.Services
             current.FailureReason = null;
             current.FailureKind = null;
             await t.Driver.Missions.UpdateAsync(current).ConfigureAwait(false);
-            await t.Driver.Events.CreateAsync(new ArmadaEvent(eventType, "Mission completed") { MissionId = mission.Id, EntityType = "mission", EntityId = mission.Id, Payload = payload }).ConfigureAwait(false);
+            if (eventType != null) await t.Driver.Events.CreateAsync(new ArmadaEvent(eventType, "Mission completed") { MissionId = mission.Id, EntityType = "mission", EntityId = mission.Id, Payload = payload }).ConfigureAwait(false);
             return (await t.Driver.Missions.ReadAsync(mission.Id).ConfigureAwait(false))!.CompletedUtc!.Value;
+        }
+
+        // A handed-off stage of a voyage whose last stage is Complete, settled the way VoyageSettlement does it.
+        private static async Task<Mission> SettledStageAsync(TestDatabase t, Func<Mission, Task>? whileWorkProduced)
+        {
+            Voyage voyage = await t.Driver.Voyages.CreateAsync(new Voyage("settled")).ConfigureAwait(false);
+            Mission stage = await t.Driver.Missions.CreateAsync(new Mission("worker", "w") { VoyageId = voyage.Id, Status = MissionStatusEnum.WorkProduced, CommitHash = "abc1234" }).ConfigureAwait(false);
+            await t.Driver.Missions.CreateAsync(new Mission("judge", "j") { VoyageId = voyage.Id, Status = MissionStatusEnum.Complete, DependsOnMissionId = stage.Id }).ConfigureAwait(false);
+            if (whileWorkProduced != null) await whileWorkProduced(stage).ConfigureAwait(false);
+            List<Mission> missions = await t.Driver.Missions.EnumerateByVoyageAsync(voyage.Id).ConfigureAwait(false);
+            AssertEqual(1, await PipelineStageSettler.SettleAsync(t.Driver, missions).ConfigureAwait(false), "the stage is settled");
+            return (await t.Driver.Missions.ReadAsync(stage.Id).ConfigureAwait(false))!;
+        }
+
+        private static async Task CreateEntriesAsync(TestDatabase t, string missionId, DateTime firstUtc, int count)
+        {
+            for (int i = 0; i < count; i++) await t.Driver.BlackBoxEntries.CreateAsync(BlackBoxTestKit.Entry(null, missionId, firstUtc.AddSeconds(i))).ConfigureAwait(false);
+        }
+
+        private static async Task<List<BlackBoxEntry>> EntriesAsync(TestDatabase t, string missionId)
+        {
+            return (await t.Driver.BlackBoxEntries.EnumerateByMissionAsync(missionId, null, new EnumerationQuery { MaxResults = 1000 }).ConfigureAwait(false)).Objects;
+        }
+
+        private static async Task<long> OpenCountAsync(TestDatabase t, string missionId)
+        {
+            return await t.Driver.BlackBoxEntries.CountAsync(new BlackBoxEnumerateRequest { MissionId = missionId, Resolution = BlackBoxResolutionEnum.Open }).ConfigureAwait(false);
         }
 
         private static TestCaseDescriptor Case(string caseId, string displayName, string tag, Func<Task> body)

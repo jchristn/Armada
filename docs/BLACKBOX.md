@@ -108,14 +108,23 @@ includes the `BBX-PRIOR-ARMADA` prior for ArmadaDefect (section 1.1); a verdict 
 **Resolution.** `Open` until someone resolves it: `Resolved`, `Duplicate`, `WontFix` or `ArmadaFixed`, with an
 optional note and link. Resolving shortens the entry's life (section 9).
 
-**Auto-resolution.** When a mission with an `Open` entry later reaches `Complete` (a `mission.completed` event from any
-landing path, or a `mission.landing_reconciled` event when its work is proven landed), the insight worker
+**Auto-resolution.** When a mission with an `Open` entry later reaches `Complete`, the insight worker
 (`BlackBoxCompletionResolver`, every `blackBox.insightIntervalSeconds`) resolves each Open entry of that mission captured
 before the completion: resolution `Resolved`, note `Mission completed after this failure at <utc>; commit <sha>` (plus
-`; landed as <sha>` when the reconciliation names the landed commit), a `System` note with the same text, and the expiry
-recomputed for a resolved entry. This covers non-terminal entries (an `UnconfirmedStop` the mission recovered from) and
-terminal ones the mission later got past (a `LandingFailed` reconciled to `Complete`). Entries an operator already
-resolved are left alone; a pinned entry is resolved and stays pinned. Each resolution emits `blackbox.resolved`.
+`; landed as <sha>` when a `mission.landing_reconciled` event names the landed commit), a `System` note with the same text,
+and the expiry recomputed for a resolved entry. It looks at the Open entries themselves, so every path to `Complete`
+counts, also one that writes no completion event: an intermediate stage settled when its voyage completes, a read-only
+mission, or approved work that lands nothing. This covers non-terminal entries (an `UnconfirmedStop` the mission recovered
+from) and terminal ones the mission later got past (a `LandingFailed` reconciled to `Complete`). Entries an operator
+already resolved are left alone, and an entry an operator reopened is not resolved again for the same completion. A pinned
+entry is resolved and stays pinned. Each resolution emits `blackbox.resolved`; no
+mission event is written.
+
+One pass looks at 200 Open entries at most, oldest first. The next pass goes on behind them and starts again at the oldest
+after the end of the list, so entries that stay Open (the mission is not `Complete`, or the entry was captured after the
+completion) do not hold up the others. With a long open list, an entry is therefore closed some passes after its mission
+completed. The first passes after an upgrade close the old entries of completed missions in bulk. Nothing is deleted: a
+closed entry can be read until its retention ends.
 
 **Fingerprint.** A hash of phase, step, kind, failure site and the normalized reason, so the same failure mode groups
 across missions and Armada versions (lists, hotspots, trends, the maintainer bundle).
@@ -1243,7 +1252,7 @@ Other public classes:
 | `BlackBoxRuleTemplate`, `BlackBoxRulePlaceholders`, `BlackBoxRuleFacts` | Placeholder rendering, placeholder values, derived facts shared by rule predicates |
 | `BlackBoxActionCommands` | `SupportedTools`, `DataLossTools`, `IsSupported`, `Rest(action)`, `Cli(action)` |
 | `BlackBoxReanalyzer` | `RunOnceAsync()`: re-analyzes entries with an older rules version (`PageSize` 100, `MaxPagesPerRun` 5, `MaxPerRun` 100) |
-| `BlackBoxCompletionResolver` | `RunOnceAsync()`: resolves the Open entries of missions announced complete by the newest 200 `mission.completed` and `mission.landing_reconciled` events; `ResolveMissionAsync(missionId, landingCommit)` for one mission; `static Note(mission, completedUtc, landingCommit)` |
+| `BlackBoxCompletionResolver` | `RunOnceAsync()`: looks at the next `MaxEntriesPerPass` (200) Open mission entries, oldest first, and resolves those whose mission is `Complete` and completed after the capture; `static Note(mission, completedUtc, landingCommit)` |
 | `BlackBoxConfigurationResolver` | `Resolve(inputs)`, `LoadAsync(...)` (employee, workflow profile), `Merge(target, extra)`; `BlackBoxConfigurationInputs`; `BlackBoxConfigurationEnricher` |
 | `BlackBoxConfirmationStore` | `Issue`, `Consume`, `Lifetime` (10 minutes), `MaxPending` (10000), `Clock`; `BlackBoxPendingConfirmation` |
 | `BlackBoxFixtureExporter` | `Sanitize(record)`, `Build(record, advisor, ...)`, `Serialize`, `Parse`, `WriteAsync(fixture, directory)` |
