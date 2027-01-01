@@ -264,7 +264,7 @@ Base path `/api/v1`. Request and response bodies are PascalCase JSON; errors are
 | POST | `/api/v1/docks/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<Dock>` |  |
 | DELETE | `/api/v1/docks/{id}` | TenantAdmin |  | 204, 404, 409 `ApiErrorResponse` |  |
 | GET | `/api/v1/docks/{id}` | Authenticated |  | 200 `Dock`, 404 |  |
-| DELETE | `/api/v1/docks/{id}/purge` | TenantAdmin |  | 200 `DockOperationResult`, 404 |  |
+| DELETE | `/api/v1/docks/{id}/purge` | TenantAdmin |  | 200 `DockOperationResult`, 404, 409 `ApiErrorResponse` |  |
 | POST | `/api/v1/docks/{id}/repair` | TenantAdmin |  | 200 `DockOperationResult`, 404 |  |
 | POST | `/api/v1/docks/{id}/unstick` | TenantAdmin |  | 200 `DockOperationResult`, 404 |  |
 | GET | `/api/v1/doctor` | Authenticated |  | 200 `List<DoctorCheckResult>` |  |

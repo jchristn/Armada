@@ -4024,7 +4024,8 @@
       "requestRequired": false,
       "responses": {
         "200": "DockOperationResult",
-        "404": ""
+        "404": "",
+        "409": "ApiErrorResponse"
       },
       "tags": [
         "Docks"

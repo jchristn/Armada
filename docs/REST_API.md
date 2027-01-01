@@ -8530,7 +8530,8 @@ Delete a dock and clean up its git worktree. Blocked if the dock is actively in 
 **Response:** `204 No Content`
 
 **Error:** `404` - Dock not found
-**Error:** `409` - Dock is actively in use by a captain
+**Error:** `409` - Dock is actively in use by a captain, or its worktree is not confirmed removed (for example because its Harbor is
+offline). The dock then stays in state `Reclaiming` and Armada keeps trying. Delete it again when `Active` is false.
 
 ---
 
@@ -8556,6 +8557,8 @@ Force purge a dock and its git worktree, even if a mission references it. **This
 ```
 
 **Error:** `404` - Dock not found
+**Error:** `409` - The worktree is not confirmed removed, as for `DELETE /api/v1/docks/{id}`. A dock whose Harbor is no longer
+registered is purged anyway.
 
 ---
 
@@ -13861,10 +13864,14 @@ A git worktree provisioned for a captain. Docks are managed internally by the Ad
 | `BranchName` | string? | null | Branch name checked out |
 | `Active` | bool | true | Whether dock is active/usable |
 | `HarborId` | string? | null | Harbor that owns the dock; null on the Admiral's own host |
-| `State` | string | `Available` | Lifecycle state (`DockStateEnum`) |
+| `State` | string | `Available` | Lifecycle state (`DockStateEnum`). `Reclaiming`: the release was asked for, and the worktree is not confirmed removed |
 | `LeaseExpiresUtc` | datetime? | null | When the current lease expires |
 | `OwnerToken` | string? | null | Opaque lease-holder token |
 | `GitAnchorsJson` | string? | null | Git anchors captured at provisioning (start commit, target and working branch, recent commits) as JSON |
+| `ReclaimRequestedUtc` | datetime? | null | When the pending release was first asked for; null when none is pending |
+| `ReclaimReason` | string? | null | Why a dock with unlanded work may be released anyway |
+| `ReclaimAttempts` | int | 0 | How often the removal of the worktree was tried |
+| `ReclaimLastError` | string? | null | Why the last attempt did not confirm the removal |
 | `CreatedUtc` | datetime | now | Creation timestamp (UTC) |
 | `LastUpdateUtc` | datetime | now | Last update timestamp (UTC) |
 

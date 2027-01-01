@@ -223,8 +223,8 @@ namespace Armada.Core.Services
                 if (_DockCheckedUtc.TryGetValue(mission.DockId, out DateTime lastChecked) && lastChecked > now - DockRecheckInterval) continue;
 
                 Dock? dock = await _Database.Docks.ReadAsync(mission.DockId, token).ConfigureAwait(false);
-                // A reclaimed dock was released on purpose (a pipeline handoff or a published pull request).
-                if (dock == null || !dock.Active || String.IsNullOrEmpty(dock.WorktreePath) || String.IsNullOrEmpty(dock.BranchName)) continue;
+                // A dock that was released, or is being released, was let go on purpose (a pipeline handoff or a published pull request).
+                if (dock == null || !dock.Active || dock.State == DockStateEnum.Reclaiming || String.IsNullOrEmpty(dock.WorktreePath) || String.IsNullOrEmpty(dock.BranchName)) continue;
 
                 checks++;
                 bool? exists = await _Docks.WorktreeExistsAsync(dock, token).ConfigureAwait(false);

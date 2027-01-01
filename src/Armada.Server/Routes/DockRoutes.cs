@@ -142,7 +142,9 @@ namespace Armada.Server.Routes
                         : await _database.Docks.ReadAsync(ctx.TenantId!, ctx.UserId!, id).ConfigureAwait(false);
                 if (dock == null) { req.Http.Response.StatusCode = 404; return new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Dock not found" }; }
 
-                bool deleted = await _dockService.DeleteAsync(id).ConfigureAwait(false);
+                bool deleted;
+                try { deleted = await _dockService.DeleteAsync(id).ConfigureAwait(false); }
+                catch (DockReleasePendingException ex) { return RouteErrorMapper.ToResponse(req, ex, 409); }
                 if (!deleted)
                 {
                     req.Http.Response.StatusCode = 409;
@@ -162,7 +164,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Dock ID (dck_ prefix)"))
                 .WithResponse(204, OpenApiResponseMetadata.NoContent())
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Dock is actively in use")));
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Dock is actively in use, or its worktree is not confirmed removed")));
 
             app.Delete("/api/v1/docks/{id}/purge", async (ApiRequest req) =>
             {
@@ -180,7 +182,8 @@ namespace Armada.Server.Routes
                         : await _database.Docks.ReadAsync(ctx.TenantId!, ctx.UserId!, id).ConfigureAwait(false);
                 if (dock == null) { req.Http.Response.StatusCode = 404; return new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Dock not found" }; }
 
-                await _dockService.PurgeAsync(id).ConfigureAwait(false);
+                try { await _dockService.PurgeAsync(id).ConfigureAwait(false); }
+                catch (DockReleasePendingException ex) { return RouteErrorMapper.ToResponse(req, ex, 409); }
 
                 await _emitEvent("dock.purged", "Dock " + id + " force purged",
                     "dock", id, null, null, null, null).ConfigureAwait(false);
@@ -193,7 +196,8 @@ namespace Armada.Server.Routes
                 .WithDescription("Force purges a dock and its git worktree, even if a mission references it. This cannot be undone.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Dock ID (dck_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<DockOperationResult>("Purged dock"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound())
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("The worktree is not confirmed removed; the dock stays in state Reclaiming")));
 
             app.Post("/api/v1/docks/{id}/repair", async (ApiRequest req) =>
             {
@@ -284,7 +288,12 @@ namespace Armada.Server.Routes
                         result.Skipped.Add(new DeleteMultipleSkipped(id, "Not found"));
                         continue;
                     }
-                    await _dockService.PurgeAsync(id).ConfigureAwait(false);
+                    try { await _dockService.PurgeAsync(id).ConfigureAwait(false); }
+                    catch (DockReleasePendingException ex)
+                    {
+                        result.Skipped.Add(new DeleteMultipleSkipped(id, ex.Message));
+                        continue;
+                    }
                     result.Deleted++;
                 }
 

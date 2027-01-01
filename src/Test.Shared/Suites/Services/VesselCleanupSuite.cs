@@ -43,6 +43,24 @@ namespace Test.Shared.Suites.Services
         {
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>();
 
+            cases.Add(CaseAsync("pending_release_is_shown_and_kept", "A dock whose worktree could not be removed says what it waits for, and a cleanup that cannot remove a worktree keeps the record", TestTags.Negative, async () =>
+            {
+                using Harness h = await Harness.CreateAsync().ConfigureAwait(false);
+                Dock dock = await h.AddDockAsync("armada/c1/locked").ConfigureAwait(false);
+                await GitAsync(h.Vessel.LocalPath!, "worktree", "lock", dock.WorktreePath!).ConfigureAwait(false);
+
+                VesselCleanupResult result = await h.Service.CleanupAsync(h.Vessel, new VesselCleanupRequest { Keys = new List<string> { "dock:" + dock.Id } }).ConfigureAwait(false);
+
+                AssertEqual(VesselCleanupItemStatusEnum.Failed, result.Results.Single().Status, result.Results.Single().Message);
+                Dock? stored = await h.Db.Driver.Docks.ReadAsync(dock.Id).ConfigureAwait(false);
+                AssertNotNull(stored, "the record is the only trace of the worktree");
+                AssertEqual(DockStateEnum.Reclaiming, stored!.State);
+                VesselCleanupResource shown = Find(await AllAsync(h).ConfigureAwait(false), "dock:" + dock.Id);
+                AssertEqual(VesselCleanupDispositionEnum.InUse, shown.Disposition);
+                AssertContains("Release pending", shown.Reason);
+                AssertContains(stored.ReclaimLastError!, shown.Reason);
+            }));
+
             cases.Add(CaseAsync("active_dock_in_use", "An active dock held by a captain on an InProgress mission, and its checked-out branch, are in use", TestTags.Positive, async () =>
             {
                 using Harness h = await Harness.CreateAsync().ConfigureAwait(false);

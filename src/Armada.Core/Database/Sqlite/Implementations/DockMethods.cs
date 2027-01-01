@@ -58,8 +58,8 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 await conn.OpenAsync(token).ConfigureAwait(false);
                 using (SqliteCommand cmd = conn.CreateCommand())
                 {
-                    cmd.CommandText = @"INSERT INTO docks (id, tenant_id, user_id, vessel_id, captain_id, worktree_path, harbor_id, branch_name, active, created_utc, last_update_utc, state, lease_expires_utc, owner_token, git_anchors_json, repository_path, checkout_path)
-                            VALUES (@id, @tenant_id, @user_id, @vessel_id, @captain_id, @worktree_path, @harbor_id, @branch_name, @active, @created_utc, @last_update_utc, @state, @lease_expires_utc, @owner_token, @git_anchors_json, @repository_path, @checkout_path);";
+                    cmd.CommandText = @"INSERT INTO docks (id, tenant_id, user_id, vessel_id, captain_id, worktree_path, harbor_id, branch_name, active, created_utc, last_update_utc, state, lease_expires_utc, owner_token, git_anchors_json, repository_path, checkout_path, reclaim_requested_utc, reclaim_reason, reclaim_attempts, reclaim_last_error)
+                            VALUES (@id, @tenant_id, @user_id, @vessel_id, @captain_id, @worktree_path, @harbor_id, @branch_name, @active, @created_utc, @last_update_utc, @state, @lease_expires_utc, @owner_token, @git_anchors_json, @repository_path, @checkout_path, @reclaim_requested_utc, @reclaim_reason, @reclaim_attempts, @reclaim_last_error);";
                     cmd.Parameters.AddWithValue("@id", dock.Id);
                     cmd.Parameters.AddWithValue("@tenant_id", (object?)dock.TenantId ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@user_id", (object?)dock.UserId ?? DBNull.Value);
@@ -77,6 +77,10 @@ namespace Armada.Core.Database.Sqlite.Implementations
                     cmd.Parameters.AddWithValue("@git_anchors_json", (object?)dock.GitAnchorsJson ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@repository_path", (object?)dock.RepositoryPath ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@checkout_path", (object?)dock.CheckoutPath ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@reclaim_requested_utc", dock.ReclaimRequestedUtc.HasValue ? (object)SqliteDatabaseDriver.ToIso8601(dock.ReclaimRequestedUtc.Value) : DBNull.Value);
+                    cmd.Parameters.AddWithValue("@reclaim_reason", (object?)dock.ReclaimReason ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@reclaim_attempts", dock.ReclaimAttempts);
+                    cmd.Parameters.AddWithValue("@reclaim_last_error", (object?)dock.ReclaimLastError ?? DBNull.Value);
                     await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
                 }
             }
@@ -134,6 +138,10 @@ namespace Armada.Core.Database.Sqlite.Implementations
                             git_anchors_json = @git_anchors_json,
                             repository_path = @repository_path,
                             checkout_path = @checkout_path,
+                            reclaim_requested_utc = @reclaim_requested_utc,
+                            reclaim_reason = @reclaim_reason,
+                            reclaim_attempts = @reclaim_attempts,
+                            reclaim_last_error = @reclaim_last_error,
                             last_update_utc = @last_update_utc
                             WHERE id = @id;";
                     cmd.Parameters.AddWithValue("@id", dock.Id);
@@ -151,6 +159,10 @@ namespace Armada.Core.Database.Sqlite.Implementations
                     cmd.Parameters.AddWithValue("@git_anchors_json", (object?)dock.GitAnchorsJson ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@repository_path", (object?)dock.RepositoryPath ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@checkout_path", (object?)dock.CheckoutPath ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@reclaim_requested_utc", dock.ReclaimRequestedUtc.HasValue ? (object)SqliteDatabaseDriver.ToIso8601(dock.ReclaimRequestedUtc.Value) : DBNull.Value);
+                    cmd.Parameters.AddWithValue("@reclaim_reason", (object?)dock.ReclaimReason ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@reclaim_attempts", dock.ReclaimAttempts);
+                    cmd.Parameters.AddWithValue("@reclaim_last_error", (object?)dock.ReclaimLastError ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@last_update_utc", SqliteDatabaseDriver.ToIso8601(dock.LastUpdateUtc));
                     await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
                 }
@@ -233,7 +245,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 await conn.OpenAsync(token).ConfigureAwait(false);
                 using (SqliteCommand cmd = conn.CreateCommand())
                 {
-                    cmd.CommandText = "SELECT * FROM docks WHERE vessel_id = @vessel_id AND active = 1 AND captain_id IS NULL LIMIT 1;";
+                    cmd.CommandText = "SELECT * FROM docks WHERE vessel_id = @vessel_id AND active = 1 AND captain_id IS NULL AND COALESCE(state, '') <> 'Reclaiming' LIMIT 1;";
                     cmd.Parameters.AddWithValue("@vessel_id", vesselId);
                     using (SqliteDataReader reader = await cmd.ExecuteReaderAsync(token).ConfigureAwait(false))
                     {
@@ -491,7 +503,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 await conn.OpenAsync(token).ConfigureAwait(false);
                 using (SqliteCommand cmd = conn.CreateCommand())
                 {
-                    cmd.CommandText = "SELECT * FROM docks WHERE tenant_id = @tenantId AND vessel_id = @vessel_id AND active = 1 AND captain_id IS NULL LIMIT 1;";
+                    cmd.CommandText = "SELECT * FROM docks WHERE tenant_id = @tenantId AND vessel_id = @vessel_id AND active = 1 AND captain_id IS NULL AND COALESCE(state, '') <> 'Reclaiming' LIMIT 1;";
                     cmd.Parameters.AddWithValue("@tenantId", tenantId);
                     cmd.Parameters.AddWithValue("@vessel_id", vesselId);
                     using (SqliteDataReader reader = await cmd.ExecuteReaderAsync(token).ConfigureAwait(false))

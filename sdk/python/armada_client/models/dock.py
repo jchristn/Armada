@@ -18,6 +18,7 @@ _WIRE_NAMES = camel_names(
     "VesselId",
     "Active",
     "State",
+    "ReclaimAttempts",
     "CreatedUtc",
     "LastUpdateUtc",
     "TenantId",
@@ -31,6 +32,9 @@ _WIRE_NAMES = camel_names(
     "LeaseExpiresUtc",
     "OwnerToken",
     "GitAnchorsJson",
+    "ReclaimRequestedUtc",
+    "ReclaimReason",
+    "ReclaimLastError",
 )
 
 
@@ -42,6 +46,7 @@ class Dock:
         vessel_id (str):
         active (bool):
         state (DockStateEnum):
+        reclaim_attempts (int):
         created_utc (datetime.datetime):
         last_update_utc (datetime.datetime):
         tenant_id (None | str | Unset):
@@ -55,12 +60,16 @@ class Dock:
         lease_expires_utc (datetime.datetime | None | Unset):
         owner_token (None | str | Unset):
         git_anchors_json (None | str | Unset):
+        reclaim_requested_utc (datetime.datetime | None | Unset):
+        reclaim_reason (None | str | Unset):
+        reclaim_last_error (None | str | Unset):
     """
 
     id: str
     vessel_id: str
     active: bool
     state: DockStateEnum
+    reclaim_attempts: int
     created_utc: datetime.datetime
     last_update_utc: datetime.datetime
     tenant_id: None | str | Unset = UNSET
@@ -74,6 +83,9 @@ class Dock:
     lease_expires_utc: datetime.datetime | None | Unset = UNSET
     owner_token: None | str | Unset = UNSET
     git_anchors_json: None | str | Unset = UNSET
+    reclaim_requested_utc: datetime.datetime | None | Unset = UNSET
+    reclaim_reason: None | str | Unset = UNSET
+    reclaim_last_error: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -84,6 +96,8 @@ class Dock:
         active = self.active
 
         state = self.state.value
+
+        reclaim_attempts = self.reclaim_attempts
 
         created_utc = utc_text(self.created_utc)
 
@@ -157,6 +171,26 @@ class Dock:
         else:
             git_anchors_json = self.git_anchors_json
 
+        reclaim_requested_utc: None | str | Unset
+        if isinstance(self.reclaim_requested_utc, Unset):
+            reclaim_requested_utc = UNSET
+        elif isinstance(self.reclaim_requested_utc, datetime.datetime):
+            reclaim_requested_utc = utc_text(self.reclaim_requested_utc)
+        else:
+            reclaim_requested_utc = self.reclaim_requested_utc
+
+        reclaim_reason: None | str | Unset
+        if isinstance(self.reclaim_reason, Unset):
+            reclaim_reason = UNSET
+        else:
+            reclaim_reason = self.reclaim_reason
+
+        reclaim_last_error: None | str | Unset
+        if isinstance(self.reclaim_last_error, Unset):
+            reclaim_last_error = UNSET
+        else:
+            reclaim_last_error = self.reclaim_last_error
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -165,6 +199,7 @@ class Dock:
                 "VesselId": vessel_id,
                 "Active": active,
                 "State": state,
+                "ReclaimAttempts": reclaim_attempts,
                 "CreatedUtc": created_utc,
                 "LastUpdateUtc": last_update_utc,
             }
@@ -191,6 +226,12 @@ class Dock:
             field_dict["OwnerToken"] = owner_token
         if git_anchors_json is not UNSET:
             field_dict["GitAnchorsJson"] = git_anchors_json
+        if reclaim_requested_utc is not UNSET:
+            field_dict["ReclaimRequestedUtc"] = reclaim_requested_utc
+        if reclaim_reason is not UNSET:
+            field_dict["ReclaimReason"] = reclaim_reason
+        if reclaim_last_error is not UNSET:
+            field_dict["ReclaimLastError"] = reclaim_last_error
 
         return field_dict
 
@@ -204,6 +245,8 @@ class Dock:
         active = d.pop("Active")
 
         state = DockStateEnum(d.pop("State"))
+
+        reclaim_attempts = d.pop("ReclaimAttempts")
 
         created_utc = datetime.datetime.fromisoformat(d.pop("CreatedUtc"))
 
@@ -316,11 +359,47 @@ class Dock:
 
         git_anchors_json = _parse_git_anchors_json(d.pop("GitAnchorsJson", UNSET))
 
+        def _parse_reclaim_requested_utc(data: object) -> datetime.datetime | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                reclaim_requested_utc_type_0 = datetime.datetime.fromisoformat(data)
+
+                return reclaim_requested_utc_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(datetime.datetime | None | Unset, data)
+
+        reclaim_requested_utc = _parse_reclaim_requested_utc(d.pop("ReclaimRequestedUtc", UNSET))
+
+        def _parse_reclaim_reason(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        reclaim_reason = _parse_reclaim_reason(d.pop("ReclaimReason", UNSET))
+
+        def _parse_reclaim_last_error(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        reclaim_last_error = _parse_reclaim_last_error(d.pop("ReclaimLastError", UNSET))
+
         dock = cls(
             id=id,
             vessel_id=vessel_id,
             active=active,
             state=state,
+            reclaim_attempts=reclaim_attempts,
             created_utc=created_utc,
             last_update_utc=last_update_utc,
             tenant_id=tenant_id,
@@ -334,6 +413,9 @@ class Dock:
             lease_expires_utc=lease_expires_utc,
             owner_token=owner_token,
             git_anchors_json=git_anchors_json,
+            reclaim_requested_utc=reclaim_requested_utc,
+            reclaim_reason=reclaim_reason,
+            reclaim_last_error=reclaim_last_error,
         )
 
         dock.additional_properties = d

@@ -192,7 +192,12 @@ namespace Armada.Server.Mcp.Tools
                             result.Skipped.Add(new DeleteMultipleSkipped(id, "Not found"));
                             continue;
                         }
-                        await dockService.PurgeAsync(id).ConfigureAwait(false);
+                        try { await dockService.PurgeAsync(id).ConfigureAwait(false); }
+                        catch (DockReleasePendingException ex)
+                        {
+                            result.Skipped.Add(new DeleteMultipleSkipped(id, ex.Message));
+                            continue;
+                        }
                         result.Deleted++;
                     }
                     result.ResolveStatus();

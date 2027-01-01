@@ -22,6 +22,11 @@ namespace Armada.Core.Services
         /// </summary>
         public DockHostResolver? Hosts { get; set; } = null;
 
+        /// <summary>
+        /// The clock that the retries of pending releases are measured with. Tests replace it.
+        /// </summary>
+        public Func<DateTime> UtcNow { get; set; } = () => DateTime.UtcNow;
+
         #endregion
 
         #region Private-Members
@@ -36,6 +41,22 @@ namespace Armada.Core.Services
 
         private readonly System.Collections.Concurrent.ConcurrentDictionary<string, DockProvisionFailure> _ProvisionFailures =
             new System.Collections.Concurrent.ConcurrentDictionary<string, DockProvisionFailure>(StringComparer.Ordinal);
+
+        // How long after the last attempt a pending release is tried again; the last entry repeats.
+        private static readonly TimeSpan[] _ReclaimBackoff = new[]
+        {
+            TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(30), TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(2), TimeSpan.FromMinutes(5)
+        };
+
+        // A retry runs inside the health pass, so a Harbor that does not answer may not hold it for the full reclaim timeout.
+        // A removal that takes longer goes on at the Harbor, and the next attempt finds it done.
+        private const int _RetryTimeoutMs = 20000;
+
+        private static readonly MissionStatusEnum[] _RunningStatuses = new[] { MissionStatusEnum.Assigned, MissionStatusEnum.InProgress, MissionStatusEnum.Verifying };
+
+        // One release of a dock at a time in this process, so that it is removed and recorded once.
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, SemaphoreSlim> _ReleaseLocks =
+            new System.Collections.Concurrent.ConcurrentDictionary<string, SemaphoreSlim>(StringComparer.Ordinal);
 
         private string _Header = "[DockService] ";
         private LoggingModule _Logging;
@@ -398,87 +419,63 @@ namespace Armada.Core.Services
         {
             if (String.IsNullOrEmpty(dockId)) throw new ArgumentNullException(nameof(dockId));
 
-            Dock? dock = !String.IsNullOrEmpty(tenantId)
-                ? await _Database.Docks.ReadAsync(tenantId, dockId, token).ConfigureAwait(false)
-                : await _Database.Docks.ReadAsync(dockId, token).ConfigureAwait(false);
-            if (dock == null) return true;
+            SemaphoreSlim gate = await EnterReleaseAsync(dockId, token).ConfigureAwait(false);
+            try
+            {
+                Dock? dock = await ReadDockAsync(dockId, tenantId, token).ConfigureAwait(false);
+                if (dock == null) return true;
 
-            // Idempotency guard: if the dock is already inactive, it was already reclaimed.
-            // This prevents duplicate worktree removal when both MissionService (background finalizer)
-            // and ArmadaServer (HandleMissionCompleteAsync) both call ReclaimAsync for the same dock.
-            if (!dock.Active)
-            {
-                _Logging.Debug(_Header + "dock " + dockId + " already reclaimed (Active=false) -- skipping");
-                return true;
-            }
+                // Idempotency guard: an inactive dock was already released. MissionService (background finalizer) and
+                // ArmadaServer (HandleMissionCompleteAsync) both reclaim the same dock.
+                if (!dock.Active)
+                {
+                    _Logging.Debug(_Header + "dock " + dockId + " already reclaimed (Active=false) -- skipping");
+                    return true;
+                }
 
-            // One lease check for every reclaim path: work that has not landed (or is waiting on review, a pull request,
-            // a landing retry or the merge queue) keeps its worktree unless the caller says explicitly why it may go.
-            DockLeaseState lease = await ReadLeaseAsync(dock, token).ConfigureAwait(false);
-            string reclaimCaller = String.IsNullOrWhiteSpace(caller) ? "unknown" : caller;
-            if (lease.IsHeld && String.IsNullOrWhiteSpace(forceReason))
-            {
-                _Logging.Warn(_Header + "refusing to reclaim dock " + dock.Id + " for " + reclaimCaller + ": " + lease.Describe()
-                    + "; its worktree " + dock.WorktreePath + " is kept");
-                await EmitReclaimEventAsync("dock.reclaim_refused", "Kept dock " + dock.Id + " (" + lease.Describe() + "); reclaim requested by " + reclaimCaller,
-                    dock, lease, reclaimCaller, null, true, token).ConfigureAwait(false);
-                return false;
+                return await TryReleaseAsync(dock, forceReason, String.IsNullOrWhiteSpace(caller) ? "unknown" : caller, null, token).ConfigureAwait(false) != null;
             }
+            finally
+            {
+                gate.Release();
+            }
+        }
 
-            if (await HasOtherActivePathOwnerAsync(dock, token).ConfigureAwait(false))
+        /// <inheritdoc />
+        public async Task<int> RetryPendingReclaimsAsync(string? harborId = null, CancellationToken token = default)
+        {
+            List<Dock> pending = (await _Database.Docks.EnumerateAsync(token).ConfigureAwait(false))
+                .Where(d => d.Active && d.State == DockStateEnum.Reclaiming && (String.IsNullOrEmpty(harborId) || String.Equals(d.HarborId, harborId, StringComparison.Ordinal)))
+                .ToList();
+            HashSet<string> silent = new HashSet<string>(StringComparer.Ordinal);
+            int released = 0;
+            foreach (Dock candidate in pending)
             {
-                _Logging.Warn(_Header + "retiring stale dock " + dock.Id + " without removing the worktree owned by another active dock");
-            }
-            else if (DockHostResolver.IsHarborDock(dock))
-            {
-                await RemoveHarborDockAsync(dock, token).ConfigureAwait(false);
-            }
-            else if (!String.IsNullOrEmpty(dock.WorktreePath))
-            {
+                token.ThrowIfCancellationRequested();
+                if (candidate.HarborId != null && silent.Contains(candidate.HarborId)) continue;
+                if (!IsRetryDue(candidate)) continue;
+
+                SemaphoreSlim gate = ReleaseLock(candidate.Id);
+                if (!await gate.WaitAsync(0, token).ConfigureAwait(false)) continue;
                 try
                 {
-                    Vessel? vessel = await _Database.Vessels.ReadAsync(dock.VesselId, token).ConfigureAwait(false);
-                    bool isRegistered = !String.IsNullOrEmpty(vessel?.LocalPath) &&
-                        await _Git.IsWorktreeRegisteredAsync(vessel.LocalPath, dock.WorktreePath, token).ConfigureAwait(false);
-
-                    if (isRegistered)
-                    {
-                        await _Git.RemoveWorktreeAsync(dock.WorktreePath, token).ConfigureAwait(false);
-                        _Logging.Info(_Header + "reclaimed dock " + dockId + " at " + dock.WorktreePath);
-                    }
-                    else
-                    {
-                        _Logging.Debug(_Header + "dock " + dockId + " worktree " + dock.WorktreePath +
-                            " is not registered -- removing directory directly");
-                    }
+                    Dock? dock = await _Database.Docks.ReadAsync(candidate.Id, token).ConfigureAwait(false);
+                    if (dock == null || !dock.Active || dock.State != DockStateEnum.Reclaiming || !IsRetryDue(dock)) continue;
+                    DockRemovalResult? removal = await TryReleaseAsync(dock, null, "PendingReclaimSweep", _RetryTimeoutMs, token).ConfigureAwait(false);
+                    if (removal?.Outcome == DockRemovalOutcomeEnum.Removed) released++;
+                    else if (removal?.Outcome == DockRemovalOutcomeEnum.NoAnswer && dock.HarborId != null) silent.Add(dock.HarborId);
                 }
-                catch (Exception ex)
+                catch (Exception ex) when (ex is not OperationCanceledException)
                 {
-                    _Logging.Warn(_Header + "error removing worktree for dock " + dockId + ": " + ex.ToString());
+                    _Logging.Warn(_Header + "could not retry the release of dock " + candidate.Id + ": " + ex.Message);
                 }
-
-                // Ensure the directory is actually removed -- on Windows, file handles
-                // from the just-exited agent process can linger and block deletion.
-                await ForceRemoveDirectoryAsync(dock.WorktreePath, token).ConfigureAwait(false);
+                finally
+                {
+                    gate.Release();
+                }
             }
 
-            TryDeleteDockStartCommitFile(dock.Id);
-
-            // Update the dock record so DataExpiryService can purge it
-            dock.Active = false;
-            dock.CaptainId = null;
-            dock.LastUpdateUtc = DateTime.UtcNow;
-            await _Database.Docks.UpdateAsync(dock, token).ConfigureAwait(false);
-            ArmadaMetrics.DocksReclaimed.Add(1);
-
-            MissionSummary? primary = lease.PrimaryMission;
-            _Logging.Info(_Header + "dock " + dock.Id + " reclaimed by " + reclaimCaller
-                + (primary != null ? " (mission " + primary.Id + " " + primary.Status + ")" : "")
-                + (String.IsNullOrWhiteSpace(forceReason) ? "" : "; forced: " + forceReason));
-            await EmitReclaimEventAsync("dock.reclaimed", "Reclaimed dock " + dock.Id + " for " + reclaimCaller
-                + (primary != null ? " (mission " + primary.Id + " " + primary.Status + ")" : ""),
-                dock, lease, reclaimCaller, forceReason, false, token).ConfigureAwait(false);
-            return true;
+            return released;
         }
 
         /// <inheritdoc />
@@ -511,113 +508,15 @@ namespace Armada.Core.Services
         public async Task<DockRestoreResult> RestoreWorktreeAsync(string dockId, string trigger, bool reactivate = false, CancellationToken token = default)
         {
             if (String.IsNullOrEmpty(dockId)) throw new ArgumentNullException(nameof(dockId));
-
-            Dock? dock = await _Database.Docks.ReadAsync(dockId, token).ConfigureAwait(false);
-            if (dock == null) return DockRestoreResult.Failed(dockId, "dock " + dockId + " is not recorded");
-            if (!dock.Active && !reactivate) return DockRestoreResult.Failed(dockId, "dock " + dockId + " was reclaimed");
-            if (String.IsNullOrEmpty(dock.WorktreePath) || String.IsNullOrEmpty(dock.BranchName))
-                return DockRestoreResult.Failed(dockId, "dock " + dockId + " has no recorded worktree path or branch");
-
-            DockRestoreResult result = new DockRestoreResult
-            {
-                DockId = dock.Id,
-                HarborId = dock.HarborId,
-                WorktreePath = dock.WorktreePath,
-                BranchName = dock.BranchName,
-                Trigger = trigger
-            };
-
-            bool harborDock = DockHostResolver.IsHarborDock(dock);
-            IGitService git;
-            string? repository;
-            string baseBranch = "main";
-            Vessel? vessel = await _Database.Vessels.ReadAsync(dock.VesselId, token).ConfigureAwait(false);
-            if (vessel != null && !String.IsNullOrEmpty(vessel.DefaultBranch)) baseBranch = vessel.DefaultBranch;
-            if (harborDock)
-            {
-                if (Hosts == null)
-                {
-                    result.Reason = "dock " + dock.Id + " is on Harbor " + dock.HarborId + ", but Harbor delegation is not available";
-                    return result;
-                }
-                git = Hosts.ForDock(dock).Git;
-                repository = dock.RepositoryPath;
-            }
-            else
-            {
-                git = _Git;
-                repository = !String.IsNullOrEmpty(dock.RepositoryPath) ? dock.RepositoryPath : vessel?.LocalPath;
-            }
-
-            result.RepositoryPath = repository;
-            if (String.IsNullOrEmpty(repository))
-            {
-                result.Reason = "the repository for dock " + dock.Id + " is unknown";
-                return result;
-            }
-
+            SemaphoreSlim gate = await EnterReleaseAsync(dockId, token).ConfigureAwait(false);
             try
             {
-                bool? exists = await WorktreeExistsAsync(dock, token).ConfigureAwait(false);
-                if (exists == true)
-                {
-                    result.Restored = true;
-                    result.HeadCommit = await git.GetHeadCommitHashAsync(dock.WorktreePath, token).ConfigureAwait(false);
-                    return result;
-                }
-
-                // Never let worktree creation invent a fresh branch from the base: the branch is the work.
-                if (!await git.BranchExistsAsync(repository, dock.BranchName, token).ConfigureAwait(false))
-                {
-                    result.Reason = "branch '" + dock.BranchName + "' is not in " + repository;
-                    return result;
-                }
-
-                // The vanished directory is usually still registered as a worktree; clear that before adding it again.
-                try { await git.PruneWorktreesAsync(repository, token).ConfigureAwait(false); }
-                catch (Exception pruneEx) when (pruneEx is not OperationCanceledException)
-                {
-                    _Logging.Debug(_Header + "could not prune worktrees in " + repository + " before restoring dock " + dock.Id + ": " + pruneEx.Message);
-                }
-
-                await git.CreateWorktreeAsync(repository, dock.WorktreePath, dock.BranchName, baseBranch, token).ConfigureAwait(false);
-                result.HeadCommit = await git.GetHeadCommitHashAsync(dock.WorktreePath, token).ConfigureAwait(false);
-                result.Restored = true;
+                return await RestoreWorktreeCoreAsync(dockId, trigger, reactivate, token).ConfigureAwait(false);
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            finally
             {
-                _Logging.Warn(_Header + "could not restore dock " + dock.Id + " at " + dock.WorktreePath + ": " + ex.Message);
-                result.Reason = ex.Message;
-                return result;
+                gate.Release();
             }
-
-            if (!dock.Active)
-            {
-                dock.Active = true;
-                dock.LastUpdateUtc = DateTime.UtcNow;
-                await _Database.Docks.UpdateAsync(dock, token).ConfigureAwait(false);
-            }
-
-            DockLeaseState lease = await ReadLeaseAsync(dock, token).ConfigureAwait(false);
-            _Logging.Warn(_Header + "restored missing worktree of dock " + dock.Id + " at " + dock.WorktreePath + " from branch " + dock.BranchName + " (" + trigger + ")");
-            try
-            {
-                ArmadaEvent evt = new ArmadaEvent("dock.repaired", "Recreated the missing worktree of dock " + dock.Id + " from branch " + dock.BranchName + " (" + trigger + ")");
-                evt.EntityType = "dock";
-                evt.EntityId = dock.Id;
-                evt.TenantId = dock.TenantId;
-                evt.UserId = dock.UserId;
-                evt.VesselId = dock.VesselId;
-                evt.MissionId = lease.PrimaryMission?.Id;
-                evt.Payload = JsonSerializer.Serialize(result);
-                await _Database.Events.CreateAsync(evt, token).ConfigureAwait(false);
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                _Logging.Warn(_Header + "could not record dock.repaired for " + dock.Id + ": " + ex.Message);
-            }
-
-            return result;
         }
 
         /// <inheritdoc />
@@ -660,48 +559,54 @@ namespace Armada.Core.Services
         public async Task<bool> DeleteAsync(string dockId, string? tenantId = null, CancellationToken token = default)
         {
             if (String.IsNullOrEmpty(dockId)) throw new ArgumentNullException(nameof(dockId));
-
-            Dock? dock = !String.IsNullOrEmpty(tenantId)
-                ? await _Database.Docks.ReadAsync(tenantId, dockId, token).ConfigureAwait(false)
-                : await _Database.Docks.ReadAsync(dockId, token).ConfigureAwait(false);
-            if (dock == null) throw new KeyNotFoundException("Dock not found: " + dockId);
-
-            // Block deletion if an active mission is using this dock
-            if (dock.Active && !String.IsNullOrEmpty(dock.CaptainId))
+            SemaphoreSlim gate = await EnterReleaseAsync(dockId, token).ConfigureAwait(false);
+            try
             {
-                _Logging.Warn(_Header + "cannot delete dock " + dockId + " -- it is active with captain " + dock.CaptainId);
-                return false;
+                Dock dock = await ReadDockAsync(dockId, tenantId, token).ConfigureAwait(false) ?? throw new KeyNotFoundException("Dock not found: " + dockId);
+
+                // Block deletion if an active mission is using this dock
+                if (dock.Active && !String.IsNullOrEmpty(dock.CaptainId))
+                {
+                    _Logging.Warn(_Header + "cannot delete dock " + dockId + " -- it is active with captain " + dock.CaptainId);
+                    return false;
+                }
+
+                DockRemovalResult removal = await RequestRemovalAsync(dock, "deleted by a person", null, token).ConfigureAwait(false);
+                if (removal.Outcome != DockRemovalOutcomeEnum.Removed) throw StillPending(dock, removal);
+                await DeleteRecordAsync(dock, tenantId, token).ConfigureAwait(false);
+                _Logging.Info(_Header + "deleted dock " + dockId);
+                return true;
             }
-
-            await CleanupWorktreeAsync(dock, token).ConfigureAwait(false);
-
-            if (!String.IsNullOrEmpty(tenantId))
-                await _Database.Docks.DeleteAsync(tenantId, dockId, token).ConfigureAwait(false);
-            else
-                await _Database.Docks.DeleteAsync(dockId, token).ConfigureAwait(false);
-
-            _Logging.Info(_Header + "deleted dock " + dockId);
-            return true;
+            finally
+            {
+                gate.Release();
+            }
         }
 
         /// <inheritdoc />
         public async Task PurgeAsync(string dockId, string? tenantId = null, CancellationToken token = default)
         {
             if (String.IsNullOrEmpty(dockId)) throw new ArgumentNullException(nameof(dockId));
+            SemaphoreSlim gate = await EnterReleaseAsync(dockId, token).ConfigureAwait(false);
+            try
+            {
+                Dock dock = await ReadDockAsync(dockId, tenantId, token).ConfigureAwait(false) ?? throw new KeyNotFoundException("Dock not found: " + dockId);
+                DockRemovalResult removal = await RequestRemovalAsync(dock, "purged by a person", null, token).ConfigureAwait(false);
+                if (removal.Outcome != DockRemovalOutcomeEnum.Removed)
+                {
+                    // A Harbor that is no longer registered can never confirm anything, and its record would stay for good.
+                    if (!DockHostResolver.IsHarborDock(dock) || await _Database.Harbors.ReadAsync(dock.HarborId!, token).ConfigureAwait(false) != null)
+                        throw StillPending(dock, removal);
+                    _Logging.Warn(_Header + "purging the record of dock " + dockId + ": its Harbor " + dock.HarborId + " is no longer registered, so its worktree " + dock.WorktreePath + " may still be on that host");
+                }
 
-            Dock? dock = !String.IsNullOrEmpty(tenantId)
-                ? await _Database.Docks.ReadAsync(tenantId, dockId, token).ConfigureAwait(false)
-                : await _Database.Docks.ReadAsync(dockId, token).ConfigureAwait(false);
-            if (dock == null) throw new KeyNotFoundException("Dock not found: " + dockId);
-
-            await CleanupWorktreeAsync(dock, token).ConfigureAwait(false);
-
-            if (!String.IsNullOrEmpty(tenantId))
-                await _Database.Docks.DeleteAsync(tenantId, dockId, token).ConfigureAwait(false);
-            else
-                await _Database.Docks.DeleteAsync(dockId, token).ConfigureAwait(false);
-
-            _Logging.Info(_Header + "purged dock " + dockId + " (force)");
+                await DeleteRecordAsync(dock, tenantId, token).ConfigureAwait(false);
+                _Logging.Info(_Header + "purged dock " + dockId + " (force)");
+            }
+            finally
+            {
+                gate.Release();
+            }
         }
 
         #endregion
@@ -805,65 +710,302 @@ namespace Armada.Core.Services
             return false;
         }
 
-        private async Task CleanupWorktreeAsync(Dock dock, CancellationToken token)
+        private static SemaphoreSlim ReleaseLock(string dockId) => _ReleaseLocks.GetOrAdd(dockId, _ => new SemaphoreSlim(1, 1));
+
+        private static async Task<SemaphoreSlim> EnterReleaseAsync(string dockId, CancellationToken token)
+        {
+            SemaphoreSlim gate = ReleaseLock(dockId);
+            await gate.WaitAsync(token).ConfigureAwait(false);
+            return gate;
+        }
+
+        private async Task<Dock?> ReadDockAsync(string dockId, string? tenantId, CancellationToken token)
+        {
+            return !String.IsNullOrEmpty(tenantId)
+                ? await _Database.Docks.ReadAsync(tenantId, dockId, token).ConfigureAwait(false)
+                : await _Database.Docks.ReadAsync(dockId, token).ConfigureAwait(false);
+        }
+
+        // LastUpdateUtc is the time of the last attempt: nothing else writes a dock that is being released.
+        private bool IsRetryDue(Dock dock)
+        {
+            if (DockHostResolver.IsHarborDock(dock))
+            {
+                HarborConnectionManager? harbors = Hosts?.Harbors;
+                if (harbors == null || !harbors.IsConnected(dock.HarborId!)) return false;
+                if (harbors.GetLinkedSinceUtc(dock.HarborId!) > dock.LastUpdateUtc) return true;
+            }
+
+            TimeSpan wait = _ReclaimBackoff[Math.Clamp(dock.ReclaimAttempts - 1, 0, _ReclaimBackoff.Length - 1)];
+            return UtcNow() >= dock.LastUpdateUtc + wait;
+        }
+
+        // Null when the lease refuses the release. The timeout is set on a retry and null when a caller asks.
+        private async Task<DockRemovalResult?> TryReleaseAsync(Dock dock, string? forceReason, string caller, int? retryTimeoutMs, CancellationToken token)
+        {
+            bool pending = dock.State == DockStateEnum.Reclaiming;
+            string? reason = !String.IsNullOrWhiteSpace(forceReason) ? forceReason : pending ? dock.ReclaimReason : null;
+            DockLeaseState lease = await ReadLeaseAsync(dock, token).ConfigureAwait(false);
+
+            MissionSummary? running = retryTimeoutMs == null ? null : lease.Missions.FirstOrDefault(m => _RunningStatuses.Contains(m.Status));
+            if (running != null)
+                return await KeepPendingAsync(dock, new DockRemovalResult(DockRemovalOutcomeEnum.Refused, "mission " + running.Id + " (" + running.Status + ") still uses it"), token).ConfigureAwait(false);
+
+            // One lease check for every reclaim path: work that has not landed (or is waiting on review, a pull request,
+            // a landing retry or the merge queue) keeps its worktree unless the caller says explicitly why it may go.
+            if (lease.IsHeld && String.IsNullOrWhiteSpace(reason))
+            {
+                _Logging.Warn(_Header + "refusing to reclaim dock " + dock.Id + " for " + caller + ": " + lease.Describe()
+                    + "; its worktree " + dock.WorktreePath + " is kept");
+                if (pending) await WithdrawReleaseAsync(dock, token).ConfigureAwait(false);
+                await EmitReclaimEventAsync("dock.reclaim_refused", "Kept dock " + dock.Id + " (" + lease.Describe() + "); reclaim requested by " + caller,
+                    dock, lease, caller, null, true, token).ConfigureAwait(false);
+                return null;
+            }
+
+            DockRemovalResult removal = await RequestRemovalAsync(dock, reason, retryTimeoutMs, token).ConfigureAwait(false);
+            if (removal.Outcome != DockRemovalOutcomeEnum.Removed) return removal;
+
+            // Inactive from here on, so DataExpiryService can purge the record
+            TryDeleteDockStartCommitFile(dock.Id);
+            ClearRelease(dock);
+            dock.Active = false;
+            dock.CaptainId = null;
+            await _Database.Docks.UpdateAsync(dock, token).ConfigureAwait(false);
+            _ReleaseLocks.TryRemove(dock.Id, out SemaphoreSlim? _);
+            ArmadaMetrics.DocksReclaimed.Add(1);
+
+            MissionSummary? primary = lease.PrimaryMission;
+            string mission = primary != null ? " (mission " + primary.Id + " " + primary.Status + ")" : "";
+            _Logging.Info(_Header + "dock " + dock.Id + " reclaimed by " + caller + mission + (String.IsNullOrWhiteSpace(reason) ? "" : "; forced: " + reason));
+            await EmitReclaimEventAsync("dock.reclaimed", "Reclaimed dock " + dock.Id + " for " + caller + mission,
+                dock, lease, caller, reason, false, token).ConfigureAwait(false);
+            return removal;
+        }
+
+        // Stores the request before it asks the host: a process that ends in between, or a host that does not answer, leaves a
+        // dock that the sweep picks up again. Only the caller makes a removed dock inactive or deletes it.
+        private async Task<DockRemovalResult> RequestRemovalAsync(Dock dock, string? reason, int? retryTimeoutMs, CancellationToken token)
         {
             if (await HasOtherActivePathOwnerAsync(dock, token).ConfigureAwait(false))
             {
-                _Logging.Warn(_Header + "skipping physical cleanup of stale dock " + dock.Id + " because another active dock owns its worktree");
-                TryDeleteDockStartCommitFile(dock.Id);
-                return;
-            }
-            if (DockHostResolver.IsHarborDock(dock))
-            {
-                await RemoveHarborDockAsync(dock, token).ConfigureAwait(false);
-            }
-            else if (!String.IsNullOrEmpty(dock.WorktreePath))
-            {
-                try
-                {
-                    await _Git.RemoveWorktreeAsync(dock.WorktreePath, token).ConfigureAwait(false);
-                    _Logging.Debug(_Header + "removed worktree for dock " + dock.Id + " at " + dock.WorktreePath);
-                }
-                catch (Exception ex)
-                {
-                    _Logging.Warn(_Header + "error removing worktree for dock " + dock.Id + ": " + ex.ToString());
-                }
-
-                await ForceRemoveDirectoryAsync(dock.WorktreePath, token).ConfigureAwait(false);
+                _Logging.Warn(_Header + "retiring stale dock " + dock.Id + " without removing the worktree owned by another active dock");
+                return new DockRemovalResult(DockRemovalOutcomeEnum.Removed);
             }
 
-            TryDeleteDockStartCommitFile(dock.Id);
+            if (!dock.Active || dock.State != DockStateEnum.Reclaiming) ClearRelease(dock);
+            dock.Active = true;
+            dock.State = DockStateEnum.Reclaiming;
+            dock.CaptainId = null;
+            dock.ReclaimRequestedUtc ??= DateTime.UtcNow;
+            dock.ReclaimReason = String.IsNullOrWhiteSpace(reason) ? null : reason;
+            await _Database.Docks.UpdateAsync(dock, token).ConfigureAwait(false);
+
+            DockRemovalResult removal = DockHostResolver.IsHarborDock(dock)
+                ? await RemoveHarborDockAsync(dock, retryTimeoutMs, token).ConfigureAwait(false)
+                : await RemoveLocalDockAsync(dock, token).ConfigureAwait(false);
+            return removal.Outcome == DockRemovalOutcomeEnum.Removed ? removal : await KeepPendingAsync(dock, removal, token).ConfigureAwait(false);
         }
 
-        /// <summary>
-        /// Have the dock's Harbor remove its worktree. Best-effort: a Harbor that is offline or cannot remove it leaves
-        /// the folder behind (logged), and the dock is still released.
-        /// </summary>
-        private async Task RemoveHarborDockAsync(Dock dock, CancellationToken token)
+        private async Task<DockRemovalResult> KeepPendingAsync(Dock dock, DockRemovalResult removal, CancellationToken token)
         {
-            HarborConnectionManager? harbors = Hosts?.Harbors;
-            if (harbors == null)
+            dock.ReclaimAttempts++;
+            dock.ReclaimLastError = removal.Message;
+            await _Database.Docks.UpdateAsync(dock, token).ConfigureAwait(false);
+            _Logging.Warn(_Header + "dock " + dock.Id + " is not released yet, attempt " + dock.ReclaimAttempts + " (" + removal.Outcome + "): " + removal.Message
+                + "; its worktree " + dock.WorktreePath + " is tried again");
+            return removal;
+        }
+
+        private async Task WithdrawReleaseAsync(Dock dock, CancellationToken token)
+        {
+            ClearRelease(dock);
+            await _Database.Docks.UpdateAsync(dock, token).ConfigureAwait(false);
+        }
+
+        private static void ClearRelease(Dock dock)
+        {
+            dock.State = DockStateEnum.Available;
+            dock.ReclaimRequestedUtc = null;
+            dock.ReclaimReason = null;
+            dock.ReclaimAttempts = 0;
+            dock.ReclaimLastError = null;
+        }
+
+        private async Task DeleteRecordAsync(Dock dock, string? tenantId, CancellationToken token)
+        {
+            TryDeleteDockStartCommitFile(dock.Id);
+            if (!String.IsNullOrEmpty(tenantId)) await _Database.Docks.DeleteAsync(tenantId, dock.Id, token).ConfigureAwait(false);
+            else await _Database.Docks.DeleteAsync(dock.Id, token).ConfigureAwait(false);
+            _ReleaseLocks.TryRemove(dock.Id, out SemaphoreSlim? _);
+        }
+
+        private static DockReleasePendingException StillPending(Dock dock, DockRemovalResult removal)
+        {
+            return new DockReleasePendingException(dock.Id, "Dock " + dock.Id + " is not deleted yet, because its worktree " + dock.WorktreePath
+                + " is not confirmed removed: " + removal.Message + " Armada keeps trying to remove it. Delete the dock again when it is released.");
+        }
+
+        private async Task<DockRestoreResult> RestoreWorktreeCoreAsync(string dockId, string trigger, bool reactivate, CancellationToken token)
+        {
+            Dock? dock = await _Database.Docks.ReadAsync(dockId, token).ConfigureAwait(false);
+            if (dock == null) return DockRestoreResult.Failed(dockId, "dock " + dockId + " is not recorded");
+            bool releasing = dock.Active && dock.State == DockStateEnum.Reclaiming;
+            if (releasing && !reactivate) return DockRestoreResult.Failed(dockId, "dock " + dockId + " is being released");
+            if (!dock.Active && !reactivate) return DockRestoreResult.Failed(dockId, "dock " + dockId + " was reclaimed");
+            if (String.IsNullOrEmpty(dock.WorktreePath) || String.IsNullOrEmpty(dock.BranchName))
+                return DockRestoreResult.Failed(dockId, "dock " + dockId + " has no recorded worktree path or branch");
+
+            DockRestoreResult result = new DockRestoreResult
             {
-                _Logging.Warn(_Header + "dock " + dock.Id + " is on Harbor " + dock.HarborId + ", but Harbor delegation is not available; its worktree " + dock.WorktreePath + " stays on that Harbor");
-                return;
+                DockId = dock.Id,
+                HarborId = dock.HarborId,
+                WorktreePath = dock.WorktreePath,
+                BranchName = dock.BranchName,
+                Trigger = trigger
+            };
+
+            bool harborDock = DockHostResolver.IsHarborDock(dock);
+            IGitService git;
+            string? repository;
+            string baseBranch = "main";
+            Vessel? vessel = await _Database.Vessels.ReadAsync(dock.VesselId, token).ConfigureAwait(false);
+            if (vessel != null && !String.IsNullOrEmpty(vessel.DefaultBranch)) baseBranch = vessel.DefaultBranch;
+            if (harborDock)
+            {
+                if (Hosts == null)
+                {
+                    result.Reason = "dock " + dock.Id + " is on Harbor " + dock.HarborId + ", but Harbor delegation is not available";
+                    return result;
+                }
+                git = Hosts.ForDock(dock).Git;
+                repository = dock.RepositoryPath;
+            }
+            else
+            {
+                git = _Git;
+                repository = !String.IsNullOrEmpty(dock.RepositoryPath) ? dock.RepositoryPath : vessel?.LocalPath;
             }
 
-            string harbor = harbors.Describe(dock.HarborId!);
+            result.RepositoryPath = repository;
+            if (String.IsNullOrEmpty(repository))
+            {
+                result.Reason = "the repository for dock " + dock.Id + " is unknown";
+                return result;
+            }
+
             try
             {
-                Vessel? vessel = await _Database.Vessels.ReadAsync(dock.VesselId, token).ConfigureAwait(false);
-                Armada.Core.Harbor.HarborDockResult? result = await new HarborDockClient(harbors).ReclaimAsync(dock, vessel, token).ConfigureAwait(false);
-                if (result == null)
-                    _Logging.Warn(_Header + "Harbor " + harbor + " did not confirm removing dock " + dock.Id + " at " + dock.WorktreePath);
-                else if (!result.Success)
-                    _Logging.Warn(_Header + "Harbor " + harbor + " could not remove dock " + dock.Id + " at " + dock.WorktreePath + ": " + result.Message);
-                else
-                    _Logging.Info(_Header + "reclaimed dock " + dock.Id + " on Harbor " + harbor + " at " + dock.WorktreePath);
+                bool? exists = await WorktreeExistsAsync(dock, token).ConfigureAwait(false);
+                if (exists == true)
+                {
+                    if (releasing) await WithdrawReleaseAsync(dock, token).ConfigureAwait(false);
+                    result.Restored = true;
+                    result.HeadCommit = await git.GetHeadCommitHashAsync(dock.WorktreePath, token).ConfigureAwait(false);
+                    return result;
+                }
+
+                // Never let worktree creation invent a fresh branch from the base: the branch is the work.
+                if (!await git.BranchExistsAsync(repository, dock.BranchName, token).ConfigureAwait(false))
+                {
+                    result.Reason = "branch '" + dock.BranchName + "' is not in " + repository;
+                    return result;
+                }
+
+                // The vanished directory is usually still registered as a worktree; clear that before adding it again.
+                try { await git.PruneWorktreesAsync(repository, token).ConfigureAwait(false); }
+                catch (Exception pruneEx) when (pruneEx is not OperationCanceledException)
+                {
+                    _Logging.Debug(_Header + "could not prune worktrees in " + repository + " before restoring dock " + dock.Id + ": " + pruneEx.Message);
+                }
+
+                await git.CreateWorktreeAsync(repository, dock.WorktreePath, dock.BranchName, baseBranch, token).ConfigureAwait(false);
+                result.HeadCommit = await git.GetHeadCommitHashAsync(dock.WorktreePath, token).ConfigureAwait(false);
+                result.Restored = true;
             }
-            catch (InvalidOperationException ex)
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                _Logging.Warn(_Header + "could not remove dock " + dock.Id + " on Harbor " + harbor + " (" + ex.Message + "); its worktree " + dock.WorktreePath + " stays on that Harbor");
+                _Logging.Warn(_Header + "could not restore dock " + dock.Id + " at " + dock.WorktreePath + ": " + ex.Message);
+                result.Reason = ex.Message;
+                return result;
             }
+
+            if (releasing) await WithdrawReleaseAsync(dock, token).ConfigureAwait(false);
+            if (!dock.Active)
+            {
+                dock.Active = true;
+                dock.LastUpdateUtc = DateTime.UtcNow;
+                await _Database.Docks.UpdateAsync(dock, token).ConfigureAwait(false);
+            }
+
+            DockLeaseState lease = await ReadLeaseAsync(dock, token).ConfigureAwait(false);
+            _Logging.Warn(_Header + "restored missing worktree of dock " + dock.Id + " at " + dock.WorktreePath + " from branch " + dock.BranchName + " (" + trigger + ")");
+            try
+            {
+                ArmadaEvent evt = new ArmadaEvent("dock.repaired", "Recreated the missing worktree of dock " + dock.Id + " from branch " + dock.BranchName + " (" + trigger + ")");
+                evt.EntityType = "dock";
+                evt.EntityId = dock.Id;
+                evt.TenantId = dock.TenantId;
+                evt.UserId = dock.UserId;
+                evt.VesselId = dock.VesselId;
+                evt.MissionId = lease.PrimaryMission?.Id;
+                evt.Payload = JsonSerializer.Serialize(result);
+                await _Database.Events.CreateAsync(evt, token).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _Logging.Warn(_Header + "could not record dock.repaired for " + dock.Id + ": " + ex.Message);
+            }
+
+            return result;
+        }
+
+        private async Task<DockRemovalResult> RemoveHarborDockAsync(Dock dock, int? retryTimeoutMs, CancellationToken token)
+        {
+            HarborConnectionManager? harbors = Hosts?.Harbors;
+            if (harbors == null) return new DockRemovalResult(DockRemovalOutcomeEnum.NotConnected, "Harbor " + dock.HarborId + " is not connected: Harbor delegation is not available on this Admiral.");
+            Vessel? vessel = await _Database.Vessels.ReadAsync(dock.VesselId, token).ConfigureAwait(false);
+            HarborDockClient client = new HarborDockClient(harbors);
+            if (retryTimeoutMs.HasValue) client.ReclaimTimeoutMs = retryTimeoutMs.Value;
+            return await client.RemoveAsync(dock, vessel, token).ConfigureAwait(false);
+        }
+
+        private async Task<DockRemovalResult> RemoveLocalDockAsync(Dock dock, CancellationToken token)
+        {
+            if (String.IsNullOrEmpty(dock.WorktreePath)) return new DockRemovalResult(DockRemovalOutcomeEnum.Removed);
+            Vessel? vessel = await _Database.Vessels.ReadAsync(dock.VesselId, token).ConfigureAwait(false);
+            string? repository = vessel?.LocalPath;
+            string? error = null;
+            try
+            {
+                if (!String.IsNullOrEmpty(repository) && await _Git.IsWorktreeRegisteredAsync(repository, dock.WorktreePath, token).ConfigureAwait(false))
+                    await _Git.RemoveWorktreeAsync(dock.WorktreePath, token).ConfigureAwait(false);
+                else
+                    _Logging.Debug(_Header + "dock " + dock.Id + " worktree " + dock.WorktreePath + " is not registered -- removing directory directly");
+            }
+            catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
+            {
+                _Logging.Warn(_Header + "error removing worktree for dock " + dock.Id + ": " + ex.ToString());
+                error = ex.Message;
+            }
+
+            // Ensure the directory is actually removed -- on Windows, file handles
+            // from the just-exited agent process can linger and block deletion.
+            await ForceRemoveDirectoryAsync(dock.WorktreePath, token).ConfigureAwait(false);
+            if (Directory.Exists(dock.WorktreePath))
+                return new DockRemovalResult(DockRemovalOutcomeEnum.Failed, "the folder could not be removed (a file in it may still be open)" + (error == null ? "." : ": " + error));
+            if (error == null || String.IsNullOrEmpty(repository)) return new DockRemovalResult(DockRemovalOutcomeEnum.Removed);
+
+            // git failed but the folder is gone. Its registration still holds the branch until it is pruned.
+            try { await _Git.PruneWorktreesAsync(repository, token).ConfigureAwait(false); }
+            catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
+            {
+                _Logging.Debug(_Header + "could not prune worktrees in " + repository + ": " + ex.Message);
+            }
+
+            return await _Git.IsWorktreeRegisteredAsync(repository, dock.WorktreePath, token).ConfigureAwait(false)
+                ? new DockRemovalResult(DockRemovalOutcomeEnum.Failed, "git still has the worktree registered, which holds its branch: " + error)
+                : new DockRemovalResult(DockRemovalOutcomeEnum.Removed);
         }
 
         private async Task PersistDockStartCommitAsync(string dockId, string headCommit, CancellationToken token)

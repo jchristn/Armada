@@ -588,10 +588,11 @@ namespace Armada.Core.Services
 
         /// <summary>
         /// Reclaim docks that have been active for too long without an associated working captain.
-        /// This catches docks leaked by failed launches or agent crashes.
+        /// This catches docks leaked by failed launches or agent crashes. Docks whose release is pending are retried first.
         /// </summary>
         internal async Task ReclaimOrphanedDocksAsync(CancellationToken token)
         {
+            await RetryPendingReclaimsAsync(token).ConfigureAwait(false);
             try
             {
                 List<Dock> allDocks = await _Database.Docks.EnumerateAsync(token).ConfigureAwait(false);
@@ -600,7 +601,8 @@ namespace Armada.Core.Services
 
                 foreach (Dock dock in allDocks)
                 {
-                    if (!dock.Active) continue;
+                    // A dock that is already being released is retried with a backoff of its own.
+                    if (!dock.Active || dock.State == DockStateEnum.Reclaiming) continue;
 
                     // Skip recently created docks (may still be in the provisioning process)
                     if (dock.CreatedUtc > threshold) continue;
@@ -649,6 +651,20 @@ namespace Armada.Core.Services
             }
         }
 
+        private async Task RetryPendingReclaimsAsync(CancellationToken token)
+        {
+            try
+            {
+                // The branches of the released docks are free, and the dispatch of this same health pass comes later.
+                int released = await _Docks.RetryPendingReclaimsAsync(null, token).ConfigureAwait(false);
+                if (released > 0) _Logging.Info(_Header + "released " + released + " dock(s) that waited for their worktree to be removed");
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _Logging.Warn(_Header + "error retrying pending dock releases: " + ex.ToString());
+            }
+        }
+
         /// <summary>
         /// Ids of docks a mission still holds: Pending (re-dispatch), the waiting statuses (kept for a set time), Review (reviewer worktree), LandingFailed and
         /// WorkProduced (unlanded work for retry_landing), and Failed after exhausted stall recovery.
@@ -677,7 +693,7 @@ namespace Armada.Core.Services
 
         /// <summary>
         /// Reclaim the dock associated with a captain and/or mission.
-        /// Clears the mission DockId after a successful reclaim; captain records have no dock pointer.
+        /// Clears the mission DockId once the dock is released or its release is pending; captain records have no dock pointer.
         /// Handles gracefully if the dock or worktree is already gone.
         /// </summary>
         internal async Task ReclaimDockAsync(Captain captain, Mission? mission, CancellationToken token,
@@ -702,7 +718,7 @@ namespace Armada.Core.Services
             try
             {
                 reclaimed = await _Docks.ReclaimAsync(dockId, token: token, caller: caller).ConfigureAwait(false);
-                if (reclaimed) _Logging.Info(_Header + "reclaimed dock " + dockId + " for captain " + captain.Id);
+                if (reclaimed) _Logging.Info(_Header + "let go of dock " + dockId + " for captain " + captain.Id);
             }
             catch (Exception ex)
             {

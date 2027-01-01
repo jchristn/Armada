@@ -70,8 +70,9 @@ namespace Armada.Core.Services.Interfaces
         /// Reclaim a dock by removing the worktree. A dock is leased while a mission that references it is WorkProduced,
         /// Testing, Review, Verifying, PullRequestOpen or LandingFailed, or while a merge queue entry for such a mission is
         /// Queued or Testing; a leased dock is kept (the call is a no-op, logged and recorded as a dock.reclaim_refused
-        /// event) unless <paramref name="forceReason"/> says why it may go. Every reclaim is recorded as a dock.reclaimed
-        /// event naming the caller and the mission's status.
+        /// event) unless <paramref name="forceReason"/> says why it may go. Only a worktree that is confirmed removed makes the
+        /// dock inactive and is recorded as a dock.reclaimed event naming the caller and the mission's status. Otherwise the
+        /// dock stays active in state Reclaiming, without a captain, and <see cref="RetryPendingReclaimsAsync"/> tries again.
         /// </summary>
         /// <param name="dockId">Dock identifier.</param>
         /// <param name="tenantId">Optional tenant ID for tenant-scoped reads. Null for system/admin context.</param>
@@ -79,9 +80,20 @@ namespace Armada.Core.Services.Interfaces
         /// <param name="forceReason">Why a leased dock may be removed anyway (for example a pipeline handoff that moves the
         /// branch to the next stage), or null to respect the lease.</param>
         /// <param name="caller">Code path asking for the reclaim; defaults to the calling member.</param>
-        /// <returns>False when the reclaim was refused because the dock is leased; true otherwise.</returns>
+        /// <returns>False when the reclaim was refused because the dock is leased. True when the dock is released, or its
+        /// release is recorded and tried again: the caller must let go of the dock in both cases.</returns>
         /// <exception cref="ArgumentNullException">Thrown when dockId is null or empty.</exception>
         Task<bool> ReclaimAsync(string dockId, string? tenantId = null, CancellationToken token = default, string? forceReason = null, [CallerMemberName] string caller = "");
+
+        /// <summary>
+        /// Try again to remove the worktrees of docks in state Reclaiming. A dock is due 10 seconds, 30 seconds, 1, 2 and then
+        /// every 5 minutes after its last attempt, and at once when its Harbor has linked since. A Harbor that is not connected
+        /// is not asked.
+        /// </summary>
+        /// <param name="harborId">Only docks on this Harbor, or null for every dock.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Docks released.</returns>
+        Task<int> RetryPendingReclaimsAsync(string? harborId = null, CancellationToken token = default) => Task.FromResult(0);
 
         /// <summary>
         /// Whether a dock's worktree directory exists on the dock's host (the Admiral's disk, or its Harbor's).
@@ -129,20 +141,24 @@ namespace Armada.Core.Services.Interfaces
 
         /// <summary>
         /// Delete a dock by ID, cleaning up its worktree.
-        /// Blocked if an active mission is using the dock.
+        /// Blocked if an active mission is using the dock. The record stays, in state Reclaiming, until the worktree is
+        /// confirmed removed.
         /// </summary>
         /// <param name="dockId">Dock identifier.</param>
         /// <param name="tenantId">Optional tenant ID for tenant-scoped reads. Null for system/admin context.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>True if deleted, false if blocked by an active mission.</returns>
+        /// <exception cref="Armada.Core.Services.DockReleasePendingException">Thrown when the worktree is not confirmed removed.</exception>
         Task<bool> DeleteAsync(string dockId, string? tenantId = null, CancellationToken token = default);
 
         /// <summary>
-        /// Force purge a dock and its worktree, even if a mission references it.
+        /// Force purge a dock and its worktree, even if a mission references it. The record stays, in state Reclaiming, until
+        /// the worktree is confirmed removed, unless the dock's Harbor is no longer registered and so can never confirm it.
         /// </summary>
         /// <param name="dockId">Dock identifier.</param>
         /// <param name="tenantId">Optional tenant ID for tenant-scoped reads. Null for system/admin context.</param>
         /// <param name="token">Cancellation token.</param>
+        /// <exception cref="Armada.Core.Services.DockReleasePendingException">Thrown when the worktree is not confirmed removed.</exception>
         Task PurgeAsync(string dockId, string? tenantId = null, CancellationToken token = default);
     }
 }
