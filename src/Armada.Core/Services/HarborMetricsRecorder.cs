@@ -165,10 +165,12 @@ namespace Armada.Core.Services
             DateTime now = _Clock();
             try
             {
-                HarborJobRecord? record = await _Database.HarborJobs.ReadByJobIdAsync(jobId, token).ConfigureAwait(false);
-                if (record == null || record.StartedUtc.HasValue) return;
-                record.StartedUtc = now;
-                await _Database.HarborJobs.UpdateAsync(record, token).ConfigureAwait(false);
+                await JobRecords.ChangeAsync(jobId, record =>
+                {
+                    if (record.StartedUtc.HasValue) return false;
+                    record.StartedUtc = now;
+                    return true;
+                }, token).ConfigureAwait(false);
             }
             catch (Exception e) when (!(e is OperationCanceledException))
             {
@@ -349,10 +351,15 @@ namespace Armada.Core.Services
                     // Only jobs launched over an earlier link: a job launched on this link may not be in the Harbor's
                     // live set yet.
                     if (record.LaunchedUtc >= connectedUtc || live.Contains(record.JobId)) continue;
-                    record.EndedUtc = now;
-                    record.Outcome = HarborJobOutcomeEnum.Lost;
-                    await _Database.HarborJobs.UpdateAsync(record, token).ConfigureAwait(false);
-                    _Logging.Info(_Header + "harbor " + harborId + " reconnected without job " + record.JobId + "; recorded it as lost");
+                    bool lost = await JobRecords.ChangeAsync(record.JobId, current =>
+                    {
+                        // Its exit may have been stored since the open jobs were read.
+                        if (current.EndedUtc.HasValue) return false;
+                        current.EndedUtc = now;
+                        current.Outcome = HarborJobOutcomeEnum.Lost;
+                        return true;
+                    }, token).ConfigureAwait(false);
+                    if (lost) _Logging.Info(_Header + "harbor " + harborId + " reconnected without job " + record.JobId + "; recorded it as lost");
                 }
             }
             catch (Exception e) when (!(e is OperationCanceledException))

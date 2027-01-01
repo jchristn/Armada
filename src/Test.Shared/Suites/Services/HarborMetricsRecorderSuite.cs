@@ -598,6 +598,81 @@ namespace Test.Shared.Suites.Services
                 }));
             }
 
+            foreach (string overlapping in new[] { "stop", "lost", "launch_failed", "lost_at_reconnect", "started" })
+            {
+                string write = overlapping;
+                cases.Add(CaseAsync("exit_survives_an_overlapping_" + write + "_write", "A " + write.Replace('_', ' ') + " write that starts while the exit of the same job is being stored erases neither the end nor the exit code", TestTags.Reliability, async () =>
+                {
+                    using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                    ManualUtcClock clock = new ManualUtcClock(_Start);
+                    HarborMetricsRecorder recorder = new HarborMetricsRecorder(testDb.Driver, Quiet(), new HarborServerSettings(), clock.Now);
+                    await recorder.JobRecords.StoreLaunchAsync("hbr_overlap", null, Launch("job_overlap", HarborJobKindEnum.Mission, "ClaudeCode")).ConfigureAwait(false);
+                    clock.Advance(TimeSpan.FromSeconds(5));
+                    await recorder.OnLinkConnectedAsync("hbr_overlap").ConfigureAwait(false);
+
+                    Task exit;
+                    Task other;
+                    await using (HarborJobTableLock held = await HarborJobTableLock.StartAsync(testDb).ConfigureAwait(false))
+                    {
+                        exit = recorder.JobRecords.StoreExitAsync("hbr_overlap", null, new HarborExited { JobId = "job_overlap", ExitCode = 7 });
+                        await Task.Delay(300).ConfigureAwait(false);
+                        other = OverlappingWriteAsync(recorder, write, "hbr_overlap", "job_overlap");
+                        await Task.Delay(300).ConfigureAwait(false);
+                        AssertFalse(exit.IsCompleted, "the exit write waits for the lock");
+                        AssertFalse(other.IsCompleted, "the other write overlaps it");
+                    }
+
+                    await Task.WhenAll(exit, other).ConfigureAwait(false);
+                    await AssertExitKeptAsync(testDb.Driver, "job_overlap").ConfigureAwait(false);
+                }));
+            }
+
+            foreach (string racing in new[] { "stop", "lost" })
+            {
+                string write = racing;
+                cases.Add(CaseAsync("exit_survives_300_races_with_a_" + write + "_write", "In 300 pairs of an exit and a " + write + " write that start together, no end and no exit code is erased", TestTags.Reliability, async () =>
+                {
+                    using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                    HarborMetricsRecorder recorder = new HarborMetricsRecorder(testDb.Driver, Quiet(), new HarborServerSettings());
+                    List<string> jobs = Enumerable.Range(0, 300).Select(index => "job_race_" + index).ToList();
+                    ConcurrentQueue<string> erased = new ConcurrentQueue<string>();
+                    await Parallel.ForEachAsync(jobs, new ParallelOptions { MaxDegreeOfParallelism = 10 }, async (job, token) =>
+                    {
+                        await recorder.JobRecords.StoreLaunchAsync("hbr_race", null, Launch(job, HarborJobKindEnum.Mission, "ClaudeCode")).ConfigureAwait(false);
+                        await Task.WhenAll(
+                            Task.Run(() => OverlappingWriteAsync(recorder, write, "hbr_race", job)),
+                            Task.Run(() => recorder.JobRecords.StoreExitAsync("hbr_race", null, new HarborExited { JobId = job, ExitCode = 7 }))).ConfigureAwait(false);
+                        HarborJobRecord row = (await testDb.Driver.HarborJobs.ReadByJobIdAsync(job).ConfigureAwait(false))!;
+                        if (!row.EndedUtc.HasValue || row.ExitCode != 7 || (row.Outcome != HarborJobOutcomeEnum.Failed && row.Outcome != HarborJobOutcomeEnum.Stopped)) erased.Enqueue(job);
+                    }).ConfigureAwait(false);
+                    AssertEqual(0, erased.Count, "exits erased in 300 races");
+                }));
+            }
+
+            cases.Add(CaseAsync("exit_is_stored_after_a_given_up_stop_write", "An exit that arrives while a stop write given up at its deadline still runs waits for it and is then stored", TestTags.Reliability, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                HarborJobRecordService records = new HarborJobRecordService(testDb.Driver, Quiet()) { ExitDeadline = TimeSpan.FromMilliseconds(500) };
+                await records.StoreLaunchAsync("hbr_given_up", null, Launch("job_given_up", HarborJobKindEnum.Mission, "ClaudeCode")).ConfigureAwait(false);
+
+                Task exit;
+                await using (HarborJobTableLock held = await HarborJobTableLock.StartOutsideAsync(testDb).ConfigureAwait(false))
+                {
+                    await AssertThrowsAsync<TimeoutException>(() => records.StoreStopIntentAsync("job_given_up")).ConfigureAwait(false);
+                    Stopwatch elapsed = Stopwatch.StartNew();
+                    await records.RecordLostAsync("job_given_up").ConfigureAwait(false);
+                    AssertTrue(elapsed.Elapsed < TimeSpan.FromSeconds(3), "the best-effort lost write waited " + elapsed.Elapsed.TotalSeconds + "s for a deadline of 0.5s");
+                    records.ExitDeadline = TimeSpan.FromSeconds(10);
+                    exit = records.StoreExitAsync("hbr_given_up", null, new HarborExited { JobId = "job_given_up", ExitCode = 7 });
+                    await Task.Delay(300).ConfigureAwait(false);
+                    AssertFalse(exit.IsCompleted, "the exit is not reported as stored while the database is locked");
+                }
+
+                await exit.ConfigureAwait(false);
+                await AssertExitKeptAsync(testDb.Driver, "job_given_up").ConfigureAwait(false);
+                AssertEqual(HarborJobOutcomeEnum.Stopped, (await testDb.Driver.HarborJobs.ReadByJobIdAsync("job_given_up").ConfigureAwait(false))!.Outcome, "a lost write that was not stored keeps the stop noted in memory");
+            }));
+
             cases.Add(CaseAsync("cancelled_writes_are_not_timeouts", "A cancelled exit write reports the cancellation, and a launch cancelled before its row is stored sends nothing and proves it", TestTags.Negative, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
@@ -654,6 +729,27 @@ namespace Test.Shared.Suites.Services
         #endregion
 
         #region Private-Methods
+
+        private static async Task OverlappingWriteAsync(HarborMetricsRecorder recorder, string write, string harborId, string jobId)
+        {
+            switch (write)
+            {
+                case "stop": await recorder.JobRecords.StoreStopIntentAsync(jobId).ConfigureAwait(false); break;
+                case "lost": await recorder.JobRecords.RecordLostAsync(jobId).ConfigureAwait(false); break;
+                case "launch_failed": await recorder.JobRecords.RecordLaunchFailedAsync(jobId).ConfigureAwait(false); break;
+                case "lost_at_reconnect": await recorder.OnHeartbeatAsync(harborId, new HarborHeartbeat { LiveJobIds = new List<string>() }).ConfigureAwait(false); break;
+                case "started": await recorder.OnStartedAsync(jobId).ConfigureAwait(false); break;
+                default: throw new ArgumentOutOfRangeException(nameof(write), write, "unknown write");
+            }
+        }
+
+        private static async Task AssertExitKeptAsync(DatabaseDriver db, string jobId)
+        {
+            HarborJobRecord row = (await db.HarborJobs.ReadByJobIdAsync(jobId).ConfigureAwait(false))!;
+            AssertNotNull(row.EndedUtc, "the end was kept");
+            AssertEqual((int?)7, row.ExitCode, "the exit code was kept");
+            AssertTrue(row.Outcome == HarborJobOutcomeEnum.Failed || row.Outcome == HarborJobOutcomeEnum.Stopped, "got outcome " + row.Outcome);
+        }
 
         private static HarborLinkClient NewClient(HarborLinkStatistics statistics)
         {

@@ -14,7 +14,9 @@ namespace Armada.Core.Services
     /// Owns the durable row of each job delegated to a Harbor. The row is the proof that the Admiral owns the job, so the
     /// writes that prove something (the launch, the stop intent, and the exit) let their errors reach the caller: a launch
     /// whose row cannot be stored is not sent, and an exit whose end cannot be stored is not acknowledged. A refused launch
-    /// and a lost job are recorded best-effort: a later link settles a row they leave open. Thread safe.
+    /// and a lost job are recorded best-effort: a later link settles a row they leave open. An update writes the whole row, so
+    /// each change of a stored row reads and writes it as one step under the lock of its job; a change made elsewhere could
+    /// write a stale copy over a stored exit. Thread safe.
     /// </summary>
     public class HarborJobRecordService
     {
@@ -26,8 +28,9 @@ namespace Armada.Core.Services
         public const int ExitAttempts = 3;
 
         /// <summary>
-        /// How long all attempts to write one exit may take together, and how long a stop waits for its intent to be stored. Must
-        /// stay below the time after which a silent link counts as dead. Positive; default 10 seconds.
+        /// How long all attempts to write one exit may take together, and how long any other change of a stored row may take,
+        /// both with the wait for other changes of the same job. Must stay below the time after which a silent link counts as
+        /// dead. Positive; default 10 seconds.
         /// </summary>
         public TimeSpan ExitDeadline
         {
@@ -55,6 +58,7 @@ namespace Armada.Core.Services
         private readonly Func<DateTime> _Clock;
         private readonly ConcurrentDictionary<string, DateTime> _FirstOutput = new ConcurrentDictionary<string, DateTime>(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, bool> _StopRequested = new ConcurrentDictionary<string, bool>(StringComparer.Ordinal);
+        private readonly SemaphoreSlim[] _RowLocks = new SemaphoreSlim[64];
         private TimeSpan _ExitDeadline = TimeSpan.FromSeconds(10);
         private TimeSpan _ExitRetryDelay = TimeSpan.FromMilliseconds(250);
 
@@ -74,6 +78,7 @@ namespace Armada.Core.Services
             _Database = database ?? throw new ArgumentNullException(nameof(database));
             _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
             _Clock = clock ?? (() => DateTime.UtcNow);
+            for (int i = 0; i < _RowLocks.Length; i++) _RowLocks[i] = new SemaphoreSlim(1, 1);
         }
 
         #endregion
@@ -147,17 +152,48 @@ namespace Armada.Core.Services
         {
             if (String.IsNullOrWhiteSpace(jobId)) return;
             _StopRequested[jobId] = true;
+            await ChangeAsync(jobId, record =>
+            {
+                if (record.EndedUtc.HasValue) return false;
+                record.StopRequested = true;
+                return true;
+            }, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Change the stored row of a job in one step with respect to the other writes of this service, so that none of them
+        /// writes back a copy of the row read before another was stored. Does nothing for a job without a row.
+        /// </summary>
+        /// <param name="jobId">Job identifier.</param>
+        /// <param name="change">Changes the row just read and returns true, or returns false to leave it as it is.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>True when a changed row was stored.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the job identifier or the change is missing.</exception>
+        /// <exception cref="TimeoutException">Thrown when the change was not stored within <see cref="ExitDeadline"/>.</exception>
+        public async Task<bool> ChangeAsync(string jobId, Func<HarborJobRecord, bool> change, CancellationToken token = default)
+        {
+            if (String.IsNullOrWhiteSpace(jobId)) throw new ArgumentNullException(nameof(jobId));
+            if (change == null) throw new ArgumentNullException(nameof(change));
             using CancellationTokenSource deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
             deadline.CancelAfter(_ExitDeadline);
             CancellationToken limit = deadline.Token;
+            bool stored = false;
             try
             {
-                await RunWithinAsync(() => WriteStopIntentAsync(jobId, limit), limit).ConfigureAwait(false);
+                await RunLockedAsync(jobId, async () =>
+                {
+                    HarborJobRecord? record = await _Database.HarborJobs.ReadByJobIdAsync(jobId, limit).ConfigureAwait(false);
+                    if (record == null || !change(record)) return;
+                    await _Database.HarborJobs.UpdateAsync(record, limit).ConfigureAwait(false);
+                    stored = true;
+                }, limit).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (!token.IsCancellationRequested)
             {
-                throw new TimeoutException("The intent to stop job " + jobId + " could not be stored within " + _ExitDeadline.TotalSeconds + " seconds.");
+                throw new TimeoutException("The change to the row of job " + jobId + " could not be stored within " + _ExitDeadline.TotalSeconds + " seconds.");
             }
+
+            return stored;
         }
 
         /// <summary>
@@ -215,20 +251,26 @@ namespace Armada.Core.Services
 
         #region Private-Methods
 
-        // Runs a write on another thread and stops waiting for it when the token is cancelled. A provider may not watch its token
-        // while it waits for a lock, and SQLite blocks the thread that calls it while another process holds the file's write lock.
-        // A write given up this way sees the cancelled token at its next step, so it rolls back instead of committing late.
-        private static Task RunWithinAsync(Func<Task> write, CancellationToken token)
+        // Runs a read and write of a job's row under the lock of that job, on another thread, and stops waiting for it when the
+        // token is cancelled. A provider may not watch its token while it waits for a lock, and SQLite blocks the thread that
+        // calls it while another process holds the file's write lock. A write given up this way sees the cancelled token at its
+        // next step, so it rolls back instead of committing late. It releases the lock itself, when it has really ended: until
+        // then no other write of the job may read the row. Jobs share a fixed set of locks, and a write never takes a second.
+        private Task RunLockedAsync(string jobId, Func<Task> write, CancellationToken token)
         {
-            return Task.Run(write, token).WaitAsync(token);
-        }
-
-        private async Task WriteStopIntentAsync(string jobId, CancellationToken token)
-        {
-            HarborJobRecord? record = await _Database.HarborJobs.ReadByJobIdAsync(jobId, token).ConfigureAwait(false);
-            if (record == null || record.EndedUtc.HasValue) return;
-            record.StopRequested = true;
-            await _Database.HarborJobs.UpdateAsync(record, token).ConfigureAwait(false);
+            SemaphoreSlim rowLock = _RowLocks[(int)((uint)StringComparer.Ordinal.GetHashCode(jobId) % (uint)_RowLocks.Length)];
+            return Task.Run(async () =>
+            {
+                await rowLock.WaitAsync(token).ConfigureAwait(false);
+                try
+                {
+                    await write().ConfigureAwait(false);
+                }
+                finally
+                {
+                    rowLock.Release();
+                }
+            }, token).WaitAsync(token);
         }
 
         private async Task WriteExitWithTriesAsync(string harborId, string? tenantId, HarborExited exited, int attempts, CancellationToken token)
@@ -245,7 +287,7 @@ namespace Armada.Core.Services
             {
                 try
                 {
-                    await RunWithinAsync(() => WriteExitAsync(harborId, tenantId, exited, endedUtc, limit), limit).ConfigureAwait(false);
+                    await RunLockedAsync(exited.JobId, () => WriteExitAsync(harborId, tenantId, exited, endedUtc, limit), limit).ConfigureAwait(false);
                     _StopRequested.TryRemove(exited.JobId, out bool _);
                     _FirstOutput.TryRemove(exited.JobId, out DateTime _);
                     return;
@@ -309,16 +351,18 @@ namespace Armada.Core.Services
         {
             if (String.IsNullOrWhiteSpace(jobId)) return;
             DateTime now = _Clock();
-            _StopRequested.TryRemove(jobId, out bool _);
-            _FirstOutput.TryRemove(jobId, out DateTime _);
             try
             {
-                HarborJobRecord? record = await _Database.HarborJobs.ReadByJobIdAsync(jobId, token).ConfigureAwait(false);
-                if (record == null || record.EndedUtc.HasValue) return;
-                record.EndedUtc = now;
-                record.DurationMs = (long)(now - record.LaunchedUtc).TotalMilliseconds;
-                record.Outcome = outcome;
-                await _Database.HarborJobs.UpdateAsync(record, token).ConfigureAwait(false);
+                await ChangeAsync(jobId, record =>
+                {
+                    if (record.EndedUtc.HasValue) return false;
+                    record.EndedUtc = now;
+                    record.DurationMs = (long)(now - record.LaunchedUtc).TotalMilliseconds;
+                    record.Outcome = outcome;
+                    return true;
+                }, token).ConfigureAwait(false);
+                _StopRequested.TryRemove(jobId, out bool _);
+                _FirstOutput.TryRemove(jobId, out DateTime _);
             }
             catch (Exception e) when (!(e is OperationCanceledException))
             {
