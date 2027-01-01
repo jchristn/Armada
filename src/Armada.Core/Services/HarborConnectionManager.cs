@@ -17,8 +17,10 @@ namespace Armada.Core.Services
     /// (the Harbor stops the rest), and the Harbor replays the job messages it could not deliver, which are deduplicated
     /// by their outbox sequence. A job the Harbor no longer lists (in its handshake or a heartbeat) and whose exit does
     /// not arrive within <see cref="VanishedJobGrace"/> is reported to its listener as failed, so its mission is recovered
-    /// at once. A periodic sweep (<see cref="SweepAsync"/>) also drops links that have gone silent for about three
-    /// heartbeat intervals. The manager is deliberately independent of the web-server transport, so the WebSocket handler
+    /// at once. A launch is sent only after its job row is stored, and an exit is acknowledged only after its end is stored: on
+    /// a link that acknowledges job messages a refused write ends the link and the Harbor sends the exit again, on any other
+    /// link the exit is kept here and written again by the sweep. A periodic sweep (<see cref="SweepAsync"/>) also drops
+    /// links that have gone silent for about three heartbeat intervals. The manager is deliberately independent of the web-server transport, so the WebSocket handler
     /// simply feeds it typed messages and supplies a send channel.
     /// </summary>
     public class HarborConnectionManager
@@ -111,6 +113,8 @@ namespace Armada.Core.Services
         private readonly ConcurrentDictionary<string, byte> _StartedJobs = new ConcurrentDictionary<string, byte>(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, DateTime> _RestoredSince = new ConcurrentDictionary<string, DateTime>(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, DateTime> _VanishedSince = new ConcurrentDictionary<string, DateTime>(StringComparer.Ordinal);
+        private readonly ConcurrentDictionary<string, HarborUnstoredExit> _UnstoredExits = new ConcurrentDictionary<string, HarborUnstoredExit>(StringComparer.Ordinal);
+        private readonly ConcurrentDictionary<string, string> _UnconfirmedLinks = new ConcurrentDictionary<string, string>(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, HarborJobSequenceState> _JobSequences = new ConcurrentDictionary<string, HarborJobSequenceState>(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, DateTime> _UnlinkedUtc = new ConcurrentDictionary<string, DateTime>(StringComparer.Ordinal);
         private TaskCompletionSource<bool> _NextLink = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -300,6 +304,20 @@ namespace Armada.Core.Services
                 _JobSequences.TryRemove(handshake.HarborId, out HarborJobSequenceState? _);
             }
 
+            // The Harbor keeps a sent exit only when heartbeat answers confirm it. Without them the Admiral has the only copy.
+            string? unconfirmed = lastJobSequence == null ? "the Harbor does not number its job messages (an older version)"
+                : handshake.HeartbeatIntervalMs == 0 ? "the Harbor's heartbeats are off" : null;
+            if (unconfirmed == null)
+            {
+                _UnconfirmedLinks.TryRemove(handshake.HarborId, out string? _);
+            }
+            else
+            {
+                _UnconfirmedLinks[handshake.HarborId] = unconfirmed;
+                _Logging.Warn(_Header + "the link of harbor " + handshake.HarborId + " does not confirm results: " + unconfirmed
+                    + "; a result that cannot be stored is lost when the Admiral restarts before it is");
+            }
+
             // Jobs started over an earlier link that the Harbor no longer runs ended while the link was down; their exit
             // may still arrive from the Harbor's outbox, so they are settled after the grace (see SweepAsync).
             if (handshake.LiveJobIds != null) TrackReportedJobs(handshake.HarborId, handshake.LiveJobIds, now);
@@ -346,10 +364,11 @@ namespace Armada.Core.Services
         /// directly). A link not heard from for longer than its stale timeout (three heartbeat intervals, at least
         /// <see cref="MinimumStaleLinkTimeout"/>; links without heartbeats are never judged) is treated as closed: it is
         /// removed, its transport is closed, and waiting requests fail. A started job its Harbor stopped listing more than
-        /// <see cref="VanishedJobGrace"/> ago, and whose exit never arrived, is reported to its listener as failed.
+        /// <see cref="VanishedJobGrace"/> ago, and whose exit never arrived, is reported to its listener as failed. An exit that
+        /// could not be stored on a link that does not confirm results is written again, and then reported to its listener.
         /// </summary>
         /// <param name="token">Cancellation token.</param>
-        /// <returns>Number of links dropped plus jobs reported.</returns>
+        /// <returns>Number of links dropped plus jobs reported and kept exits stored.</returns>
         public async Task<int> SweepAsync(CancellationToken token = default)
         {
             DateTime now = _Clock();
@@ -365,6 +384,7 @@ namespace Armada.Core.Services
             }
 
             acted += await ReportVanishedJobsAsync(now, token).ConfigureAwait(false);
+            acted += await StoreKeptExitsAsync(token).ConfigureAwait(false);
             return acted;
         }
 
@@ -397,10 +417,20 @@ namespace Armada.Core.Services
             };
             if (referencedJob != null)
             {
-                bool ownsJob = !String.IsNullOrWhiteSpace(referencedJob)
-                    && (_JobOwners.TryGetValue(referencedJob, out string? owner)
-                        ? String.Equals(owner, harborId, StringComparison.Ordinal)
-                        : Metrics != null && await Metrics.IsJobOwnedByHarborAsync(harborId, referencedJob, token).ConfigureAwait(false));
+                bool ownsJob;
+                try
+                {
+                    ownsJob = !String.IsNullOrWhiteSpace(referencedJob)
+                        && (_JobOwners.TryGetValue(referencedJob, out string? owner)
+                            ? String.Equals(owner, harborId, StringComparison.Ordinal)
+                            : Metrics != null && await Metrics.JobRecords.IsOwnedByHarborAsync(harborId, referencedJob, token).ConfigureAwait(false));
+                }
+                catch (Exception e) when (message is HarborExited && !ConfirmsExit(harborId, message))
+                {
+                    KeepExit(harborId, (HarborExited)message, false, e);
+                    return;
+                }
+
                 if (!ownsJob)
                 {
                     // Deliberately discarded obsolete/unauthorized frames may drain from this sender's outbox.
@@ -449,7 +479,15 @@ namespace Armada.Core.Services
             // The sequence is acknowledged (through the next heartbeat's LastJobSequence) only after its handler finished.
             // A handler that throws leaves it unacknowledged and ends the link, so the Harbor replays it on reconnect
             // instead of dropping it from its outbox: an exit is never lost to a database fault.
-            await ApplyMessageAsync(harborId, message, token).ConfigureAwait(false);
+            if (message is HarborExited exited)
+            {
+                if (!await ApplyExitAsync(harborId, exited, token).ConfigureAwait(false)) return;
+            }
+            else
+            {
+                await ApplyMessageAsync(harborId, message, token).ConfigureAwait(false);
+            }
+
             if (message.OutboxSequence.HasValue) AcceptJobSequence(harborId, message.OutboxSequence.Value);
         }
 
@@ -960,13 +998,16 @@ namespace Armada.Core.Services
         /// <summary>
         /// Register a listener for a delegated job's lifecycle, then send the launch request to the Harbor.
         /// The listener receives started/output/exited as the Harbor reports them. Throws when the Harbor is
-        /// not connected.
+        /// not connected, and when the job's row cannot be stored: then nothing was sent, no job is tracked, and the failure is
+        /// marked as proof that no agent started (<see cref="LaunchEvidence"/>).
         /// </summary>
         /// <param name="harborId">Target Harbor identifier.</param>
         /// <param name="request">Launch request (its JobId keys the lifecycle).</param>
         /// <param name="listener">Listener for the job's lifecycle.</param>
         /// <param name="token">Cancellation token.</param>
         /// <exception cref="InvalidOperationException">Thrown when the Harbor is not connected.</exception>
+        /// <exception cref="HarborLaunchUnavailableException">Thrown when the job's row cannot be stored. A mission's first
+        /// launch then backs off; a recovery relaunch keeps its dock and waits, as for a Harbor that is away.</exception>
         public async Task LaunchAsync(string harborId, HarborLaunchRequest request, IHarborJobListener listener, CancellationToken token = default)
         {
             if (String.IsNullOrWhiteSpace(harborId)) throw new ArgumentNullException(nameof(harborId));
@@ -980,18 +1021,28 @@ namespace Armada.Core.Services
             _JobOwners[request.JobId] = harborId;
             HeldJobs?.OnLaunch(request);
 
-            // Record before sending, so a Harbor that starts the job at once finds the record.
-            if (Metrics != null) await Metrics.OnLaunchAsync(harborId, connection!.TenantId, request, token).ConfigureAwait(false);
+            // The row comes before the launch and is a condition for it: after a restart it is the only proof that the Admiral
+            // owns the job, and a Harbor that starts the job at once finds it.
+            bool sending = false;
             try
             {
+                if (Metrics != null) await Metrics.JobRecords.StoreLaunchAsync(harborId, connection!.TenantId, request, token).ConfigureAwait(false);
+                sending = true;
                 await connection!.SendAsync(request, token).ConfigureAwait(false);
             }
-            catch
+            catch (Exception e)
             {
                 _JobListeners.TryRemove(request.JobId, out IHarborJobListener? _);
                 ForgetJob(request.JobId);
-                if (Metrics != null) await Metrics.OnLaunchFailedAsync(request.JobId, CancellationToken.None).ConfigureAwait(false);
-                throw;
+                // Also after a refused row: a write that timed out may have been stored all the same.
+                if (Metrics != null) await Metrics.JobRecords.RecordLaunchFailedAsync(request.JobId, CancellationToken.None).ConfigureAwait(false);
+                if (sending) throw;
+                _Logging.Warn(_Header + "did not send job " + request.JobId + " to harbor " + harborId + ": its row could not be stored: " + e.Message);
+                Exception refused = e is OperationCanceledException ? e
+                    : new HarborLaunchUnavailableException(harborId, false, "The launch was not sent to Harbor " + Describe(harborId) + ": its job record could not be stored: " + e.Message);
+                LaunchEvidence.MarkNotStarted(refused);
+                if (ReferenceEquals(refused, e)) throw;
+                throw refused;
             }
         }
 
@@ -1020,7 +1071,8 @@ namespace Armada.Core.Services
         /// Stop a delegated job: the Admiral stops tracking it at once, and a connected Harbor is sent a stop request. When
         /// the Harbor is not connected the request cannot be delivered, but the job is not gone: a Harbor's jobs keep
         /// running through a link drop. The Harbor stops it when it reconnects, because the handshake acknowledgement no
-        /// longer lists it among the jobs the Admiral owns (<see cref="HarborHandshakeAck.OwnedJobIds"/>).
+        /// longer lists it among the jobs the Admiral owns (<see cref="HarborHandshakeAck.OwnedJobIds"/>). The stop is sent even
+        /// when the intent to stop cannot be stored: the job is no longer tracked, so nothing else would stop it.
         /// </summary>
         /// <param name="harborId">Target Harbor identifier.</param>
         /// <param name="jobId">Job identifier to stop.</param>
@@ -1032,7 +1084,15 @@ namespace Armada.Core.Services
             if (String.IsNullOrWhiteSpace(jobId)) throw new ArgumentNullException(nameof(jobId));
             _JobListeners.TryRemove(jobId, out IHarborJobListener? _);
             ForgetJob(jobId);
-            if (Metrics != null) await Metrics.OnStopRequestedAsync(jobId, token).ConfigureAwait(false);
+            try
+            {
+                if (Metrics != null) await Metrics.JobRecords.StoreStopIntentAsync(jobId, token).ConfigureAwait(false);
+            }
+            catch (Exception e) when (!(e is OperationCanceledException && token.IsCancellationRequested))
+            {
+                _Logging.Warn(_Header + "could not store the intent to stop job " + jobId + " on harbor " + harborId + "; sending the stop anyway: " + e.Message);
+            }
+
             if (!_Connections.TryGetValue(harborId, out HarborConnection? connection)) return;
             await connection!.SendAsync(new HarborKillRequest { JobId = jobId, GracefulTimeoutMs = gracefulTimeoutMs }, token).ConfigureAwait(false);
         }
@@ -1052,7 +1112,7 @@ namespace Armada.Core.Services
             deadline.CancelAfter(timeout);
             try
             {
-                if (Metrics != null) await Metrics.OnStopRequestedAsync(jobId, deadline.Token).ConfigureAwait(false);
+                if (Metrics != null) await Metrics.JobRecords.StoreStopIntentAsync(jobId, deadline.Token).ConfigureAwait(false);
                 if (!_Connections.TryGetValue(harborId, out HarborConnection? connection))
                     throw new InvalidOperationException("Cannot confirm stop: Harbor is disconnected. Reconnect the Harbor before recovery.");
                 await connection.SendAsync(new HarborKillRequest { JobId = jobId, GracefulTimeoutMs = 10000 }, deadline.Token).ConfigureAwait(false);
@@ -1627,7 +1687,7 @@ namespace Armada.Core.Services
 
             if (message is HarborOutput output)
             {
-                Metrics?.OnOutput(output.JobId);
+                Metrics?.JobRecords.NoteOutput(output.JobId);
                 if (_JobListeners.TryGetValue(output.JobId, out IHarborJobListener? outputListener))
                     outputListener.OnOutput(output.Stream, output.Data);
                 return;
@@ -1636,26 +1696,9 @@ namespace Armada.Core.Services
             if (message is HarborActivity activity)
             {
                 // Structured activity is output too: it counts toward the job's time to first output.
-                Metrics?.OnOutput(activity.JobId);
+                Metrics?.JobRecords.NoteOutput(activity.JobId);
                 if (activity.Activity != null && _JobListeners.TryGetValue(activity.JobId, out IHarborJobListener? activityListener))
                     activityListener.OnActivity(activity.Activity);
-                return;
-            }
-
-            if (message is HarborExited exited)
-            {
-                // RS-7.8: a discovered window is taken only from a Harbor that advertised context discovery.
-                if (exited.DiscoveredContextLength.HasValue && !(_Connections.TryGetValue(harborId, out HarborConnection? reporter) && reporter!.DiscoversContext))
-                {
-                    exited.DiscoveredContextLength = null;
-                    exited.DiscoveredContextSource = null;
-                }
-
-                if (Metrics != null) await Metrics.OnExitedAsync(exited, token).ConfigureAwait(false);
-                ForgetJob(exited.JobId);
-                if (_JobListeners.TryRemove(exited.JobId, out IHarborJobListener? exitListener))
-                    exitListener.OnExited(exited.ExitCode);
-                if (_PendingStops.TryRemove(exited.JobId, out TaskCompletionSource<bool>? stopped)) stopped.TrySetResult(true);
                 return;
             }
 
@@ -1667,7 +1710,7 @@ namespace Armada.Core.Services
                 // A job-scoped error ends the job (the Harbor could not launch it): tell its listener at once so the
                 // launch fails with the Harbor's reason instead of waiting out the start timeout.
                 if (!String.IsNullOrEmpty(error.JobId) && Metrics != null)
-                    await Metrics.OnLaunchFailedAsync(error.JobId!, token).ConfigureAwait(false);
+                    await Metrics.JobRecords.RecordLaunchFailedAsync(error.JobId!, token).ConfigureAwait(false);
                 if (!String.IsNullOrEmpty(error.JobId)) ForgetJob(error.JobId!);
                 if (!String.IsNullOrEmpty(error.JobId) && _JobListeners.TryRemove(error.JobId!, out IHarborJobListener? failedListener))
                     failedListener.OnFailed(String.IsNullOrEmpty(error.Message) ? "The Harbor could not run the job." : error.Message, error.Code);
@@ -1676,6 +1719,116 @@ namespace Armada.Core.Services
 
             // started/output/exited are consumed by the remote process executor's pending-job handlers.
             _Logging.Debug(_Header + "harbor " + harborId + " message " + message.GetType().Name);
+        }
+
+        // Store the end of a job, then forget it and tell its listener. False when the exit was kept for a later try.
+        private async Task<bool> ApplyExitAsync(string harborId, HarborExited exited, CancellationToken token)
+        {
+            DropUnsupportedContext(harborId, exited);
+
+            // The exit has arrived: from here on the job has not vanished, whether or not its end can be stored now. The next
+            // handshake starts that clock again for an exit the Harbor has to send again.
+            _VanishedSince.TryRemove(exited.JobId, out DateTime _);
+            if (Metrics != null)
+            {
+                _Connections.TryGetValue(harborId, out HarborConnection? connection);
+                try
+                {
+                    await Metrics.JobRecords.StoreExitAsync(harborId, connection?.TenantId, exited, token).ConfigureAwait(false);
+                }
+                catch (Exception e) when (!ConfirmsExit(harborId, exited))
+                {
+                    KeepExit(harborId, exited, true, e);
+                    return false;
+                }
+                catch (Exception e)
+                {
+                    _Logging.Warn(_Header + "could not store the exit of job " + exited.JobId + " of harbor " + harborId + "; not confirming it, so the Harbor sends it again: " + e.Message);
+                    throw;
+                }
+            }
+
+            _UnstoredExits.TryRemove(exited.JobId, out HarborUnstoredExit? _);
+            await CompleteExitAsync(exited, token).ConfigureAwait(false);
+            return true;
+        }
+
+        private async Task CompleteExitAsync(HarborExited exited, CancellationToken token)
+        {
+            ForgetJob(exited.JobId);
+            if (_JobListeners.TryRemove(exited.JobId, out IHarborJobListener? listener))
+                listener.OnExited(exited.ExitCode);
+            if (_PendingStops.TryRemove(exited.JobId, out TaskCompletionSource<bool>? stopped)) stopped.TrySetResult(true);
+            if (Metrics != null) await Metrics.OnExitedAsync(exited, token).ConfigureAwait(false);
+        }
+
+        // RS-7.8: a discovered window is taken only from a Harbor that advertised context discovery.
+        private void DropUnsupportedContext(string harborId, HarborExited exited)
+        {
+            if (!exited.DiscoveredContextLength.HasValue) return;
+            if (_Connections.TryGetValue(harborId, out HarborConnection? reporter) && reporter!.DiscoversContext) return;
+            exited.DiscoveredContextLength = null;
+            exited.DiscoveredContextSource = null;
+        }
+
+        // Whether the Harbor keeps this exit until it is confirmed, so an error here makes it send the exit again.
+        private bool ConfirmsExit(string harborId, HarborMessage message)
+        {
+            return message.OutboxSequence.HasValue && !_UnconfirmedLinks.ContainsKey(harborId);
+        }
+
+        private void KeepExit(string harborId, HarborExited exited, bool ownerChecked, Exception reason)
+        {
+            DropUnsupportedContext(harborId, exited);
+            _UnstoredExits[exited.JobId] = new HarborUnstoredExit(harborId, exited, ownerChecked);
+            string link = _UnconfirmedLinks.TryGetValue(harborId, out string? why) ? why : "the message has no sequence";
+            _Logging.Warn(_Header + "could not store the exit of job " + exited.JobId + " of harbor " + harborId + ", and the link does not confirm results (" + link
+                + "); keeping the exit in memory and writing it again until it is stored: " + reason.Message);
+            EnsureSweepLoop();
+        }
+
+        private async Task<int> StoreKeptExitsAsync(CancellationToken token)
+        {
+            int stored = 0;
+            foreach (KeyValuePair<string, HarborUnstoredExit> kept in _UnstoredExits)
+            {
+                HarborUnstoredExit exit = kept.Value;
+                try
+                {
+                    if (Metrics != null)
+                    {
+                        if (!exit.OwnerChecked && !await Metrics.JobRecords.IsOwnedByHarborAsync(exit.HarborId, kept.Key, token).ConfigureAwait(false))
+                        {
+                            _UnstoredExits.TryRemove(kept);
+                            _Logging.Warn(_Header + "ignored the exit of job " + kept.Key + " from Harbor " + exit.HarborId + " because it does not own the referenced job");
+                            continue;
+                        }
+
+                        _Connections.TryGetValue(exit.HarborId, out HarborConnection? connection);
+                        await Metrics.JobRecords.StoreExitOnceAsync(exit.HarborId, connection?.TenantId, exit.Exited, token).ConfigureAwait(false);
+                    }
+                }
+                catch (Exception e) when (!(e is OperationCanceledException && token.IsCancellationRequested))
+                {
+                    _Logging.Warn(_Header + "the exit of job " + kept.Key + " of harbor " + exit.HarborId + " still cannot be stored: " + e.Message);
+                    continue;
+                }
+
+                if (!_UnstoredExits.TryRemove(kept)) continue;
+                _Logging.Info(_Header + "stored the kept exit of job " + kept.Key + " of harbor " + exit.HarborId);
+                try
+                {
+                    await CompleteExitAsync(exit.Exited, token).ConfigureAwait(false);
+                }
+                catch (Exception e) when (!(e is OperationCanceledException && token.IsCancellationRequested))
+                {
+                    _Logging.Warn(_Header + "listener of job " + kept.Key + " failed on its exit: " + e.Message);
+                }
+
+                stored++;
+            }
+
+            return stored;
         }
 
         private bool IsReplayedJobSequence(string harborId, long sequence)
@@ -1721,6 +1874,8 @@ namespace Armada.Core.Services
                 // A job that has not reported its start may not be in the Harbor's live set yet; the launch's start timeout
                 // covers one that never starts.
                 if (!_StartedJobs.ContainsKey(owner.Key)) continue;
+                // Its exit is here and waits for the database: it ended, it did not vanish.
+                if (_UnstoredExits.ContainsKey(owner.Key)) continue;
                 if (live.Contains(owner.Key))
                 {
                     _VanishedSince.TryRemove(owner.Key, out DateTime _);
@@ -1735,7 +1890,7 @@ namespace Armada.Core.Services
             int reported = 0;
             foreach (KeyValuePair<string, DateTime> vanished in _VanishedSince)
             {
-                if (now - vanished.Value < _VanishedJobGrace) continue;
+                if (now - vanished.Value < _VanishedJobGrace || _UnstoredExits.ContainsKey(vanished.Key)) continue;
                 if (!_VanishedSince.TryRemove(new KeyValuePair<string, DateTime>(vanished.Key, vanished.Value))) continue;
 
                 string jobId = vanished.Key;
@@ -1745,7 +1900,7 @@ namespace Armada.Core.Services
 
                 _Logging.Warn(_Header + "harbor " + (harborId ?? "(unknown)") + " no longer runs job " + jobId
                     + " and its exit did not arrive within " + (int)_VanishedJobGrace.TotalSeconds + "s; reporting it as failed");
-                if (Metrics != null) await Metrics.OnJobLostAsync(jobId, token).ConfigureAwait(false);
+                if (Metrics != null) await Metrics.JobRecords.RecordLostAsync(jobId, token).ConfigureAwait(false);
                 try
                 {
                     listener!.OnFailed("Harbor " + Describe(harborId ?? String.Empty) + " no longer runs job " + jobId
@@ -1804,12 +1959,17 @@ namespace Armada.Core.Services
                 }
 
                 // The loop runs only while there is something to watch, and starts again with the next link.
-                if (_Connections.IsEmpty && _VanishedSince.IsEmpty)
+                if (IsIdle())
                 {
                     Interlocked.Exchange(ref _SweepRunning, 0);
-                    if ((_Connections.IsEmpty && _VanishedSince.IsEmpty) || Interlocked.CompareExchange(ref _SweepRunning, 1, 0) != 0) return;
+                    if (IsIdle() || Interlocked.CompareExchange(ref _SweepRunning, 1, 0) != 0) return;
                 }
             }
+        }
+
+        private bool IsIdle()
+        {
+            return _Connections.IsEmpty && _VanishedSince.IsEmpty && _UnstoredExits.IsEmpty;
         }
 
         private static List<Harbor> FilterCandidates(List<Harbor> all, string? tenantId, bool restrictToOwner, string? ownerUserId)

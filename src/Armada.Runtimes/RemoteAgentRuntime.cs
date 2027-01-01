@@ -169,6 +169,12 @@ namespace Armada.Runtimes
         public HarborLaunchDisplay? Display { get; set; } = null;
 
         /// <summary>
+        /// Job id of the next launch, or null to make one. A mission's launch uses the id stored with its launch intent, so a
+        /// restarted Admiral finds the row of exactly this launch. Used once: a second start of this instance makes its own.
+        /// </summary>
+        public string? LaunchJobId { get; set; } = null;
+
+        /// <summary>
         /// The Harbor this runtime launches on.
         /// </summary>
         public string HarborId => _HarborId;
@@ -277,7 +283,8 @@ namespace Armada.Runtimes
             if (login != null && login.Mode != RuntimeLoginModeEnum.HostDefault && !_Manager.Supports(_HarborId, HarborCapabilityFlags.RuntimeLogins))
                 throw new RuntimeLoginUnavailableException(_RuntimeType, login.Id, "Harbor " + _HarborId + " does not support runtime logins (capability '" + HarborCapabilityFlags.RuntimeLogins + "'). Update the Harbor to run captains bound to login " + login.Id + ".");
 
-            _JobId = Guid.NewGuid().ToString("N");
+            _JobId = String.IsNullOrWhiteSpace(LaunchJobId) ? Guid.NewGuid().ToString("N") : LaunchJobId;
+            LaunchJobId = null;
             _StartedTcs = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
             _FinalMessageFilePath = String.IsNullOrEmpty(finalMessageFilePath) ? null : finalMessageFilePath;
             Interlocked.Exchange(ref _Finished, 0);

@@ -153,7 +153,7 @@ namespace Test.Shared.Suites.Services
                 await manager.OnHandshakeAsync(Handshake("hbr_durable_owner"), null, null, NoopSend).ConfigureAwait(false);
                 await manager.OnHandshakeAsync(Handshake("hbr_durable_other"), null, null, NoopSend).ConfigureAwait(false);
                 // The row survives a server restart; no in-memory listener/owner has been restored yet.
-                await recorder.OnLaunchAsync("hbr_durable_owner", null, Launch("job_durable_owner", HarborJobKindEnum.Mission, "ClaudeCode")).ConfigureAwait(false);
+                await recorder.JobRecords.StoreLaunchAsync("hbr_durable_owner", null, Launch("job_durable_owner", HarborJobKindEnum.Mission, "ClaudeCode")).ConfigureAwait(false);
                 AssertEqual(0, manager.OwnedJobIds("hbr_durable_owner").Count);
                 await manager.OnMessageAsync("hbr_durable_other", new HarborStarted { JobId = "job_durable_owner", ProcessId = 111 }).ConfigureAwait(false);
                 await manager.OnMessageAsync("hbr_durable_other", new HarborOutput { JobId = "job_durable_owner", Stream = HarborOutputStreamEnum.Stdout, Data = "foreign" }).ConfigureAwait(false);
@@ -378,6 +378,100 @@ namespace Test.Shared.Suites.Services
 
                 List<HarborLinkEvent> events = await Events(testDb.Driver, "hbr_rtt").ConfigureAwait(false);
                 AssertEqual("Connected,Reconnecting,Connected,Reconnecting", String.Join(",", events.Select(e => e.EventType.ToString())), "one event per transition");
+            }));
+
+            cases.Add(CaseAsync("launch_row_failure_sends_nothing", "A launch whose job row the database refuses is not sent: nothing is tracked, and the failure proves that no agent started", TestTags.Reliability, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                HarborConnectionManager manager = CreateManager(testDb.Driver, new ManualUtcClock(_Start), out HarborMetricsRecorder _);
+                ConcurrentQueue<HarborMessage> sent = new ConcurrentQueue<HarborMessage>();
+                await manager.OnHandshakeAsync(Handshake("hbr_refuse"), null, null, (message, token) => { sent.Enqueue(message); return Task.CompletedTask; }).ConfigureAwait(false);
+
+                await using HarborJobTableFault fault = await HarborJobTableFault.StartAsync(testDb, "INSERT").ConfigureAwait(false);
+                Exception? refused = null;
+                try { await manager.LaunchAsync("hbr_refuse", Launch("job_refused", HarborJobKindEnum.Mission, "ClaudeCode"), new RecordingHarborJobListener()).ConfigureAwait(false); }
+                catch (Exception e) { refused = e; }
+                AssertEqual(0, sent.Count, "no launch message reached the Harbor");
+                AssertNotNull(refused, "the caller learns that the launch was not sent");
+                AssertTrue(LaunchEvidence.ProvesNotStarted(refused!), "nothing was sent, so nothing started");
+                AssertContains("harbor job refused", refused!.Message, "the reason is the database's");
+                AssertFalse(manager.IsJobTracked("job_refused"), "no listener stays");
+                AssertEqual(0, manager.OwnedJobIds("hbr_refuse").Count, "no owner stays");
+
+                await fault.LiftAsync().ConfigureAwait(false);
+                await manager.LaunchAsync("hbr_refuse", Launch("job_refused", HarborJobKindEnum.Mission, "ClaudeCode"), new RecordingHarborJobListener()).ConfigureAwait(false);
+                AssertEqual(1, sent.OfType<HarborLaunchRequest>().Count(), "one launch in all: the recorder does see a launch that is sent");
+                AssertNull((await testDb.Driver.HarborJobs.ReadByJobIdAsync("job_refused").ConfigureAwait(false))!.EndedUtc);
+            }));
+
+            cases.Add(CaseAsync("stop_is_sent_when_its_intent_cannot_be_stored", "A stop reaches the Harbor although the database refuses the intent, and the exit still counts as stopped", TestTags.Reliability, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                HarborConnectionManager manager = CreateManager(testDb.Driver, new ManualUtcClock(_Start), out HarborMetricsRecorder _);
+                ConcurrentQueue<HarborMessage> sent = new ConcurrentQueue<HarborMessage>();
+                await manager.OnHandshakeAsync(Handshake("hbr_stop"), null, null, (message, token) => { sent.Enqueue(message); return Task.CompletedTask; }).ConfigureAwait(false);
+                await manager.LaunchAsync("hbr_stop", Launch("job_stop", HarborJobKindEnum.Mission, "ClaudeCode"), new RecordingHarborJobListener()).ConfigureAwait(false);
+
+                await using HarborJobTableFault fault = await HarborJobTableFault.StartAsync(testDb, "UPDATE").ConfigureAwait(false);
+                await manager.KillJobAsync("hbr_stop", "job_stop", 1000).ConfigureAwait(false);
+                AssertEqual("job_stop", sent.OfType<HarborKillRequest>().Single().JobId, "the stop was sent once");
+
+                await fault.LiftAsync().ConfigureAwait(false);
+                await manager.OnMessageAsync("hbr_stop", new HarborExited { JobId = "job_stop", ExitCode = 137 }).ConfigureAwait(false);
+                HarborJobRecord row = (await testDb.Driver.HarborJobs.ReadByJobIdAsync("job_stop").ConfigureAwait(false))!;
+                AssertEqual(HarborJobOutcomeEnum.Stopped, row.Outcome, "the intent noted in memory was kept for the exit");
+            }));
+
+            cases.Add(CaseAsync("tracked_job_without_a_row_gets_one_at_its_exit", "The exit of a tracked job that has no row is stored with a new row", TestTags.Reliability, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                HarborConnectionManager manager = CreateManager(testDb.Driver, new ManualUtcClock(_Start), out HarborMetricsRecorder _);
+                await manager.OnHandshakeAsync(Handshake("hbr_rowless"), "ten_rowless", null, NoopSend).ConfigureAwait(false);
+                RecordingHarborJobListener listener = new RecordingHarborJobListener();
+                await manager.LaunchAsync("hbr_rowless", Launch("job_rowless", HarborJobKindEnum.Mission, "ClaudeCode"), listener).ConfigureAwait(false);
+                AssertEqual(1, await testDb.Driver.HarborJobs.DeleteByHarborAsync("hbr_rowless").ConfigureAwait(false));
+
+                await manager.OnMessageAsync("hbr_rowless", new HarborExited { JobId = "job_rowless", ExitCode = 4, DurationMs = 5000 }).ConfigureAwait(false);
+                HarborJobRecord? row = await testDb.Driver.HarborJobs.ReadByJobIdAsync("job_rowless").ConfigureAwait(false);
+                AssertNotNull(row, "a row was stored");
+                AssertEqual("hbr_rowless", row!.HarborId);
+                AssertEqual("ten_rowless", row.TenantId);
+                AssertEqual((int?)4, row.ExitCode);
+                AssertEqual(_Start, row.EndedUtc!.Value.ToUniversalTime());
+                AssertEqual(_Start.AddSeconds(-5), row.LaunchedUtc.ToUniversalTime());
+                AssertEqual((int?)4, listener.ExitCode);
+
+                await manager.OnMessageAsync("hbr_rowless", new HarborExited { JobId = "job_never_known", ExitCode = 0 }).ConfigureAwait(false);
+                AssertNull(await testDb.Driver.HarborJobs.ReadByJobIdAsync("job_never_known").ConfigureAwait(false), "a job that is neither tracked nor stored gets none");
+            }));
+
+            cases.Add(CaseAsync("exit_write_is_repeated_and_bounded", "An exit is written again after a refused try; the tries end at three, or at the deadline", TestTags.Reliability, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                HarborJobRecordService records = new HarborJobRecordService(testDb.Driver, Quiet()) { ExitRetryDelay = TimeSpan.FromSeconds(1) };
+                await records.StoreLaunchAsync("hbr_tries", null, Launch("job_tries", HarborJobKindEnum.Mission, "ClaudeCode")).ConfigureAwait(false);
+
+                await using (HarborJobTableFault brief = await HarborJobTableFault.StartAsync(testDb, "UPDATE").ConfigureAwait(false))
+                {
+                    Task store = records.StoreExitAsync("hbr_tries", null, new HarborExited { JobId = "job_tries", ExitCode = 0 });
+                    await Task.Delay(300).ConfigureAwait(false);
+                    AssertFalse(store.IsCompleted, "the first try was refused and another follows");
+                    await brief.LiftAsync().ConfigureAwait(false);
+                    await store.ConfigureAwait(false);
+                }
+
+                AssertEqual((int?)0, (await testDb.Driver.HarborJobs.ReadByJobIdAsync("job_tries").ConfigureAwait(false))!.ExitCode);
+
+                await using HarborJobTableFault lasting = await HarborJobTableFault.StartAsync(testDb, "UPDATE").ConfigureAwait(false);
+                records.ExitRetryDelay = TimeSpan.FromMilliseconds(1);
+                Exception? refused = null;
+                try { await records.StoreExitAsync("hbr_tries", null, new HarborExited { JobId = "job_tries", ExitCode = 9 }).ConfigureAwait(false); }
+                catch (Exception e) { refused = e; }
+                AssertContains("harbor job refused", refused?.Message ?? "", "the last error reaches the caller");
+
+                records.ExitRetryDelay = TimeSpan.FromMinutes(1);
+                records.ExitDeadline = TimeSpan.FromMilliseconds(500);
+                await AssertThrowsAsync<TimeoutException>(() => records.StoreExitAsync("hbr_tries", null, new HarborExited { JobId = "job_tries", ExitCode = 9 })).ConfigureAwait(false);
             }));
 
             return new TestSuiteDescriptor(SuiteId, "Harbor Metrics Recorder", cases);
