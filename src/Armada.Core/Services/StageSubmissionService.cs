@@ -11,7 +11,7 @@ namespace Armada.Core.Services
     using SyslogLogging;
 
     /// <summary>
-    /// Accepts submit tool calls and applies the latest submission to a completed stage (RELIABILITY_SIMPLICITY_PLAN.md
+    /// Accepts submit tool calls and applies the latest submission to a completed stage (archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md
     /// RS-6.2). A submission is checked synchronously; a valid one is stored on the mission attempt. At completion the latest
     /// submission of the attempt is appended to the stage output as a block, and every decision about the stage reads
     /// <see cref="StageSubmissionText.Effective"/>, so the submission wins over any marker the captain also wrote.

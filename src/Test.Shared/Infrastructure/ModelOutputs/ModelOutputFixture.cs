@@ -4,7 +4,7 @@ namespace Test.Shared.Infrastructure.ModelOutputs
 
     /// <summary>
     /// One canned stage output in a shape a model really produces, with the result Armada should reach for it
-    /// (RELIABILITY_SIMPLICITY_PLAN.md RS-1.2). <see cref="ModelOutputFixtures"/> holds the catalog.
+    /// (archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md RS-1.2). <see cref="ModelOutputFixtures"/> holds the catalog.
     /// </summary>
     public sealed class ModelOutputFixture
     {

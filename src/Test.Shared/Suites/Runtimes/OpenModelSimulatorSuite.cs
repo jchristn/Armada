@@ -20,7 +20,7 @@ namespace Test.Shared.Suites.Runtimes
     using static Test.Shared.Infrastructure.Asserts;
 
     /// <summary>
-    /// The open-model simulator (RELIABILITY_SIMPLICITY_PLAN.md RS-1.1): each scripted behavior is served in the wire
+    /// The open-model simulator (archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md RS-1.1): each scripted behavior is served in the wire
     /// format the real servers use, on Ollama and OpenAI-compatible routes, streamed and not; and the API runtime run
     /// against every behavior ends (with any exit code) instead of hanging. Later plan items add cases that assert the
     /// runtime recovers from each behavior.

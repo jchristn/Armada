@@ -10,7 +10,7 @@ namespace Armada.Server
     using Armada.Core.Services;
 
     /// <summary>
-    /// Caller-scoped pipeline reliability reads shared by REST and MCP (RELIABILITY_SIMPLICITY_PLAN.md RS-12.1): a
+    /// Caller-scoped pipeline reliability reads shared by REST and MCP (archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md RS-12.1): a
     /// mission's attempt history, the reliability summary per model and employee, and the uploaded acceptance gate
     /// reports. Missions follow the mission read rules (a global admin sees every tenant, a tenant admin the tenant, a
     /// user their own missions, a captain session its own voyage); the summary is tenant scoped like stage outcomes;

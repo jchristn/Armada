@@ -4,7 +4,7 @@ namespace Armada.Core.Database
     using Armada.Core.Enums;
 
     /// <summary>
-    /// Migration 138 (RELIABILITY_SIMPLICITY_PLAN.md RS-6.2): the stage_submissions table, which keeps the plans, verdicts and
+    /// Migration 138 (archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md RS-6.2): the stage_submissions table, which keeps the plans, verdicts and
     /// results captains submit through the submit tools, one row per accepted submission, keyed by mission and attempt.
     /// </summary>
     internal static class StageSubmissionTableSchema

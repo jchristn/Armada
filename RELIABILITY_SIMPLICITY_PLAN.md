@@ -2,9 +2,8 @@
 
 Status: plan only. Nothing here is built. Written against commit `6a7e7ad79` on 2027-01-01.
 
-This is not [archive/RELIABILITY_SIMPLICITY_PLAN.md](archive/RELIABILITY_SIMPLICITY_PLAN.md). That one is the finished plan
-of 1.5.0 and its items are called RS. When this plan is done, archive it under another name, for example
-`archive/RELIABILITY_SIMPLICITY_PLAN_2027.md`, so that it does not overwrite the old one.
+The finished plan of 1.5.0, whose items are called RS, is
+[archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md](archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md).
 
 Contents: 1 Summary. 2 Scope and limits. 3 Findings. 4 Work planned elsewhere. 5 Work items. 6 Order and dispatch.
 7 How to verify. 8 How we measure success. 9 Rejected ideas. 10 Open questions. 11 Open items of the 2.0.0 plan.
@@ -29,6 +28,10 @@ clients then suggest to land it. Landing was never its job.
 **The same thing is said in several places.** Status words exist in five tables that disagree. The command line sends most of its
 requests through a helper of its own, next to two client libraries, of which one is 92 percent unused.
 
+**Questions come all at once.** When the model asks up to four questions, every client shows all of them together. The operator
+requires the opposite: questions are presented **one by one, never all at once, and the same way on every surface**. That is
+decided. U6 says what happens today, and SU-8 to SU-15 change it.
+
 ### The first five things to do
 
 | Order | What | Size | Why first |
@@ -39,7 +42,8 @@ requests through a helper of its own, next to two client libraries, of which one
 | 4 | SR-1, close entries of work that recovered | S | The open list shows real failures again |
 | 5 | SR-2, one lasting count of provisioning failures | S | The limit of 8 works, also after a restart. Only after FX-02 |
 
-SR-3 to SR-5 are small, independent of these five, and can run beside them.
+SR-3 to SR-5 are small, independent of these five, and can run beside them. So can SU-8 to SU-15, the questions one by one. They are
+in phase 1 because the operator requires them. Of the five above only FX-02 shares files with them: the translation catalogs.
 
 ### What we decided not to do
 
@@ -50,6 +54,9 @@ plan (FX-16 owns it), and no removed or renamed settings. Section 9 gives the re
 
 The operator's limit: no broad product changes. Only simplifications, refinements and fixes. An item that needs a new screen, a
 new concept, a new service or a breaking API change is out.
+
+Questions one by one (SU-8 to SU-15) are inside this limit. They refine cards, a form, a prompt and a chat thread that exist. The
+question set, the REST API and the maximum of four questions stay, and no screen is added.
 
 Every item also obeys these rules:
 
@@ -227,6 +234,25 @@ certificates before the first command that does something.
   saw it because only `.github/workflows/full.yml` runs the check, and that is started by hand.
 - Reported: two draft objectives describe this fault (`obj_my9yrn2t_pZHenN4qwT5`, `obj_my9ye5tj_Uyq1wQgdr96`).
 
+**U6. Questions are shown all at once. Confirmed on every surface that shows them.**
+`ask_user` (`src/Armada.Server/Mcp/Tools/McpQuestionTools.cs`) takes 1 to 4 questions in one call. They become one
+`ConversationQuestionSet`, and the API takes one answer for each question in one request. No client has a current question: the
+table at the start of "Questions one by one" in section 5 has one row for each. What the table does not say:
+
+- **The desktop app has no question card.** `HarborNeedsYouMonitor` reads the inbox every 30 seconds. It counts the set as one item
+  in the tray menu and shows a desktop notification with the text of the first question. A click opens the conversation in the
+  browser, where the dashboard shows all questions. The link lacks `?question=`, so it does not lead to the card.
+- **In Slack and Teams the first reply ends the set.** `ChatOfficeHandler` passes the reply on as an ordinary message.
+  `AskTurnCoordinator.SendMessageAsync` then closes the set as Superseded, and the model has to read the answers out of one text. There
+  is no way to dismiss a set from the chat.
+- **The command line is halfway.** `QuestionPrompt.Write` prints the whole set, then `ReadAsync` asks for one answer at a time,
+  without a way back and without the question text beside the prompt.
+- **The inbox and push are right.** They show the first question and lead to the conversation. Nothing there lists the set.
+- **Text-only clients get all questions.** The stored text of the message (`ContentText`) is the whole set, made by
+  `ConversationQuestionText.Ask`. It is the record of what was asked, and the next turn needs it, so it stays.
+- **Questions in plain text have no rule.** `ExecutiveTurnBuilder.ConversationInstructions` and the template `executive.system` in
+  `PromptTemplateService.cs` say "write a numbered list" for a session without `ask_user`. Nothing says to ask one and wait.
+
 ## 4. Work planned elsewhere
 
 Do not write this work down again under an SR number.
@@ -257,7 +283,7 @@ the very thing that `CLAUDE.md` forbids.
 Sizes: S is a few files, M is one subsystem, L crosses projects. There is no L: split an item that grows to one. Tests are in
 `src/Test.Shared/Suites` unless a path is given.
 
-### Phase 1. Stop false failures
+### Phase 1. Stop false failures, and ask one question at a time
 
 - [ ] **SR-1** Close the entries of work that recovered.
   - Problem: R5.
@@ -320,6 +346,137 @@ Sizes: S is a few files, M is one subsystem, L crosses projects. There is no L: 
   - Test: one case for each of the 16 statuses: no unfinished one without a next step. `Client/ClientOpenWorkCliSuite.cs` stays
     green.
   - Size M. Risk low. Depends on SR-3 for the rule.
+
+#### Questions one by one
+
+This is a requirement of the operator, not an option. The design is the same everywhere:
+
+- The client shows the current question only, and its position: "Question 2 of 4". A set of one question shows no position.
+- **Next** works once the current question has an answer. **Back** returns to the question before and keeps every answer. On the last
+  question, Next is **Send the answer**. **Dismiss** is there on every question.
+- The answers are sent once, together, at the end, through the same request as today. The first complete answer wins.
+- The position is kept in the same place and for the same time as the answers that are filled in. Where those are lost, the set starts
+  at question 1.
+- The focus moves to the new question, and a screen reader says the position and the question.
+- A set that is answered or closed may show all its questions. It is a record then.
+- A message written in Armada instead of an answer closes the set, as today.
+
+| Surface | Today | Planned | Files | Test | Item |
+|---|---|---|---|---|---|
+| Web dashboard | All questions in one form. Answers kept in `sessionStorage`, through a reload | One question, Back, Next | `components/ask/AskQuestionCard.tsx` | `components/ask/AskQuestionCard.test.tsx` | SU-9 |
+| Mobile | The same form. Answers kept in memory while the app runs | The same steps | `components/ask/QuestionCard.tsx` | `__tests__/questions.test.tsx`, `questionsFailures.test.tsx` | SU-10 |
+| VS Code | The same form. Answers kept in the state of the webview, through a reload | The same steps | `surfaces/ask/askView.ts`, `questionAnswers.ts`, `chatWords.ts` | `test/unit/questions.test.ts` | SU-11 |
+| TUI | The open card lists all questions. Enter opens a form with all of them. Esc loses what was filled in | The card shows the current question, the form holds one | `Screens/Ask/AskQuestionCard.cs`, `AskQuestionDialog.cs` | `Tui/TuiAskQuestionsSuite.cs` | SU-12 |
+| CLI | Prints the whole set, then asks for one answer at a time. Nothing is kept | Prints one question, asks, goes on; `/back` | `Commands/QuestionPrompt.cs`, `SayCommandBase.cs` | `Client/ClientQuestionsCliSuite.cs` | SU-12 |
+| Slack | One post with all questions. The first reply closes the set | One post for each question, the next after each reply | `Chat/ChatAnswers.cs`, `ChatOfficeHandler.cs` | `Services/ChatOfficeSuite.cs` | SU-13 |
+| Teams | The same code as Slack | The same | The same | The same suite, run as Teams | SU-13 |
+| Desktop (Armada.Harbor) | No card: count, notification, then the browser | Opens the dashboard at the card, which shows one question | `src/Armada.Client/HarborNeedsYouMonitor.cs` | `Client/ClientHarborNeedsYouSuite.cs` | SU-14 |
+| Plain text from the model | A numbered list, no rule for several questions | One question, then the turn ends | `ExecutiveTurnBuilder.cs`, `PromptTemplateService.cs` | `Services/PromptTemplateServiceSuite.cs` | SU-15 |
+
+Inbox and push need no change. Every surface passes the cases Q1 to Q6 of section 7.
+
+- [ ] **SU-8** Write the step rules once in TypeScript and once in C#.
+  - Problem: U6. Without this, every client would invent its own steps.
+  - Change: functions without a user interface for: start, can go on, next, back, is last, and the position to restore. They take the
+    set, the answers filled in and the step. In TypeScript they go into `conversationQuestions.ts`, which mobile and VS Code already
+    import as `@dashboard/lib/conversationQuestions`. In C# they are a new class `ConversationQuestionSteps` beside
+    `ConversationQuestionRules`, for TUI, CLI and chat. Whether one answer fits stays with `ConversationQuestionRules`. Kept answers
+    in the old form (a list without a step) still load, at question 1.
+  - Add the new text "Question {{number}} of {{total}}" with its translations here, so that the clients do not share the catalogs later.
+    "Next" and "Back" are there already.
+  - Files: `src/Armada.Dashboard/src/lib/conversationQuestions.ts`, `ConversationQuestionSteps.cs` (new, in `Services/Ask`),
+    `src/Armada.Core/Resources/i18n`.
+  - Test: `conversationQuestions.test.ts` and `Services/ConversationQuestionsSuite.cs` run the same table of steps, with the same case
+    names.
+  - Size S. Risk low. Depends on nothing.
+
+- [ ] **SU-9** One question at a time on the dashboard.
+  - Problem: U6.
+  - Change: `QuestionForm` draws the current `QuestionField` and the position. Next and Send share one button place. The step goes into
+    the `sessionStorage` entry that holds the answers. After Next or Back the focus goes to the new question, whose name includes the
+    position. The line "{{done}} of {{total}} questions answered" goes away.
+  - Files: `src/Armada.Dashboard/src/components/ask/AskQuestionCard.tsx` and its `.css`, `docs/EXECUTIVES.md`.
+  - Test: `AskQuestionCard.test.tsx` runs Q1 to Q6 and checks the focus. `AskArmadaQuestions.test.tsx` stays green.
+  - Size S. Risk low. Depends on SU-8.
+
+- [ ] **SU-10** One question at a time on the phone.
+  - Problem: U6.
+  - Change: the same in `QuestionCard.tsx`. The step joins the answers in `keptDrafts`, so it survives scrolling and leaving the
+    screen. It does not survive a restart of the app, and neither do the answers. `focusElement` moves the screen reader to the new
+    question. The list keeps the card in view when its height changes.
+  - Files: `src/Armada.Mobile/src/components/ask/QuestionCard.tsx`, `docs/EXECUTIVES.md`.
+  - Test: `questions.test.tsx` runs Q1 to Q6, `questionsFailures.test.tsx` the failed request on the last question.
+  - Size S. Risk low. Depends on SU-8.
+
+- [ ] **SU-11** One question at a time in VS Code.
+  - Problem: U6.
+  - Change: the script of the webview is text inside `askView.ts` and cannot import the rules. So Next and Back go to the extension as
+    Send does today. `questionAnswers.ts` asks the rules of SU-8 and returns the current step. The page shows that field set and hides
+    the others, and keeps the step with the answers in the webview state.
+  - Files: `askView.ts`, `questionAnswers.ts` and `chatWords.ts` in `src/Armada.VSCode/src/surfaces/ask`, `docs/EXECUTIVES.md`.
+  - Test: `src/Armada.VSCode/test/unit/questions.test.ts` runs Q1 to Q6, with a new page over the kept state for Q6.
+  - Size S. Risk low: a hidden field must not be read aloud or reached with Tab. Depends on SU-8.
+
+- [ ] **SU-12** One question at a time in the TUI and the CLI.
+  - Problem: U6.
+  - Change, TUI: while the set is open, the card shows the current question and the position. The form holds that question only. Its
+    button is Next, then Send, and a Back button stands beside it. Answers and step are kept in `AskController` for the session, as
+    the message drafts are, so Esc no longer loses them. They do not survive a restart.
+  - Change, CLI: `ReadAsync` prints the current question with its options, then asks. `/back` returns to the question before and shows
+    its answer; an empty line keeps it. `/dismiss`, `/cancel` and the last `send` stay. A command that is cut off starts at question 1.
+  - Limit: with redirected input or `--json` nobody is being asked. The whole set is printed for a script, as today, because
+    `armada question answer` sends all answers in one command. The prompts of the CLI are in English only today, and stay so.
+  - Files: `AskQuestionCard.cs`, `AskQuestionDialog.cs` and `Ask/AskController.cs` in `src/Armada.Tui`, `Screens/Kit/FormModal.cs`
+    for the Back button, `src/Armada.Helm/Commands/QuestionPrompt.cs`, `SayCommandBase.cs`, `docs/EXECUTIVES.md`.
+  - Test: `Tui/TuiAskQuestionsSuite.cs` and `Client/ClientQuestionsCliSuite.cs` run Q1 to Q6.
+  - Size M. Risk low: `FormModal` has many users, so Back is off unless a form asks for it. Depends on SU-8.
+
+- [ ] **SU-13** One question at a time in Slack and Teams.
+  - Problem: U6.
+  - Change: `ChatAnswers` posts question 1 only. `ChatOfficeHandler` looks for an open set whose question was posted in the thread,
+    before it passes a reply on. If there is one, the reply answers the current question: a valid option number, or several with
+    commas where several count, is a choice, and anything else is the person's own words. Then the next question is posted. The last
+    reply goes with the kept answers through `QuestionAnswerService.AnswerAsync`, so the set ends as Answered and one turn starts.
+    `back` and `dismiss`, alone in a reply, do what they say. The line below each question names them.
+  - What is stored: the answers so far, in `answers_json` of the open `conversation_question_sets` row. The column exists and is empty
+    until the set closes, so no migration is needed. The current question is the number of kept answers plus one. The API still shows
+    `Answers` empty while a set is open, and a set that closes another way drops them.
+  - After a restart: nothing that was kept is lost. A reply that was being handled when the Admiral stopped is found by
+    `ChatIntake.RecoverAsync`. It posts the current question again, in place of today's general note. If that reply was kept, this is
+    the next question; if not, the same one.
+  - Closed or answered elsewhere: the thread gets one line that says so. Otherwise a late "2" would reach the model without its question.
+    A message written in Armada still closes the set, and its note to the model (`SupersededNote`) then holds the answers given so far.
+  - Files: `ChatAnswers.cs`, `ChatIntake.cs`, `ConversationQuestionText.cs` (a text for one question), the question methods in
+    `src/Armada.Core/Database`, `src/Armada.Server/ChatOfficeHandler.cs`, `ChatWiring.cs`, `EscalationWiring.cs` (who hears that a
+    set closed), `docs/CHAT.md`.
+  - Test: `Services/ChatOfficeSuite.cs` runs Q1 to Q6 as Slack and as Teams; `ChatRig` opens Slack connections only today. Q6 is a new service over the same database, once before and
+    once after the answer was kept. `Database` cases for the kept answers on both providers.
+  - Size M. Risk medium: a reply that is no answer ("why do you ask?") becomes the person's words for that question, and the model reads
+    it only at the end. Two quick replies answer two questions; `back` corrects that. Chat texts are in English only, as all posts of
+    Armada are today. Depends on SU-8.
+
+- [ ] **SU-14** The desktop app opens the questions at their card.
+  - Problem: U6, first bullet.
+  - Change: `HarborNeedsYouMonitor.HrefOf` adds `?question=` and the set id for a question, as `inboxItemHref` does in TypeScript. The
+    tray item and the notification then lead to the card, and the dashboard shows one question at a time. Harbor gets no card of its
+    own: it has no conversation view, and that would be a new screen.
+  - Files: `src/Armada.Client/HarborNeedsYouMonitor.cs`, `docs/HARBOR.md`.
+  - Test: `Client/ClientHarborNeedsYouSuite.cs`: the link of a question names its set, other links do not change. Q1 to Q6 are those of
+    SU-9.
+  - Size S. Risk low. Depends on nothing; the questions come one by one once SU-9 is in.
+
+- [ ] **SU-15** Tell the model to ask one question in plain text, then wait.
+  - Problem: U6, last bullet.
+  - Change: for a session without `ask_user`, `ConversationInstructions` and `executive.system` say: ask one question, with its
+    options as a numbered list, then end your turn, and ask the next one after the answer. With `ask_user`, all questions that are
+    needed still go into one call. The result text of the tool says that the person sees them one at a time.
+  - Templates that a user edited are kept. The old default joins the list in `UpgradeBuiltInAskSystemAsync`, so only an untouched
+    template is replaced. `ConversationInstructions` is added to every turn, so the rule also reaches people with an edited template.
+  - Files: `src/Armada.Server/Ask/ExecutiveTurnBuilder.cs`, `src/Armada.Core/Services/PromptTemplateService.cs`,
+    `src/Armada.Server/Mcp/Tools/McpQuestionTools.cs`.
+  - Test: `Services/PromptTemplateServiceSuite.cs`: an untouched template is upgraded, an edited one is not. The case for the
+    instructions in `Services/ConversationQuestionsSuite.cs` checks both texts.
+  - Size S. Risk low: a prompt is a request, and a model can still write two questions. Depends on nothing.
 
 ### Phase 2. Say it once
 
@@ -450,6 +607,7 @@ Each phase can ship alone. Nothing in phase 2 or 3 is needed for phase 1.
 | 1a | FX-01, SR-1, SR-3, SR-4; part 1 of the proposal | FX-02, which is also part 5 of the proposal |
 | 1b | The held-branch rule of FX-08, SR-5 | SR-2, after FX-02 |
 | 1c | SU-1 | |
+| 1d | SU-8, SU-14. Can run beside 1a | SU-9 to SU-13 and SU-15, side by side |
 | 2a | SU-2, SU-4, SU-6, SU-7 | SU-3, SU-5 |
 | 3 | SC-1, SC-4, SC-5, SC-6 | SC-2, then SC-3 group by group |
 
@@ -465,7 +623,10 @@ Each phase can ship alone. Nothing in phase 2 or 3 is needed for phase 1.
 | `docs/RECOVERY.md` | SR-3, SU-4, FX-08 |
 | `MissionLandingHandler.cs` | SR-5, FX-21 |
 | `BaseCommand.cs` | SC-2, SC-3 |
-| Translation catalogs | SU-2, SU-3, SU-5, FX-02 |
+| Translation catalogs | SU-2, SU-3, SU-5, SU-8, FX-02 |
+| `docs/EXECUTIVES.md` | SU-9 to SU-12. They may run side by side: the last of SU-9, SU-10 and SU-11 to land changes the common list, SU-12 its own paragraphs |
+| `ConversationQuestionsSuite.cs` | SU-8, SU-15 |
+| `src/Armada.Server/Ask/AskTurnCoordinator.cs` | SR-5, and SU-13 if the note of a closed set is built there |
 | `CHANGELOG.md` | All that a user can see |
 | `docs/API_SURFACE_2.0.md` and its JSON, `sdk/python` | SU-1, and every FX item with a route or tool |
 
@@ -485,6 +646,21 @@ For phase 1 as a whole, one run that imitates R1:
 4. Take the Harbor offline during the reclaim, and bring it back. Expect the next stage to start by itself.
 5. Cancel the last stage. Expect one event and a next step that does not say "land".
 
+**Questions one by one.** Every surface passes the same cases, with the same names in every suite:
+
+| Case | What happens | Expected |
+|---|---|---|
+| Q1 | One question | It is shown without a position. One answer sends it |
+| Q2 | Four questions, one of each kind | One at a time, "Question 2 of 4" and so on. Next waits for an answer. One request at the end, with four answers |
+| Q3 | Back from question 3, change answer 2, go on | Every other answer is still there, and the changed one is sent |
+| Q4 | Dismiss on question 2 | The set is Dismissed, no answer is sent and no turn starts |
+| Q5 | The set is answered or closed elsewhere on question 2 | The person is told, nothing of theirs is sent, and the surface shows or names the outcome |
+| Q6 | Reload or restart on question 3 | Where answers are kept: question 3, with the answers. Elsewhere: question 1, and the set is still open |
+
+Q6 keeps the answers on the dashboard, in VS Code, in Slack and in Teams. The phone and the TUI keep them when the person leaves the
+screen and comes back, but not through a restart of the app. The CLI starts again. The desktop app is tested through the dashboard.
+Then one person answers the same four questions on two surfaces, once with a screen reader, and says at each step where they are.
+
 A text is verified by someone who did not write it. Give them the status and ask what they would do next.
 
 ## 8. How we measure success
@@ -500,6 +676,7 @@ commit and the date here.
 | Unfinished missions without a next step | Not measured. Reported: 6 in one voyage | 0 |
 | Statuses without a description | 4 of 16 | 0 |
 | .NET ways to call the server | 3 | 2 after SC-2, 1 when SC-3 is done |
+| Surfaces that show an open set one question at a time | 0 of 8 (dashboard, mobile, VS Code, TUI, CLI, desktop, Slack, Teams) | 8 of 8, and Q1 to Q6 green on each |
 | Lines removed | | About 1,600 by SC-1 and 1,775 in all with SC-2; about 100 by SC-4 |
 | Empty catch blocks that hide a failure | The blocks listed in SR-4 and SR-5 | 0 of those. The total is not a goal |
 
@@ -516,6 +693,9 @@ Count entries of a fingerprint for each mission that *started* in the period. Ot
 | Landing or closing a resting stage automatically | It may be work that nobody reviewed. A person decides |
 | Raising `MaxIdenticalProvisionFailures`, or retrying faster | Hides R1 |
 | `git worktree add --force` for a held branch | Two agents would write one branch |
+| Only one question for each `ask_user` call | Each question would cost a model turn: more waiting for the person and more allowance used. The client can show one at a time without it |
+| A setting to show all questions at once | One way on every surface is the requirement |
+| A question card in the desktop app | It has no conversation view, so it would be a new screen. SU-14 opens the card that exists |
 | An ORM, a query builder or one big shared repository class | A rewrite with provider risks, against a trial of 100 lines |
 | A cleanup of all 457 catch blocks | Most are right. The change would be large and the gain small |
 | Splitting every file over 1,500 lines | Moves code without fixing anything, and collides with the FX work |

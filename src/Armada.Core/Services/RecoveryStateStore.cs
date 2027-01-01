@@ -10,7 +10,7 @@ namespace Armada.Core.Services
     using SyslogLogging;
 
     /// <summary>
-    /// Typed access to recovery state that survives an Admiral restart (RELIABILITY_SIMPLICITY_PLAN.md RS-3.7). The
+    /// Typed access to recovery state that survives an Admiral restart (archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md RS-3.7). The
     /// owning service keeps the state in memory and writes each change through; a failed write is logged and never
     /// fails the caller, so a database hiccup costs only the state's survival across a restart.
     /// </summary>

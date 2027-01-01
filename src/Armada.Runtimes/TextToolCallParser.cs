@@ -10,7 +10,7 @@ namespace Armada.Runtimes
 
     /// <summary>
     /// Recovers tool calls that an open model wrote into its visible text instead of the native tool_calls field
-    /// (RELIABILITY_SIMPLICITY_PLAN.md RS-7.2). Three formats are read: Hermes-style <c>&lt;tool_call&gt;{json}&lt;/tool_call&gt;</c>;
+    /// (archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md RS-7.2). Three formats are read: Hermes-style <c>&lt;tool_call&gt;{json}&lt;/tool_call&gt;</c>;
     /// function tags <c>&lt;function=name&gt;...&lt;/function&gt;</c> whose body is a JSON object or
     /// <c>&lt;parameter=x&gt;value&lt;/parameter&gt;</c> pairs, also inside a tool_call block; and fenced JSON blocks holding
     /// a call object or an array of them. Only calls to permitted tools are recovered, and a fenced block counts only when

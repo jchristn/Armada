@@ -4,7 +4,7 @@ namespace Armada.Core.Models
     using Armada.Core.Enums;
 
     /// <summary>
-    /// One acceptance gate measure (G1 to G12 in RELIABILITY_SIMPLICITY_PLAN.md) with its value and threshold.
+    /// One acceptance gate measure (G1 to G12 in archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md) with its value and threshold.
     /// </summary>
     public sealed class GateMeasure
     {

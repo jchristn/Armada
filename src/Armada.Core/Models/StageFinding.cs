@@ -5,7 +5,7 @@ namespace Armada.Core.Models
     using System.Text.Json.Serialization;
 
     /// <summary>
-    /// One structured finding a Judge or verifier submitted (RELIABILITY_SIMPLICITY_PLAN.md RS-6.7).
+    /// One structured finding a Judge or verifier submitted (archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md RS-6.7).
     /// </summary>
     public class StageFinding
     {

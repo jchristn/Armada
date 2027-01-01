@@ -6,7 +6,7 @@ namespace Armada.Core.Database
     using Armada.Core.Models;
 
     /// <summary>
-    /// Migration 133 (RELIABILITY_SIMPLICITY_PLAN.md RS-3.1): typed mission columns for state that was kept as text in
+    /// Migration 133 (archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md RS-3.1): typed mission columns for state that was kept as text in
     /// the description, backfilled from the old markers so an upgraded database keeps its escalations and fan-outs.
     /// </summary>
     internal static class MissionTypedStateSchema

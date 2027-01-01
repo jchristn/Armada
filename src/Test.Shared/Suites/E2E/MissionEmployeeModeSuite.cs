@@ -17,7 +17,7 @@ namespace Test.Shared.Suites.E2E
     using static Test.Shared.Infrastructure.Asserts;
 
     /// <summary>
-    /// RELIABILITY_SIMPLICITY_PLAN.md RS-4.2: a voyage request's missions carry <c>Employee</c> and <c>Mode</c> over REST,
+    /// archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md RS-4.2: a voyage request's missions carry <c>Employee</c> and <c>Mode</c> over REST,
     /// MCP, and the .NET SDK, and every surface creates the same missions from them. MCP advertised <c>employee</c> before
     /// this but dropped it on deserialization.
     /// </summary>

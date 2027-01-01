@@ -19,7 +19,7 @@ namespace Test.Shared.Suites.Services
     using static Test.Shared.Infrastructure.Asserts;
 
     /// <summary>
-    /// Capability-aware routing (RELIABILITY_SIMPLICITY_PLAN.md RS-8.4 to RS-8.7): served context as a hard filter with
+    /// Capability-aware routing (archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md RS-8.4 to RS-8.7): served context as a hard filter with
     /// the context_too_small blocker, model profile tiers and tier suggestions, per-employee outcome ranking behind its
     /// setting, and the Judge strength rule with model-identity author exclusion.
     /// </summary>

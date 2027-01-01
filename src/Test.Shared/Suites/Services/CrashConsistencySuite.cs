@@ -22,7 +22,7 @@ namespace Test.Shared.Suites.Services
     using static Test.Shared.Infrastructure.Asserts;
 
     /// <summary>
-    /// Crash consistency (RELIABILITY_SIMPLICITY_PLAN.md RS-1.3, gate measure G9): an operation is interrupted at a named
+    /// Crash consistency (archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md RS-1.3, gate measure G9): an operation is interrupted at a named
     /// crash point, fresh services are built over the same database as an Admiral restart would, and recovery must
     /// reach the same end state as an uninterrupted run. Cases whose recovery is not built yet are skipped with the plan
     /// item that builds it; that item turns the case on.

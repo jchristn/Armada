@@ -14,7 +14,7 @@ namespace Test.Shared.Suites.Services
 
     /// <summary>
     /// Reads every canned output in <see cref="ModelOutputFixtures"/> the way the pipeline does (the canonical parser,
-    /// then the deterministic contract repair) and checks the result (RELIABILITY_SIMPLICITY_PLAN.md RS-1.2). A fixture
+    /// then the deterministic contract repair) and checks the result (archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md RS-1.2). A fixture
     /// whose intended result needs later work is skipped with that plan item, which turns it on.
     /// </summary>
     public sealed class ModelOutputContractSuite : IArmadaTestSuite

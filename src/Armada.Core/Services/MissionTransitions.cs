@@ -11,7 +11,7 @@ namespace Armada.Core.Services
     using SyslogLogging;
 
     /// <summary>
-    /// The one way a mission's status changes (RELIABILITY_SIMPLICITY_PLAN.md RS-3.5). A transition checks the edge
+    /// The one way a mission's status changes (archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md RS-3.5). A transition checks the edge
     /// against <see cref="MissionStateMachine"/> (an allowed status with no legal edge to the target is dropped), writes the mission only while its stored status is still one of the
     /// allowed ones (a compare-and-set), emits <c>mission.status_changed</c>, and re-evaluates the voyage when the mission
     /// reaches a terminal status. A refused write returns false, leaves the stored row unchanged, and sets the mission's in-memory status back to the stored one.

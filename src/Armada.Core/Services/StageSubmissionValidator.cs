@@ -10,7 +10,7 @@ namespace Armada.Core.Services
 
     /// <summary>
     /// Checks submit tool arguments synchronously against the same contract the text parsers enforce
-    /// (RELIABILITY_SIMPLICITY_PLAN.md RS-6.2): a plan through <see cref="ArchitectPlanParser"/>, a verdict through the
+    /// (archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md RS-6.2): a plan through <see cref="ArchitectPlanParser"/>, a verdict through the
     /// Judge's lens, affected-case and PASS rules, a result through the employee's required sections and the verifier
     /// block rule. Errors come back in order so the model can fix them in the same loop. Types are never coerced.
     /// </summary>

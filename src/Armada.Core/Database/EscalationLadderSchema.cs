@@ -4,7 +4,7 @@ namespace Armada.Core.Database
     using Armada.Core.Enums;
 
     /// <summary>
-    /// Migration 136 (RELIABILITY_SIMPLICITY_PLAN.md RS-5.6): the persona escalation ladder as relational child rows
+    /// Migration 136 (archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md RS-5.6): the persona escalation ladder as relational child rows
     /// (persona_escalation_rungs, shaped like persona_captain_priorities) and the "escalate after" resume count on
     /// model_profiles (nullable; null means escalate only when the resumes are spent).
     /// </summary>

@@ -9,7 +9,7 @@ namespace Armada.Core.Services
     using Armada.Core.Models;
 
     /// <summary>
-    /// Reads and writes a mission's notes (RELIABILITY_SIMPLICITY_PLAN.md RS-3.4). A mission's description is written
+    /// Reads and writes a mission's notes (archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md RS-3.4). A mission's description is written
     /// once, when it is created; everything Armada adds later (handoffs, review feedback, repair, resume and tier-up
     /// notes) is a note, and the text a captain receives is the description followed by the notes in the order they
     /// were last set.

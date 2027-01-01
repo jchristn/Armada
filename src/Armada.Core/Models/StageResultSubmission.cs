@@ -7,7 +7,7 @@ namespace Armada.Core.Models
     using Armada.Core.Services;
 
     /// <summary>
-    /// A work or verifier stage result submitted through <c>armada_submit_result</c> (RELIABILITY_SIMPLICITY_PLAN.md
+    /// A work or verifier stage result submitted through <c>armada_submit_result</c> (archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md
     /// RS-6.2, RS-6.7).
     /// </summary>
     public class StageResultSubmission

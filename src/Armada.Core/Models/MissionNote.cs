@@ -4,7 +4,7 @@ namespace Armada.Core.Models
     using Armada.Core.Enums;
 
     /// <summary>
-    /// A note Armada attached to a mission after it was created (RELIABILITY_SIMPLICITY_PLAN.md RS-3.4). Notes keep
+    /// A note Armada attached to a mission after it was created (archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md RS-3.4). Notes keep
     /// the mission description immutable: they are stored apart from it and rendered after it at launch.
     /// </summary>
     public class MissionNote

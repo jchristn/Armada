@@ -4,7 +4,7 @@ namespace Armada.Core.Database
     using Armada.Core.Enums;
 
     /// <summary>
-    /// Migration 139 (RELIABILITY_SIMPLICITY_PLAN.md RS-7.8): the context window a model server reports for an endpoint
+    /// Migration 139 (archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md RS-7.8): the context window a model server reports for an endpoint
     /// that configures none (model_endpoints.discovered_context_length, discovered_context_source, context_discovered_utc),
     /// and where a model profile's served context came from (model_profiles.served_context_source). Rows stored earlier
     /// keep null values.

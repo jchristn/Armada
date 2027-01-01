@@ -12,7 +12,7 @@ namespace Armada.Runtimes
     using PolyToolDefinition = PolyPrompt.Models.ToolDefinition;
 
     /// <summary>
-    /// The submit tool of one API endpoint run (RELIABILITY_SIMPLICITY_PLAN.md RS-6.3): the same name and schema as the MCP
+    /// The submit tool of one API endpoint run (archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md RS-6.3): the same name and schema as the MCP
     /// submit tool, checked in the runtime with the same validator. A valid submission is forwarded to the Admiral's MCP
     /// tool when the run has MCP access, so it is stored at once; otherwise it is written into the run's output as a
     /// submission block, which the Admiral stores at completion. Not thread-safe; one instance per run.

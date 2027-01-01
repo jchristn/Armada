@@ -4,7 +4,7 @@ namespace Armada.Core.Database
     using Armada.Core.Enums;
 
     /// <summary>
-    /// Migration 137 (RELIABILITY_SIMPLICITY_PLAN.md RS-6.9): the attempt id on handoff artifacts, so the artifact written
+    /// Migration 137 (archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md RS-6.9): the attempt id on handoff artifacts, so the artifact written
     /// at stage completion and the stage outcome recorded after the exit find the same row by attempt instead of comparing
     /// output and diff lengths. Rows stored earlier keep a null attempt id.
     /// </summary>

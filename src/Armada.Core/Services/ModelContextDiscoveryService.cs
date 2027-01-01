@@ -9,7 +9,7 @@ namespace Armada.Core.Services
     using SyslogLogging;
 
     /// <summary>
-    /// First-use context discovery on the Admiral (RELIABILITY_SIMPLICITY_PLAN.md RS-7.8). Before an in-process API
+    /// First-use context discovery on the Admiral (archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md RS-7.8). Before an in-process API
     /// captain's first turn, an endpoint that configures no window gets the one its model server reports, and the value is
     /// stored on the endpoint as discovered. A Harbor discovers on its own host and reports what it found in its exit
     /// message, which <see cref="RecordReportedAsync"/> stores. A configured window always wins and is never overwritten.

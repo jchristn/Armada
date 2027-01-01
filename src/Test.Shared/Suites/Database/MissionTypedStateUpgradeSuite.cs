@@ -21,7 +21,7 @@ namespace Test.Shared.Suites.Database
     using static Test.Shared.Infrastructure.Asserts;
 
     /// <summary>
-    /// Migration 133 (RELIABILITY_SIMPLICITY_PLAN.md RS-3.1): a database at schema 132 with missions in every description
+    /// Migration 133 (archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md RS-3.1): a database at schema 132 with missions in every description
     /// marker state upgrades to typed columns that hold the same state, and the columns round-trip on every provider.
     /// </summary>
     public sealed class MissionTypedStateUpgradeSuite : IArmadaTestSuite

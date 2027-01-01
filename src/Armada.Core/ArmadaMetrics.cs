@@ -42,7 +42,7 @@ namespace Armada.Core
         /// One per recorded stage attempt, exported as armada_stage_outcomes_total. Tags: duty, runtime, model,
         /// disposition (Completed, Relaunched, OutputRepair, TieredUp, Failed, ...), failure_kind, runtime_failure_kind,
         /// and contract_repair (the deterministic repair kind, or None). The pipeline reliability panels and the
-        /// acceptance gate's per-model views read it (RELIABILITY_SIMPLICITY_PLAN.md RS-1.4).
+        /// acceptance gate's per-model views read it (archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md RS-1.4).
         /// </summary>
         public static readonly Counter<long> StageOutcomes =
             _Meter.CreateCounter<long>("armada.stage_outcomes", null, "Stage attempts by outcome");

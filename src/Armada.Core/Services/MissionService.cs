@@ -552,7 +552,7 @@ namespace Armada.Core.Services
             => _Context.MissionLauncher.RecordEndpointOutcomeAsync(captain, healthy, token);
 
         /// <summary>
-        /// Load the endpoint breakers and launch backoff a previous run left (RELIABILITY_SIMPLICITY_PLAN.md RS-3.7). Call
+        /// Load the endpoint breakers and launch backoff a previous run left (archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md RS-3.7). Call
         /// once at startup, before dispatch.
         /// </summary>
         /// <param name="token">Cancellation token.</param>

@@ -18,7 +18,7 @@ namespace Test.Shared.Suites.Services
     using static Test.Shared.Infrastructure.Asserts;
 
     /// <summary>
-    /// RELIABILITY_SIMPLICITY_PLAN.md RS-3.7: endpoint breakers, launch backoff and transient outage starts survive an
+    /// archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md RS-3.7: endpoint breakers, launch backoff and transient outage starts survive an
     /// Admiral restart. (Escalation cooldowns left with the escalation rules in 2.0.0, AG-5.17.) Each case writes the state through one service instance and reads it back
     /// through a new one, as a restarted Admiral would.
     /// </summary>

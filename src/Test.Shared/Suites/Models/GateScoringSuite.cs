@@ -15,7 +15,7 @@ namespace Test.Shared.Suites.Models
     using static Test.Shared.Infrastructure.Asserts;
 
     /// <summary>
-    /// The acceptance gate's scoring (RELIABILITY_SIMPLICITY_PLAN.md RS-1.5): G1 from graded battery tasks, G4 and G5
+    /// The acceptance gate's scoring (archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md RS-1.5): G1 from graded battery tasks, G4 and G5
     /// from repair dispositions, G6 from runtime failure kinds; measures checked elsewhere are NotMeasured, never Pass.
     /// </summary>
     public sealed class GateScoringSuite : IArmadaTestSuite

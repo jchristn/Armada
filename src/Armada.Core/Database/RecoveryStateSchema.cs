@@ -4,7 +4,7 @@ namespace Armada.Core.Database
     using Armada.Core.Enums;
 
     /// <summary>
-    /// Migration 134 (RELIABILITY_SIMPLICITY_PLAN.md RS-3.7): the recovery_state table, which keeps endpoint breakers,
+    /// Migration 134 (archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md RS-3.7): the recovery_state table, which keeps endpoint breakers,
     /// launch backoff, transient outage starts, and escalation cooldowns across an Admiral restart.
     /// </summary>
     internal static class RecoveryStateSchema

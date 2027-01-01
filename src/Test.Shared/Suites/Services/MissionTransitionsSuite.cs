@@ -17,7 +17,7 @@ namespace Test.Shared.Suites.Services
     using static Test.Shared.Infrastructure.Asserts;
 
     /// <summary>
-    /// RELIABILITY_SIMPLICITY_PLAN.md RS-3.5 and RS-3.6: every mission status change goes through
+    /// archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md RS-3.5 and RS-3.6: every mission status change goes through
     /// <see cref="MissionTransitions"/>, which checks the state machine, writes with a compare-and-set, emits
     /// <c>mission.status_changed</c> and re-evaluates the voyage. The source scan keeps direct status writes out of
     /// Armada.Core and Armada.Server.

@@ -13,7 +13,7 @@ namespace Armada.Gate
     using Armada.Core.Models;
 
     /// <summary>
-    /// Runs the 1.5.0 acceptance gate (RELIABILITY_SIMPLICITY_PLAN.md RS-1.5) against an isolated Admiral: creates the
+    /// Runs the 1.5.0 acceptance gate (archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md RS-1.5) against an isolated Admiral: creates the
     /// model endpoints, captains, and reference pipelines it needs (idempotently, by name), runs the battery in pipeline
     /// mode for each selected reference pipeline, and scores the measures it can compute from battery results and stage
     /// outcomes. Measures that come from other suites are reported as NotMeasured with where to find them.

@@ -4,7 +4,7 @@ namespace Armada.Core.Database
     using Armada.Core.Enums;
 
     /// <summary>
-    /// Migration 141 (RELIABILITY_SIMPLICITY_PLAN.md RS-8.8): per-model timeout overrides and the newest measured speed
+    /// Migration 141 (archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md RS-8.8): per-model timeout overrides and the newest measured speed
     /// on model_profiles. Every column is nullable; a null override means the measured-speed default or the global
     /// setting applies.
     /// </summary>

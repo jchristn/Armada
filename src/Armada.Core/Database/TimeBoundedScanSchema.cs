@@ -4,7 +4,7 @@ namespace Armada.Core.Database
     using Armada.Core.Enums;
 
     /// <summary>
-    /// Migration 143 (RELIABILITY_SIMPLICITY_PLAN.md RS-10.2): an index on missions(status, last_update_utc) so sweeps
+    /// Migration 143 (archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md RS-10.2): an index on missions(status, last_update_utc) so sweeps
     /// that read recently updated missions in one status (the recovery coordinator's Failed and LandingFailed scan) use
     /// an index range instead of loading every row in that status.
     /// </summary>

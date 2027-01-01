@@ -14,7 +14,7 @@ namespace Armada.Server.Routes
     using Armada.Server.OpenApi;
 
     /// <summary>
-    /// REST routes for pipeline reliability (RELIABILITY_SIMPLICITY_PLAN.md RS-12.1): a mission's attempt history, the
+    /// REST routes for pipeline reliability (archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md RS-12.1): a mission's attempt history, the
     /// reliability summary per model and employee, and the acceptance gate reports. Rules live in
     /// <see cref="ReliabilityAccessService"/>, shared with MCP.
     /// </summary>

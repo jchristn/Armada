@@ -12,7 +12,7 @@ namespace Armada.Server
     using SyslogLogging;
 
     /// <summary>
-    /// Caller-scoped access to stage submissions (RELIABILITY_SIMPLICITY_PLAN.md RS-6.2), shared by REST and MCP. Only the
+    /// Caller-scoped access to stage submissions (archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md RS-6.2), shared by REST and MCP. Only the
     /// captain of a running mission, holding that mission's scoped MCP token, may submit, and only for its own mission;
     /// reading follows the handoff artifact rules (a global admin sees every tenant, everyone else their own tenant, and a
     /// captain session its own voyage).

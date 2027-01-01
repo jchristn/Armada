@@ -14,7 +14,7 @@ namespace Armada.Core.Services
 
     /// <summary>
     /// Reads the context window a model server runs a model with, for endpoints that configure none
-    /// (RELIABILITY_SIMPLICITY_PLAN.md RS-7.8). Ollama reports the served window of a loaded model in GET /api/ps and the
+    /// (archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md RS-7.8). Ollama reports the served window of a loaded model in GET /api/ps and the
     /// Modelfile's num_ctx in POST /api/show; vLLM and other OpenAI-compatible servers that report it give max_model_len in
     /// GET /v1/models. The model's trained maximum (Ollama model_info) is never used: Ollama does not serve it unless asked,
     /// so compacting against it would let history overflow the real window. A configured value always wins, and discovery

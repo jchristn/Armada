@@ -5,7 +5,7 @@ namespace Armada.Core.Models
     using Armada.Core.Services;
 
     /// <summary>
-    /// A validated submission stored on a mission attempt (RELIABILITY_SIMPLICITY_PLAN.md RS-6.2). The latest submission of
+    /// A validated submission stored on a mission attempt (archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md RS-6.2). The latest submission of
     /// the attempt decides the stage's plan, verdict or result; marker text in the output is the fallback.
     /// </summary>
     public class StageSubmission

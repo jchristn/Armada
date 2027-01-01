@@ -4,7 +4,7 @@ namespace Armada.Core.Database
     using Armada.Core.Enums;
 
     /// <summary>
-    /// Migration 140 (RELIABILITY_SIMPLICITY_PLAN.md RS-8.5, RS-8.7): the administrator's tier and the suggested tier on
+    /// Migration 140 (archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md RS-8.5, RS-8.7): the administrator's tier and the suggested tier on
     /// model_profiles (tier, suggested_tier, suggested_tier_reason, suggested_tier_samples, suggested_tier_utc), and the
     /// Judge strength rule on pipelines and voyages (judge_strength). Every column is nullable; rows stored earlier read as
     /// no tier, no suggestion and the rule off.

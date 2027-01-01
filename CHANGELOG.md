@@ -1479,7 +1479,7 @@ with no target and a persona with no new matchers behave exactly as in 1.5.0. Se
 ## v1.5.0 (2026-11-27)
 
 Armada 1.5.0 makes pipelines that mix open models (Qwen3.8 and others served by Ollama, vLLM, or a proxy such as
-Conductor) with Opus and GPT-6.1 reliable. The work is tracked item by item in `RELIABILITY_SIMPLICITY_PLAN.md`.
+Conductor) with Opus and GPT-6.1 reliable. The work is tracked item by item in `archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md`.
 
 ### Security
 

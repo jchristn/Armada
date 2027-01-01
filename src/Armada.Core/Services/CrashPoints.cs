@@ -8,7 +8,7 @@ namespace Armada.Core.Services
     /// behind. Production code calls <see cref="Hit(string)"/> at each point; it does nothing unless a test has installed
     /// an <see cref="ICrashPointInjector"/> for the current asynchronous flow with <see cref="Install"/>. Tests use this
     /// to prove that startup recovery and the sweeps bring every partial state to the same end state as an uninterrupted
-    /// run (RELIABILITY_SIMPLICITY_PLAN.md RS-1.3, gate measure G9).
+    /// run (archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md RS-1.3, gate measure G9).
     /// </summary>
     /// <remarks>
     /// Thread safety: the injector is held in an <see cref="AsyncLocal{T}"/>, so it applies only to the flow that

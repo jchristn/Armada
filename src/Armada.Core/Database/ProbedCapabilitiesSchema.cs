@@ -4,7 +4,7 @@ namespace Armada.Core.Database
     using Armada.Core.Enums;
 
     /// <summary>
-    /// Migration 142 (RELIABILITY_SIMPLICITY_PLAN.md RS-8.1): what the latest model probe measured about a profile's tool
+    /// Migration 142 (archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md RS-8.1): what the latest model probe measured about a profile's tool
     /// support (model_profiles.probed_tools_available, probed_mcp_available, capabilities_probed_utc), kept beside the
     /// administrator's values so a manual value always wins and a later probe can correct its own. Rows stored earlier keep
     /// null values.

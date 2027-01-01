@@ -19,7 +19,7 @@ namespace Test.Shared.Suites.Services
     using static Test.Shared.Infrastructure.Asserts;
 
     /// <summary>
-    /// Architect fan-out keeps the voyage's playbooks (RELIABILITY_SIMPLICITY_PLAN.md RS-2.8): every Worker slice and
+    /// Architect fan-out keeps the voyage's playbooks (archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md RS-2.8): every Worker slice and
     /// every stage cloned for it carries the playbook snapshots of the mission it was cloned from.
     /// </summary>
     public sealed class ArchitectFanOutPlaybooksSuite : IArmadaTestSuite

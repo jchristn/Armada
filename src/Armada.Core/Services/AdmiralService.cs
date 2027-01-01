@@ -442,7 +442,7 @@ namespace Armada.Core.Services
         #region Public-Methods
 
         /// <summary>
-        /// Load the transient outage starts a previous run left (RELIABILITY_SIMPLICITY_PLAN.md RS-3.7). Call once at
+        /// Load the transient outage starts a previous run left (archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md RS-3.7). Call once at
         /// startup, before the first health check.
         /// </summary>
         /// <param name="token">Cancellation token.</param>

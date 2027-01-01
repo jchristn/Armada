@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- The 1.5.0 acceptance gate (RELIABILITY_SIMPLICITY_PLAN.md RS-1.5): drives an isolated Admiral through the public
+  <!-- The 1.5.0 acceptance gate (archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md RS-1.5): drives an isolated Admiral through the public
        .NET SDK (Armada.Client, REST only) and scores G1 to G12. Kept apart from Armada.Benchmark, which is black-box. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>

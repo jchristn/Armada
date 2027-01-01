@@ -3,7 +3,7 @@ namespace Armada.Core.Enums
     using System.Text.Json.Serialization;
 
     /// <summary>
-    /// What a stage submitted through a submit tool (RELIABILITY_SIMPLICITY_PLAN.md RS-6.2).
+    /// What a stage submitted through a submit tool (archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md RS-6.2).
     /// </summary>
     [JsonConverter(typeof(JsonStringEnumConverter))]
     public enum StageSubmissionKindEnum

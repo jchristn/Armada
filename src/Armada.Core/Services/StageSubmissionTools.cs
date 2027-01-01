@@ -5,7 +5,7 @@ namespace Armada.Core.Services
     using Armada.Core.Models;
 
     /// <summary>
-    /// Names of the submit tools and which employee submits what (RELIABILITY_SIMPLICITY_PLAN.md RS-6.2). The same names are
+    /// Names of the submit tools and which employee submits what (archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md RS-6.2). The same names are
     /// used by the MCP tools and by the native tools of the API endpoint runtime.
     /// </summary>
     public static class StageSubmissionTools

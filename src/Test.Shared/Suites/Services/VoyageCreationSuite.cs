@@ -18,7 +18,7 @@ namespace Test.Shared.Suites.Services
     using static Test.Shared.Infrastructure.Asserts;
 
     /// <summary>
-    /// RELIABILITY_SIMPLICITY_PLAN.md RS-4.1: every surface creates voyages through <see cref="VoyageCreationService"/>.
+    /// archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md RS-4.1: every surface creates voyages through <see cref="VoyageCreationService"/>.
     /// These cases cover what used to drift between surfaces: the voyage owner, caller scope, a bare voyage's landing
     /// mode and overrides, objective linking, and the planning source written with the voyage.
     /// </summary>

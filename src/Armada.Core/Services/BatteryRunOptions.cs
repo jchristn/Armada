@@ -22,7 +22,7 @@ namespace Armada.Core.Services
         /// Pipeline to run each task under, or null for the built-in ModelEvaluation pipeline with one captain. With a
         /// pipeline, only Worker tasks run: each becomes a voyage through every stage of the pipeline, staffed by
         /// <see cref="CaptainOverrides"/>, and is graded on the final branch. This is how a mixed pipeline of open and
-        /// frontier models is measured (RELIABILITY_SIMPLICITY_PLAN.md RS-1.6).
+        /// frontier models is measured (archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md RS-1.6).
         /// </summary>
         public string? Pipeline { get; set; } = null;
 

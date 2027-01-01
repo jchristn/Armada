@@ -3,7 +3,7 @@ namespace Armada.Core.Models
     using System;
 
     /// <summary>
-    /// One piece of recovery state that must survive an Admiral restart (RELIABILITY_SIMPLICITY_PLAN.md RS-3.7): an
+    /// One piece of recovery state that must survive an Admiral restart (archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md RS-3.7): an
     /// endpoint circuit breaker, a mission's launch backoff, the start of a transient outage, or an escalation cooldown.
     /// </summary>
     public class RecoveryStateEntry

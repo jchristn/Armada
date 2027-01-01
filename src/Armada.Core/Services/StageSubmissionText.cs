@@ -10,7 +10,7 @@ namespace Armada.Core.Services
     using Armada.Core.Models;
 
     /// <summary>
-    /// How a validated submission appears in a stage's output and what the parsers read from it (RELIABILITY_SIMPLICITY_PLAN.md
+    /// How a validated submission appears in a stage's output and what the parsers read from it (archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md
     /// RS-6.2). The Admiral appends a submission block (a <see cref="BoundaryMarker"/> line and an
     /// <see cref="FenceInfo"/> fence holding the submission JSON) below the captain's own output. Every decision about the
     /// stage then reads <see cref="Effective"/>: when the output holds a valid block, the canonical text rendered from the

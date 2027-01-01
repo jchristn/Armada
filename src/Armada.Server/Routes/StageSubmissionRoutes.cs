@@ -11,7 +11,7 @@ namespace Armada.Server.Routes
     using Armada.Core.Services.Interfaces;
 
     /// <summary>
-    /// REST read of stage submissions (RELIABILITY_SIMPLICITY_PLAN.md RS-6.2): the plans, verdicts and results a mission's
+    /// REST read of stage submissions (archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md RS-6.2): the plans, verdicts and results a mission's
     /// captains submitted through the submit tools. Submitting is MCP only (a captain's run token). The same
     /// rules as MCP apply through <see cref="StageSubmissionAccessService"/>.
     /// </summary>

@@ -4,7 +4,7 @@ namespace Armada.Core.Database
     using Armada.Core.Enums;
 
     /// <summary>
-    /// Migration 135 (RELIABILITY_SIMPLICITY_PLAN.md RS-5.5): per-model recovery policy overrides on model_profiles.
+    /// Migration 135 (archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md RS-5.5): per-model recovery policy overrides on model_profiles.
     /// Every column is nullable; null means the global setting applies.
     /// </summary>
     internal static class ModelProfileRecoverySchema

@@ -16,7 +16,7 @@ namespace Armada.Core.Services
     using SyslogLogging;
 
     /// <summary>
-    /// The one path that creates a voyage and its missions (RELIABILITY_SIMPLICITY_PLAN.md RS-4.1). REST, MCP, WebSocket,
+    /// The one path that creates a voyage and its missions (archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md RS-4.1). REST, MCP, WebSocket,
     /// conversations, fleet actions, and battery runs all call <see cref="CreateAsync"/>. It owns validation, caller
     /// scope, pipeline resolution (a standard voyage is a pipeline with one stage), playbooks, the mission hierarchy,
     /// owned paths, the dispatch advisor, and objective linking.

@@ -17,7 +17,7 @@ namespace Test.Shared.Suites.Services
     using static Test.Shared.Infrastructure.Asserts;
 
     /// <summary>
-    /// RELIABILITY_SIMPLICITY_PLAN.md RS-11.4: source scans that keep the Phase 3 to 5 simplifications in place. Nothing
+    /// archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md RS-11.4: source scans that keep the Phase 3 to 5 simplifications in place. Nothing
     /// reads control markers back from a mission description or finds Architect slices by title (RS-3.2 to RS-3.4),
     /// Armada.Core does not decide by matching exception or error message text (RS-5.11), and only the Admiral
     /// dispatcher runs a dispatch pass (RS-4.5), and no type is a partial class (RS-11.1). Direct mission status writes are scanned by

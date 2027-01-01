@@ -6,7 +6,7 @@ namespace Test.Shared.Infrastructure.ModelOutputs
     /// Canned Architect, Judge, and Worker outputs covering the shapes weaker models produce (fences of another kind,
     /// bare JSON, typed values as strings, decorated or prose verdicts, two verdicts, verdicts inside a truncated
     /// fence, decorated completion markers), each with the result Armada should reach under the contract decisions
-    /// recorded in RELIABILITY_SIMPLICITY_PLAN.md (R5: ambiguity goes to a format repair, never "pick the last";
+    /// recorded in archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md (R5: ambiguity goes to a format repair, never "pick the last";
     /// R6: plan validation stays strict, only locating one block gets more tolerant).
     /// </summary>
     public static class ModelOutputFixtures
