@@ -827,6 +827,12 @@ namespace Test.Shared.Suites.Services
                 cases.Add(CaseAsync("live_server_link_releases_pending_dock_" + surface, "On a running server, deleting a dock of an offline Harbor over " + surface.ToUpperInvariant() + " is a conflict that keeps the dock pending, and the link alone releases it within 15 seconds, once (A23, F09, G05)", TestTags.Reliability, () => LiveLinkReleasesAsync(useMcp)));
             }
 
+            foreach (bool useMcp in new[] { false, true })
+            {
+                string surface = useMcp ? "mcp" : "rest";
+                cases.Add(CaseAsync("live_server_unstick_reports_pending_release_" + surface, "On a running server, unsticking a dock of an offline Harbor over " + surface.ToUpperInvariant() + " says that the release is pending, and says unstuck once the worktree is gone (G05)", TestTags.Reliability, () => LiveUnstickAsync(useMcp)));
+            }
+
             cases.Add(CaseAsync("late_removal_is_confirmed_by_the_next_attempt", "A Harbor that removes the worktree after the Admiral stopped waiting leaves the dock pending; the next attempt finds it gone and records one dock.reclaimed", TestTags.Reliability, async () =>
             {
                 using HarborDockGitFixture git = await HarborDockGitFixture.CreateAsync().ConfigureAwait(false);
@@ -1066,6 +1072,62 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(HttpStatusCode.NoContent, deleted.StatusCode);
             }
             AssertNull(await db.Docks.ReadAsync(fx.Dock.Id).ConfigureAwait(false));
+        }
+
+        private async Task LiveUnstickAsync(bool useMcp)
+        {
+            E2EServerFixture server = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
+            LoggingModule logging = LocalLogging.Create();
+            using DatabaseDriver db = DatabaseDriverFactory.Create(new DatabaseSettings { Type = DatabaseTypeEnum.Sqlite, Filename = Path.Combine(server.TempDir, "armada.db") }, logging);
+            await db.InitializeAsync().ConfigureAwait(false);
+            RealLandingFixture fx = await RealLandingFixture.CreateAsync(db, LandingModeEnum.MergeAndPush).ConfigureAwait(false);
+            string harborId = "hbr_" + Guid.NewGuid().ToString("N");
+            fx.Mission.Status = MissionStatusEnum.LandingFailed;
+            await db.Missions.UpdateAsync(fx.Mission).ConfigureAwait(false);
+            fx.Dock.HarborId = harborId;
+            fx.Dock.RepositoryPath = fx.Repos.VesselRepo;
+            await db.Docks.UpdateAsync(fx.Dock).ConfigureAwait(false);
+            using McpToolClient mcp = new McpToolClient("http://127.0.0.1:" + server.McpPort + "/mcp", null, new Dictionary<string, string> { ["Authorization"] = "Bearer " + server.AdminToken });
+            await mcp.InitializeAsync().ConfigureAwait(false);
+
+            async Task<string> UnstickAsync()
+            {
+                if (useMcp)
+                {
+                    Armada.Runtimes.Mcp.McpToolCallResult called = await mcp.CallToolResultAsync("unstick_dock", JsonHelper.Serialize(new { dockId = fx.Dock.Id })).ConfigureAwait(false);
+                    AssertFalse(called.IsError, called.Text);
+                    return JsonHelper.Deserialize<Armada.Server.Responses.DockOperationResult>(called.Text).Status;
+                }
+
+                using HttpResponseMessage answer = await server.AuthClient.PostAsync("/api/v1/docks/" + fx.Dock.Id + "/unstick", null).ConfigureAwait(false);
+                AssertEqual(HttpStatusCode.OK, answer.StatusCode);
+                return (await JsonHelper.DeserializeAsync<Armada.Server.Responses.DockOperationResult>(answer).ConfigureAwait(false)).Status;
+            }
+
+            async Task<List<string>> UnstuckEventsAsync()
+            {
+                return (await db.Events.EnumerateByEntityAsync("dock", fx.Dock.Id).ConfigureAwait(false)).Where(e => e.EventType == "dock.unstuck").OrderBy(e => e.CreatedUtc).Select(e => e.Message).ToList();
+            }
+
+            AssertEqual("reclaiming", await UnstickAsync().ConfigureAwait(false), "the worktree is still on the Harbor");
+            Dock pending = (await db.Docks.ReadAsync(fx.Dock.Id).ConfigureAwait(false))!;
+            AssertTrue(pending.Active);
+            AssertEqual(DockStateEnum.Reclaiming, pending.State);
+            AssertEqual("operator unstick", pending.ReclaimReason);
+            AssertTrue(Directory.Exists(fx.Dock.WorktreePath!));
+            if (!useMcp)
+            {
+                string message = (await UnstuckEventsAsync().ConfigureAwait(false)).Single();
+                AssertFalse(message.Contains("worktree reclaimed", StringComparison.Ordinal), message);
+                AssertContains("release is pending", message);
+                AssertContains("not connected", message);
+            }
+
+            using InProcessHarbor harbor = await ConnectToServerAsync(server, fx, harborId, logging).ConfigureAwait(false);
+            AssertEqual("unstuck", await UnstickAsync().ConfigureAwait(false));
+            AssertFalse(Directory.Exists(fx.Dock.WorktreePath!), "the worktree is gone");
+            AssertFalse((await db.Docks.ReadAsync(fx.Dock.Id).ConfigureAwait(false))!.Active);
+            if (!useMcp) AssertContains("worktree reclaimed", (await UnstuckEventsAsync().ConfigureAwait(false)).Last());
         }
 
         private static Task<InProcessHarbor> ConnectToServerAsync(E2EServerFixture server, RealLandingFixture fx, string harborId, LoggingModule logging)

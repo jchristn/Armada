@@ -1317,12 +1317,12 @@ namespace Armada.Server
         }
 
         /// <summary>
-        /// Make sure the dock's worktree exists before landing runs git in it. Returns null when landing can go on, or the
+        /// Make sure the dock's worktree exists, and is not released meanwhile, before landing runs git in it. Returns null when landing can go on, or the
         /// Infra failure reason when the worktree is gone and cannot be recreated from the mission branch.
         /// </summary>
         private async Task<string?> EnsureLandingDockAsync(Mission mission, Dock dock, BlackBoxGitFacts facts)
         {
-            bool? exists = await _Docks.WorktreeExistsAsync(dock).ConfigureAwait(false);
+            bool? exists = await _Docks.TakeForLandingAsync(dock).ConfigureAwait(false);
             if (exists == true) facts.WorktreeExisted = true;
             if (exists != false) return null;
 

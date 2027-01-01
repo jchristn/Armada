@@ -8608,6 +8608,9 @@ Release any captain still holding the dock back to `Idle` and reclaim its worktr
 }
 ```
 
+`Status` is `reclaiming` when the worktree is not confirmed removed, for example because the dock's Harbor is offline. The captain is
+released all the same, the dock stays in state `Reclaiming`, and Armada keeps trying. The dock's `ReclaimLastError` says why.
+
 **Error:** `404` - Dock not found
 
 ---

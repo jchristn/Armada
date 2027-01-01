@@ -198,6 +198,29 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(File.Exists(Path.Combine(git.Checkout, "README.md")), "the checkout is untouched");
             }));
 
+            cases.Add(CaseAsync("reclaim_reports_a_worktree_git_still_holds", "A worktree that git has locked stays registered and holds its branch, so its reclaim fails until it is unlocked", TestTags.Negative, async () =>
+            {
+                using HarborDockGitFixture git = await HarborDockGitFixture.CreateAsync().ConfigureAwait(false);
+                git.Settings.Repositories.Add(new HarborRepositoryMapping("app", git.Checkout));
+                HarborDockManager manager = NewManager(git);
+                HarborDockResult dock = await manager.HandleAsync(Provision(null, "armada/held", "msn_held")).ConfigureAwait(false);
+                AssertTrue(dock.Success, dock.Message);
+                await HarborDockGitFixture.GitAsync(git.Checkout, "worktree", "lock", dock.WorktreePath!).ConfigureAwait(false);
+
+                for (int attempt = 0; attempt < 2; attempt++)
+                {
+                    HarborDockResult held = await manager.HandleAsync(Reclaim(dock)).ConfigureAwait(false);
+                    AssertFalse(held.Success, "git still has it registered");
+                    AssertContains(dock.WorktreePath!, held.Message ?? "");
+                    AssertContains("registered", held.Message ?? "");
+                }
+
+                await HarborDockGitFixture.GitAsync(git.Checkout, "worktree", "unlock", dock.WorktreePath!).ConfigureAwait(false);
+                HarborDockResult released = await manager.HandleAsync(Reclaim(dock)).ConfigureAwait(false);
+                AssertTrue(released.Success, released.Message);
+                AssertFalse((await HarborDockGitFixture.WorktreesAsync(git.Checkout).ConfigureAwait(false)).Contains(PathCanonicalizer.Canonicalize(dock.WorktreePath!)), "no longer registered");
+            }));
+
             cases.Add(CaseAsync("reclaim_refuses_path_outside_docks_folder", "The Harbor never removes a path outside its docks folder", TestTags.Negative, async () =>
             {
                 using HarborDockGitFixture git = await HarborDockGitFixture.CreateAsync().ConfigureAwait(false);

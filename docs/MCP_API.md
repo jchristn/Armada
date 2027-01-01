@@ -6142,6 +6142,9 @@ Unstick a wedged dock: release any captain still holding it back to Idle and rec
 { "Status": "unstuck", "DockId": "dck_..." }
 ```
 
+`Status` is `reclaiming` when the worktree is not confirmed removed, for example because the dock's Harbor is offline. The captain is
+released all the same, the dock stays in state `Reclaiming`, and Armada keeps trying. The dock's `ReclaimLastError` says why.
+
 Returns `{ "Error": "Dock not found", "ErrorCode": "NotFound" }` if the ID does not exist.
 
 ---

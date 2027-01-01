@@ -17,6 +17,9 @@ All notable changes to Armada are documented in this file.
   `ReclaimReason`, `ReclaimAttempts` and `ReclaimLastError`. The database gets the columns at the first start (migration 326).
 - **Deleting or purging a dock whose worktree cannot be removed now answers `409`** and keeps the record. The batch delete lists such docks
   under `Skipped`. A dock whose Harbor is no longer registered can still be purged.
+- **Unsticking a dock answers `reclaiming`** instead of `unstuck` while its worktree is not confirmed removed.
+- A landing takes its dock back from a pending release, so the worktree is not removed while the landing runs.
+- A Harbor no longer reports a worktree as removed while git still has it registered, for example because it is locked.
 
 ### Open work and landings in the CLI
 

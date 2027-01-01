@@ -6,6 +6,7 @@ namespace Armada.Server.Mcp.Tools
     using System.Threading.Tasks;
     using Armada.Core;
     using Armada.Core.Database;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
@@ -135,7 +136,7 @@ namespace Armada.Server.Mcp.Tools
 
             register(
                 "unstick_dock",
-                "Unstick a wedged dock: release any captain still holding it back to Idle and reclaim its worktree so it stops pinning capacity. Committed branch history is preserved.",
+                "Unstick a wedged dock: release any captain still holding it back to Idle and reclaim its worktree so it stops pinning capacity. Committed branch history is preserved. Status is unstuck, or reclaiming while the worktree is not confirmed removed; Armada then keeps trying.",
                 new
                 {
                     type = "object",
@@ -153,8 +154,8 @@ namespace Armada.Server.Mcp.Tools
                     Dock? dock = await McpCallerScope.ReadDockAsync(database, caller, request.DockId).ConfigureAwait(false);
                     if (dock == null) return (object)McpToolError.NotFound("Dock not found");
 
-                    await dockService.UnstickAsync(request.DockId).ConfigureAwait(false);
-                    return (object)new { Status = "unstuck", DockId = request.DockId };
+                    DockRemovalResult removal = await dockService.UnstickAsync(request.DockId).ConfigureAwait(false);
+                    return (object)new { Status = removal.Outcome == DockRemovalOutcomeEnum.Removed ? "unstuck" : "reclaiming", DockId = request.DockId };
                 });
 
             register(

@@ -104,6 +104,17 @@ namespace Armada.Core.Services.Interfaces
         Task<bool?> WorktreeExistsAsync(Dock dock, CancellationToken token = default) => Task.FromResult<bool?>(null);
 
         /// <summary>
+        /// Take a dock for a landing: withdraw its pending release, unless its worktree is already gone, so that
+        /// <see cref="RetryPendingReclaimsAsync"/> cannot remove the worktree while the landing uses it. When the worktree is
+        /// gone the release stays pending, and <see cref="RestoreWorktreeAsync"/> can bring the worktree back.
+        /// </summary>
+        /// <param name="dock">Dock.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Whether the worktree exists, or null when it cannot be told (for example the dock's Harbor does not answer).</returns>
+        /// <exception cref="ArgumentNullException">Thrown when dock is null.</exception>
+        Task<bool?> TakeForLandingAsync(Dock dock, CancellationToken token = default) => WorktreeExistsAsync(dock, token);
+
+        /// <summary>
         /// Take (and forget) why the last provisioning for a mission failed, or null when none is recorded. ProvisionAsync
         /// returns null on failure; this says which step failed and with what exception.
         /// </summary>
@@ -137,7 +148,15 @@ namespace Armada.Core.Services.Interfaces
         /// and reclaim the dock's worktree, so a dock stuck with a non-recoverable captain does not
         /// pin capacity. Committed branch history is preserved (only the worktree is removed).
         /// </summary>
-        Task UnstickAsync(string dockId, string? tenantId = null, CancellationToken token = default);
+        /// <param name="dockId">Dock identifier.</param>
+        /// <param name="tenantId">Optional tenant ID for tenant-scoped reads. Null for system/admin context.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>What came of removing the worktree. With any outcome but Removed the captain is released and the dock
+        /// stays in state Reclaiming, and <see cref="RetryPendingReclaimsAsync"/> tries again.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when dockId is null or empty.</exception>
+        /// <exception cref="System.Collections.Generic.KeyNotFoundException">Thrown when the dock does not exist.</exception>
+        /// <exception cref="InvalidOperationException">Thrown when an active mission owns the dock.</exception>
+        Task<DockRemovalResult> UnstickAsync(string dockId, string? tenantId = null, CancellationToken token = default);
 
         /// <summary>
         /// Delete a dock by ID, cleaning up its worktree.

@@ -235,6 +235,83 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(Directory.Exists(f.Dock.WorktreePath));
             }));
 
+            foreach (bool retry in new[] { true, false })
+            {
+                cases.Add(CaseAsync("landing_takes_back_a_pending_release_" + (retry ? "retry" : "handler"), "A " + (retry ? "landing retry" : "landing") + " withdraws the pending forced release of a dock whose worktree still exists, so a sweep that is due meanwhile leaves it alone", TestTags.Reliability, async () =>
+                {
+                    using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                    RealLandingFixture f = await RealLandingFixture.CreateAsync(testDb.Driver, LandingModeEnum.MergeAndPush).ConfigureAwait(false);
+                    f.Dock.State = DockStateEnum.Reclaiming;
+                    f.Dock.ReclaimRequestedUtc = DateTime.UtcNow;
+                    f.Dock.ReclaimReason = "pull request opened: the branch is published";
+                    f.Dock.ReclaimAttempts = 1;
+                    f.Dock.ReclaimLastError = "refused";
+                    await testDb.Driver.Docks.UpdateAsync(f.Dock).ConfigureAwait(false);
+                    f.Docks.UtcNow = () => DateTime.UtcNow.AddHours(1);
+                    int sweeps = 0;
+                    async Task SweepAsync()
+                    {
+                        sweeps++;
+                        AssertEqual(0, await f.Docks.RetryPendingReclaimsAsync().ConfigureAwait(false), "the sweep releases nothing during the landing");
+                        AssertTrue(Directory.Exists(f.Dock.WorktreePath), "the landing keeps its worktree");
+                    }
+
+                    if (retry)
+                    {
+                        f.Mission.Status = MissionStatusEnum.LandingFailed;
+                        await testDb.Driver.Missions.UpdateAsync(f.Mission).ConfigureAwait(false);
+                        LandingService landing = new LandingService(f.Logging, testDb.Driver, f.Settings, f.Git) { Docks = f.Docks };
+                        landing.OnPerformLanding = async (mission, dock) =>
+                        {
+                            await SweepAsync().ConfigureAwait(false);
+                            await f.Handler.HandleMissionCompleteAsync(mission, dock).ConfigureAwait(false);
+                        };
+                        AssertTrue(await landing.RetryLandingAsync(f.Mission.Id).ConfigureAwait(false), "the retry landed");
+                    }
+                    else
+                    {
+                        // The sweep runs while the landing's own check runs in the dock.
+                        await testDb.Driver.WorkflowProfiles.CreateAsync(new WorkflowProfile { TenantId = f.Vessel.TenantId ?? Constants.DefaultTenantId, Name = "check", BuildCommand = "check", IsDefault = true }).ConfigureAwait(false);
+                        f.Handler.LocalVerificationCommands = new HookedHostCommands(async (request, ct) =>
+                        {
+                            await SweepAsync().ConfigureAwait(false);
+                            return new HostCommandResult { ExitCode = 0 };
+                        });
+                        await f.Handler.HandleMissionCompleteAsync(f.Mission, f.Dock).ConfigureAwait(false);
+                    }
+
+                    AssertEqual(1, sweeps, "the sweep ran during the landing");
+                    Mission landed = (await testDb.Driver.Missions.ReadAsync(f.Mission.Id).ConfigureAwait(false))!;
+                    AssertEqual(MissionStatusEnum.Complete, landed.Status, landed.FailureReason);
+                    Dock kept = (await testDb.Driver.Docks.ReadAsync(f.Dock.Id).ConfigureAwait(false))!;
+                    AssertEqual(DockStateEnum.Available, kept.State, "the release is withdrawn");
+                    AssertNull(kept.ReclaimReason);
+                    AssertNull(kept.ReclaimRequestedUtc);
+                    AssertEqual(0, kept.ReclaimAttempts);
+                    AssertEqual(0, await CountAsync(testDb.Driver, "dock.reclaimed").ConfigureAwait(false));
+                }));
+            }
+
+            cases.Add(CaseAsync("failed_landing_restore_keeps_the_pending_release", "A landing that finds neither the worktree nor its branch leaves the pending release for the sweep to finish", TestTags.Negative, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                RealLandingFixture f = await RealLandingFixture.CreateAsync(testDb.Driver, LandingModeEnum.MergeAndPush).ConfigureAwait(false);
+                f.Dock.State = DockStateEnum.Reclaiming;
+                f.Dock.ReclaimRequestedUtc = DateTime.UtcNow;
+                f.Dock.ReclaimReason = "pipeline handoff";
+                await testDb.Driver.Docks.UpdateAsync(f.Dock).ConfigureAwait(false);
+                await HarborDockGitFixture.GitAsync(f.Repos.VesselRepo, "worktree", "remove", "--force", f.Dock.WorktreePath!).ConfigureAwait(false);
+                await HarborDockGitFixture.GitAsync(f.Repos.VesselRepo, "branch", "-D", f.Dock.BranchName!).ConfigureAwait(false);
+
+                await f.Handler.HandleMissionCompleteAsync(f.Mission, f.Dock).ConfigureAwait(false);
+
+                AssertEqual(MissionStatusEnum.LandingFailed, (await testDb.Driver.Missions.ReadAsync(f.Mission.Id).ConfigureAwait(false))!.Status);
+                AssertEqual("pipeline handoff", (await testDb.Driver.Docks.ReadAsync(f.Dock.Id).ConfigureAwait(false))!.ReclaimReason);
+                f.Docks.UtcNow = () => DateTime.UtcNow.AddHours(1);
+                AssertEqual(1, await f.Docks.RetryPendingReclaimsAsync().ConfigureAwait(false));
+                AssertEqual(1, await CountAsync(testDb.Driver, "dock.reclaimed").ConfigureAwait(false));
+            }));
+
             cases.Add(CaseAsync("pending_release_yields_to_new_unlanded_work", "A pending release without a force reason is withdrawn when its mission has unlanded work, and waits while the mission runs", TestTags.Negative, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);

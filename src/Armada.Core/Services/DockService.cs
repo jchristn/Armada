@@ -418,27 +418,7 @@ namespace Armada.Core.Services
         public async Task<bool> ReclaimAsync(string dockId, string? tenantId = null, CancellationToken token = default, string? forceReason = null, [CallerMemberName] string caller = "")
         {
             if (String.IsNullOrEmpty(dockId)) throw new ArgumentNullException(nameof(dockId));
-
-            SemaphoreSlim gate = await EnterReleaseAsync(dockId, token).ConfigureAwait(false);
-            try
-            {
-                Dock? dock = await ReadDockAsync(dockId, tenantId, token).ConfigureAwait(false);
-                if (dock == null) return true;
-
-                // Idempotency guard: an inactive dock was already released. MissionService (background finalizer) and
-                // ArmadaServer (HandleMissionCompleteAsync) both reclaim the same dock.
-                if (!dock.Active)
-                {
-                    _Logging.Debug(_Header + "dock " + dockId + " already reclaimed (Active=false) -- skipping");
-                    return true;
-                }
-
-                return await TryReleaseAsync(dock, forceReason, String.IsNullOrWhiteSpace(caller) ? "unknown" : caller, null, token).ConfigureAwait(false) != null;
-            }
-            finally
-            {
-                gate.Release();
-            }
+            return await ReleaseAsync(dockId, tenantId, forceReason, caller, token).ConfigureAwait(false) != null;
         }
 
         /// <inheritdoc />
@@ -505,6 +485,32 @@ namespace Armada.Core.Services
         }
 
         /// <inheritdoc />
+        public async Task<bool?> TakeForLandingAsync(Dock dock, CancellationToken token = default)
+        {
+            if (dock == null) throw new ArgumentNullException(nameof(dock));
+            SemaphoreSlim gate = await EnterReleaseAsync(dock.Id, token).ConfigureAwait(false);
+            try
+            {
+                bool? exists = await WorktreeExistsAsync(dock, token).ConfigureAwait(false);
+                if (exists == false) return false;
+
+                // Also when nobody can tell: a Harbor that links again during the landing would release the dock at once.
+                Dock? recorded = await _Database.Docks.ReadAsync(dock.Id, token).ConfigureAwait(false);
+                if (recorded != null && recorded.Active && recorded.State == DockStateEnum.Reclaiming)
+                {
+                    await WithdrawReleaseAsync(recorded, token).ConfigureAwait(false);
+                    _Logging.Info(_Header + "withdrew the pending release of dock " + dock.Id + ": a landing uses its worktree " + dock.WorktreePath);
+                }
+
+                return exists;
+            }
+            finally
+            {
+                gate.Release();
+            }
+        }
+
+        /// <inheritdoc />
         public async Task<DockRestoreResult> RestoreWorktreeAsync(string dockId, string trigger, bool reactivate = false, CancellationToken token = default)
         {
             if (String.IsNullOrEmpty(dockId)) throw new ArgumentNullException(nameof(dockId));
@@ -538,7 +544,7 @@ namespace Armada.Core.Services
         }
 
         /// <inheritdoc />
-        public async Task UnstickAsync(string dockId, string? tenantId = null, CancellationToken token = default)
+        public async Task<DockRemovalResult> UnstickAsync(string dockId, string? tenantId = null, CancellationToken token = default)
         {
             if (String.IsNullOrEmpty(dockId)) throw new ArgumentNullException(nameof(dockId));
 
@@ -551,8 +557,11 @@ namespace Armada.Core.Services
             if (missions.Any(m => m.DockId == dock.Id && (m.Status == MissionStatusEnum.Assigned || m.Status == MissionStatusEnum.InProgress || m.Status == MissionStatusEnum.Verifying)))
                 throw new InvalidOperationException("Dock is owned by an active mission. Stop or cancel that mission before unsticking its dock.");
 
-            await ReclaimAsync(dockId, tenantId, token, "operator unstick").ConfigureAwait(false);
-            _Logging.Info(_Header + "unstuck dock " + dockId);
+            // The lease refuses only a release without a reason.
+            DockRemovalResult removal = await ReleaseAsync(dockId, tenantId, "operator unstick", nameof(UnstickAsync), token).ConfigureAwait(false)
+                ?? new DockRemovalResult(DockRemovalOutcomeEnum.Refused, "the dock still holds unlanded work.");
+            _Logging.Info(_Header + "unstuck dock " + dockId + (removal.Outcome == DockRemovalOutcomeEnum.Removed ? "" : "; its worktree is not removed yet"));
+            return removal;
         }
 
         /// <inheritdoc />
@@ -738,6 +747,31 @@ namespace Armada.Core.Services
 
             TimeSpan wait = _ReclaimBackoff[Math.Clamp(dock.ReclaimAttempts - 1, 0, _ReclaimBackoff.Length - 1)];
             return UtcNow() >= dock.LastUpdateUtc + wait;
+        }
+
+        // Null when the lease refuses the release. A dock that is not recorded or already inactive counts as removed.
+        private async Task<DockRemovalResult?> ReleaseAsync(string dockId, string? tenantId, string? forceReason, string caller, CancellationToken token)
+        {
+            SemaphoreSlim gate = await EnterReleaseAsync(dockId, token).ConfigureAwait(false);
+            try
+            {
+                Dock? dock = await ReadDockAsync(dockId, tenantId, token).ConfigureAwait(false);
+                if (dock == null) return new DockRemovalResult(DockRemovalOutcomeEnum.Removed);
+
+                // Idempotency guard: an inactive dock was already released. MissionService (background finalizer) and
+                // ArmadaServer (HandleMissionCompleteAsync) both reclaim the same dock.
+                if (!dock.Active)
+                {
+                    _Logging.Debug(_Header + "dock " + dockId + " already reclaimed (Active=false) -- skipping");
+                    return new DockRemovalResult(DockRemovalOutcomeEnum.Removed);
+                }
+
+                return await TryReleaseAsync(dock, forceReason, String.IsNullOrWhiteSpace(caller) ? "unknown" : caller, null, token).ConfigureAwait(false);
+            }
+            finally
+            {
+                gate.Release();
+            }
         }
 
         // Null when the lease refuses the release. The timeout is set on a retry and null when a caller asks.
