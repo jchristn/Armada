@@ -28,6 +28,7 @@ namespace Test.Shared.Suites.Client
             {
                 Case("notices", "The first tier is told once, more than one together, and the count holds every item", NoticesAsync),
                 Case("preferences", "Delivery preferences and quiet hours hold a notice; an item still waiting when quiet hours end is told then", PreferencesAsync),
+                Case("question_link", "A question opens its card in the conversation, from the tray and from the notice; other links stay as they are", QuestionLinkAsync),
                 Case("commands", "Text from outside reaches a notification as data only", () => { Commands(); return Task.CompletedTask; })
             });
         }
@@ -79,6 +80,29 @@ namespace Test.Shared.Suites.Client
             AssertNull(await monitor.RefreshAsync().ConfigureAwait(false), "quiet hours");
             clock.Advance(TimeSpan.FromHours(8));
             AssertNotNull(await monitor.RefreshAsync().ConfigureAwait(false), "in the morning");
+        }
+
+        private static async Task QuestionLinkAsync()
+        {
+            await OpensAsync("question", "\"cqs_1\"", "/conversations/ath_1", "/conversations/ath_1?question=cqs_1").ConfigureAwait(false);
+            await OpensAsync("question", "\"cqs 1&a=b\"", "/conversations/ath_1", "/conversations/ath_1?question=cqs%201%26a%3Db").ConfigureAwait(false);
+            await OpensAsync("question", "null", "/conversations/ath_1", "/conversations/ath_1").ConfigureAwait(false);
+            await OpensAsync("question", "\"\"", "/conversations/ath_1", "/conversations/ath_1").ConfigureAwait(false);
+            await OpensAsync("question", "\"cqs_1\"", "https://elsewhere.example/", HarborNeedsYouMonitor.Page).ConfigureAwait(false);
+            await OpensAsync("escalation", "\"esc_1\"", "/conversations/ath_1", "/conversations/ath_1").ConfigureAwait(false);
+            await OpensAsync("proposal", "\"prp_1\"", "/inbox?item=prp_1", "/inbox?item=prp_1").ConfigureAwait(false);
+        }
+
+        private static async Task OpensAsync(string kind, string entityId, string href, string expected)
+        {
+            StubHttpHandler stub = new StubHttpHandler();
+            stub.Json("POST", "/api/v1/inbox/enumerate", Page("{\"Kind\":\"" + kind + "\",\"Id\":\"item_1\",\"Tier\":\"Decision\",\"Title\":\"Title\",\"Detail\":\"Detail\",\"EntityId\":" + entityId + ",\"Href\":\"" + href + "\"}"));
+            stub.Json("GET", "/api/v1/inbox/preferences", "{}");
+            HarborNeedsYouMonitor monitor = new HarborNeedsYouMonitor(() => new ArmadaClient(new ArmadaClientOptions(Url) { Token = "ses" }, stub));
+            HarborNotice? notice = await monitor.RefreshAsync().ConfigureAwait(false);
+            string what = kind + " " + entityId + " at " + href;
+            AssertEqual(expected, notice?.Href, "the notice of " + what);
+            AssertEqual(expected, monitor.Href, "the tray item for " + what);
         }
 
         private static void Commands()
