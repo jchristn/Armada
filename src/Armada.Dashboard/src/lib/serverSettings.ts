@@ -96,6 +96,8 @@ export interface ServerSettings {
   permissions?: CliPermissionSettingsData;
   /** Absent on servers older than the Ask settings group. */
   executives?: ExecutiveSettingsData;
+  /** Set while no captain matches the captains for conversations and disputes. */
+  executiveCaptainsWarning?: string | null;
   /** Mission and voyage black box (storage target and retention); storage secrets read back masked. */
   blackBox?: import('armada-ai-client/types/blackbox').BlackBoxSettingsData;
   /** Optional Weathertop rate cards for API-equivalent cost on the Usage tab. Absent on older servers. */

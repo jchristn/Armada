@@ -8183,6 +8183,14 @@
     },
     {
       "kind": "setting",
+      "key": "settings.executiveCaptainsWarning",
+      "status": "implemented",
+      "tui": "ServerSettingsScreen",
+      "workstream": "W7.7",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
       "key": "settings.executives",
       "status": "implemented",
       "tui": "ServerSettingsScreen",

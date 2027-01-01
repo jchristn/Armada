@@ -3,7 +3,7 @@ import type { Employee } from 'armada-ai-client/types/models';
 import { useAuth } from '../../context/AuthContext';
 import { useLocale } from '../../context/LocaleContext';
 import { definitionFields } from '../../lib/employees';
-import type { PrioritySummaryNames } from '../../lib/employeePriorities';
+import { usesServerCaptains, type PrioritySummaryNames } from '../../lib/employeePriorities';
 import EmployeeToolServers from '../toolServers/EmployeeToolServers';
 import DutyBadges from './DutyBadges';
 import EmployeeEnvelopes from './EmployeeEnvelopes';
@@ -39,6 +39,12 @@ export default function EmployeeDefinitionTab({ employee, names, canChange = fal
           </div>
         ))}
       </div>
+      {usesServerCaptains(employee) && (
+        <p className="text-dim" data-testid="employee-server-captains">
+          {t('No captain is set here, so the server setting "Captains for conversations and disputes" applies to conversations.')}{' '}
+          <Link to="/server?tab=server">{t('Open the server setting')}</Link>
+        </p>
+      )}
       <EmployeePromptCard templateName={employee.promptTemplateName} />
       <EmployeeEnvelopes employee={employee} names={names} canChange={canChange} />
       <EmployeeSkillsPanel employeeId={employee.id} canChange={canChange} />

@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { updateSettings } from 'armada-ai-client';
 import type { ExecutiveSettingsData } from 'armada-ai-client/types/models';
+import EmployeePriorityEditor from '../shared/EmployeePriorityEditor';
 import { useLocale } from '../../context/LocaleContext';
+import { employeeRoutingForm, validateEmployeePriorities } from '../../lib/employeePriorities';
 import {
   ASK_RANGES,
   askDraftFrom,
@@ -15,6 +17,8 @@ import {
 interface ExecutiveSettingsProps {
   /** The server's Ask group; undefined on servers older than it (the defaults are shown). */
   executives: ExecutiveSettingsData | null | undefined;
+  /** The server's warning that no captain matches the list, or null. */
+  captainsWarning?: string | null;
   /** Disable editing (remote proxy mode or insufficient permission). */
   locked: boolean;
   /** Called with the full settings payload the server returned after a save. */
@@ -27,10 +31,10 @@ export { ASK_DEFAULTS, ASK_RANGES, validateAskDraft } from '../../lib/settingsRa
 
 /**
  * Settings page section with the defaults of every executive's conversations (`Ask`): result reports, milestone narration, history window,
- * proposal expiry, work tracking interval, and timeouts. Keeps a local draft so the page's auto-refresh never
- * overwrites unsaved edits, validates each number, and saves the whole group (the server replaces it).
+ * proposal expiry, work tracking interval, timeouts, and the captains that answer when nobody else names one. Keeps a local draft so the page's auto-refresh never
+ * overwrites unsaved edits, validates each field, and saves the whole section.
  */
-export default function ExecutiveSettings({ executives, locked, onSaved, notify }: ExecutiveSettingsProps) {
+export default function ExecutiveSettings({ executives, captainsWarning, locked, onSaved, notify }: ExecutiveSettingsProps) {
   const { t } = useLocale();
   const [draft, setDraft] = useState<AskDraft>(() => askDraftFrom(executives));
   const [dirty, setDirty] = useState(false);
@@ -39,7 +43,8 @@ export default function ExecutiveSettings({ executives, locked, onSaved, notify 
   useEffect(() => { if (!dirty) setDraft(askDraftFrom(executives)); }, [executives, dirty]);
 
   const errors = validateAskDraft(draft);
-  const valid = Object.keys(errors).length === 0;
+  const captainsError = validateEmployeePriorities(draft.captainPriorities);
+  const valid = Object.keys(errors).length === 0 && !captainsError;
 
   async function save() {
     if (!valid) return;
@@ -107,6 +112,10 @@ export default function ExecutiveSettings({ executives, locked, onSaved, notify 
           {numberInput('ask-narration-timeout', 'narrationTimeoutSeconds', t('Narration timeout (seconds)'), t('Longest a milestone narration may take before the plain sentence is used instead (10-600, default 60).'))}
           {numberInput('ask-turn-timeout', 'turnTimeoutMinutes', t('Turn timeout (minutes)'), t('Longest a captain turn may run before it is stopped and marked failed (1-120, default 15).'))}
         </div>
+        <EmployeePriorityEditor scope="server" value={{ ...employeeRoutingForm(), captainPriorities: draft.captainPriorities, priorityExhaustion: draft.priorityExhaustion }}
+          onChange={({ captainPriorities, priorityExhaustion }) => { setDraft((d) => ({ ...d, captainPriorities, priorityExhaustion })); setDirty(true); }} />
+        {captainsError && <p role="alert" className="field-error">{t(captainsError)}</p>}
+        {captainsWarning && !dirty && <p role="status" className="text-warning">{t('No active captain matches this list, so conversations and disputes wait. Add a captain that matches, or change the list.')}</p>}
         <div className="settings-actions">
           <button type="button" className="btn-primary btn-sm" onClick={() => void save()} disabled={!valid || saving || !dirty} title={t('Save this section to the Admiral. It applies immediately; other sections are saved separately.')}>
             {saving ? t('Saving...') : t('Save Executive Settings')}

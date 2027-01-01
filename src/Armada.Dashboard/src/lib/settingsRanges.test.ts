@@ -16,7 +16,17 @@ describe('Ask settings ranges', () => {
       reportResultsOnCompletion: true,
       narrationTimeoutSeconds: 60,
       turnTimeoutMinutes: 15,
+      captainPriorities: [],
+      priorityExhaustion: 'Wait',
     });
+  });
+
+  it('sends the captains for conversations as they are listed, without sharing the source list', () => {
+    const source = { captainPriorities: [{ runtime: 'Codex' }, { captainId: 'cpt_1' }], priorityExhaustion: 'UseEligibleCaptain' as const };
+    const edited = askDraftFrom(source);
+    edited.captainPriorities[0].runtime = 'Mux';
+    expect(source.captainPriorities[0].runtime).toBe('Codex');
+    expect(askSettingsPayload(askDraftFrom(source))).toMatchObject(source);
   });
 
   it('edits every field', () => {

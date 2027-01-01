@@ -20790,7 +20790,16 @@
     "An employee or a duty does the work in one stage. Only a pipeline adds stages, such as a review.": "従業員または職務を選ぶと、作業は 1 つのステージで行われます。レビューなどのステージを追加するのはパイプラインだけです。",
     "The default pipeline of the vessel": "リポジトリの既定のパイプライン",
     "The employee, the duty or the pipeline that does the missions. Vessel default uses the pipeline set on the vessel or fleet.": "ミッションを行う従業員、職務、またはパイプライン。リポジトリの既定値では、リポジトリまたはフリートに設定されたパイプラインを使います。",
-    "With a duty and no employee, whoever holds the duty does the work and the default pipeline still reviews it. An employee works alone. A pipeline of several stages ignores both.": "職務だけを選び従業員を選ばない場合、その職務を持つ従業員が作業し、既定のパイプラインが引き続きレビューします。従業員を選ぶと単独で作業します。複数ステージのパイプラインは両方を無視します。"
+    "With a duty and no employee, whoever holds the duty does the work and the default pipeline still reviews it. An employee works alone. A pipeline of several stages ignores both.": "職務だけを選び従業員を選ばない場合、その職務を持つ従業員が作業し、既定のパイプラインが引き続きレビューします。従業員を選ぶと単独で作業します。複数ステージのパイプラインは両方を無視します。",
+    "Captains for conversations and disputes": "会話と争点のキャプテン",
+    "Used when neither the conversation nor the employee names one. Does not affect missions.": "会話でも従業員でもキャプテンが指定されていないときに使います。ミッションには影響しません。",
+    "Wait keeps the turn waiting and never uses another captain. Use any eligible captain tries the others after the listed ones.": "「待機」ではターンを待たせ、ほかのキャプテンは使いません。「条件を満たす任意のキャプテンを使う」では、一覧のキャプテンの後にほかのキャプテンを試します。",
+    "Priorities run from top to bottom. An empty list lets any captain that can answer do it.": "優先順位は上から順に評価します。リストが空の場合は、回答できる任意のキャプテンが回答します。",
+    "None (any captain that can answer)": "なし（回答できる任意のキャプテン）",
+    "No active captain matches this list, so conversations and disputes wait. Add a captain that matches, or change the list.": "このリストに一致する有効なキャプテンがいないため、会話と争点は待機します。一致するキャプテンを追加するか、リストを変更してください。",
+    "No captain is set here, so the server setting \"Captains for conversations and disputes\" applies to conversations.": "ここではキャプテンが設定されていないため、会話にはサーバー設定「会話と争点のキャプテン」が適用されます。",
+    "Open the server setting": "サーバー設定を開く",
+    "The server setting \"Captains for conversations and disputes\" lists no captain that may answer this person. Add a captain that it matches, or change the setting.": "サーバー設定「会話と争点のキャプテン」に、この人に回答できるキャプテンがいません。一致するキャプテンを追加するか、設定を変更してください。"
   },
   "sections": {}
 }

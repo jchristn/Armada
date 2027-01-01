@@ -8105,6 +8105,14 @@
     },
     {
       "kind": "setting",
+      "key": "settings.executiveCaptainsWarning",
+      "status": "implemented",
+      "mobile": "src/screens/system/ServerSettingsTab.tsx",
+      "workstream": "W4.4",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
       "key": "settings.executives",
       "status": "implemented",
       "mobile": "src/screens/system/ServerSettingsTab.tsx",

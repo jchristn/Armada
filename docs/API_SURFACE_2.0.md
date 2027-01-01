@@ -34,7 +34,7 @@ Client contract version: `2.1` (reported as `ContractVersion` by
 | WebSocket commands | 748 | 0 |
 | WebSocket event types | 119 | 0 |
 | CLI commands | 352 | 0 |
-| Settings keys | 567 | 12 |
+| Settings keys | 575 | 12 |
 | A2A protocol endpoints | 15 | 0 |
 
 ## REST API
@@ -2022,9 +2022,17 @@ install with the home directory written as `~`; defaults are not frozen (see COM
 | `evaluation.runTokenBudget` | long | `250000` |  |
 | `excludeReviewAuthorsFromJudge` | bool | `false` |  |
 | `executives` | object |  |  |
+| `executives.captainPriorities` | array<object> | `[]` |  |
+| `executives.captainPriorities[].captainId` | string | `null` |  |
+| `executives.captainPriorities[].endpoint` | string | `null` |  |
+| `executives.captainPriorities[].loginId` | string | `null` |  |
+| `executives.captainPriorities[].minimumTier` | enum CaptainTierEnum (Economy\|Standard\|Premium)? | `null` |  |
+| `executives.captainPriorities[].model` | string | `null` |  |
+| `executives.captainPriorities[].runtime` | enum AgentRuntimeEnum (ClaudeCode\|Codex\|Gemini\|Cursor\|Mux\|OpenCode\|ApiEndpoint\|Custom\|Pi\|Antigravity)? | `null` |  |
 | `executives.historyTurns` | int | `20` |  |
 | `executives.narrateMilestones` | bool | `true` |  |
 | `executives.narrationTimeoutSeconds` | int | `60` |  |
+| `executives.priorityExhaustion` | enum EmployeePriorityExhaustionEnum (Wait\|UseEligibleCaptain) | `"Wait"` |  |
 | `executives.reportResultsOnCompletion` | bool | `true` |  |
 | `executives.resumeSessions` | bool | `false` |  |
 | `executives.trackerIntervalSeconds` | int | `5` |  |

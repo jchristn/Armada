@@ -1,12 +1,17 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any, TypeVar
+from typing import TYPE_CHECKING, Any, TypeVar
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..models.employee_priority_exhaustion_enum import EmployeePriorityExhaustionEnum
 from ..wire import camel_names
+
+if TYPE_CHECKING:
+    from ..models.employee_captain_priority import EmployeeCaptainPriority
+
 
 T = TypeVar("T", bound="ExecutiveSettings")
 
@@ -18,6 +23,8 @@ _WIRE_NAMES = camel_names(
     "NarrationTimeoutSeconds",
     "TurnTimeoutMinutes",
     "ResumeSessions",
+    "CaptainPriorities",
+    "PriorityExhaustion",
 )
 
 
@@ -32,6 +39,8 @@ class ExecutiveSettings:
         narration_timeout_seconds (int):
         turn_timeout_minutes (int):
         resume_sessions (bool):
+        captain_priorities (list[EmployeeCaptainPriority]):
+        priority_exhaustion (EmployeePriorityExhaustionEnum):
     """
 
     history_turns: int
@@ -41,6 +50,8 @@ class ExecutiveSettings:
     narration_timeout_seconds: int
     turn_timeout_minutes: int
     resume_sessions: bool
+    captain_priorities: list[EmployeeCaptainPriority]
+    priority_exhaustion: EmployeePriorityExhaustionEnum
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -58,6 +69,13 @@ class ExecutiveSettings:
 
         resume_sessions = self.resume_sessions
 
+        captain_priorities = []
+        for captain_priorities_item_data in self.captain_priorities:
+            captain_priorities_item = captain_priorities_item_data.to_dict()
+            captain_priorities.append(captain_priorities_item)
+
+        priority_exhaustion = self.priority_exhaustion.value
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -69,6 +87,8 @@ class ExecutiveSettings:
                 "NarrationTimeoutSeconds": narration_timeout_seconds,
                 "TurnTimeoutMinutes": turn_timeout_minutes,
                 "ResumeSessions": resume_sessions,
+                "CaptainPriorities": captain_priorities,
+                "PriorityExhaustion": priority_exhaustion,
             }
         )
 
@@ -76,6 +96,8 @@ class ExecutiveSettings:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.employee_captain_priority import EmployeeCaptainPriority  # noqa: PLC0415
+
         d = {_WIRE_NAMES.get(key, key): value for key, value in src_dict.items()}
         history_turns = d.pop("HistoryTurns")
 
@@ -91,6 +113,15 @@ class ExecutiveSettings:
 
         resume_sessions = d.pop("ResumeSessions")
 
+        captain_priorities = []
+        _captain_priorities = d.pop("CaptainPriorities")
+        for captain_priorities_item_data in _captain_priorities:
+            captain_priorities_item = EmployeeCaptainPriority.from_dict(captain_priorities_item_data)
+
+            captain_priorities.append(captain_priorities_item)
+
+        priority_exhaustion = EmployeePriorityExhaustionEnum(d.pop("PriorityExhaustion"))
+
         executive_settings = cls(
             history_turns=history_turns,
             tracker_interval_seconds=tracker_interval_seconds,
@@ -99,6 +130,8 @@ class ExecutiveSettings:
             narration_timeout_seconds=narration_timeout_seconds,
             turn_timeout_minutes=turn_timeout_minutes,
             resume_sessions=resume_sessions,
+            captain_priorities=captain_priorities,
+            priority_exhaustion=priority_exhaustion,
         )
 
         executive_settings.additional_properties = d

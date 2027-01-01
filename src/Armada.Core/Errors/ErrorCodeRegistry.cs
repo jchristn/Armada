@@ -92,6 +92,7 @@ namespace Armada.Core.Errors
             Refusal("UsageSelectionUnavailable", "The server cannot save the usage selection policy now.", "Retry later."),
             Refusal("InvalidUsageSelection", "A number in the usage selection policy is not valid.", "Fix the field Data names."),
             Refusal("InvalidWeathertopSettings", "The Weathertop address is not an absolute http or https URL.", "Fix the address."),
+            Refusal("InvalidExecutiveCaptains", "The captains for conversations and disputes hold an entry that cannot be saved.", "Change the entry the message names."),
             Refusal("InvalidRuntimeLogins", "A runtime login setting has a wrong value.", "Fix the field Data names."),
             Refusal("RuntimeLoginConflict", "The login conflicts with one that exists.", "Read the message, then change the login."),
             Refusal("RecoveryRevisionConflict", "The recovery state changed after it was read.", "Read it again, then retry."),

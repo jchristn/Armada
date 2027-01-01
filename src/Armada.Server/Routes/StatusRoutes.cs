@@ -706,7 +706,7 @@ namespace Armada.Server.Routes
                     req.Http.Response.StatusCode = ctx.IsAuthenticated ? 403 : 401;
                     return new ApiErrorResponse { Error = ctx.IsAuthenticated ? ApiResultEnum.Forbidden : ApiResultEnum.NotAuthorized, Message = ctx.IsAuthenticated ? "You do not have permission to perform this action" : "Authentication required" };
                 }
-                return BuildSettingsResponse();
+                return await BuildSettingsResponseAsync(req.CancellationToken).ConfigureAwait(false);
             },
             api => api
                 .WithTag("Settings")
@@ -759,6 +759,25 @@ namespace Armada.Server.Routes
                         {
                             req.Http.Response.StatusCode = 400;
                             return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = UserFacingExceptionMessage.For(invalid), Data = new { Code = "InvalidUsageSelection", Field = "UsageSelection." + invalid.ParamName } };
+                        }
+                    }
+                }
+
+                // A sent Executives group likewise changes only the members it contains.
+                if (body.Executives != null)
+                {
+                    ExecutiveSettingsPatch? executivePatch = JsonSerializer.Deserialize<ExecutiveSettingsPatchRequest>(req.Http.Request.DataAsString, _jsonOptions)?.Executives;
+                    if (executivePatch != null)
+                    {
+                        string? refused = null;
+                        try { body.Executives = executivePatch.ApplyTo(_settings.Executives); }
+                        catch (ArgumentException invalid) { refused = UserFacingExceptionMessage.For(invalid); }
+                        if (refused == null && executivePatch.CaptainPriorities != null)
+                            refused = await ExecutiveCaptainSettingsValidator.ValidateAsync(_database, executivePatch.CaptainPriorities, _settings.Executives.CaptainPriorities, _settings.HostedMode, req.CancellationToken).ConfigureAwait(false);
+                        if (refused != null)
+                        {
+                            req.Http.Response.StatusCode = 400;
+                            return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = refused, Data = new { Code = "InvalidExecutiveCaptains", Field = "Executives" } };
                         }
                     }
                 }
@@ -1100,7 +1119,9 @@ namespace Armada.Server.Routes
 
                 _logging.Info(_Header + "settings updated via API");
 
-                return BuildSettingsResponse();
+                ServerSettings updated = await BuildSettingsResponseAsync(req.CancellationToken).ConfigureAwait(false);
+                if (body.Executives != null && updated.ExecutiveCaptainsWarning != null) _logging.Warn(_Header + updated.ExecutiveCaptainsWarning);
+                return updated;
             },
             api => api
                 .WithTag("Settings")
@@ -1213,7 +1234,7 @@ namespace Armada.Server.Routes
             return copy;
         }
 
-        private ServerSettings BuildSettingsResponse()
+        private async Task<ServerSettings> BuildSettingsResponseAsync(CancellationToken token)
         {
             UsageSelectionConfiguration usageSelection = UsageSelectionConfiguration?.Read() ?? new UsageSelectionConfiguration
             {
@@ -1285,6 +1306,7 @@ namespace Armada.Server.Routes
                 BlackBox = Armada.Core.BlackBox.BlackBoxSettingsSecrets.Mask(_settings.BlackBox, RedactedSecret),
                 Permissions = _settings.Permissions,
                 Executives = _settings.Executives,
+                ExecutiveCaptainsWarning = await ExecutiveCaptainSettingsValidator.FindWarningAsync(_database, _settings, token).ConfigureAwait(false),
                 Conversations = _settings.Conversations,
                 Push = RedactPush(_settings.Push),
                 Weathertop = _settings.Weathertop,

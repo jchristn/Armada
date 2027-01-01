@@ -20764,7 +20764,16 @@
     "An employee or a duty does the work in one stage. Only a pipeline adds stages, such as a review.": "कोई कर्मचारी या दायित्व काम को एक ही चरण में करता है। केवल पाइपलाइन ही समीक्षा जैसे चरण जोड़ती है।",
     "The default pipeline of the vessel": "वेसल की डिफ़ॉल्ट पाइपलाइन",
     "The employee, the duty or the pipeline that does the missions. Vessel default uses the pipeline set on the vessel or fleet.": "वह कर्मचारी, दायित्व या पाइपलाइन जो मिशन करती है। वेसल डिफ़ॉल्ट वेसल या फ़्लीट पर तय पाइपलाइन का उपयोग करता है।",
-    "With a duty and no employee, whoever holds the duty does the work and the default pipeline still reviews it. An employee works alone. A pipeline of several stages ignores both.": "दायित्व हो और कर्मचारी न हो, तो जिसके पास दायित्व है वह काम करता है और डिफ़ॉल्ट पाइपलाइन फिर भी उसकी समीक्षा करती है। कर्मचारी अकेले काम करता है। कई चरणों वाली पाइपलाइन दोनों को अनदेखा करती है।"
+    "With a duty and no employee, whoever holds the duty does the work and the default pipeline still reviews it. An employee works alone. A pipeline of several stages ignores both.": "दायित्व हो और कर्मचारी न हो, तो जिसके पास दायित्व है वह काम करता है और डिफ़ॉल्ट पाइपलाइन फिर भी उसकी समीक्षा करती है। कर्मचारी अकेले काम करता है। कई चरणों वाली पाइपलाइन दोनों को अनदेखा करती है।",
+    "Captains for conversations and disputes": "बातचीत और विवादों के कैप्टन",
+    "Used when neither the conversation nor the employee names one. Does not affect missions.": "तब उपयोग होता है जब न बातचीत और न ही कर्मचारी किसी कैप्टन का नाम दे। मिशनों पर असर नहीं पड़ता।",
+    "Wait keeps the turn waiting and never uses another captain. Use any eligible captain tries the others after the listed ones.": "प्रतीक्षा करें में टर्न रुका रहता है और कभी दूसरा कैप्टन उपयोग नहीं होता। किसी भी पात्र कैप्टन का उपयोग करें में सूची वालों के बाद बाकी आज़माए जाते हैं।",
+    "Priorities run from top to bottom. An empty list lets any captain that can answer do it.": "प्राथमिकताएँ ऊपर से नीचे चलती हैं। खाली सूची में जवाब दे सकने वाला कोई भी कैप्टन जवाब देता है।",
+    "None (any captain that can answer)": "कोई नहीं (जवाब दे सकने वाला कोई भी कैप्टन)",
+    "No active captain matches this list, so conversations and disputes wait. Add a captain that matches, or change the list.": "कोई सक्रिय कैप्टन इस सूची से मेल नहीं खाता, इसलिए बातचीत और विवाद रुके रहते हैं। मेल खाने वाला कैप्टन जोड़ें या सूची बदलें।",
+    "No captain is set here, so the server setting \"Captains for conversations and disputes\" applies to conversations.": "यहाँ कोई कैप्टन तय नहीं है, इसलिए बातचीत पर सर्वर सेटिंग \"बातचीत और विवादों के कैप्टन\" लागू होती है।",
+    "Open the server setting": "सर्वर सेटिंग खोलें",
+    "The server setting \"Captains for conversations and disputes\" lists no captain that may answer this person. Add a captain that it matches, or change the setting.": "सर्वर सेटिंग \"बातचीत और विवादों के कैप्टन\" में ऐसा कोई कैप्टन नहीं है जो इस व्यक्ति को जवाब दे सके। उससे मेल खाने वाला कैप्टन जोड़ें या सेटिंग बदलें।"
   },
   "sections": {}
 }

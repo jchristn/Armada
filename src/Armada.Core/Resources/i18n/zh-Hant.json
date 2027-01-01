@@ -20797,7 +20797,16 @@
     "An employee or a duty does the work in one stage. Only a pipeline adds stages, such as a review.": "選擇員工或職責時，工作會在一個階段內完成。只有管線會加入審查等階段。",
     "The default pipeline of the vessel": "儲存庫的預設管線",
     "The employee, the duty or the pipeline that does the missions. Vessel default uses the pipeline set on the vessel or fleet.": "執行任務的員工、職責或管線。儲存庫預設值會使用儲存庫或艦隊上設定的管線。",
-    "With a duty and no employee, whoever holds the duty does the work and the default pipeline still reviews it. An employee works alone. A pipeline of several stages ignores both.": "只選職責而不選員工時，由擁有該職責的員工完成工作，預設管線仍會審查。選擇員工時由其單獨工作。多階段管線會忽略兩者。"
+    "With a duty and no employee, whoever holds the duty does the work and the default pipeline still reviews it. An employee works alone. A pipeline of several stages ignores both.": "只選職責而不選員工時，由擁有該職責的員工完成工作，預設管線仍會審查。選擇員工時由其單獨工作。多階段管線會忽略兩者。",
+    "Captains for conversations and disputes": "對話和爭議的隊長",
+    "Used when neither the conversation nor the employee names one. Does not affect missions.": "當對話和員工都未指定隊長時使用。不影響任務。",
+    "Wait keeps the turn waiting and never uses another captain. Use any eligible captain tries the others after the listed ones.": "「等待」會讓回合一直等待，絕不使用其他隊長。「使用任何符合條件的隊長」會在列出的隊長之後嘗試其他隊長。",
+    "Priorities run from top to bottom. An empty list lets any captain that can answer do it.": "優先順序由上至下評估。清單為空時，任何能夠答覆的隊長都可以答覆。",
+    "None (any captain that can answer)": "無（任何能夠答覆的隊長）",
+    "No active captain matches this list, so conversations and disputes wait. Add a captain that matches, or change the list.": "沒有使用中的隊長符合此清單，因此對話和爭議會等待。請新增符合的隊長，或變更清單。",
+    "No captain is set here, so the server setting \"Captains for conversations and disputes\" applies to conversations.": "此處未設定隊長，因此對話會使用伺服器設定「對話和爭議的隊長」。",
+    "Open the server setting": "開啟伺服器設定",
+    "The server setting \"Captains for conversations and disputes\" lists no captain that may answer this person. Add a captain that it matches, or change the setting.": "伺服器設定「對話和爭議的隊長」沒有列出可以答覆此人的隊長。請新增符合的隊長，或變更該設定。"
   },
   "sections": {}
 }

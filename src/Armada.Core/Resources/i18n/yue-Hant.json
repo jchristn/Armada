@@ -20783,7 +20783,16 @@
     "An employee or a duty does the work in one stage. Only a pipeline adds stages, such as a review.": "揀員工或者職責，工作會喺一個階段完成。只有流程先會加入審查等階段。",
     "The default pipeline of the vessel": "儲存庫嘅預設流程",
     "The employee, the duty or the pipeline that does the missions. Vessel default uses the pipeline set on the vessel or fleet.": "負責做任務嘅員工、職責或者流程。儲存庫預設值會用儲存庫或者艦隊設定嘅流程。",
-    "With a duty and no employee, whoever holds the duty does the work and the default pipeline still reviews it. An employee works alone. A pipeline of several stages ignores both.": "只揀職責而冇揀員工嘅話，由有呢個職責嘅員工做，預設流程仍然會審查。揀咗員工就會單獨做。多階段流程會忽略兩者。"
+    "With a duty and no employee, whoever holds the duty does the work and the default pipeline still reviews it. An employee works alone. A pipeline of several stages ignores both.": "只揀職責而冇揀員工嘅話，由有呢個職責嘅員工做，預設流程仍然會審查。揀咗員工就會單獨做。多階段流程會忽略兩者。",
+    "Captains for conversations and disputes": "對話同爭議嘅隊長",
+    "Used when neither the conversation nor the employee names one. Does not affect missions.": "對話同員工都冇指定隊長嗰陣先用。唔影響任務。",
+    "Wait keeps the turn waiting and never uses another captain. Use any eligible captain tries the others after the listed ones.": "「等候」會令回合一直等，唔會用其他隊長。「用任何符合條件嘅隊長」會喺清單嘅隊長之後試其他隊長。",
+    "Priorities run from top to bottom. An empty list lets any captain that can answer do it.": "優先次序由上到下評估。清單係空嘅話，任何可以回覆嘅隊長都會回覆。",
+    "None (any captain that can answer)": "冇（任何可以回覆嘅隊長）",
+    "No active captain matches this list, so conversations and disputes wait. Add a captain that matches, or change the list.": "冇啟用緊嘅隊長符合呢張清單，所以對話同爭議會等候。請加一個符合嘅隊長，或者改清單。",
+    "No captain is set here, so the server setting \"Captains for conversations and disputes\" applies to conversations.": "呢度冇設定隊長，所以對話會用伺服器設定「對話同爭議嘅隊長」。",
+    "Open the server setting": "開啟伺服器設定",
+    "The server setting \"Captains for conversations and disputes\" lists no captain that may answer this person. Add a captain that it matches, or change the setting.": "伺服器設定「對話同爭議嘅隊長」冇列出可以覆呢個人嘅隊長。請加一個符合嘅隊長，或者改設定。"
   },
   "sections": {}
 }

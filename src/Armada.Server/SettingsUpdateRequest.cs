@@ -170,9 +170,10 @@ namespace Armada.Server
 
         /// <summary>
         /// Optional Ask Armada settings update (HistoryTurns, TrackerIntervalSeconds,
-        /// NarrateMilestones, ReportResultsOnCompletion, NarrationTimeoutSeconds, TurnTimeoutMinutes).
-        /// When supplied, replaces the full ask object; omitted fields take their defaults and out-of-range values are
-        /// clamped. Applied live.
+        /// NarrateMilestones, ReportResultsOnCompletion, NarrationTimeoutSeconds, TurnTimeoutMinutes,
+        /// ResumeSessions, CaptainPriorities, PriorityExhaustion). Omitted fields keep their values and out-of-range numbers are
+        /// clamped. CaptainPriorities replaces the whole list; an entry that is not valid, or names a captain or login that does
+        /// not exist, is refused. Applied live.
         /// </summary>
         public ExecutiveSettings? Executives { get; set; }
 

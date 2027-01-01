@@ -1,8 +1,14 @@
 namespace Armada.Core.Settings
 {
+    using System;
+    using System.Collections.Generic;
+    using Armada.Core.Enums;
+    using Armada.Core.Models;
+    using Armada.Core.Services;
+
     /// <summary>
     /// Settings for conversations (history window, proposal expiry, work tracking, milestone
-    /// narration, result reports, and turn timeout). All values apply live.
+    /// narration, result reports, turn timeout, and the captains that answer). All values apply live.
     /// </summary>
     public class ExecutiveSettings
     {
@@ -71,6 +77,30 @@ namespace Armada.Core.Settings
         /// </summary>
         public bool ResumeSessions { get; set; } = false;
 
+        /// <summary>
+        /// Captains that answer conversation turns (chat, disputes, assignments and requests, consults, milestone texts) when
+        /// neither the conversation nor the employee names one, in the order they are tried. Empty, the default, lets any
+        /// usable captain answer. An entry that is not valid, or names a captain that is gone, matches nobody. Missions do not
+        /// read it. Never null.
+        /// </summary>
+        [CollectionBound(CollectionLimits.MaxConfigItems)]
+        public List<EmployeeCaptainPriority> CaptainPriorities
+        {
+            get => _CaptainPriorities;
+            set => _CaptainPriorities = value ?? new List<EmployeeCaptainPriority>();
+        }
+
+        /// <summary>
+        /// What a turn does when no captain of <see cref="CaptainPriorities"/> is free: <c>Wait</c> (the default) waits and
+        /// never uses another captain, <c>UseEligibleCaptain</c> tries the others after the listed ones. An unknown value is
+        /// read as <c>Wait</c>.
+        /// </summary>
+        public EmployeePriorityExhaustionEnum PriorityExhaustion
+        {
+            get => _PriorityExhaustion;
+            set => _PriorityExhaustion = Enum.IsDefined(value) ? value : EmployeePriorityExhaustionEnum.Wait;
+        }
+
         #endregion
 
         #region Private-Members
@@ -79,6 +109,8 @@ namespace Armada.Core.Settings
         private int _TrackerIntervalSeconds = 5;
         private int _NarrationTimeoutSeconds = 60;
         private int _TurnTimeoutMinutes = 15;
+        private List<EmployeeCaptainPriority> _CaptainPriorities = new List<EmployeeCaptainPriority>();
+        private EmployeePriorityExhaustionEnum _PriorityExhaustion = EmployeePriorityExhaustionEnum.Wait;
 
         #endregion
 

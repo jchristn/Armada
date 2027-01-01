@@ -31,8 +31,16 @@ namespace Armada.Core.Services
             return ValidateMatchers(employee.CaptainPriorities, "CaptainPriorities") ?? ValidateMatchers(employee.Ladder, "Ladder");
         }
 
-        private static string? ValidateMatchers(List<EmployeeCaptainPriority> matchers, string name)
+        /// <summary>
+        /// Validate an ordered list of matchers.
+        /// </summary>
+        /// <param name="matchers">Matchers.</param>
+        /// <param name="name">Name of the list, for the message.</param>
+        /// <returns>What is wrong with the first invalid one, or null.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when matchers is null.</exception>
+        public static string? ValidateMatchers(IReadOnlyList<EmployeeCaptainPriority> matchers, string name)
         {
+            ArgumentNullException.ThrowIfNull(matchers);
             for (int index = 0; index < matchers.Count; index++)
             {
                 EmployeeCaptainPriority? priority = matchers[index];

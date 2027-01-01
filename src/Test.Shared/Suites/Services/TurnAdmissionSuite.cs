@@ -165,6 +165,38 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(captain.Id, (await s.Db.Turns.ReadAsync(alone.Id).ConfigureAwait(false))!.CaptainId, "on the captain the routing found");
             }));
 
+            cases.Add(CaseAsync("server_captains_keep_a_free_captain_out", "While the captains the server lists are busy, a dispute waits for them, says so, and never uses the self-hosted captain that is free", async s =>
+            {
+                Captain listed = await s.CaptainAsync(1, null).ConfigureAwait(false);
+                Captain selfHosted = await s.CaptainAsync(1, null).ConfigureAwait(false);
+                selfHosted.Runtime = AgentRuntimeEnum.Mux;
+                await s.Db.Captains.UpdateAsync(selfHosted).ConfigureAwait(false);
+                s.Settings.Executives.CaptainPriorities = new List<EmployeeCaptainPriority> { new EmployeeCaptainPriority { Runtime = listed.Runtime } };
+                Turn running = await s.TurnAsync(listed).ConfigureAwait(false);
+                AssertTrue((await s.AdmitAsync(running).ConfigureAwait(false)).Admitted, "the listed captain is busy");
+
+                Turn turn = await new TurnService(s.Db, s.Logging).CreateAsync(new Turn { TenantId = Constants.DefaultTenantId, UserId = Constants.DefaultUserId }).ConfigureAwait(false);
+                Task<TurnAdmission> waiting = s.AdmitAsync(turn);
+                await s.ExpectWaitAsync(turn, MissionAssignmentBlockerReasonEnum.CaptainConcurrencyLimit).ConfigureAwait(false);
+                string detail = (await s.Db.Turns.ReadAsync(turn.Id).ConfigureAwait(false))!.WaitDetail!;
+                AssertContains(listed.Name, detail, "it waits for the listed captain");
+                AssertContains("The server setting \"Captains for conversations and disputes\" limits the choice", detail, "and says what limits it");
+                AssertFalse(waiting.IsCompleted, "the free captain is not used");
+
+                await new TurnService(s.Db, s.Logging).EndAsync(running.Id, TurnStateEnum.Finished, null).ConfigureAwait(false);
+                s.Admiral.Turns.SlotFreed();
+                AssertTrue((await waiting.ConfigureAwait(false)).Admitted, "started");
+                AssertEqual(listed.Id, turn.CaptainId, "on the listed captain");
+
+                Turn next = await new TurnService(s.Db, s.Logging).CreateAsync(new Turn { TenantId = Constants.DefaultTenantId, UserId = Constants.DefaultUserId }).ConfigureAwait(false);
+                Task<TurnAdmission> second = s.AdmitAsync(next);
+                await s.ExpectWaitAsync(next, MissionAssignmentBlockerReasonEnum.CaptainConcurrencyLimit).ConfigureAwait(false);
+                s.Settings.Executives.PriorityExhaustion = EmployeePriorityExhaustionEnum.UseEligibleCaptain;
+                s.Admiral.Turns.SlotFreed();
+                AssertTrue((await second.ConfigureAwait(false)).Admitted, "a change of the setting applies to a turn that waits");
+                AssertEqual(selfHosted.Id, next.CaptainId, "now the other captain may answer");
+            }));
+
             cases.Add(CaseAsync("stopped_turn_is_never_claimed", "A turn stopped while it waits ends Cancelled and the dispatcher leaves it alone", async s =>
             {
                 Captain captain = await s.CaptainAsync(1, null).ConfigureAwait(false);

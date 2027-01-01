@@ -394,6 +394,9 @@ namespace Armada.Core.Services.Localization
         /// <summary>Inbox title of a message that no captain may answer.</summary>
         public const string InboxTurnWaiting = "{{person}} waits for an answer from {{employee}}";
 
+        /// <summary>Inbox detail when the server setting for conversations lists no captain that may answer.</summary>
+        public const string InboxTurnWaitingServerCaptains = "The server setting \"Captains for conversations and disputes\" lists no captain that may answer this person. Add a captain that it matches, or change the setting.";
+
         /// <summary>Inbox detail when no captain may answer the person.</summary>
         public const string InboxTurnWaitingNoCaptain = "No captain may answer this person. Give the executive a captain that belongs to nobody or to its owner, or give the person a captain of their own.";
 

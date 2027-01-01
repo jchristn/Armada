@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { CliPermissionPolicy, RetentionSettingsData, VesselHealthCriterion } from 'armada-ai-client/types/models';
 import { bypassWarning, policyLabel, PROMPT_TIMEOUT_RANGE } from '@dashboard/lib/cliPermissions';
+import { prioritySummary } from '@dashboard/lib/employeePriorities';
 import { criterionLabel, formatCount, HEALTH_CRITERIA } from '@dashboard/lib/health/healthText';
 import {
   ASK_RANGES,
@@ -33,7 +34,9 @@ import { Banner } from '../../components/ui/Banner';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { SelectField } from '../../components/ui/SelectSheet';
 import { SwitchField } from '../../components/ui/SwitchField';
+import { Field } from '../../components/resource/DetailParts';
 import { useLocale } from '../../i18n/LocaleContext';
+import { EmployeePrioritySheet } from '../organization/EmployeePrioritySheet';
 import { useSettingsSave, type SectionProps } from './ServerConfigSections';
 import { useDraft } from './settingsModel';
 import { ListEditor, NumberField, SaveRow, SettingsSection } from './settingsParts';
@@ -172,13 +175,14 @@ export function RetentionSettingsSection({ settings, locked, onSaved }: SectionP
 }
 
 /**
- * Executives (`Ask`): result reports, milestone narration, history window, proposal expiry, tracking interval, and
- * timeouts. The server replaces the whole group, so the save sends every field.
+ * Executives (`Ask`): result reports, milestone narration, history window, proposal expiry, tracking interval, timeouts,
+ * and the captains that answer when neither the conversation nor the employee names one.
  */
 export function AskSettingsSection({ settings, locked, onSaved }: SectionProps) {
   const { t } = useLocale();
   const rangeText = useRangeText();
   const draft = useDraft<AskDraft>(askDraftFrom(settings.executives));
+  const [editing, setEditing] = useState(false);
   const { save, saving } = useSettingsSave(onSaved);
   const v = draft.value;
   const errors = validateAskDraft(v);
@@ -194,6 +198,13 @@ export function AskSettingsSection({ settings, locked, onSaved }: SectionProps) 
       {field('trackerIntervalSeconds', t('Work tracking interval (seconds)'), t('Seconds between checks of tracked work; changes are also picked up immediately (2-300, default 5).'))}
       {field('narrationTimeoutSeconds', t('Narration timeout (seconds)'), t('Longest a milestone narration may take before the plain sentence is used instead (10-600, default 60).'))}
       {field('turnTimeoutMinutes', t('Turn timeout (minutes)'), t('Longest a captain turn may run before it is stopped and marked failed (1-120, default 15).'))}
+      <Field label={t('Captains for conversations and disputes')} value={v.captainPriorities.map((entry) => prioritySummary(entry)).join(' \u2192 ') || t('None (any captain that can answer)')} onPress={locked ? undefined : () => setEditing(true)} testID="settings-ask-captains" />
+      <AppText variant="caption" muted>{t('Used when neither the conversation nor the employee names one. Does not affect missions.')}</AppText>
+      {settings.executiveCaptainsWarning && !draft.dirty ? <Banner tone="warning" title={t('No active captain matches this list, so conversations and disputes wait. Add a captain that matches, or change the list.')} /> : null}
+      {editing ? (
+        <EmployeePrioritySheet scope="server" employee={{ captainPriorities: v.captainPriorities, priorityExhaustion: v.priorityExhaustion }} onClose={() => setEditing(false)}
+          onSave={async ({ captainPriorities, priorityExhaustion }) => draft.set({ captainPriorities, priorityExhaustion })} />
+      ) : null}
       <SaveRow
         label={t('Save Executive Settings')}
         saving={saving}

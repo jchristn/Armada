@@ -5,6 +5,7 @@ namespace Armada.Core.Services
     using System.Linq;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Settings;
 
     /// <summary>
     /// Says which captains an executive may use and how many of them can hold an act for approval.
@@ -16,14 +17,18 @@ namespace Armada.Core.Services
         /// </summary>
         /// <param name="executive">Executive.</param>
         /// <param name="captains">Captains to choose from. Those of other tenants and inactive ones are left out.</param>
+        /// <param name="settings">Settings, for the captains the server lists for employees without routing of their own.</param>
         /// <returns>The counts.</returns>
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
-        public static ExecutiveCaptains Read(Employee executive, IEnumerable<Captain> captains)
+        public static ExecutiveCaptains Read(Employee executive, IEnumerable<Captain> captains, ArmadaSettings settings)
         {
+            ArgumentNullException.ThrowIfNull(settings);
             ArgumentNullException.ThrowIfNull(executive);
             ArgumentNullException.ThrowIfNull(captains);
+            bool limited = ExecutiveCaptainRouter.IsLimitedByServerSetting(executive, settings);
             List<Captain> allowed = captains.Where(c => c.Active && String.Equals(c.TenantId, executive.TenantId, StringComparison.Ordinal)
-                && (executive.CaptainPriorities.Count == 0 || executive.CaptainPriorities.Any(p => p != null && EmployeeCaptainPrioritySelector.Matches(p, c)))).ToList();
+                && (executive.CaptainPriorities.Count == 0 || executive.CaptainPriorities.Any(p => p != null && EmployeeCaptainPrioritySelector.Matches(p, c)))
+                && (!limited || ExecutiveCaptainRouter.IsListedByServerSetting(settings, c))).ToList();
             return new ExecutiveCaptains
             {
                 Allowed = allowed.Count,

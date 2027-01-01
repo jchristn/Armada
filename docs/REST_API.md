@@ -2137,7 +2137,7 @@ CLI tool permission settings (see [CLI Permissions](#cli-permissions) and [CAPTA
 | `AllowOwnerApproval` | `false` | When true, the owner of the conversation or mission may allow once or deny its requests. Global admins and the tenant's tenant admins can always decide; remembering a decision as a rule always needs an admin. |
 | `PromptParkSeconds` | 600 | Seconds a run waits for an answer before it is stopped with its work kept. The request stays open ([CAPTAINS.md](CAPTAINS.md#when-nobody-answers)). Clamped to 10..3600. |
 
-Executive settings (see [Conversations and executives](#conversations-and-executives) and [EXECUTIVES.md](EXECUTIVES.md#settings)): `GET /api/v1/settings` returns an `Executives` object, and when `Executives` is supplied on PUT it replaces the whole object (omitted fields take their defaults). Out-of-range values are clamped, and every value applies live.
+Executive settings (see [Conversations and executives](#conversations-and-executives) and [EXECUTIVES.md](EXECUTIVES.md#settings)): `GET /api/v1/settings` returns an `Executives` object, and a PUT changes only the fields of `Executives` that it sends. Out-of-range numbers are clamped, and every value applies live.
 
 | Field | Default | Effect |
 |-------|---------|--------|
@@ -2148,6 +2148,13 @@ Executive settings (see [Conversations and executives](#conversations-and-execut
 | `NarrationTimeoutSeconds` | 60 | Seconds a milestone narration may take before the deterministic sentence is used. Clamped to 10..600. |
 | `TurnTimeoutMinutes` | 15 | Minutes a captain turn may run before it is stopped and marked failed. Clamped to 1..120. |
 | `ResumeSessions` | `false` | A conversation whose captain runs Claude Code on the Admiral's host continues the harness session of its last completed turn and sends only what is new. A session that cannot be continued runs the turn fresh. See [EMPLOYEE_MEMORY.md](EMPLOYEE_MEMORY.md#session-continuity). |
+| `CaptainPriorities` | `[]` | Captains that answer conversation turns when neither the conversation nor the employee names one, in order. The entries are those of `Employee.CaptainPriorities`. A sent list replaces the whole list; an empty one lets any usable captain answer. Missions do not read it. See [EXECUTIVES.md](EXECUTIVES.md#captains-for-conversations-and-disputes). |
+| `PriorityExhaustion` | `Wait` | `Wait` keeps the turn waiting until a listed captain is free; `UseEligibleCaptain` tries the others after the listed ones. |
+
+An entry that is not valid, or that names a captain or login that does not exist, is refused with 400 and `Data.Code`
+`InvalidExecutiveCaptains`, and nothing is saved. An entry already saved is not refused because its captain was deleted since. In
+hosted mode an entry must name a `Runtime` or a `Model` and may not name a captain or login. `ExecutiveCaptainsWarning`, at the top
+level of the response, is set while no active captain matches the list and `PriorityExhaustion` is `Wait`.
 
 Memory settings (see [Employee memory](#employee-memory)) are the `memory` group of `settings.json`. This route neither
 returns nor changes them. Out-of-range values are clamped.

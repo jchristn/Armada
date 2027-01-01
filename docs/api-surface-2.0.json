@@ -65067,6 +65067,67 @@
       "experimental": false
     },
     {
+      "key": "executives.captainPriorities",
+      "type": "array<object>",
+      "default": "[]",
+      "experimental": false
+    },
+    {
+      "key": "executives.captainPriorities[].captainId",
+      "type": "string",
+      "default": "null",
+      "experimental": false
+    },
+    {
+      "key": "executives.captainPriorities[].endpoint",
+      "type": "string",
+      "default": "null",
+      "experimental": false
+    },
+    {
+      "key": "executives.captainPriorities[].loginId",
+      "type": "string",
+      "default": "null",
+      "experimental": false
+    },
+    {
+      "key": "executives.captainPriorities[].minimumTier",
+      "type": "enum CaptainTierEnum (Economy|Standard|Premium)?",
+      "default": "null",
+      "experimental": false,
+      "enumName": "CaptainTierEnum",
+      "enumValues": [
+        "Economy",
+        "Standard",
+        "Premium"
+      ]
+    },
+    {
+      "key": "executives.captainPriorities[].model",
+      "type": "string",
+      "default": "null",
+      "experimental": false
+    },
+    {
+      "key": "executives.captainPriorities[].runtime",
+      "type": "enum AgentRuntimeEnum (ClaudeCode|Codex|Gemini|Cursor|Mux|OpenCode|ApiEndpoint|Custom|Pi|Antigravity)?",
+      "default": "null",
+      "experimental": false,
+      "enumName": "AgentRuntimeEnum",
+      "enumValues": [
+        "ClaudeCode",
+        "Codex",
+        "Gemini",
+        "Cursor",
+        "Mux",
+        "OpenCode",
+        "ApiEndpoint",
+        "Custom",
+        "Pi",
+        "Antigravity"
+      ]
+    },
+    {
       "key": "executives.historyTurns",
       "type": "int",
       "default": "20",
@@ -65083,6 +65144,17 @@
       "type": "int",
       "default": "60",
       "experimental": false
+    },
+    {
+      "key": "executives.priorityExhaustion",
+      "type": "enum EmployeePriorityExhaustionEnum (Wait|UseEligibleCaptain)",
+      "default": "\"Wait\"",
+      "experimental": false,
+      "enumName": "EmployeePriorityExhaustionEnum",
+      "enumValues": [
+        "Wait",
+        "UseEligibleCaptain"
+      ]
     },
     {
       "key": "executives.reportResultsOnCompletion",

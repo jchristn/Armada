@@ -1841,7 +1841,7 @@ namespace Armada.Core.Settings
                 json = await File.ReadAllTextAsync(path).ConfigureAwait(false);
             }
             if (upgradeFile) json = await SettingsNameMove.MoveFileAsync(path, json).ConfigureAwait(false);
-            ArmadaSettings settings = Parse(json);
+            ArmadaSettings settings = ParseFile(path, ref json);
             settings.UsageSelectionRecoveryPerformed = selectionRecovered;
             settings.SettingsFilePath = path;
             settings.NormalizeConcurrency();
@@ -1959,6 +1959,23 @@ namespace Armada.Core.Settings
         #endregion
 
         #region Private-Methods
+
+        // A file whose captains for conversations hold an unknown value is read without that value.
+        private static ArmadaSettings ParseFile(string path, ref string json)
+        {
+            try
+            {
+                return Parse(json);
+            }
+            catch (JsonException)
+            {
+                if (!ExecutiveCaptainSettingsRepair.TryRepair(json, _SerializerOptions, out string repaired, out List<string> problems)) throw;
+                ArmadaSettings settings = Parse(repaired);
+                foreach (string problem in problems) Console.Error.WriteLine("[Settings] " + path + ": " + problem);
+                json = repaired;
+                return settings;
+            }
+        }
 
         private void NormalizePaths()
         {

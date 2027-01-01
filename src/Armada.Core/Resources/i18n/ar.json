@@ -20764,7 +20764,16 @@
     "An employee or a duty does the work in one stage. Only a pipeline adds stages, such as a review.": "ينفذ الموظف أو صاحب الواجب العمل في مرحلة واحدة. مسار العمل وحده يضيف مراحل، مثل المراجعة.",
     "The default pipeline of the vessel": "مسار العمل الافتراضي للسفينة",
     "The employee, the duty or the pipeline that does the missions. Vessel default uses the pipeline set on the vessel or fleet.": "الموظف أو الواجب أو مسار العمل الذي ينفذ المهام. يستخدم افتراضي السفينة مسار العمل المحدد للسفينة أو الأسطول.",
-    "With a duty and no employee, whoever holds the duty does the work and the default pipeline still reviews it. An employee works alone. A pipeline of several stages ignores both.": "مع واجب ودون موظف، ينفذ العملَ صاحبُ الواجب ويظل مسار العمل الافتراضي يراجعه. يعمل الموظف وحده. يتجاهل مسار العمل متعدد المراحل كليهما."
+    "With a duty and no employee, whoever holds the duty does the work and the default pipeline still reviews it. An employee works alone. A pipeline of several stages ignores both.": "مع واجب ودون موظف، ينفذ العملَ صاحبُ الواجب ويظل مسار العمل الافتراضي يراجعه. يعمل الموظف وحده. يتجاهل مسار العمل متعدد المراحل كليهما.",
+    "Captains for conversations and disputes": "قباطنة المحادثات والخلافات",
+    "Used when neither the conversation nor the employee names one. Does not affect missions.": "يُستخدم عندما لا تحدد المحادثة ولا الموظف قبطانا. لا يؤثر في المهام.",
+    "Wait keeps the turn waiting and never uses another captain. Use any eligible captain tries the others after the listed ones.": "«انتظار» يُبقي الدور منتظرا ولا يستخدم قبطانا آخر أبدا. «استخدام أي قبطان مؤهل» يجرب الآخرين بعد المدرجين.",
+    "Priorities run from top to bottom. An empty list lets any captain that can answer do it.": "تُطبَّق الأولويات من الأعلى إلى الأسفل. القائمة الفارغة تتيح لأي قبطان قادر على الرد أن يرد.",
+    "None (any captain that can answer)": "لا شيء (أي قبطان يستطيع الرد)",
+    "No active captain matches this list, so conversations and disputes wait. Add a captain that matches, or change the list.": "لا يوجد قبطان نشط يطابق هذه القائمة، لذلك تنتظر المحادثات والخلافات. أضف قبطانا مطابقا أو غيّر القائمة.",
+    "No captain is set here, so the server setting \"Captains for conversations and disputes\" applies to conversations.": "لم يُحدَّد قبطان هنا، لذلك ينطبق إعداد الخادم «قباطنة المحادثات والخلافات» على المحادثات.",
+    "Open the server setting": "فتح إعداد الخادم",
+    "The server setting \"Captains for conversations and disputes\" lists no captain that may answer this person. Add a captain that it matches, or change the setting.": "لا يتضمن إعداد الخادم «قباطنة المحادثات والخلافات» أي قبطان يجوز له الرد على هذا الشخص. أضف قبطانا يطابقه أو غيّر الإعداد."
   },
   "sections": {}
 }

@@ -103,6 +103,7 @@ The exact reason an act was refused. A program that can act on the reason reads 
 | `HostUnresolved` | No host is known for the sign-in of the captain. | Select a credential Harbor in the capture settings. |
 | `HostedModeRefused` | The act is off while the Admiral runs in hosted mode. | Use the way the message names. |
 | `IdempotencyConflict` | The key was used before with a different request. | Send a new key. |
+| `InvalidExecutiveCaptains` | The captains for conversations and disputes hold an entry that cannot be saved. | Change the entry the message names. |
 | `InvalidJsonValue` | A field of the JSON body has a value of the wrong type or range. | Fix the field Data names. |
 | `InvalidRequest` | The import request lacks something or has a wrong value. | Fix the request. |
 | `InvalidRuntimeLogins` | A runtime login setting has a wrong value. | Fix the field Data names. |

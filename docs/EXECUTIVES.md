@@ -324,7 +324,8 @@ and its conversations, which then take no more messages.
 ## Settings
 
 The `executives` group of the server settings, edited in Settings or with `PUT /api/v1/settings`. An executive may override
-each of them but the tracker interval and `resumeSessions` in its own turn settings.
+each of them but the tracker interval, `resumeSessions` and the captains in its own turn settings. A `PUT` changes only the
+fields it sends.
 
 | Setting | Default | Range | Meaning |
 |---|---|---|---|
@@ -335,6 +336,34 @@ each of them but the tracker interval and `resumeSessions` in its own turn setti
 | `reportResultsOnCompletion` | true | | The executive reports back when work finishes |
 | `trackerIntervalSeconds` | 5 | 2 to 300 | How often tracked work is checked between change events |
 | `resumeSessions` | false | | Server only. A conversation whose captain runs Claude Code on the Admiral's host continues the harness session of its last turn and sends only what is new. See [EMPLOYEE_MEMORY.md](EMPLOYEE_MEMORY.md#session-continuity) |
+| `captainPriorities` | empty | up to the list limit | Captains for conversations and disputes: who answers when neither the conversation nor the employee names a captain, in order. See [below](#captains-for-conversations-and-disputes) |
+| `priorityExhaustion` | `Wait` | `Wait`, `UseEligibleCaptain` | What a turn does when no listed captain is free |
+
+### Captains for conversations and disputes
+
+Every conversation turn (chat, disputes, assignments and requests, consults and milestone texts) gets its captain from the first
+of these that applies:
+
+1. the captain the conversation names;
+2. the employee's own default captain or captain priorities;
+3. the server setting `executives.captainPriorities`;
+4. any captain that can answer, the least busy first.
+
+The setting is for the whole server and is used only for employees with no default captain and no captain priorities. Its entries are the
+same as an employee's [captain priorities](EMPLOYEES.md): runtime, model, endpoint, minimum tier, captain or login, all of which
+must match. With `Wait` a turn waits until a listed captain is free and never uses another one, and its waiting reason names the
+setting. With `UseEligibleCaptain` the other captains follow after the listed ones. Consults still run only on read-only
+runtimes, and captains that cannot hold a tool call for approval are never used. **Missions do not read this setting.**
+
+```json
+{ "Executives": { "CaptainPriorities": [ { "Runtime": "ClaudeCode" }, { "Runtime": "Codex" } ], "PriorityExhaustion": "Wait" } }
+```
+
+A save with an entry that is not valid, or that names a captain or login that does not exist, is refused. An Admiral in hosted
+mode accepts only entries that name a runtime or a model, because captains and logins belong to one tenant. A captain deleted
+later matches nobody. While no active captain matches and the setting waits, `GET /api/v1/settings` returns
+`ExecutiveCaptainsWarning`, which the settings pages show. An entry in `settings.json` that cannot be read matches nobody; the
+Admiral starts and says so on its error output.
 
 Conversations are archived after `retention.conversationArchiveAfterDays` (90; 0 never) and deleted after
 `retention.conversationDeleteAfterDays` (0, never). Pinned conversations are kept.

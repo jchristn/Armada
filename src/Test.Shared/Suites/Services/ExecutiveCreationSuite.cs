@@ -260,7 +260,7 @@ namespace Test.Shared.Suites.Services
 
         private static ExecutiveCreationService Service(AuthorityFixture fx)
         {
-            return new ExecutiveCreationService(fx.Db, fx.Employees.Employees, fx.Grants);
+            return new ExecutiveCreationService(fx.Db, fx.Employees.Employees, fx.Grants, new ArmadaSettings());
         }
 
         private static ExecutiveCreateRequest Request(ExecutiveStartingPointEnum point, string vesselId = "vsl_1")

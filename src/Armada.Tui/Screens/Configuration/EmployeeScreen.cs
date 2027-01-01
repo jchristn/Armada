@@ -367,6 +367,12 @@ namespace Armada.Tui.Screens.Configuration
             Overview.Row("CLI tool permissions", p.CliPermissionPolicy.HasValue ? Armada.Tui.Approvals.CliPermissionText.Policy(Context.Loc, p.CliPermissionPolicy) : T("Inherit (captain, then server default)"));
             Dictionary<string, string> names = _Captains.GroupBy(c => c.Id).ToDictionary(g => g.Key, g => g.First().Name, StringComparer.Ordinal);
             Overview.Row("Captain priorities", String.Join(" -> ", p.CaptainPriorities.Select(priority => EmployeePriorityEditor.Describe(priority, names, Context.Loc))));
+            if ((p.HasOffice || p.Duties.Contains(DutyEnum.Manage) || p.Duties.Contains(DutyEnum.Converse)) && p.CaptainPriorities.Count == 0 && String.IsNullOrEmpty(p.DefaultCaptainId))
+            {
+                Overview.Row("", T("No captain is set here, so the server setting \"Captains for conversations and disputes\" applies to conversations."), t => t.Muted);
+                Overview.Link("", T("Open the server setting"), () => Context.Navigate("/server?tab=server"));
+            }
+
             Overview.Row("Selection strategy", T(CaptainTargetText.Strategy(p.SelectionStrategy)));
             Overview.Row("When a priority is unavailable", Context.Loc.T(p.PriorityAvailability == Armada.Core.Enums.EmployeePriorityAvailabilityEnum.WaitForFirstPriority ? "Wait for the first priority" : "Try lower priorities"));
             Overview.Row("When all priorities are unavailable", Context.Loc.T(p.PriorityAvailability == Armada.Core.Enums.EmployeePriorityAvailabilityEnum.WaitForFirstPriority || p.PriorityExhaustion == Armada.Core.Enums.EmployeePriorityExhaustionEnum.Wait ? "Wait" : "Use any eligible captain"));

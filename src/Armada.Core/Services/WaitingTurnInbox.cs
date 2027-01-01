@@ -10,6 +10,7 @@ namespace Armada.Core.Services
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Localization;
+    using Armada.Core.Settings;
 
     /// <summary>
     /// The messages of other people that no captain may answer, for the administrators who can change that. The person who
@@ -54,10 +55,11 @@ namespace Armada.Core.Services
         /// </summary>
         /// <param name="database">Database driver.</param>
         /// <param name="auth">Caller.</param>
+        /// <param name="settings">Settings, to say when the server setting limits who answers, or null.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The items.</returns>
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
-        public static async Task<List<InboxItem>> ReadAsync(DatabaseDriver database, AuthContext auth, CancellationToken token = default)
+        public static async Task<List<InboxItem>> ReadAsync(DatabaseDriver database, AuthContext auth, ArmadaSettings? settings = null, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(database);
             ArgumentNullException.ThrowIfNull(auth);
@@ -67,7 +69,7 @@ namespace Armada.Core.Services
             List<Turn> waiting = (await database.Turns.EnumerateByStateAsync(TurnStateEnum.Queued, MaxRead, token).ConfigureAwait(false))
                 .Where(t => NeedsAdministrator(t.WaitReason) && t.CreatedUtc <= since && Asks(auth, t)).OrderBy(t => t.CreatedUtc).ThenBy(t => t.Id, StringComparer.Ordinal).ToList();
             Dictionary<string, string> people = new Dictionary<string, string>(StringComparer.Ordinal);
-            Dictionary<string, string> employees = new Dictionary<string, string>(StringComparer.Ordinal);
+            Dictionary<string, Employee?> employees = new Dictionary<string, Employee?>(StringComparer.Ordinal);
             foreach (Turn turn in waiting)
             {
                 if (!people.TryGetValue(turn.UserId, out string? person))
@@ -76,14 +78,16 @@ namespace Armada.Core.Services
                     people[turn.UserId] = person;
                 }
 
-                string employee = turn.EmployeeId ?? "";
-                if (turn.EmployeeId != null && !employees.TryGetValue(turn.EmployeeId, out employee!))
+                Employee? asked = null;
+                if (turn.EmployeeId != null && !employees.TryGetValue(turn.EmployeeId, out asked))
                 {
-                    employee = (await database.Employees.ReadAsync(turn.TenantId, turn.EmployeeId, token).ConfigureAwait(false))?.Name ?? turn.EmployeeId;
-                    employees[turn.EmployeeId] = employee;
+                    asked = await database.Employees.ReadAsync(turn.TenantId, turn.EmployeeId, token).ConfigureAwait(false);
+                    employees[turn.EmployeeId] = asked;
                 }
 
+                string employee = asked?.Name ?? turn.EmployeeId ?? "";
                 bool signedOut = turn.WaitReason != MissionAssignmentBlockerReasonEnum.NoEligibleCaptain;
+                bool limited = settings != null && String.IsNullOrEmpty(turn.CaptainId) && ExecutiveCaptainRouter.IsLimitedByServerSetting(asked, settings);
                 items.Add(new InboxItem
                 {
                     WaitingSinceUtc = turn.CreatedUtc,
@@ -99,7 +103,7 @@ namespace Armada.Core.Services
                     // The conversation is the person's own; what an administrator changes is the captains.
                     Href = "/captains"
                 }.Say(new ServerMessage(ServerMessages.InboxTurnWaiting, "person", person, "employee", employee),
-                    new ServerMessage(signedOut ? ServerMessages.InboxTurnWaitingSignedOut : ServerMessages.InboxTurnWaitingNoCaptain)));
+                    new ServerMessage(signedOut ? ServerMessages.InboxTurnWaitingSignedOut : limited ? ServerMessages.InboxTurnWaitingServerCaptains : ServerMessages.InboxTurnWaitingNoCaptain)));
             }
 
             return items;

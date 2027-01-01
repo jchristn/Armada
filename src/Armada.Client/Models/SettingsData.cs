@@ -165,6 +165,11 @@ namespace Armada.Client.Models
         public Armada.Core.Settings.ExecutiveSettings? Executives { get; set; } = null;
 
         /// <summary>
+        /// Warning that conversations wait because no captain matches <c>Executives.CaptainPriorities</c>, or null. Read only.
+        /// </summary>
+        public string? ExecutiveCaptainsWarning { get; set; } = null;
+
+        /// <summary>
         /// Conversation settings (the idle time of a reading dock).
         /// </summary>
         public Armada.Core.Settings.ConversationSettings? Conversations { get; set; } = null;

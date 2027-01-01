@@ -130,11 +130,23 @@ namespace Armada.Core.Services
                 }
             }
 
-            if (turn.WaitReason == blocker!.Reason && String.Equals(turn.WaitDetail, blocker.Summary, StringComparison.Ordinal)) return;
+            // Frozen, memory and limits of the tenant hold a turn whatever captains there are.
+            if (blocker!.Reason != MissionAssignmentBlockerReasonEnum.Frozen && blocker.Reason != MissionAssignmentBlockerReasonEnum.AwaitingDispatch && blocker.Reason != MissionAssignmentBlockerReasonEnum.TenantConcurrencyLimit
+                && await IsLimitedByServerSettingAsync(turn, token).ConfigureAwait(false))
+                blocker.Summary += " The server setting \"" + ExecutiveCaptainRouter.ServerSettingName + "\" limits the choice to the captains it lists.";
+            if (turn.WaitReason == blocker.Reason && String.Equals(turn.WaitDetail, blocker.Summary, StringComparison.Ordinal)) return;
             turn.WaitReason = blocker.Reason;
             turn.WaitDetail = blocker.Summary;
             await _Database.Turns.SetWaitAsync(turn.Id, blocker.Reason, blocker.Summary, token).ConfigureAwait(false);
             _Logging.Debug(_Header + "turn " + turn.Id + " waits: " + blocker.Reason + ": " + blocker.Summary);
+        }
+
+        private async Task<bool> IsLimitedByServerSettingAsync(Turn turn, CancellationToken token)
+        {
+            // Without a list no employee is read, as before there was a setting.
+            if (!String.IsNullOrEmpty(turn.CaptainId) || !ExecutiveCaptainRouter.IsLimitedByServerSetting(null, _Context.Settings)) return false;
+            Employee? employee = String.IsNullOrEmpty(turn.EmployeeId) ? null : await _Database.Employees.ReadAsync(turn.EmployeeId, token).ConfigureAwait(false);
+            return ExecutiveCaptainRouter.IsLimitedByServerSetting(employee, _Context.Settings);
         }
 
         // Null when the turn now runs on the captain, else why it does not.

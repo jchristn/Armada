@@ -81,6 +81,13 @@ Triager below VP Product. The Technical Writer gets the new duty `Document` ([DU
 - **An edited `executive.system` template** gets the section `Choose who does the work` added to each turn, unless it has a section
   with that heading. An unedited one is updated at the first start.
 
+**Captains for conversations and disputes** ([EXECUTIVES.md](EXECUTIVES.md#captains-for-conversations-and-disputes)).
+
+- A new server setting lists the captains that answer when neither the conversation nor the employee names one. It is empty after the
+  upgrade, so any usable captain answers, as before. Set it when a self-hosted captain should not decide disputes.
+- **A `PUT /api/v1/settings` with an `Executives` group keeps the fields it does not send.** Before, they went back to their
+  defaults. A script that relied on that must send the defaults.
+
 
 Back up first (see [Backups during normal operation](#backups-during-normal-operation), or dump a server database),
 then replace the binaries the way you installed them. The new Admiral migrates the database on its first start.

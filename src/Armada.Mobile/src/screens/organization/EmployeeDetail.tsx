@@ -5,7 +5,7 @@ import { createEmployee, getEmployee, getPromptTemplate, listCaptains, resetProm
 import { listAll } from 'armada-ai-client/paging';
 import type { Captain, CliPermissionPolicy, Employee, EmployeeDefinition, PromptTemplate } from 'armada-ai-client/types/models';
 import { STRATEGY_TEXT } from '@dashboard/lib/captainTarget';
-import { prioritySummary } from '@dashboard/lib/employeePriorities';
+import { prioritySummary, usesServerCaptains } from '@dashboard/lib/employeePriorities';
 import { EMPLOYEE_CLI_POLICY_TOOLTIP } from '@dashboard/lib/employees';
 import { isRemote } from '@dashboard/lib/remoteAgents';
 import { loginIdentity } from '@dashboard/lib/runtimeLogins';
@@ -177,6 +177,7 @@ export function EmployeeDetailView({ id, embedded, initialTab, onTabChange, onRe
         <Field label={t('Duties')} value={dutyNames(definition.duties, t)} testID={edit ? 'employee-duties' : undefined} />
         <Field label={t('Prompt Template Name')} value={definition.promptTemplateName} onPress={definition.promptTemplateName ? () => openPrompt(definition.promptTemplateName) : undefined} />
         <Field label={t('Captain priorities')} value={entries(definition.captainPriorities) || t('None (default routing)')} onPress={edit && editable ? () => setList('captainPriorities') : undefined} />
+        {edit && usesServerCaptains(p) ? <Field label={t('Captains for conversations and disputes')} value={t('No captain is set here, so the server setting "Captains for conversations and disputes" applies to conversations.')} onPress={() => router.push('/server?tab=server' as Href)} testID="employee-server-captains" /> : null}
         <Field label={t('Tier-up ladder')} value={entries(definition.ladder) || t('None (higher tier only)')} onPress={edit && editable ? () => setList('ladder') : undefined} testID={edit ? 'employee-tier-up-ladder' : undefined} />
         <Field label={t('Selection strategy')} value={definition.selectionStrategy ? t(STRATEGY_TEXT[definition.selectionStrategy]) : t('Server setting')} onPress={edit && editable ? () => setList('captainPriorities') : undefined} testID={edit ? 'employee-strategy-value' : undefined} />
         <Field label={t('Default Captain')} value={captainName} onPress={definition.defaultCaptainId ? () => router.push(`/captains/${definition.defaultCaptainId}` as Href) : undefined} />

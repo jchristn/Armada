@@ -9,7 +9,11 @@ import type { ExecutiveSettingsData } from 'armada-ai-client/types/models';
 
 vi.mock('armada-ai-client', () => ({
   updateSettings: vi.fn(),
+  enumerateModelEndpoints: vi.fn(async () => ({ objects: [], totalRecords: 0 })),
+  listCaptains: vi.fn(async () => ({ objects: [], totalRecords: 0 })),
+  previewEmployeePriorities: vi.fn(() => new Promise(() => {})),
 }));
+vi.mock('../../lib/useRuntimeLoginOptions', () => ({ useRuntimeLoginOptions: () => ({ logins: [] }) }));
 
 const localeValue = {
   t: (text: string, params?: Record<string, string | number | null | undefined>) => translateTemplate('en', text, null, params),
@@ -64,6 +68,8 @@ describe('ExecutiveSettings', () => {
         reportResultsOnCompletion: false,
         narrationTimeoutSeconds: 45,
         turnTimeoutMinutes: 20,
+        captainPriorities: [],
+        priorityExhaustion: 'Wait',
       },
     });
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith(saved));
@@ -87,6 +93,32 @@ describe('ExecutiveSettings', () => {
     await waitFor(() => expect(updateSettings).toHaveBeenCalledWith({ executives: { ...ASK_DEFAULTS, narrateMilestones: false } }));
   });
 
+  it('edits the captains for conversations and disputes in order and saves them', async () => {
+    vi.mocked(updateSettings).mockResolvedValue({});
+    const source: ExecutiveSettingsData = { ...SERVER, captainPriorities: [{ runtime: 'Codex' }, { runtime: 'ClaudeCode' }], priorityExhaustion: 'Wait' };
+    render(<ExecutiveSettings executives={source} captainsWarning="nobody" locked={false} onSaved={vi.fn()} notify={vi.fn()} />);
+    expect(screen.getByText('Captains for conversations and disputes')).toBeInTheDocument();
+    expect(screen.getByText(/Used when neither the conversation nor the employee names one\. Does not affect missions\./)).toBeInTheDocument();
+    expect(screen.getByText(/No active captain matches this list/)).toBeInTheDocument();
+    // Only an employee has an availability policy and a selection strategy.
+    expect(screen.queryByText('When a priority is unavailable')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Selection strategy')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getAllByLabelText('Move down')[0]);
+    fireEvent.change(screen.getByLabelText('When all priorities are unavailable'), { target: { value: 'UseEligibleCaptain' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save Executive Settings' }));
+    await waitFor(() => expect(updateSettings).toHaveBeenCalledWith({
+      executives: { ...SERVER, captainPriorities: [{ runtime: 'ClaudeCode' }, { runtime: 'Codex' }], priorityExhaustion: 'UseEligibleCaptain' },
+    }));
+  });
+
+  it('blocks saving an entry that matches on nothing', () => {
+    render(<ExecutiveSettings executives={{ ...SERVER, captainPriorities: [{ runtime: 'Codex' }] }} locked={false} onSaved={vi.fn()} notify={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText('Runtime'), { target: { value: '' } });
+    expect(screen.getByRole('alert')).toHaveTextContent('Each priority needs at least one matching field.');
+    expect(screen.getByRole('button', { name: 'Save Executive Settings' })).toBeDisabled();
+  });
+
   it('disables editing when locked', () => {
     render(<ExecutiveSettings executives={SERVER} locked onSaved={vi.fn()} notify={vi.fn()} />);
     expect(screen.getByLabelText('Report results when work finishes')).toBeDisabled();
@@ -95,6 +127,15 @@ describe('ExecutiveSettings', () => {
 });
 
 describe('ask settings i18n', () => {
+  it('translates the texts of the captains for conversations in every non-English locale', () => {
+    const catalog = JSON.parse(catalogSource) as I18nCatalog;
+    for (const meta of catalog.supportedLocales.filter((l) => l.code !== catalog.defaultLocale)) {
+      for (const key of ['Captains for conversations and disputes', 'Used when neither the conversation nor the employee names one. Does not affect missions.', 'Wait keeps the turn waiting and never uses another captain. Use any eligible captain tries the others after the listed ones.', 'Open the server setting']) {
+        expect(catalog.locales[meta.code]?.phrases?.[key], `${meta.code}: ${key}`).toBeTruthy();
+      }
+    }
+  });
+
   it('has a translation for every string in every non-English locale', () => {
     const catalog = JSON.parse(catalogSource) as I18nCatalog;
     const keys = [...componentSource.matchAll(/\bt\(\s*'((?:[^'\\]|\\.)*)'/g)].map((m) => m[1].replace(/\\'/g, "'"));

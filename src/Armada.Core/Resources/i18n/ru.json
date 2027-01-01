@@ -20764,7 +20764,16 @@
     "An employee or a duty does the work in one stage. Only a pipeline adds stages, such as a review.": "Сотрудник или обязанность выполняет работу за один этап. Только конвейер добавляет этапы, например проверку.",
     "The default pipeline of the vessel": "Конвейер судна по умолчанию",
     "The employee, the duty or the pipeline that does the missions. Vessel default uses the pipeline set on the vessel or fleet.": "Сотрудник, обязанность или конвейер, выполняющий миссии. Значение судна по умолчанию использует конвейер, заданный для судна или флота.",
-    "With a duty and no employee, whoever holds the duty does the work and the default pipeline still reviews it. An employee works alone. A pipeline of several stages ignores both.": "Если указана обязанность без сотрудника, работу выполняет тот, у кого есть эта обязанность, а конвейер по умолчанию по-прежнему её проверяет. Сотрудник работает один. Многоэтапный конвейер игнорирует и то и другое."
+    "With a duty and no employee, whoever holds the duty does the work and the default pipeline still reviews it. An employee works alone. A pipeline of several stages ignores both.": "Если указана обязанность без сотрудника, работу выполняет тот, у кого есть эта обязанность, а конвейер по умолчанию по-прежнему её проверяет. Сотрудник работает один. Многоэтапный конвейер игнорирует и то и другое.",
+    "Captains for conversations and disputes": "Капитаны для бесед и споров",
+    "Used when neither the conversation nor the employee names one. Does not affect missions.": "Применяется, если капитан не указан ни в беседе, ни у сотрудника. На миссии не влияет.",
+    "Wait keeps the turn waiting and never uses another captain. Use any eligible captain tries the others after the listed ones.": "«Ждать»: ход ждёт, и другой капитан не используется. «Использовать любого подходящего капитана»: после указанных в списке пробуются остальные.",
+    "Priorities run from top to bottom. An empty list lets any captain that can answer do it.": "Приоритеты применяются сверху вниз. При пустом списке отвечает любой капитан, который может ответить.",
+    "None (any captain that can answer)": "Нет (любой капитан, который может ответить)",
+    "No active captain matches this list, so conversations and disputes wait. Add a captain that matches, or change the list.": "Ни один активный капитан не подходит под этот список, поэтому беседы и споры ждут. Добавьте подходящего капитана или измените список.",
+    "No captain is set here, so the server setting \"Captains for conversations and disputes\" applies to conversations.": "Здесь капитан не задан, поэтому к беседам применяется настройка сервера «Капитаны для бесед и споров».",
+    "Open the server setting": "Открыть настройку сервера",
+    "The server setting \"Captains for conversations and disputes\" lists no captain that may answer this person. Add a captain that it matches, or change the setting.": "В настройке сервера «Капитаны для бесед и споров» нет капитана, который может ответить этому человеку. Добавьте подходящего капитана или измените настройку."
   },
   "sections": {}
 }

@@ -25,6 +25,12 @@ export function employeeRoutingForm(employee?: Partial<Employee>): EmployeeRouti
   };
 }
 
+/** True when the employee answers conversation turns and names no captain, so the server setting for conversations applies. */
+export function usesServerCaptains(employee: Pick<Employee, 'hasOffice' | 'duties' | 'captainPriorities' | 'defaultCaptainId'>): boolean {
+  const answers = !!employee.hasOffice || (employee.duties ?? []).some((duty) => duty === 'Manage' || duty === 'Converse');
+  return answers && !(employee.captainPriorities ?? []).length && !employee.defaultCaptainId;
+}
+
 /** Validate before submission; returns a localization key, or null. */
 export function validateEmployeePriorities(priorities: EmployeeCaptainPriority[]): string | null {
   for (const p of priorities) {

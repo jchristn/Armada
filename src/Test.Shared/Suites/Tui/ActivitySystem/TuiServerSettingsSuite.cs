@@ -344,6 +344,36 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
                 }
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "conversation_captains", "The captains for conversations and disputes are shown in order with the server's warning, edited, and saved; a name that loads later is no change", () =>
+            {
+                StubHttpHandler stub = Stub();
+                string settings = SettingsJson(null, false).Replace("\"TurnTimeoutMinutes\":15}", "\"TurnTimeoutMinutes\":15,\"ResumeSessions\":true,\"CaptainPriorities\":[{\"Runtime\":\"Codex\"},{\"CaptainId\":\"cpt_1\"}],\"PriorityExhaustion\":\"Wait\"},\"ExecutiveCaptainsWarning\":\"x\"", StringComparison.Ordinal);
+                stub.Json("GET", "/api/v1/settings", settings);
+                stub.On("PUT", "/api/v1/settings", body => StubHttpHandler.Response(HttpStatusCode.OK, settings));
+                stub.Json("GET", "/api/v1/captains", StubHttpHandler.PageJson("[{\"Id\":\"cpt_1\",\"Name\":\"reviewer\",\"Runtime\":\"ClaudeCode\"}]"));
+                stub.Page("/api/v1/model-endpoints/enumerate", "[]");
+                using (TuiTestHost host = Open(stub, out ServerSettingsScreen screen))
+                {
+                    AssertEqual(2, screen.AskCaptains.Items.Count, "both loaded");
+                    AssertTrue(host.PumpUntil(() => screen.AskCaptains.Describe(screen.AskCaptains.Items[1]).Contains("reviewer", StringComparison.Ordinal), 5000), "the captain is shown by name");
+                    AssertEqual("Codex", screen.AskCaptains.Describe(screen.AskCaptains.Items[0]), "the first entry");
+                    AssertContains("No active captain matches this list", screen.AskCaptainsWarning.Text, "the warning");
+                    AssertFalse(screen.Groups["ask"].IsDirty, "nothing changed yet");
+
+                    screen.Form.Scope.Focus(screen.AskCaptains);
+                    AssertTrue(screen.AskCaptains.MoveCurrent(true), "moved down");
+                    screen.AskCaptainsExhaustion.SetValue("UseEligibleCaptain");
+                    AssertTrue(screen.Groups["ask"].IsDirty, "changed");
+                    host.Press("ctrl+s");
+                    AssertTrue(host.PumpUntil(() => stub.CountFor("PUT", "/api/v1/settings") == 1), "PUT sent");
+                    ServerSettingsAskBody ask = stub.Last("PUT", "/api/v1/settings").BodyAs<ServerSettingsUpdateBody>().Executives!;
+                    AssertEqual("cpt_1", ask.CaptainPriorities![0].CaptainId, "the new order");
+                    AssertEqual(AgentRuntimeEnum.Codex, ask.CaptainPriorities[1].Runtime, "and the other entry");
+                    AssertEqual("UseEligibleCaptain", ask.PriorityExhaustion);
+                    AssertEqual(true, ask.ResumeSessions, "a field the screen does not show is kept");
+                }
+            }));
+
             cases.Add(TuiCase.Sync(Suite, "backup_to_file", "Backup Now saves the server's ZIP to the chosen path", () =>
             {
                 StubHttpHandler stub = Stub();

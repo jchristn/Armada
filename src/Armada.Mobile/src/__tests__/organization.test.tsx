@@ -84,6 +84,17 @@ describe('Organization > Employees', () => {
     expect(api.createEmployee).toHaveBeenCalledWith(expect.objectContaining({ captainPriorities: [{ runtime: 'ApiEndpoint', endpoint: 'mep_one' }] }));
   });
 
+  it('says that the server captains for conversations apply to an executive without captains', async () => {
+    api.getEmployee.mockResolvedValue(employee({ hasOffice: true, duties: ['Converse'] }) as never);
+    await renderW4Routes(ROUTES, '/employees/emp_1?tab=definition');
+    await waitFor(() => expect(screen.getByTestId('employee-server-captains')).toBeTruthy());
+    await cleanup();
+    api.getEmployee.mockResolvedValue(employee({ hasOffice: true, duties: ['Converse'], defaultCaptainId: 'cpt_1' }) as never);
+    await renderW4Routes(ROUTES, '/employees/emp_1?tab=definition');
+    await waitFor(() => expect(screen.getByTestId('employee-definition')).toBeTruthy());
+    expect(screen.queryByTestId('employee-server-captains')).toBeNull();
+  });
+
   it('edits the specific API endpoint in an existing priority', async () => {
     api.getEmployee.mockResolvedValue(employee({ captainPriorities: [{ runtime: 'ApiEndpoint', endpoint: 'mep_one' }] }));
     api.getPromptTemplate.mockResolvedValue(TEMPLATE);

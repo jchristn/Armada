@@ -11,6 +11,7 @@ namespace Armada.Tui.Screens.Admin
     using Armada.Client.Models;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services;
     using Armada.Core.Settings;
     using Armada.Tui.Approvals;
     using Armada.Tui.Input;
@@ -18,6 +19,7 @@ namespace Armada.Tui.Screens.Admin
     using Armada.Tui.Routing;
     using Armada.Tui.Screens.Activity;
     using Armada.Tui.Screens.Build;
+    using Armada.Tui.Screens.Configuration;
     using Armada.Tui.Screens.Kit;
     using Armada.Tui.Services;
     using Armada.Tui.Widgets;
@@ -265,6 +267,15 @@ namespace Armada.Tui.Screens.Admin
         /// <summary>Executives: turn timeout in minutes.</summary>
         public InputField AskTurnTimeout { get; } = new InputField();
 
+        /// <summary>Executives: the captains that answer when neither the conversation nor the employee names one.</summary>
+        public RecordListField<EmployeeCaptainPriority> AskCaptains { get; } = new RecordListField<EmployeeCaptainPriority>(p => "");
+
+        /// <summary>Executives: what a turn does when no listed captain is free.</summary>
+        public SelectField<string> AskCaptainsExhaustion { get; } = new SelectField<string>();
+
+        /// <summary>Executives: warning that no captain matches the list, empty when there is none.</summary>
+        public TextBlock AskCaptainsWarning { get; } = new TextBlock("", t => t.Warning);
+
         /// <summary>Usage cost: show the API-equivalent cost priced from Weathertop rate cards.</summary>
         public ToggleField WeathertopEnabled { get; } = new ToggleField();
 
@@ -381,6 +392,7 @@ namespace Armada.Tui.Screens.Admin
         private readonly InputField _SelectionMaxUnsettled = new InputField();
         private readonly InputField _SelectionRetention = new InputField();
         private readonly InputField _SelectionMaxCandidates = new InputField();
+        private readonly Dictionary<string, string> _AskCaptainNames = new Dictionary<string, string>(StringComparer.Ordinal);
         private readonly TextBlock _SelectionNote = new TextBlock("", t => t.Muted);
         private readonly TextBlock _SelectionCross = new TextBlock("", t => t.Error);
         private readonly InputField _SelectionApiKeyWindow = new InputField();
@@ -1316,6 +1328,17 @@ namespace Armada.Tui.Screens.Admin
             AddNumber(g, "Work tracking interval (seconds)", AskTrackerInterval, "Seconds between checks of tracked work; changes are also picked up immediately (2-300, default 5).", v => ServerSettingsRules.WholeNumberRange(Context.Loc, v, 2, 300));
             AddNumber(g, "Narration timeout (seconds)", AskNarrationTimeout, "Longest a milestone narration may take before the plain sentence is used instead (10-600, default 60).", v => ServerSettingsRules.WholeNumberRange(Context.Loc, v, 10, 600));
             AddNumber(g, "Turn timeout (minutes)", AskTurnTimeout, "Longest a captain turn may run before it is stopped and marked failed (1-120, default 15).", v => ServerSettingsRules.WholeNumberRange(Context.Loc, v, 1, 120));
+            EmployeePriorityEditor.Attach(Context, ExecutiveCaptainRouter.ServerSettingName, AskCaptains, _AskCaptainNames);
+            AskCaptains.EmptyText = "None (any captain that can answer)";
+            AddTracked(g, ExecutiveCaptainRouter.ServerSettingName, AskCaptains, "Used when neither the conversation nor the employee names one. Does not affect missions.", 5);
+            AddNote("a adds a priority; Enter edits; Del removes; Alt+Up/Down reorders.");
+            AddNoteBlock(AskCaptainsWarning);
+            AskCaptainsExhaustion.ModalHost = Context.Modals;
+            AskCaptainsExhaustion.Options = Enum.GetValues<EmployeePriorityExhaustionEnum>()
+                .Select(v => new SelectOption<string>(v.ToString(), Context.Loc.T(v == EmployeePriorityExhaustionEnum.Wait ? "Wait" : "Use any eligible captain"))).ToList();
+            AskCaptainsExhaustion.PickerTitle = "When all priorities are unavailable";
+            AskCaptainsExhaustion.SetValue(defaults.PriorityExhaustion.ToString());
+            AddTracked(g, "When all priorities are unavailable", AskCaptainsExhaustion, "Wait keeps the turn waiting and never uses another captain. Use any eligible captain tries the others after the listed ones.");
             AddButtons(g);
         }
 
@@ -1775,6 +1798,10 @@ namespace Armada.Tui.Screens.Admin
                 AskTrackerInterval.Value = Num(a.TrackerIntervalSeconds);
                 AskNarrationTimeout.Value = Num(a.NarrationTimeoutSeconds);
                 AskTurnTimeout.Value = Num(a.TurnTimeoutMinutes);
+                AskCaptains.SetItems(a.CaptainPriorities.Where(p => p != null).Select(EmployeePriorityEditor.Copy).ToList());
+                AskCaptainsExhaustion.SetValue(a.PriorityExhaustion.ToString());
+                AskCaptainsWarning.Text = s.ExecutiveCaptainsWarning == null ? "" : Context.Loc.T("No active captain matches this list, so conversations and disputes wait. Add a captain that matches, or change the list.");
+                EmployeePriorityEditor.LoadNames(Context, AskCaptains.Items, _AskCaptainNames);
             });
             Apply("verification", force, () =>
             {
@@ -2185,6 +2212,9 @@ namespace Armada.Tui.Screens.Admin
                 a.TrackerIntervalSeconds = IntOf(AskTrackerInterval);
                 a.NarrationTimeoutSeconds = IntOf(AskNarrationTimeout);
                 a.TurnTimeoutMinutes = IntOf(AskTurnTimeout);
+                a.ResumeSessions = Settings?.Executives?.ResumeSessions ?? a.ResumeSessions;
+                a.CaptainPriorities = AskCaptains.Items.Select(EmployeePriorityEditor.Copy).ToList();
+                a.PriorityExhaustion = Enum.TryParse(AskCaptainsExhaustion.Value, out EmployeePriorityExhaustionEnum exhaustion) ? exhaustion : a.PriorityExhaustion;
                 SettingsData d = new SettingsData();
                 d.Executives = a;
                 return d;

@@ -5506,7 +5506,7 @@ export interface VerificationSettingsData {
 }
 
 /**
- * Server `Executives` settings group (conversations with executives). PUT replaces the whole group, so clients send every field.
+ * Server `Executives` settings group (conversations with executives). PUT changes only the fields it sends.
  */
 export interface ExecutiveSettingsData {
   /** Recent messages replayed to the captain each turn (2-200, default 20). */
@@ -5521,6 +5521,10 @@ export interface ExecutiveSettingsData {
   narrationTimeoutSeconds: number;
   /** Minutes a captain turn may run (1-120, default 15). */
   turnTimeoutMinutes: number;
+  /** Captains that answer when neither the conversation nor the employee names one, in order (default empty: any). Absent on older servers. */
+  captainPriorities?: EmployeeCaptainPriority[];
+  /** What a turn does when no listed captain is free (default Wait). Absent on older servers. */
+  priorityExhaustion?: EmployeePriorityExhaustion;
 }
 
 // ---------------------------------------------------------------------------

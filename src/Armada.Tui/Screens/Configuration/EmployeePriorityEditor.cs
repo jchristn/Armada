@@ -47,8 +47,8 @@ namespace Armada.Tui.Screens.Configuration
                 employee?.CaptainPriorities.Select(Copy).ToList(), 5,
                 "a adds a priority; Enter edits; Del removes; Alt+Up/Down reorders.");
             _Priorities.EmptyText = "None (default routing)";
-            _Priorities.Fingerprint = Describe;
-            _Priorities.Editor = (priority, done) => Edit(context, "Captain priorities", priority, done);
+            Attach(context, "Captain priorities", _Priorities, _Names);
+            _Priorities.Describe = DescribeWithMatches;
             _Availability = form.Select("When a priority is unavailable", Enum.GetNames<EmployeePriorityAvailabilityEnum>()
                 .Select(v => new SelectOption<string>(v, context.Loc.T(v == "FallThrough" ? "Try lower priorities" : "Wait for the first priority"))).ToList(),
                 (employee?.PriorityAvailability ?? EmployeePriorityAvailabilityEnum.FallThrough).ToString(), null, true);
@@ -64,13 +64,48 @@ namespace Armada.Tui.Screens.Configuration
                 employee?.Ladder.Select(Copy).ToList(), 4,
                 "Lowest rung first. A work stage whose captain cannot finish moves to the next rung. a adds a rung; Enter edits; Del removes; Alt+Up/Down reorders.");
             _Ladder.EmptyText = "None (higher tier only)";
-            _Ladder.Fingerprint = Describe;
-            _Ladder.Editor = (rung, done) => Edit(context, "Tier-up ladder", rung, done);
+            Attach(context, "Tier-up ladder", _Ladder, _Names);
             _Priorities.Changed += (sender, args) => RefreshMatches();
             _Availability.ValueChanged += (sender, args) => RefreshMatches();
             RefreshMatches();
-            bool named = (employee?.CaptainPriorities.Concat(employee.Ladder) ?? Enumerable.Empty<EmployeeCaptainPriority>()).Any(p => p.CaptainId != null || p.LoginId != null);
-            if (named) _ = EntityUi.Run(context, ct => EmployeePriorityChoices.LoadAsync(context.Client, ct), Remember, "Failed to load captains and logins.", ex => { });
+            LoadNames(context, employee?.CaptainPriorities.Concat(employee.Ladder) ?? Enumerable.Empty<EmployeeCaptainPriority>(), _Names);
+        }
+
+        /// <summary>
+        /// Give a list field the matcher editor: how a row reads, when the list counts as changed, and the form that adds or
+        /// edits a row. The server settings use it for the captains of conversations.
+        /// </summary>
+        /// <param name="context">Context.</param>
+        /// <param name="title">English title of the form.</param>
+        /// <param name="field">List field.</param>
+        /// <param name="names">Names by captain or login id; filled when the form loads its choices.</param>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public static void Attach(TuiContext context, string title, RecordListField<EmployeeCaptainPriority> field, Dictionary<string, string> names)
+        {
+            ArgumentNullException.ThrowIfNull(context);
+            ArgumentNullException.ThrowIfNull(title);
+            ArgumentNullException.ThrowIfNull(field);
+            ArgumentNullException.ThrowIfNull(names);
+            field.Describe = priority => Describe(priority, names, context.Loc);
+            // By id: a name that arrives later is not a change.
+            field.Fingerprint = priority => Describe(priority, null, context.Loc);
+            field.Editor = (priority, done) => Edit(context, title, priority, done, names);
+        }
+
+        /// <summary>
+        /// Load the names of the captains and logins that matchers name. Nothing is read when they name none.
+        /// </summary>
+        /// <param name="context">Context.</param>
+        /// <param name="priorities">Matchers.</param>
+        /// <param name="names">Names by captain or login id, to fill.</param>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public static void LoadNames(TuiContext context, IEnumerable<EmployeeCaptainPriority> priorities, Dictionary<string, string> names)
+        {
+            ArgumentNullException.ThrowIfNull(context);
+            ArgumentNullException.ThrowIfNull(priorities);
+            ArgumentNullException.ThrowIfNull(names);
+            if (!priorities.Any(p => p.CaptainId != null || p.LoginId != null)) return;
+            _ = EntityUi.Run(context, ct => EmployeePriorityChoices.LoadAsync(context.Client, ct), choices => Remember(choices, names), "Failed to load captains and logins.", ex => { });
         }
 
         /// <summary>
@@ -181,17 +216,17 @@ namespace Armada.Tui.Screens.Configuration
             return names != null && names.TryGetValue(id, out string? name) ? name : id;
         }
 
-        private void Remember(EmployeePriorityChoices choices)
+        private static void Remember(EmployeePriorityChoices choices, Dictionary<string, string> names)
         {
-            foreach (Captain c in choices.Captains) _Names[c.Id] = c.Name;
-            foreach (RuntimeLogin l in choices.Logins) _Names[l.Id] = l.Name;
+            foreach (Captain c in choices.Captains) names[c.Id] = c.Name;
+            foreach (RuntimeLogin l in choices.Logins) names[l.Id] = l.Name;
         }
 
-        private void Edit(TuiContext context, string title, EmployeeCaptainPriority? priority, Action<EmployeeCaptainPriority> done)
+        private static void Edit(TuiContext context, string title, EmployeeCaptainPriority? priority, Action<EmployeeCaptainPriority> done, Dictionary<string, string> names)
         {
             EntityUi.Run(context, ct => EmployeePriorityChoices.LoadAsync(context.Client, ct), choices =>
             {
-                Remember(choices);
+                Remember(choices, names);
                 EditLoaded(context, title, priority, done, choices);
             }, "Failed to load endpoints.");
         }

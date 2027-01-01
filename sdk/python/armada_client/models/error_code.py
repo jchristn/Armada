@@ -74,6 +74,7 @@ class ErrorCode(OpenStrEnum):
     HOST_UNRESOLVED = "HostUnresolved"
     IDEMPOTENCY_CONFLICT = "IdempotencyConflict"
     INVALID_ARGUMENT = "InvalidArgument"
+    INVALID_EXECUTIVE_CAPTAINS = "InvalidExecutiveCaptains"
     INVALID_JSON_VALUE = "InvalidJsonValue"
     INVALID_REQUEST = "InvalidRequest"
     INVALID_RUNTIME_LOGINS = "InvalidRuntimeLogins"

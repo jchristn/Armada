@@ -945,6 +945,7 @@ export default function Server() {
       {settings && (
         <ExecutiveSettings
           executives={settings.executives}
+          captainsWarning={settings.executiveCaptainsWarning}
           locked={remoteSettingsLocked}
           onSaved={(updated) => applyIncomingSettings(updated as unknown as ServerSettings)}
           notify={showToast}

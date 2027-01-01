@@ -20764,7 +20764,16 @@
     "An employee or a duty does the work in one stage. Only a pipeline adds stages, such as a review.": "Seorang pekerja atau tugas jawatan membuat kerja dalam satu peringkat. Hanya pipeline menambah peringkat, seperti semakan.",
     "The default pipeline of the vessel": "Pipeline lalai vesel",
     "The employee, the duty or the pipeline that does the missions. Vessel default uses the pipeline set on the vessel or fleet.": "Pekerja, tugas jawatan atau pipeline yang membuat misi. Lalai vesel menggunakan pipeline yang ditetapkan pada vesel atau flit.",
-    "With a duty and no employee, whoever holds the duty does the work and the default pipeline still reviews it. An employee works alone. A pipeline of several stages ignores both.": "Dengan tugas jawatan dan tanpa pekerja, sesiapa yang memegang tugas itu membuat kerja dan pipeline lalai masih menyemaknya. Seorang pekerja bekerja sendirian. Pipeline berbilang peringkat mengabaikan kedua-duanya."
+    "With a duty and no employee, whoever holds the duty does the work and the default pipeline still reviews it. An employee works alone. A pipeline of several stages ignores both.": "Dengan tugas jawatan dan tanpa pekerja, sesiapa yang memegang tugas itu membuat kerja dan pipeline lalai masih menyemaknya. Seorang pekerja bekerja sendirian. Pipeline berbilang peringkat mengabaikan kedua-duanya.",
+    "Captains for conversations and disputes": "Kapten untuk perbualan dan pertikaian",
+    "Used when neither the conversation nor the employee names one. Does not affect missions.": "Digunakan apabila perbualan dan pekerja tidak menamakan kapten. Tidak menjejaskan misi.",
+    "Wait keeps the turn waiting and never uses another captain. Use any eligible captain tries the others after the listed ones.": "Tunggu mengekalkan giliran dalam penantian dan tidak pernah menggunakan kapten lain. Guna mana-mana kapten yang layak mencuba kapten lain selepas yang disenaraikan.",
+    "Priorities run from top to bottom. An empty list lets any captain that can answer do it.": "Keutamaan dijalankan dari atas ke bawah. Senarai kosong membolehkan mana-mana kapten yang boleh menjawab untuk menjawab.",
+    "None (any captain that can answer)": "Tiada (mana-mana kapten yang boleh menjawab)",
+    "No active captain matches this list, so conversations and disputes wait. Add a captain that matches, or change the list.": "Tiada kapten aktif yang sepadan dengan senarai ini, jadi perbualan dan pertikaian menunggu. Tambah kapten yang sepadan atau ubah senarai.",
+    "No captain is set here, so the server setting \"Captains for conversations and disputes\" applies to conversations.": "Tiada kapten ditetapkan di sini, jadi tetapan pelayan \"Kapten untuk perbualan dan pertikaian\" digunakan untuk perbualan.",
+    "Open the server setting": "Buka tetapan pelayan",
+    "The server setting \"Captains for conversations and disputes\" lists no captain that may answer this person. Add a captain that it matches, or change the setting.": "Tetapan pelayan \"Kapten untuk perbualan dan pertikaian\" tidak menyenaraikan kapten yang boleh menjawab orang ini. Tambah kapten yang sepadan atau ubah tetapan."
   },
   "sections": {}
 }

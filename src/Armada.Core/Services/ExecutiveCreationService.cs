@@ -10,6 +10,7 @@ namespace Armada.Core.Services
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Authority;
+    using Armada.Core.Settings;
 
     /// <summary>
     /// Creates executives, and says beforehand what one could do. <see cref="EmployeeService"/> writes the employee and
@@ -32,6 +33,7 @@ namespace Armada.Core.Services
         private readonly DatabaseDriver _Database;
         private readonly EmployeeService _Employees;
         private readonly AuthorityGrantService _Grants;
+        private readonly ArmadaSettings _Settings;
 
         #endregion
 
@@ -43,12 +45,14 @@ namespace Armada.Core.Services
         /// <param name="database">Database driver.</param>
         /// <param name="employees">Employee service.</param>
         /// <param name="grants">Authority grants.</param>
+        /// <param name="settings">Settings, for the captains the server lists for conversations.</param>
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
-        public ExecutiveCreationService(DatabaseDriver database, EmployeeService employees, AuthorityGrantService grants)
+        public ExecutiveCreationService(DatabaseDriver database, EmployeeService employees, AuthorityGrantService grants, ArmadaSettings settings)
         {
             _Database = database ?? throw new ArgumentNullException(nameof(database));
             _Employees = employees ?? throw new ArgumentNullException(nameof(employees));
             _Grants = grants ?? throw new ArgumentNullException(nameof(grants));
+            _Settings = settings ?? throw new ArgumentNullException(nameof(settings));
         }
 
         #endregion
@@ -200,7 +204,7 @@ namespace Armada.Core.Services
 
         private async Task<ExecutiveCaptains> ReadCaptainsAsync(Employee employee, CancellationToken token)
         {
-            return ExecutiveCaptainReader.Read(employee, await _Database.Captains.EnumerateAsync(employee.TenantId!, token).ConfigureAwait(false));
+            return ExecutiveCaptainReader.Read(employee, await _Database.Captains.EnumerateAsync(employee.TenantId!, token).ConfigureAwait(false), _Settings);
         }
 
         #endregion

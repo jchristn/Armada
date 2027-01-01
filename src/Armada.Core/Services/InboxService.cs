@@ -301,7 +301,7 @@ namespace Armada.Core.Services
                         break;
                     case InboxItemKinds.TurnWaiting:
                         // Few messages wait at a time, and only an administrator sees them.
-                        sections.Add(MemorySection(snoozed, kind, t => WaitingTurnInbox.ReadAsync(_Database, auth, t)));
+                        sections.Add(MemorySection(snoozed, kind, t => WaitingTurnInbox.ReadAsync(_Database, auth, _Settings, t)));
                         break;
                     case InboxItemKinds.CardChanged:
                         // Remote employees are a registered set too.

@@ -80,7 +80,9 @@ namespace Armada.Server.Ask
         {
             ArgumentNullException.ThrowIfNull(consult);
             if ((await ExecutiveCaptainRouter.ReadCandidatesAsync(_Database, _Settings, TurnFor(consult), token).ConfigureAwait(false)).Count > 0) return null;
-            return "a consult runs read-only, and no " + String.Join(" or ", ExecutiveCaptainRouter.ReadOnlyRuntimes) + " captain" + (_Settings.HostedMode ? " on a Harbor" : "") + " may run it. Send it a message instead.";
+            Employee? answerer = String.IsNullOrEmpty(consult.EmployeeId) ? null : await _Database.Employees.ReadAsync(consult.EmployeeId, token).ConfigureAwait(false);
+            string limit = ExecutiveCaptainRouter.IsLimitedByServerSetting(answerer, _Settings) ? " (the server setting \"" + ExecutiveCaptainRouter.ServerSettingName + "\" limits the choice)" : "";
+            return "a consult runs read-only, and no " + String.Join(" or ", ExecutiveCaptainRouter.ReadOnlyRuntimes) + " captain" + (_Settings.HostedMode ? " on a Harbor" : "") + " may run it" + limit + ". Send it a message instead.";
         }
 
         /// <inheritdoc />

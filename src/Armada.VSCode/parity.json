@@ -8001,6 +8001,14 @@
     },
     {
       "kind": "setting",
+      "key": "settings.executiveCaptainsWarning",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V6",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
       "key": "settings.executives",
       "status": "implemented",
       "surface": "view:armadaNav",

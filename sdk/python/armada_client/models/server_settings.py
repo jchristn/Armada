@@ -106,6 +106,7 @@ _WIRE_NAMES = camel_names(
     "SelfVesselId",
     "FirstResponseTimeoutMs",
     "StageBudgetMinutes",
+    "ExecutiveCaptainsWarning",
 )
 
 
@@ -181,6 +182,7 @@ class ServerSettings:
         self_vessel_id (None | str | Unset):
         first_response_timeout_ms (int | None | Unset):
         stage_budget_minutes (int | None | Unset):
+        executive_captains_warning (None | str | Unset):
     """
 
     data_retention_days: int
@@ -251,6 +253,7 @@ class ServerSettings:
     self_vessel_id: None | str | Unset = UNSET
     first_response_timeout_ms: int | None | Unset = UNSET
     stage_budget_minutes: int | None | Unset = UNSET
+    executive_captains_warning: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -402,6 +405,12 @@ class ServerSettings:
         else:
             stage_budget_minutes = self.stage_budget_minutes
 
+        executive_captains_warning: None | str | Unset
+        if isinstance(self.executive_captains_warning, Unset):
+            executive_captains_warning = UNSET
+        else:
+            executive_captains_warning = self.executive_captains_warning
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -479,6 +488,8 @@ class ServerSettings:
             field_dict["FirstResponseTimeoutMs"] = first_response_timeout_ms
         if stage_budget_minutes is not UNSET:
             field_dict["StageBudgetMinutes"] = stage_budget_minutes
+        if executive_captains_warning is not UNSET:
+            field_dict["ExecutiveCaptainsWarning"] = executive_captains_warning
 
         return field_dict
 
@@ -663,6 +674,15 @@ class ServerSettings:
 
         stage_budget_minutes = _parse_stage_budget_minutes(d.pop("StageBudgetMinutes", UNSET))
 
+        def _parse_executive_captains_warning(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        executive_captains_warning = _parse_executive_captains_warning(d.pop("ExecutiveCaptainsWarning", UNSET))
+
         server_settings = cls(
             data_retention_days=data_retention_days,
             request_history_retention_days=request_history_retention_days,
@@ -732,6 +752,7 @@ class ServerSettings:
             self_vessel_id=self_vessel_id,
             first_response_timeout_ms=first_response_timeout_ms,
             stage_budget_minutes=stage_budget_minutes,
+            executive_captains_warning=executive_captains_warning,
         )
 
         server_settings.additional_properties = d

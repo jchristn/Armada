@@ -20785,7 +20785,16 @@
     "An employee or a duty does the work in one stage. Only a pipeline adds stages, such as a review.": "Ein Mitarbeiter oder eine Aufgabe erledigt die Arbeit in einer Stage. Nur eine Pipeline fügt weitere Stages hinzu, etwa ein Review.",
     "The default pipeline of the vessel": "Die Standard-Pipeline des Repositorys",
     "The employee, the duty or the pipeline that does the missions. Vessel default uses the pipeline set on the vessel or fleet.": "Der Mitarbeiter, die Aufgabe oder die Pipeline, die die Missionen erledigt. Repository-Standard verwendet die Pipeline, die für das Repository oder die Flotte festgelegt ist.",
-    "With a duty and no employee, whoever holds the duty does the work and the default pipeline still reviews it. An employee works alone. A pipeline of several stages ignores both.": "Mit einer Aufgabe und ohne Mitarbeiter macht die Arbeit, wer die Aufgabe hat, und die Standard-Pipeline prüft sie weiterhin. Ein Mitarbeiter arbeitet allein. Eine Pipeline mit mehreren Stages ignoriert beides."
+    "With a duty and no employee, whoever holds the duty does the work and the default pipeline still reviews it. An employee works alone. A pipeline of several stages ignores both.": "Mit einer Aufgabe und ohne Mitarbeiter macht die Arbeit, wer die Aufgabe hat, und die Standard-Pipeline prüft sie weiterhin. Ein Mitarbeiter arbeitet allein. Eine Pipeline mit mehreren Stages ignoriert beides.",
+    "Captains for conversations and disputes": "Captains für Unterhaltungen und Streitfälle",
+    "Used when neither the conversation nor the employee names one. Does not affect missions.": "Gilt, wenn weder die Unterhaltung noch der Mitarbeiter einen Captain nennt. Wirkt sich nicht auf Missionen aus.",
+    "Wait keeps the turn waiting and never uses another captain. Use any eligible captain tries the others after the listed ones.": "Warten lässt den Turn warten und verwendet nie einen anderen Captain. Beliebigen geeigneten Captain verwenden probiert die anderen nach den aufgeführten.",
+    "Priorities run from top to bottom. An empty list lets any captain that can answer do it.": "Prioritäten werden von oben nach unten geprüft. Bei einer leeren Liste antwortet jeder Captain, der das kann.",
+    "None (any captain that can answer)": "Keiner (jeder Captain, der antworten kann)",
+    "No active captain matches this list, so conversations and disputes wait. Add a captain that matches, or change the list.": "Kein aktiver Captain passt zu dieser Liste, daher warten Unterhaltungen und Streitfälle. Füge einen passenden Captain hinzu oder ändere die Liste.",
+    "No captain is set here, so the server setting \"Captains for conversations and disputes\" applies to conversations.": "Hier ist kein Captain festgelegt, daher gilt für Unterhaltungen die Servereinstellung „Captains für Unterhaltungen und Streitfälle“.",
+    "Open the server setting": "Servereinstellung öffnen",
+    "The server setting \"Captains for conversations and disputes\" lists no captain that may answer this person. Add a captain that it matches, or change the setting.": "Die Servereinstellung „Captains für Unterhaltungen und Streitfälle“ enthält keinen Captain, der dieser Person antworten darf. Füge einen passenden Captain hinzu oder ändere die Einstellung."
   },
   "sections": {}
 }

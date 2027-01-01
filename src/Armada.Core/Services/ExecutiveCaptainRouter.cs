@@ -13,7 +13,8 @@ namespace Armada.Core.Services
     /// <summary>
     /// The captains that may run a turn, in the order they are tried: the one the conversation names, else those of the
     /// executive's own routing (<see cref="CaptainTargetResolver"/> for the target, the priorities as missions read them, then
-    /// any other captain where the executive allows that). Only runtimes whose tool calls Armada can hold are used.
+    /// any other captain where the executive allows that), else those of the server setting
+    /// (<see cref="ExecutiveSettings.CaptainPriorities"/>), else any. Only runtimes whose tool calls Armada can hold are used.
     /// </summary>
     public static class ExecutiveCaptainRouter
     {
@@ -24,9 +25,55 @@ namespace Armada.Core.Services
         /// </summary>
         public static IReadOnlyCollection<AgentRuntimeEnum> ReadOnlyRuntimes { get; } = new HashSet<AgentRuntimeEnum> { AgentRuntimeEnum.ClaudeCode, AgentRuntimeEnum.Codex };
 
+        /// <summary>
+        /// Name of the server setting in every client, for messages that say it limits the choice.
+        /// </summary>
+        public const string ServerSettingName = "Captains for conversations and disputes";
+
         #endregion
 
         #region Public-Methods
+
+        /// <summary>
+        /// Whether the server setting, and not the employee, says which captains answer a turn that names none.
+        /// </summary>
+        /// <param name="executive">The employee, or null.</param>
+        /// <param name="settings">Settings.</param>
+        /// <returns>True when the setting has a list and the employee has no default captain and no captain priorities.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when settings is null.</exception>
+        public static bool FollowsServerSetting(Employee? executive, ArmadaSettings settings)
+        {
+            ArgumentNullException.ThrowIfNull(settings);
+            return settings.Executives.CaptainPriorities.Count > 0
+                && (executive == null || (executive.CaptainPriorities.Count == 0 && String.IsNullOrEmpty(executive.DefaultCaptainId)));
+        }
+
+        /// <summary>
+        /// Whether the server setting keeps captains from a turn: it applies, and a turn waits for the captains it lists.
+        /// </summary>
+        /// <param name="executive">The employee, or null.</param>
+        /// <param name="settings">Settings.</param>
+        /// <returns>True when only the listed captains may answer.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when settings is null.</exception>
+        public static bool IsLimitedByServerSetting(Employee? executive, ArmadaSettings settings)
+        {
+            return FollowsServerSetting(executive, settings) && settings.Executives.PriorityExhaustion == EmployeePriorityExhaustionEnum.Wait;
+        }
+
+        /// <summary>
+        /// Whether an entry of the server setting matches a captain. An entry that is not valid, as a settings file written by
+        /// hand may hold, matches nobody.
+        /// </summary>
+        /// <param name="settings">Settings.</param>
+        /// <param name="captain">Captain.</param>
+        /// <returns>True when the captain is listed.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public static bool IsListedByServerSetting(ArmadaSettings settings, Captain captain)
+        {
+            ArgumentNullException.ThrowIfNull(settings);
+            ArgumentNullException.ThrowIfNull(captain);
+            return ValidEntries(settings).Any(p => EmployeeCaptainPrioritySelector.Matches(p, captain));
+        }
 
         /// <summary>
         /// Read the candidates of a turn.
@@ -89,9 +136,23 @@ namespace Armada.Core.Services
                 foreach (EmployeeCaptainPriority priority in priorities) Add(usable.Where(c => EmployeeCaptainPrioritySelector.Matches(priority, c)));
                 if (!EmployeeCaptainPrioritySelector.AllowsGeneralFallback(executive)) return ordered;
             }
+            else if (FollowsServerSetting(executive, settings))
+            {
+                foreach (EmployeeCaptainPriority priority in ValidEntries(settings)) Add(usable.Where(c => EmployeeCaptainPrioritySelector.Matches(priority, c)));
+                if (IsLimitedByServerSetting(executive, settings)) return ordered;
+            }
 
             Add(usable);
             return ordered;
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private static IEnumerable<EmployeeCaptainPriority> ValidEntries(ArmadaSettings settings)
+        {
+            return settings.Executives.CaptainPriorities.Where(p => EmployeeCaptainPrioritySelector.ValidateMatchers(new[] { p }, nameof(ExecutiveSettings.CaptainPriorities)) == null);
         }
 
         #endregion

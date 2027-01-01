@@ -1,4 +1,6 @@
 import type {
+  EmployeeCaptainPriority,
+  EmployeePriorityExhaustion,
   ExecutiveSettingsData,
   CliPermissionSettingsData,
   FleetActionSettingsData,
@@ -93,6 +95,8 @@ export const ASK_DEFAULTS: ExecutiveSettingsData = {
   reportResultsOnCompletion: true,
   narrationTimeoutSeconds: 60,
   turnTimeoutMinutes: 15,
+  captainPriorities: [],
+  priorityExhaustion: 'Wait',
 };
 
 export type AskNumberField = 'historyTurns' | 'trackerIntervalSeconds' | 'narrationTimeoutSeconds' | 'turnTimeoutMinutes';
@@ -113,8 +117,11 @@ export const ASK_FIELDS: AskSettingsField[] = ['reportResultsOnCompletion', 'nar
 
 export const ASK_NUMBER_FIELDS: AskNumberField[] = ['historyTurns', 'trackerIntervalSeconds', 'narrationTimeoutSeconds', 'turnTimeoutMinutes'];
 
-/** Edit state of the Ask section: toggles as booleans, numbers as the typed text. */
-export type AskDraft = Record<AskToggleField, boolean> & Record<AskNumberField, string>;
+/** Edit state of the Ask section: toggles as booleans, numbers as the typed text, and the captains that answer. */
+export type AskDraft = Record<AskToggleField, boolean> & Record<AskNumberField, string> & {
+  captainPriorities: EmployeeCaptainPriority[];
+  priorityExhaustion: EmployeePriorityExhaustion;
+};
 
 /** The Ask group from the server merged over the defaults (older servers send none). */
 export function mergeAskSettings(source: Partial<ExecutiveSettingsData> | null | undefined): ExecutiveSettingsData {
@@ -131,6 +138,8 @@ export function askDraftFrom(source: Partial<ExecutiveSettingsData> | null | und
     trackerIntervalSeconds: String(v.trackerIntervalSeconds),
     narrationTimeoutSeconds: String(v.narrationTimeoutSeconds),
     turnTimeoutMinutes: String(v.turnTimeoutMinutes),
+    captainPriorities: (v.captainPriorities ?? []).map((p) => ({ ...p })),
+    priorityExhaustion: v.priorityExhaustion ?? 'Wait',
   };
 }
 
@@ -145,7 +154,7 @@ export function validateAskDraft(draft: AskDraft): Partial<Record<AskNumberField
 }
 
 /**
- * The full Ask group to PUT: the server replaces the whole group, so every field is sent.
+ * The edited fields of the Ask group to PUT. The server keeps the fields that are not sent, such as resumeSessions.
  */
 export function askSettingsPayload(draft: AskDraft): ExecutiveSettingsData {
   return {
@@ -155,6 +164,8 @@ export function askSettingsPayload(draft: AskDraft): ExecutiveSettingsData {
     reportResultsOnCompletion: draft.reportResultsOnCompletion,
     narrationTimeoutSeconds: Number(draft.narrationTimeoutSeconds),
     turnTimeoutMinutes: Number(draft.turnTimeoutMinutes),
+    captainPriorities: draft.captainPriorities,
+    priorityExhaustion: draft.priorityExhaustion,
   };
 }
 

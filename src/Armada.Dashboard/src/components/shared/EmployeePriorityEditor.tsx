@@ -22,6 +22,9 @@ const STRATEGY_TIP = 'How this employee picks among captains that match: First a
 const AVAILABILITY_TIP = 'Try lower priorities: if no captain in a priority is idle, try the next one. Wait for the first priority: only ever use priority 1 and keep missions Pending until one is free.';
 const EXHAUSTION_TIP = 'When no priority has a free captain: Wait keeps the mission Pending and retries later; Use any eligible captain falls back to normal employee and tier routing. Not used when waiting for the first priority.';
 
+const SERVER_TIP = 'Used when neither the conversation nor the employee names one. Does not affect missions.';
+const SERVER_EXHAUSTION_TIP = 'Wait keeps the turn waiting and never uses another captain. Use any eligible captain tries the others after the listed ones.';
+
 interface Props {
   value: EmployeeRoutingForm;
   onChange: (value: EmployeeRoutingForm) => void;
@@ -29,13 +32,16 @@ interface Props {
   list?: 'captainPriorities' | 'ladder';
   /** The employee being edited (empty while creating one), for the router's "matches now" preview. */
   employee?: string;
+  /** Whose list this is: an employee's (default), or the server's captains for conversations, which has no availability or strategy. */
+  scope?: 'employee' | 'server';
 }
 
 const LADDER_TIP = 'Captain classes, lowest rung first, that a work stage moves up when its captain cannot finish: after its resumes, repeated no-op runs, repeated malformed tool calls or Judge rejections past the rework budget. The work continues on the same branch with the first free captain on a higher rung, up to Maximum tier-ups. Empty means work moves only to a captain with a higher tier.';
 
-export default function EmployeePriorityEditor({ value, onChange, list = 'captainPriorities', employee }: Props) {
+export default function EmployeePriorityEditor({ value, onChange, list = 'captainPriorities', employee, scope = 'employee' }: Props) {
   const { t } = useLocale();
   const ladder = list === 'ladder';
+  const server = scope === 'server';
   const items = value[list];
   const set = (next: EmployeeCaptainPriority[]) => onChange({ ...value, [list]: next });
   const itemLabel = (number: number) => ladder ? t('Rung {{number}}', { number }) : t('Priority {{number}}', { number });
@@ -80,6 +86,8 @@ export default function EmployeePriorityEditor({ value, onChange, list = 'captai
     {ladder
       ? <><legend title={t(LADDER_TIP)}>{t('Tier-up ladder')}</legend>
         <p className="text-dim">{t('Rungs run from the weakest captain at the top to the strongest at the bottom. An empty ladder moves work only to a higher tier.')}</p></>
+      : server ? <><legend title={t(SERVER_TIP)}>{t('Captains for conversations and disputes')}</legend>
+        <p className="text-dim">{t(SERVER_TIP)} {t('Priorities run from top to bottom. An empty list lets any captain that can answer do it.')}</p></>
       : <><legend title={t('Ordered list of captain classes this employee\'s missions go to. Each entry matches captains on all the fields it sets. Leave it empty to use the default captain and normal routing.')}>{t('Captain priorities')}</legend>
         <p className="text-dim">{t('Priorities run from top to bottom. Empty lists use the default captain routing.')}</p></>}
     <p className="text-dim employee-priority-help">{t('Drag to reorder, or use the arrows or position menu.')}</p>
@@ -104,7 +112,7 @@ export default function EmployeePriorityEditor({ value, onChange, list = 'captai
           <div className="employee-priority-actions">
             <button type="button" className="btn btn-sm" disabled={index === 0} aria-label={t('Move up')} title={t('Move this priority up one place so it is tried earlier.')} onClick={() => move(index, index - 1)}><span aria-hidden="true">↑</span></button>
             <button type="button" className="btn btn-sm" disabled={index === items.length - 1} aria-label={t('Move down')} title={t('Move this priority down one place so it is tried later.')} onClick={() => move(index, index + 1)}><span aria-hidden="true">↓</span></button>
-            <button type="button" className="btn btn-sm" aria-label={t(ladder ? 'Remove rung' : 'Remove priority')} title={t('Remove this priority from the list. Nothing changes until you save the employee.')} onClick={() => set(items.filter((_, i) => i !== index))}><span aria-hidden="true">×</span></button>
+            <button type="button" className="btn btn-sm" aria-label={t(ladder ? 'Remove rung' : 'Remove priority')} title={server ? t('Remove priority') : t('Remove this priority from the list. Nothing changes until you save the employee.')} onClick={() => set(items.filter((_, i) => i !== index))}><span aria-hidden="true">×</span></button>
           </div>
         </div>
         {(() => {
@@ -161,16 +169,16 @@ export default function EmployeePriorityEditor({ value, onChange, list = 'captai
       </select></label>
     </div>
     {!ladder && <div className="employee-priority-policies">
-      <label title={t(AVAILABILITY_TIP)}>{t('When a priority is unavailable')}<select title={t(AVAILABILITY_TIP)} value={value.priorityAvailability} onChange={e => onChange({ ...value, priorityAvailability: e.target.value as EmployeeRoutingForm['priorityAvailability'] })}>
+      {!server && <label title={t(AVAILABILITY_TIP)}>{t('When a priority is unavailable')}<select title={t(AVAILABILITY_TIP)} value={value.priorityAvailability} onChange={e => onChange({ ...value, priorityAvailability: e.target.value as EmployeeRoutingForm['priorityAvailability'] })}>
         <option value="FallThrough">{t('Try lower priorities')}</option><option value="WaitForFirstPriority">{t('Wait for the first priority')}</option>
-      </select></label>
-      <label title={t(EXHAUSTION_TIP)}>{t('When all priorities are unavailable')}<select title={t(EXHAUSTION_TIP)} disabled={value.priorityAvailability === 'WaitForFirstPriority'} value={value.priorityExhaustion} onChange={e => onChange({ ...value, priorityExhaustion: e.target.value as EmployeeRoutingForm['priorityExhaustion'] })}>
+      </select></label>}
+      <label title={t(server ? SERVER_EXHAUSTION_TIP : EXHAUSTION_TIP)}>{t('When all priorities are unavailable')}<select title={t(server ? SERVER_EXHAUSTION_TIP : EXHAUSTION_TIP)} disabled={value.priorityAvailability === 'WaitForFirstPriority'} value={value.priorityExhaustion} onChange={e => onChange({ ...value, priorityExhaustion: e.target.value as EmployeeRoutingForm['priorityExhaustion'] })}>
         <option value="Wait">{t('Wait')}</option><option value="UseEligibleCaptain">{t('Use any eligible captain')}</option>
       </select></label>
-      <label title={t(STRATEGY_TIP)}>{t('Selection strategy')}<select aria-label={t('Selection strategy')} title={t(STRATEGY_TIP)} value={value.selectionStrategy ?? ''} onChange={e => onChange({ ...value, selectionStrategy: employeeStrategyPayload(e.target.value) })}>
+      {!server && <label title={t(STRATEGY_TIP)}>{t('Selection strategy')}<select aria-label={t('Selection strategy')} title={t(STRATEGY_TIP)} value={value.selectionStrategy ?? ''} onChange={e => onChange({ ...value, selectionStrategy: employeeStrategyPayload(e.target.value) })}>
         <option value="">{t('Server setting')}</option>
         {EMPLOYEE_STRATEGIES.map(strategy => <option key={strategy} value={strategy}>{t(STRATEGY_TEXT[strategy])}</option>)}
-      </select></label>
+      </select></label>}
     </div>}
     <span className="sr-only" aria-live="polite">{announcement}</span>
   </fieldset>;

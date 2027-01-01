@@ -279,6 +279,21 @@ namespace Test.Shared.Suites.Tui
                 }
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "server_captains_note", "An employee that answers conversations and names no captain says that the server setting applies; one with a captain, or that only does missions, does not", () =>
+            {
+                const string note = "No captain is set here, so the server setting";
+                string worker = Employee("emp_1", "Worker", true);
+                foreach (string json in new[] { worker.Replace("[\"Build\"]", "[\"Manage\"]", StringComparison.Ordinal), worker, worker.Replace("[\"Build\"]", "[\"Manage\"],\"DefaultCaptainId\":\"cpt_1\"", StringComparison.Ordinal) })
+                {
+                    StubHttpHandler stub = Server();
+                    stub.Json("GET", "/api/v1/employees/emp_1", json);
+                    using TuiTestHost host = TuiEntityFixtures.Open(stub, "/employees/emp_1");
+                    EmployeeScreen screen = TuiEntityFixtures.Screen<EmployeeScreen>(host);
+                    TuiEntityFixtures.WaitFor(host, () => screen.Entity != null && screen.Template != null, "loaded");
+                    AssertEqual(json.Contains("Manage", StringComparison.Ordinal) && !json.Contains("DefaultCaptainId", StringComparison.Ordinal), host.Screen().Contains(note, StringComparison.Ordinal), json);
+                }
+            }));
+
             return new TestSuiteDescriptor(suiteId: Suite, displayName: "TUI employees", cases: cases);
         }
 

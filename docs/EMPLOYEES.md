@@ -27,7 +27,7 @@ For step-by-step tasks see [EMPLOYEES_GUIDE.md](EMPLOYEES_GUIDE.md). What each d
 | `Exposure` | Who outside the organization can reach it over [A2A](A2A_API.md): `None` at first. Create and update ignore it; change it with `PUT /api/v1/employees/{id}/exposure` or `armada employee expose` |
 | `Duties` | What it may be asked to do. None given means `General` |
 | `PromptTemplateName` | The instructions it works from |
-| `DefaultCaptainId`, `CaptainPriorities`, `PriorityAvailability`, `PriorityExhaustion`, `SelectionStrategy`, `Ladder` | Which captain runs it. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md) |
+| `DefaultCaptainId`, `CaptainPriorities`, `PriorityAvailability`, `PriorityExhaustion`, `SelectionStrategy`, `Ladder` | Which captain runs it. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md). Without a default captain and priorities, its conversation turns use the server setting [Captains for conversations and disputes](EXECUTIVES.md#captains-for-conversations-and-disputes); its missions do not |
 | `FirstResponseTimeoutMs`, `StageBudgetMinutes`, `OverrunAction` | Time limits of its stages. Null inherits. See [OPERATIONS.md](OPERATIONS.md#stage-time) |
 | `TurnSettings` | How the turns of an executive differ from the server's `executives` settings: `HistoryTurns`, `TurnTimeoutMinutes`, `NarrateMilestones`, `NarrationTimeoutSeconds`, `ReportResultsOnCompletion`. A null value inherits |
 | `CurrentRevisionId` | The active revision, `erv_` prefix |

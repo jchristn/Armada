@@ -20819,7 +20819,16 @@
     "An employee or a duty does the work in one stage. Only a pipeline adds stages, such as a review.": "选择员工或职责时，工作在一个阶段内完成。只有流水线会添加审查等阶段。",
     "The default pipeline of the vessel": "仓库的默认流水线",
     "The employee, the duty or the pipeline that does the missions. Vessel default uses the pipeline set on the vessel or fleet.": "执行任务的员工、职责或流水线。仓库默认值使用在仓库或舰队上设置的流水线。",
-    "With a duty and no employee, whoever holds the duty does the work and the default pipeline still reviews it. An employee works alone. A pipeline of several stages ignores both.": "只选职责而不选员工时，由拥有该职责的员工完成工作，默认流水线仍会审查。选择员工时由其单独工作。多阶段流水线会忽略两者。"
+    "With a duty and no employee, whoever holds the duty does the work and the default pipeline still reviews it. An employee works alone. A pipeline of several stages ignores both.": "只选职责而不选员工时，由拥有该职责的员工完成工作，默认流水线仍会审查。选择员工时由其单独工作。多阶段流水线会忽略两者。",
+    "Captains for conversations and disputes": "对话和争议的队长",
+    "Used when neither the conversation nor the employee names one. Does not affect missions.": "当对话和员工都未指定队长时使用。不影响任务。",
+    "Wait keeps the turn waiting and never uses another captain. Use any eligible captain tries the others after the listed ones.": "“等待”会让回合一直等待，绝不使用其他队长。“使用任意符合条件的队长”会在列出的队长之后尝试其他队长。",
+    "Priorities run from top to bottom. An empty list lets any captain that can answer do it.": "优先级从上到下评估。列表为空时，任何能够答复的队长都可以答复。",
+    "None (any captain that can answer)": "无（任何能够答复的队长）",
+    "No active captain matches this list, so conversations and disputes wait. Add a captain that matches, or change the list.": "没有活动的队长符合此列表，因此对话和争议会等待。请添加符合的队长，或更改列表。",
+    "No captain is set here, so the server setting \"Captains for conversations and disputes\" applies to conversations.": "此处未设置队长，因此对话会使用服务器设置“对话和争议的队长”。",
+    "Open the server setting": "打开服务器设置",
+    "The server setting \"Captains for conversations and disputes\" lists no captain that may answer this person. Add a captain that it matches, or change the setting.": "服务器设置“对话和争议的队长”没有列出可以答复此人的队长。请添加符合的队长，或更改该设置。"
   },
   "sections": {
     "OPERATIONS": "操作",

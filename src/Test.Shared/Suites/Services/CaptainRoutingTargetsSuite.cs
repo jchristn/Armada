@@ -66,6 +66,28 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(CaptainTargetSourceEnum.Employee, explained.TargetSource, "employee priorities routed it");
             }));
 
+            cases.Add(CaseAsync("conversation_captains_do_not_route_missions", "The server setting for the captains of conversations changes no bucket and no choice of a mission", async token =>
+            {
+                using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                MissionService missions = BuildMissions(db.Driver);
+                Captain selfHosted = Idle("selfhosted", AgentRuntimeEnum.Mux, null);
+                Captain codex = Idle("codex", AgentRuntimeEnum.Codex, null);
+                Mission mission = new Mission("manage") { EmployeeName = "Worker" };
+                Employee employee = new Employee("Worker", "employee.worker");
+                List<string> seen = new List<string>();
+                foreach (bool set in new[] { false, true })
+                {
+                    if (set) missions.Context.Settings.Executives.CaptainPriorities = new List<EmployeeCaptainPriority> { new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.Codex } };
+                    CaptainAdmissionSelection selection = Selection(mission, employee, new List<Captain> { selfHosted, codex });
+                    Captain? chosen = await missions.Context.MissionCaptainRouter.FindRoutedCaptainAsync(mission, null, selection, token).ConfigureAwait(false);
+                    AssertNotNull(chosen, "a captain was chosen");
+                    seen.Add(chosen!.Id + "|" + String.Join(";", selection.RoutingBuckets.Select(b => b.ReasonCode + ":" + String.Join(",", b.Captains.Select(c => c.Id)))));
+                }
+
+                AssertEqual(seen[0], seen[1], "the same choice from the same buckets");
+                AssertContains(selfHosted.Id, seen[1], "the captain that is not listed still takes missions");
+            }));
+
             cases.Add(CaseAsync("gate_a8_judge_stage_lowest_usage_codex", "A Judge stage targeting lowest usage Codex routes to the Codex login with the most remaining allowance", async token =>
             {
                 using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);

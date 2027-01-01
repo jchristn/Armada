@@ -201,7 +201,8 @@ namespace Armada.Server
             List<Employee> executives = (await _Database.Employees.EnumerateAsync(scope, null, token).ConfigureAwait(false))
                 .Where(e => e.HasOffice && e.TenantId != Constants.SystemTenantId && e.Status == EmployeeStatusEnum.Active && !String.IsNullOrEmpty(e.TenantId)).OrderBy(e => e.Name, StringComparer.Ordinal).ToList();
             List<Captain> captains = await _Database.Captains.EnumerateAsync(token).ConfigureAwait(false);
-            List<string> stuck = executives.Where(e => ExecutiveCaptainReader.Read(e, captains).SupportApproval == 0).Select(e => e.Name).ToList();
+            List<Employee> without = executives.Where(e => ExecutiveCaptainReader.Read(e, captains, _Settings).SupportApproval == 0).ToList();
+            List<string> stuck = without.Select(e => e.Name).ToList();
             return new DoctorCheckResult
             {
                 Name = DoctorCheckNames.ExecutiveCaptains,
@@ -209,6 +210,7 @@ namespace Armada.Server
                 Message = stuck.Count == 0
                     ? "Every executive has a captain that can hold an act for approval"
                     : "No captain of these executives can hold an act for approval, so they cannot answer: " + Join(stuck) + ". Add a captain on one of these runtimes: " + String.Join(", ", ExecutiveCaptainReader.SupportedRuntimes()) + "."
+                        + (without.Any(e => ExecutiveCaptainRouter.IsLimitedByServerSetting(e, _Settings)) ? " The server setting \"" + ExecutiveCaptainRouter.ServerSettingName + "\" limits the choice to the captains it lists." : "")
             };
         }
 

@@ -71,6 +71,18 @@ All notable changes to Armada are documented in this file.
   employees and templates stay as they are, and what you remove does not come back. **If your captains have lists of allowed
   duties, add the new ones.** See [UPGRADING.md](docs/UPGRADING.md#security-research-triage-and-documentation).
 
+### Captains for conversations and disputes
+
+- **New server setting: who answers conversations.** `Executives.CaptainPriorities` lists, in order, the captains that answer chat,
+  disputes, assignments and requests, consults and milestone texts when neither the conversation nor the employee names one. Before,
+  an employee without captain priorities got any free captain, self-hosted ones included.
+- `Executives.PriorityExhaustion` says what happens when none of them is free: `Wait` (default), and the waiting reason names the
+  setting, or `UseEligibleCaptain`. The list is empty by default, which changes nothing. Missions are not affected.
+- It is edited with the other conversation settings in the dashboard, the terminal UI and the mobile app, and the employee page says
+  when it applies. A warning shows while no active captain matches.
+- **A settings update with an `Executives` group keeps the fields it does not send.** Saving the section in a client no longer turns
+  off `ResumeSessions`. See [EXECUTIVES.md](docs/EXECUTIVES.md#captains-for-conversations-and-disputes).
+
 ### Fixed
 
 - **An employee can use a granted secret in a conversation.** Secrets reached missions only. When a signed-in person asks for it,

@@ -330,6 +330,11 @@ namespace Armada.Server.Responses
         public ExecutiveSettings Executives { get; set; } = new ExecutiveSettings();
 
         /// <summary>
+        /// Warning that conversations wait because no captain matches <c>Executives.CaptainPriorities</c>, or null.
+        /// </summary>
+        public string? ExecutiveCaptainsWarning { get; set; } = null;
+
+        /// <summary>
         /// Conversation settings (the idle time of a reading dock).
         /// </summary>
         public ConversationSettings Conversations { get; set; } = new ConversationSettings();

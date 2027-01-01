@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import * as client from 'armada-ai-client';
 import { REDACTED_SECRET } from '@dashboard/lib/serverSettings';
 import MoreLayout from '../app/(app)/(more)/_layout';
@@ -215,7 +215,7 @@ describe('Settings > Server', () => {
     await fireEvent.changeText(screen.getByTestId('settings-ask-turnTimeoutMinutes'), '30');
     await act(async () => { await fireEvent.press(screen.getByTestId('settings-ask-save')); });
 
-    expect(api.updateSettings).toHaveBeenCalledWith({ executives: { ...ask, reportResultsOnCompletion: false, turnTimeoutMinutes: 30 } });
+    expect(api.updateSettings).toHaveBeenCalledWith({ executives: { ...ask, reportResultsOnCompletion: false, turnTimeoutMinutes: 30, captainPriorities: [], priorityExhaustion: 'Wait' } });
     await waitFor(() => expect(h.notifications().toasts.map((x) => x.message)).toContain('Executive settings saved and applied.'));
   });
 
@@ -225,8 +225,24 @@ describe('Settings > Server', () => {
     await fireEvent(screen.getByTestId('settings-ask-narrateMilestones'), 'valueChange', false);
     await act(async () => { await fireEvent.press(screen.getByTestId('settings-ask-save')); });
     expect(api.updateSettings).toHaveBeenCalledWith({
-      executives: { historyTurns: 20, trackerIntervalSeconds: 5, narrateMilestones: false, reportResultsOnCompletion: true, narrationTimeoutSeconds: 60, turnTimeoutMinutes: 15 },
+      executives: { historyTurns: 20, trackerIntervalSeconds: 5, narrateMilestones: false, reportResultsOnCompletion: true, narrationTimeoutSeconds: 60, turnTimeoutMinutes: 15, captainPriorities: [], priorityExhaustion: 'Wait' },
     });
+  });
+
+  it('edits the captains for conversations and disputes in the priority sheet', async () => {
+    api.getSettings.mockResolvedValue(settings({ executives: { captainPriorities: [{ runtime: 'Codex' }, { runtime: 'ClaudeCode' }], priorityExhaustion: 'Wait' }, executiveCaptainsWarning: 'nobody' }) as never);
+    await renderW4Routes(ROUTES, '/server');
+    await waitFor(() => expect(screen.getByTestId('settings-ask-captains')).toBeTruthy());
+    expect(screen.getByText('Used when neither the conversation nor the employee names one. Does not affect missions.')).toBeTruthy();
+    expect(screen.getByText(/No active captain matches this list/)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('settings-ask-captains'));
+    await waitFor(() => expect(screen.getByTestId('employee-priorities')).toBeTruthy());
+    expect(screen.queryByText('When a priority is unavailable')).toBeNull();
+    expect(screen.queryByTestId('employee-strategy')).toBeNull();
+    await fireEvent.press(screen.getAllByText('Move down')[0]);
+    await act(async () => { await fireEvent.press(within(screen.getByTestId('employee-priorities')).getByText('Save')); });
+    await act(async () => { await fireEvent.press(screen.getByTestId('settings-ask-save')); });
+    expect(api.updateSettings).toHaveBeenCalledWith({ executives: expect.objectContaining({ captainPriorities: [{ runtime: 'ClaudeCode' }, { runtime: 'Codex' }], priorityExhaustion: 'Wait' }) });
   });
 
   it('tenant admins get no backup, server actions, or CLI permission defaults', async () => {

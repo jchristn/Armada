@@ -26,6 +26,8 @@ interface Props {
   onSave: (routing: EmployeeRoutingForm) => Promise<void>;
   /** Which list the sheet edits: the captain priorities (default) or the tier-up ladder (RS-5.6). */
   list?: 'captainPriorities' | 'ladder';
+  /** Whose list this is: an employee's (default), or the server's captains for conversations, which has no availability or strategy. */
+  scope?: 'employee' | 'server';
 }
 
 /**
@@ -33,9 +35,10 @@ interface Props {
  * endpoint and minimum tier, and (1.6.0) one captain and one runtime login, all ANDed, with how many active captains
  * match it today. The captain priorities also carry the employee's selection strategy (Server setting by default).
  */
-export function EmployeePrioritySheet({ employee, onClose, onSave, list = 'captainPriorities' }: Props) {
+export function EmployeePrioritySheet({ employee, onClose, onSave, list = 'captainPriorities', scope = 'employee' }: Props) {
   const { t } = useLocale();
   const ladder = list === 'ladder';
+  const server = scope === 'server';
   const itemLabel = (number: number) => ladder ? t('Rung {{number}}', { number }) : t('Priority {{number}}', { number });
   const { colors } = useTheme();
   const [routing, setRouting] = useState(() => employeeRoutingForm(employee));
@@ -83,9 +86,9 @@ export function EmployeePrioritySheet({ employee, onClose, onSave, list = 'capta
     finally { setSaving(false); }
   }
   const any = [{ value: '', label: t('Any') }];
-  return <BottomSheet open title={t(ladder ? 'Tier-up ladder' : 'Captain priorities')} onClose={saving ? () => {} : onClose} closeLabel={t('Close')} testID={ladder ? 'employee-tier-up-ladder-sheet' : 'employee-priorities'}
+  return <BottomSheet open title={t(ladder ? 'Tier-up ladder' : server ? 'Captains for conversations and disputes' : 'Captain priorities')} onClose={saving ? () => {} : onClose} closeLabel={t('Close')} testID={ladder ? 'employee-tier-up-ladder-sheet' : 'employee-priorities'}
     footer={<FormActions><Button label={t('Cancel')} variant="ghost" onPress={onClose} disabled={saving} style={styles.button} /><Button label={t('Save')} onPress={() => { void save(); }} busy={saving} style={styles.button} /></FormActions>}>
-    <AppText muted style={styles.intro}>{t(ladder ? 'Rungs run from the weakest captain at the top to the strongest at the bottom. An empty ladder tiers up only to a higher tier.' : 'Priorities run from top to bottom. Empty lists use the default captain routing.')}</AppText>
+    <AppText muted style={styles.intro}>{t(ladder ? 'Rungs run from the weakest captain at the top to the strongest at the bottom. An empty ladder tiers up only to a higher tier.' : server ? 'Priorities run from top to bottom. An empty list lets any captain that can answer do it.' : 'Priorities run from top to bottom. Empty lists use the default captain routing.')}</AppText>
     {routing[list].map((priority, index) => <View key={index} style={[styles.card, { borderColor: colors.border, backgroundColor: colors.background }]}>
       <AppText variant="subheading" muted accessibilityRole="header" style={styles.cardTitle}>{itemLabel(index + 1)}</AppText>
       <SelectField label={t('Runtime')} value={priorityTarget(priority)} closeLabel={t('Close')} options={[...any, ...choices(priority)]} onChange={target => update(index, priorityTargetPatch(target, priority))} />
@@ -125,12 +128,12 @@ export function EmployeePrioritySheet({ employee, onClose, onSave, list = 'capta
         be saved as an empty list. */}
     <SelectField label={t(ladder ? 'Add rung' : 'Add priority')} value="" placeholder={t('Choose a runtime to add')} closeLabel={t('Close')} options={targets}
       onChange={(target) => { if (target) setRouting(r => ({ ...r, [list]: [...r[list], priorityTargetPatch(target)] })); }} />
-    {ladder ? null : <><SelectField label={t('When a priority is unavailable')} closeLabel={t('Close')} value={routing.priorityAvailability} options={[{ value: 'FallThrough', label: t('Try lower priorities') }, { value: 'WaitForFirstPriority', label: t('Wait for the first priority') }]} onChange={priorityAvailability => setRouting(r => ({ ...r, priorityAvailability }))} />
-    <SelectField label={t('When all priorities are unavailable')} closeLabel={t('Close')} value={routing.priorityExhaustion} disabled={routing.priorityAvailability === 'WaitForFirstPriority'} options={[{ value: 'Wait', label: t('Wait') }, { value: 'UseEligibleCaptain', label: t('Use any eligible captain') }]} onChange={priorityExhaustion => setRouting(r => ({ ...r, priorityExhaustion }))} />
-    <SelectField label={t('Selection strategy')} closeLabel={t('Close')} value={routing.selectionStrategy ?? ''}
+    {ladder ? null : <>{server ? null : <SelectField label={t('When a priority is unavailable')} closeLabel={t('Close')} value={routing.priorityAvailability} options={[{ value: 'FallThrough', label: t('Try lower priorities') }, { value: 'WaitForFirstPriority', label: t('Wait for the first priority') }]} onChange={priorityAvailability => setRouting(r => ({ ...r, priorityAvailability }))} />}
+    <SelectField label={t('When all priorities are unavailable')} closeLabel={t('Close')} value={routing.priorityExhaustion} disabled={routing.priorityAvailability === 'WaitForFirstPriority'} hint={server ? t('Wait keeps the turn waiting and never uses another captain. Use any eligible captain tries the others after the listed ones.') : undefined} options={[{ value: 'Wait', label: t('Wait') }, { value: 'UseEligibleCaptain', label: t('Use any eligible captain') }]} onChange={priorityExhaustion => setRouting(r => ({ ...r, priorityExhaustion }))} />
+    {server ? null : <SelectField label={t('Selection strategy')} closeLabel={t('Close')} value={routing.selectionStrategy ?? ''}
       hint={t('How this employee picks among captains that match: First available takes the first free one, Lowest usage takes the captain whose login has the most allowance left, Drain one login first uses up one login before the next. Server setting uses Settings > Server > Captain selection.')}
       options={[{ value: '', label: t('Server setting') }, ...EMPLOYEE_STRATEGIES.map(strategy => ({ value: strategy, label: t(STRATEGY_TEXT[strategy]) }))]}
-      onChange={value => setRouting(r => ({ ...r, selectionStrategy: employeeStrategyPayload(value) }))} testID="employee-strategy" /></>}
+      onChange={value => setRouting(r => ({ ...r, selectionStrategy: employeeStrategyPayload(value) }))} testID="employee-strategy" />}</>}
     {error ? <AppText accessibilityRole="alert" color="danger">{error}</AppText> : null}
   </BottomSheet>;
 }
