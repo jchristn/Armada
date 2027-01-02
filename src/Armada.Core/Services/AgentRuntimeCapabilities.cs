@@ -30,7 +30,7 @@ namespace Armada.Core.Services
             new UsageCaptureCapability(AgentRuntimeEnum.ApiEndpoint, UsageCaptureKindEnum.Passive),
             new UsageCaptureCapability(AgentRuntimeEnum.Custom, UsageCaptureKindEnum.Active),
             new UsageCaptureCapability(AgentRuntimeEnum.Pi, "Pi has no usage capture adapter; no verified account limit source exists for it."),
-            new UsageCaptureCapability(AgentRuntimeEnum.Antigravity, "Antigravity exposes no plan window or quota command; its print mode reports token totals only.")
+            new UsageCaptureCapability(AgentRuntimeEnum.Antigravity, UsageCaptureKindEnum.Active)
         };
 
         #endregion

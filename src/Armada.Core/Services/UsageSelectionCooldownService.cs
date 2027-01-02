@@ -26,6 +26,10 @@ namespace Armada.Core.Services
                 || exitInfo.ProviderError == null || exitInfo.FailureKind != RuntimeFailureKindEnum.UsageLimit
                 || RuntimeFailureClassifier.Classify(exitInfo.ExitCode, exitInfo.ProviderError) != RuntimeFailureKindEnum.UsageLimit) return false;
             if (executionKey == null) { CaptainSelectionTelemetry.Cooldown("Unattributed"); return false; }
+            // An Antigravity limit belongs to one model group, not to the account. The captain itself, its siblings that may draw on
+            // the same group, and every captain the next usage read finds at its group's limit are held without this.
+            Captain? captain = await _Database.Captains.ReadAsync(mission.TenantId, mission.CaptainId, token).ConfigureAwait(false);
+            if (captain?.Runtime == AgentRuntimeEnum.Antigravity) { CaptainSelectionTelemetry.Cooldown("Ignored"); return false; }
             DateTime untilUtc = ProviderResetParser.TryGetResetUtc(exitInfo.ProviderError, nowUtc, out DateTime? providerUntil) && providerUntil.HasValue
                 ? providerUntil.Value : nowUtc.AddSeconds(_Settings.EffectiveUsageSelection.ProviderCooldownSeconds);
             bool recorded = await _Database.CaptainSelections.TryRecordProviderCooldownAsync(new UsageProviderCooldownRequest

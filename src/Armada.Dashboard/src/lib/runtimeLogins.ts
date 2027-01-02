@@ -24,6 +24,7 @@ import type {
   UsageSnapshotView,
   UsageWindow,
 } from 'armada-ai-client/types/models';
+import { usageWindowGroup } from './usageWindowLabel';
 
 type Translate = (message: string, params?: Record<string, string | number | null | undefined>) => string;
 
@@ -277,6 +278,38 @@ export interface LoginUsageHeadline {
   status: UsageSnapshotView['status'] | null;
   /** True when the login authenticates with an API key (no plan windows). */
   apiKey: boolean;
+  /**
+   * The windows per model group, for an account with one pair of limits per group (Antigravity); absent otherwise. The
+   * two windows above are then the fullest of any group.
+   */
+  groups?: LoginUsageGroupHeadline[];
+}
+
+/** The five-hour and weekly window of one model group. */
+export interface LoginUsageGroupHeadline {
+  key: string;
+  name: string;
+  fiveHour: UsageWindow | null;
+  weekly: UsageWindow | null;
+}
+
+/** The window with the most used; one with a known percentage wins over one without. */
+function fullest(windows: (UsageWindow | null)[]): UsageWindow | null {
+  return windows.reduce((best, w) => (w && (!best || (w.usedPercent ?? -1) > (best.usedPercent ?? -1)) ? w : best), null);
+}
+
+/** The group windows of a snapshot, in the order reported; empty when the account has no groups. */
+function groupHeadlines(windows: UsageWindow[]): LoginUsageGroupHeadline[] {
+  const groups = new Map<string, LoginUsageGroupHeadline>();
+  for (const w of windows) {
+    const group = usageWindowGroup(w);
+    if (!group) continue;
+    const entry = groups.get(group.key) ?? { ...group, fiveHour: null, weekly: null };
+    if (isWeeklyWindow(w)) entry.weekly = w;
+    else if (isFiveHourWindow(w)) entry.fiveHour = w;
+    groups.set(group.key, entry);
+  }
+  return [...groups.values()];
 }
 
 function isFiveHourWindow(w: UsageWindow): boolean {
@@ -297,13 +330,15 @@ export function loginUsageHeadline(snapshots: UsageSnapshotView[] | null | undef
   if (!snapshots || snapshots.length === 0) return empty;
   const sorted = [...snapshots].sort((a, b) => Date.parse(b.capturedUtc) - Date.parse(a.capturedUtc));
   const usable = sorted.find((s) => s.status === 'Ok' || s.status === 'Estimated') ?? sorted[0];
+  const groups = groupHeadlines(usable.windows);
   return {
-    fiveHour: usable.windows.find(isFiveHourWindow) ?? null,
-    weekly: usable.windows.find(isWeeklyWindow) ?? null,
+    fiveHour: groups.length > 0 ? fullest(groups.map((g) => g.fiveHour)) : usable.windows.find(isFiveHourWindow) ?? null,
+    weekly: groups.length > 0 ? fullest(groups.map((g) => g.weekly)) : usable.windows.find(isWeeklyWindow) ?? null,
     capturedUtc: usable.capturedUtc,
     stale: usable.stale,
     status: usable.status,
     apiKey: mode === 'ApiKey',
+    ...(groups.length > 0 ? { groups } : {}),
   };
 }
 
@@ -331,6 +366,13 @@ export function usageSummaryHeadline(summary: RuntimeLoginUsageSummary | null | 
     stale: !!summary.stale,
     status: summary.status,
     apiKey,
+    ...(summary.groups?.length ? {
+      groups: summary.groups.map((g) => ({
+        key: g.key, name: g.name,
+        fiveHour: summaryWindow(`${g.key}-5h`, 300, g.fiveHourUsedPercent, g.fiveHourResetsUtc),
+        weekly: summaryWindow(`${g.key}-weekly`, 10080, g.weeklyUsedPercent, g.weeklyResetsUtc),
+      })),
+    } : {}),
   };
 }
 

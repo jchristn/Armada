@@ -288,11 +288,12 @@ namespace Armada.Core.Settings
         private int _StageCheckConcurrencyPerHarbor = 1;
 
         /// <summary>
-        /// How many times landing work is requeued before it fails: a merge queue push the remote refuses because the
-        /// target branch moved (not a fast-forward) is retried from a fresh fetch up to this many times per processing
-        /// run, and a WorkProduced mission whose landing handoff was lost is enqueued again (merge queue) or landed again
-        /// (other publishing modes) up to this many times before it is flagged LandingFailed. Default 3. 0 fails at once, as before 1.5.0. Values outside [0, 10]
-        /// are clamped.
+        /// Recovery limit (the landing did not happen): How often is a landing run again after the target branch moved, or
+        /// after the landing was lost? Counted for each run of the merge queue when a push is refused because the target
+        /// branch moved (not a fast-forward), which is retried from a fresh fetch; and for each landing of a WorkProduced
+        /// mission that was lost, which is enqueued again (merge queue) or landed again (other publishing modes) before it
+        /// is held as LandingFailed. A lost landing also spends <see cref="MaxAdmiralRestartRecoveries"/>. Default 3. 0
+        /// fails at once, as before 1.5.0. Values outside [0, 10] are clamped.
         /// </summary>
         public int MergeQueueRequeueLimit
         {
@@ -341,11 +342,12 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
-        /// Maximum number of automatic landing retries per deferred landing: a LocalMerge landing refused because the
-        /// target checkout had tracked changes is retried by the health-loop sweep once the checkout is clean, at most
-        /// this many times for one deferral (and never after <see cref="LandingDeferralDeadlineHours"/>). Target-branch
-        /// drift needs no retry: landing integrates the current target before it publishes. Set to 0 to disable
-        /// automatic retries. Values outside [0, 10] are clamped.
+        /// Recovery limit (the landing did not happen): How often is a landing retried that waited because the target
+        /// checkout had uncommitted changes? These are not all landing retries: only a LocalMerge landing refused because
+        /// of changes in tracked files counts, for each deferral. The health-loop sweep retries it once the checkout is
+        /// clean, and never after <see cref="LandingDeferralDeadlineHours"/>. Target-branch drift needs no retry: landing
+        /// integrates the current target before it publishes. Default 3. Set to 0 to disable automatic retries. Values
+        /// outside [0, 10] are clamped.
         /// </summary>
         public int MaxLandingRetries
         {
@@ -359,8 +361,11 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
-        /// Recoveries one mission gets for model timeouts (a first-response timeout, a stall with no output, a transient provider timeout), before the recovery table tiers up or fails it (R17-2.4).
-        /// Default 3; minimum 0; maximum 10.
+        /// Recovery limit (the agent stopped): How often is a stage started again after its agent went silent? Silent means
+        /// a stall: no output for the stall threshold, or no first output in its time. A provider timeout that ends the run
+        /// is not counted here but against <see cref="MaxRecoveryAttempts"/>. Used up, a work stage tiers up and any other
+        /// stage fails (R17-2.4). Cap: <see cref="MaxRecoveryAttempts"/>, so a higher value does nothing. Default 3;
+        /// minimum 0; maximum 10.
         /// </summary>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when the value is below 0 or above 10.</exception>
         public int MaxModelTimeoutRecoveries
@@ -374,7 +379,9 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
-        /// Recoveries one mission gets for agent process exits or crashes without a result, before the recovery table tiers up or fails it (R17-2.4).
+        /// Recovery limit (the agent stopped): How often is a stage started again after its agent was interrupted, vanished
+        /// or was signed out? An exit with an error code is not counted here: it is resumed within
+        /// <see cref="MaxRecoveryAttempts"/>, or not at all. Used up, a work stage tiers up and any other stage fails (R17-2.4).
         /// Default 3; minimum 0; maximum 10.
         /// </summary>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when the value is below 0 or above 10.</exception>
@@ -389,8 +396,9 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
-        /// Recoveries one mission gets for Admiral restarts that interrupt it. A restart never spends any other cause's allowance (R17-2.5), before the recovery table tiers up or fails it (R17-2.4).
-        /// Default 5; minimum 1; maximum 20.
+        /// Recovery limit (the agent stopped): How often is a stage started again, or its landing resumed, after the
+        /// Admiral restarted? A restart never spends any other cause's allowance (R17-2.5). Used up, a running stage fails
+        /// and a landing is held as LandingFailed with its branch kept. Default 5; minimum 1; maximum 20.
         /// </summary>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when the value is below 1 or above 20.</exception>
         public int MaxAdmiralRestartRecoveries
@@ -404,8 +412,10 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
-        /// Recoveries one mission gets for losses of the host (a Harbor) running it, before the recovery table tiers up or fails it (R17-2.4).
-        /// Default 3; minimum 0; maximum 10.
+        /// Recovery limit (the agent stopped): How often does a stage wait for a Harbor that is away when its agent has to
+        /// be started again? Each wait also spends one of <see cref="MaxRecoveryAttempts"/>. Used up, the stage fails
+        /// (R17-2.4). Cap: <see cref="MaxRecoveryAttempts"/>, so a higher value does nothing. Default 3; minimum 0; maximum
+        /// 10.
         /// </summary>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when the value is below 0 or above 10.</exception>
         public int MaxHostLostRecoveries
@@ -566,9 +576,10 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
-        /// Maximum number of times a mission is automatically re-dispatched (to a fresh captain) after a
-        /// detected no-op completion before it is failed and surfaced to the operator inbox. Set to 0 to
-        /// fail immediately on the first no-op. Must be in range [0, 5].
+        /// Recovery limit (the work is wrong): How often is a stage run again that finished without doing its work? A work
+        /// stage that ends with no change, no commit or no completion line goes to a fresh captain. Used up, it tiers up,
+        /// or fails and is shown in Needs You. Default 1. With 0 it is not run again. Values outside [0, 5] are
+        /// clamped.
         /// </summary>
         public int MaxNoOpRedispatchAttempts
         {
@@ -582,11 +593,12 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
-        /// Number of consecutive dock provisioning failures with the same cause (same step, host and error) after which a
-        /// mission is failed instead of being retried on the next dispatch cycle. A cause that repeats this often is not
-        /// transient (a repository that does not exist on the chosen host, a bad credential), and retrying it forever
-        /// leaves the mission and its voyage open with no terminal state. A failure with a different cause starts a new
-        /// count. Set to 0 to retry forever. Values outside [0, 100] are clamped.
+        /// Recovery limit (the agent stopped): How often in a row may preparing the worktree fail for the same cause before
+        /// the mission fails? The agent never started: the same step, host and error came back. A cause that repeats this
+        /// often is not transient (a repository that does not exist on the chosen host, a bad credential), and retrying it
+        /// forever leaves the mission and its voyage open with no terminal state. A failure with a different cause starts a
+        /// new count, and a Harbor that is away does not count. Default 8. Set to 0 to retry forever. Values outside [0,
+        /// 100] are clamped.
         /// </summary>
         public int MaxIdenticalProvisionFailures
         {
@@ -607,12 +619,13 @@ namespace Armada.Core.Settings
         public string? OutputRepairNormalizerCaptainId { get; set; } = null;
 
         /// <summary>
-        /// Maximum number of output-contract repair turns per mission. When a Judge, Architect or verifier finishes with
-        /// output that breaks its contract (no verdict, conflicting verdicts, an unsubstantiated PASS, a block without an
-        /// affected case, or an invalid or missing plan), a format-only turn first restates the existing output; when that
-        /// is not possible or is rejected, the same stage runs again with the exact errors quoted, up to this many times,
-        /// before the mission fails. Set to 0 to fail on the first contract violation (no format turn either). Must be in
-        /// range [0, 3].
+        /// Recovery limit (the work is wrong): How often is a stage run again because its report broke the required format?
+        /// When a Judge, Architect or verifier finishes with output that breaks its contract (no verdict, conflicting
+        /// verdicts, an unsubstantiated PASS, a block without an affected case, or an invalid or missing plan), a
+        /// format-only turn first restates the existing output; when that is not possible or is rejected, the same stage
+        /// runs again with the exact errors quoted, up to this many times for one mission, before the mission fails. A
+        /// model profile can set its own number. Default 1. Set to 0 to fail on the first contract violation (no format
+        /// turn either). Values outside [0, 3] are clamped.
         /// </summary>
         public int MaxOutputRepairAttempts
         {
@@ -626,9 +639,11 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
-        /// Maximum number of bounded rescue missions the autonomous-recovery coordinator dispatches for a
-        /// single incident before it stops and leaves the incident open for a human. Set to 0 to disable
-        /// autonomous rescue (incidents are still opened for visibility). Clamped to [0, 5].
+        /// Recovery limit (the work is wrong): How many rescue missions does one incident get? A rescue is a new mission
+        /// that Armada dispatches for a Build mission outside a pipeline that failed with a compile error, failing tests, a
+        /// landing conflict, a timeout or a crash. This does not limit how often the failed mission itself is started
+        /// again: see <see cref="MaxRecoveryAttempts"/>. Used up, the incident stays open for a person. Default 2. Set to 0
+        /// to turn rescues and their incidents off. Values outside [0, 5] are clamped.
         /// </summary>
         public int MaxMissionRecoveryAttempts
         {
@@ -729,10 +744,11 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
-        /// How long, in minutes, a run of transient model or endpoint failures (5xx, overload, connection loss) is ridden
-        /// out before the mission fails. Within it a captain keeps resuming in place with the capped backoff even after
-        /// MaxRecoveryAttempts, so a proxy or model-server restart does not fail work in progress. 0 limits transient
-        /// failures to MaxRecoveryAttempts. Must be in range [0, 120].
+        /// Recovery limit (the agent stopped): How many minutes may resumes go on past MaxRecoveryAttempts while the model
+        /// provider fails? Covers a run of transient model or endpoint failures (5xx, overload, connection loss). Within it
+        /// a captain keeps resuming in place with the capped backoff, so a proxy or model-server restart does not fail work
+        /// in progress. A model profile can set its own number. Default 10. 0 limits transient failures to
+        /// <see cref="MaxRecoveryAttempts"/>. Values outside [0, 120] are clamped.
         /// </summary>
         public int TransientOutageGraceMinutes
         {
@@ -746,9 +762,11 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
-        /// In-place resumes a captain gets after an Unclassified exit (non-zero, no provider error Armada recognizes, not
-        /// an abnormal death) before the mission goes to tier-up. Never more than MaxRecoveryAttempts. A model profile's
-        /// recovery policy can override it. Must be in range [0, 3].
+        /// Recovery limit (the agent stopped): How often is a captain resumed after an exit that Armada cannot explain? An
+        /// Unclassified exit is non-zero, with no provider error Armada recognizes, and not an abnormal death. Used up, the
+        /// mission goes to tier-up. Cap: <see cref="MaxRecoveryAttempts"/>, or the MaxResumes of the captain's model
+        /// profile, so a higher value does nothing. A model profile can set its own number. Default 1. Values outside [0,
+        /// 3] are clamped.
         /// </summary>
         public int UnclassifiedResumeLimit
         {
@@ -762,9 +780,11 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
-        /// Automatic Judge rework rounds for one implementation slice before Armada tries a different Worker captain and
-        /// then stops. A model profile's recovery policy can raise it for the Worker's model but never lower it. Must be in
-        /// range [1, 5].
+        /// Recovery limit (the work is wrong): How often does rejected work go back for correction before another captain
+        /// takes it? Counts automatic Judge rework rounds for one implementation slice. Used up, Armada tries a different
+        /// Build captain within <see cref="MaxTierUps"/> and then stops. A model profile can raise it for the Build
+        /// captain's model but never lower it, and a guard limit of an employee or tenant replaces it. Default 2. Values
+        /// outside [1, 5] are clamped.
         /// </summary>
         public int JudgeReworkRounds
         {
@@ -778,9 +798,10 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
-        /// Tier-up hops one mission may take up its employee's tier-up ladder (or, with no ladder, to a captain with a
-        /// strictly higher effective tier) after its captain could not finish (RS-5.6). 0 turns automatic tier-up off.
-        /// Must be in range [0, 5].
+        /// Recovery limit (the agent stopped): How often may one mission move to a stronger captain? A hop goes up the
+        /// employee's tier-up ladder or, with no ladder, to a captain with a strictly higher effective tier (RS-5.6).
+        /// Tier-ups after a rejected review spend the same hops. Default 2. 0 turns automatic tier-up off. Values outside
+        /// [0, 5] are clamped.
         /// </summary>
         public int MaxTierUps
         {
@@ -819,9 +840,10 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
-        /// How long, in hours, a LocalMerge landing refused because the target checkout had tracked changes is retried
-        /// automatically once that checkout is clean again. After it the mission stays LandingFailed for a person to retry.
-        /// 0 disables the automatic retry. Must be in range [0, 720].
+        /// Recovery limit (the landing did not happen): How many hours does a landing wait for the target checkout to
+        /// become clean? The time limit of the retries that <see cref="MaxLandingRetries"/> counts, from the first refusal
+        /// of a LocalMerge landing. After it the mission stays LandingFailed for a person to retry. Default 24. 0 disables
+        /// the automatic retry. Must be in range [0, 720].
         /// </summary>
         public int LandingDeferralDeadlineHours
         {
@@ -835,8 +857,13 @@ namespace Armada.Core.Settings
         }
 
         /// <summary>
-        /// Maximum number of automatic recovery attempts for a stalled captain before its mission
-        /// is failed.
+        /// Recovery limit (the agent stopped): How often is a captain started again on one mission, Admiral restarts not
+        /// counted? These are not all recoveries: a stage that goes back to the queue, a tier-up, a rescue mission and a
+        /// landing have limits of their own. Counted are relaunches after a stall, resumes after a provider or task failure
+        /// or a failed stage check, and waits for a Harbor that is away. Also the cap of
+        /// <see cref="MaxModelTimeoutRecoveries"/>, <see cref="MaxHostLostRecoveries"/> and
+        /// <see cref="UnclassifiedResumeLimit"/>: above it they do nothing, and armada doctor warns. A model profile's
+        /// MaxResumes replaces it for resumes after a failed run. Default 3; minimum 0.
         /// </summary>
         public int MaxRecoveryAttempts
         {

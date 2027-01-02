@@ -48,6 +48,7 @@ import Button from '../components/shared/Button';
 import CaptainRef from '../components/shared/CaptainRef';
 import CaptainSelectionCard from '../components/missions/CaptainSelectionCard';
 import AssignmentBlockerCard from '../components/missions/AssignmentBlockerCard';
+import MissionStandingCard from '../components/missions/MissionStandingCard';
 import MissionWaitsCard from '../components/missions/MissionWaitsCard';
 import MissionAttemptsCard from '../components/missions/MissionAttemptsCard';
 import FindingsCard from '../components/feedback/FindingsCard';
@@ -475,6 +476,7 @@ export default function MissionDetail() {
   if (loading) return <p className="text-dim">{t('Loading...')}</p>;
   if (!mission) return <ErrorModal error={error || t('Mission not found.')} onClose={() => navigate('/missions')} />;
   const landing = missionLandingState(mission, landingPreview);
+  const shownBlocker = mission.status === 'Pending' || mission.status === 'AwaitingAmendment' ? mission.assignmentBlocker : null;
   // Work with no repository has no diff, no branch and nothing to land.
   const hasRepository = usesRepository(mission);
   const canResolveReview = landing.canResolveReview && !member;
@@ -559,9 +561,8 @@ export default function MissionDetail() {
 
       {mission.status === 'Verifying' && <VerificationStatusCard />}
 
-      {(mission.status === 'Pending' || mission.status === 'AwaitingAmendment') && mission.assignmentBlocker && (
-        <AssignmentBlockerCard blocker={mission.assignmentBlocker} />
-      )}
+      {shownBlocker && <AssignmentBlockerCard blocker={shownBlocker} />}
+      <MissionStandingCard standing={mission.standing} shownBlocker={shownBlocker} />
       {mission.duty === 'Plan' && <PlanReviewPanel mission={mission} captains={captains} />}
       {!hasRepository && <MissionAnswerCard mission={mission} />}
       <ArtifactsCard of={{ missionId: mission.id }} />
