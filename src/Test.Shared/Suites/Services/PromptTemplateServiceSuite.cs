@@ -568,6 +568,49 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(CaseAsync("one_question_upgrade_leaves_other_rows", "The upgrade to the one-question rule runs once, and never touches an operator's own executive.system or a near copy of the old default", TestTags.Negative, async () =>
+            {
+                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
+                {
+                    PromptTemplateService templates = new PromptTemplateService(testDb.Driver, LocalLogging.Create(true));
+                    await templates.SeedDefaultsAsync().ConfigureAwait(false);
+                    string old = PromptTemplateService.ExecutiveSystemBeforeOneQuestion;
+                    DateTime written = default;
+
+                    async Task<PromptTemplate> SeedOverAsync(string content, bool builtIn)
+                    {
+                        PromptTemplate row = (await testDb.Driver.PromptTemplates.ReadByNameAsync("executive.system").ConfigureAwait(false))!;
+                        row.Content = content;
+                        row.IsBuiltIn = builtIn;
+                        await testDb.Driver.PromptTemplates.UpdateAsync(row).ConfigureAwait(false);
+                        row = (await testDb.Driver.PromptTemplates.ReadByNameAsync("executive.system").ConfigureAwait(false))!;
+                        AssertEqual(content, row.Content, "the fixture is stored");
+                        AssertEqual(builtIn, row.IsBuiltIn, "the fixture is stored");
+                        written = row.LastUpdateUtc;
+                        await templates.SeedDefaultsAsync().ConfigureAwait(false);
+                        return (await testDb.Driver.PromptTemplates.ReadByNameAsync("executive.system").ConfigureAwait(false))!;
+                    }
+
+                    PromptTemplate upgraded = await SeedOverAsync(old, true).ConfigureAwait(false);
+                    AssertEqual(PromptTemplateService.ExecutiveSystemDefault, upgraded.Content);
+                    AssertTrue(upgraded.LastUpdateUtc > written, "an upgrade is a write, so the times below can tell one");
+
+                    PromptTemplate own = await SeedOverAsync(old, false).ConfigureAwait(false);
+                    AssertEqual(old, own.Content, "a template that is not built in is the operator's");
+                    AssertEqual(written, own.LastUpdateUtc, "not written again");
+
+                    foreach (string kept in new[] { PromptTemplateService.ExecutiveSystemDefault, old.ToUpperInvariant(), "Operator: " + old, old.Substring(0, old.Length - 2), "Our own prompt." })
+                    {
+                        PromptTemplate row = await SeedOverAsync(kept, true).ConfigureAwait(false);
+                        AssertEqual(kept, row.Content, "kept");
+                        AssertEqual(written, row.LastUpdateUtc, "not written again");
+                    }
+
+                    PromptTemplate? reset = await templates.ResetToDefaultAsync("executive.system").ConfigureAwait(false);
+                    AssertEqual(PromptTemplateService.ExecutiveSystemDefault, reset!.Content, "a reset gives an edited template the rule");
+                }
+            }));
+
             cases.Add(CaseAsync("dispatch_conflict_guidance_and_upgrade", "executive.system tells the executive to review active work and declare files before it dispatches; every earlier shipped default is upgraded, and operator edits are kept", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))

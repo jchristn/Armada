@@ -74,6 +74,8 @@ namespace Test.Shared.Suites.Services
                 Rule("answer_limits", "Option numbers, one choice, a missing answer and free text are checked for every kind", TestTags.Negative, AnswerLimits),
                 Rule("instructions", "The built-in prompt, the text of every turn and the tool lists name ask_user", TestTags.Positive, Instructions),
                 Case("result_of_the_tool", "The result of ask_user says that the person sees the questions one at a time", TestTags.Positive, ToolResultAsync),
+                Case("refused_result_of_the_tool", "A call of ask_user that is refused never says that the person sees questions", TestTags.Negative, ToolRefusalAsync),
+                Rule("rule_in_every_turn", "The one-question rule reaches every turn once, after an edited, an earlier or a missing prompt", TestTags.Positive, RuleInEveryTurn),
                 Case("asked_and_answered", "A turn asks, ends, and the answer is a readable message that starts the next turn", TestTags.Positive, AnsweredAsync),
                 Case("one_open_set", "A second set is refused while one is open, and allowed after it closed", TestTags.Negative, OneOpenAsync),
                 Case("outside_a_conversation", "A mission run, a consultation and a person cannot ask, and escalate is named", TestTags.Negative, OutsideAsync),
@@ -325,21 +327,78 @@ namespace Test.Shared.Suites.Services
         {
             AuthContext owner = Person(Constants.DefaultUserId);
             Conversation thread = await ThreadAsync(h, owner).ConfigureAwait(false);
-            McpQuestionTools.Register((name, description, schema, handler) => h.Gated[name] = handler, h.Threads.Questions);
-            Dictionary<string, string> claims = new Dictionary<string, string>
-            {
-                ["tenantId"] = owner.TenantId!, ["userId"] = owner.UserId!, ["isAdmin"] = "false", ["isTenantAdmin"] = "false", ["conversationId"] = thread.Id, ["turnId"] = "trn_x"
-            };
-            using JsonDocument arguments = JsonDocument.Parse("{\"questions\":[{\"question\":\"Ship today?\",\"kind\":\"YesNo\"},{\"question\":\"What is it called?\",\"kind\":\"OpenText\"}]}");
-            object result;
-            using (RpcCallContext.Push(new RpcCallContext(owner.UserId, claims)))
-                result = await h.Gated[McpQuestionTools.AskTool](arguments.RootElement.Clone()).ConfigureAwait(false);
+            object result = await CallToolAsync(h, owner, thread.Id, "{\"questions\":[{\"question\":\"Ship today?\",\"kind\":\"YesNo\"},{\"question\":\"What is it called?\",\"kind\":\"OpenText\"}]}").ConfigureAwait(false);
 
             AssertTrue(result is AskUserResult, JsonHelper.Serialize(result));
             AskUserResult asked = (AskUserResult)result;
             AssertEqual(2, (await h.Threads.Questions.ReadOpenAsync(thread).ConfigureAwait(false))!.Questions.Count, "one call asks both");
             AssertContains("The person sees your questions one at a time", asked.Next);
             AssertContains("End your turn now", asked.Next);
+        }
+
+        private static async Task ToolRefusalAsync(AskTestHarness h)
+        {
+            const string one = "{\"questions\":[{\"question\":\"Ship today?\",\"kind\":\"YesNo\"}]}";
+            AuthContext owner = Person(Constants.DefaultUserId);
+            Conversation thread = await ThreadAsync(h, owner).ConfigureAwait(false);
+            string five = "{\"questions\":[" + String.Join(",", Enumerable.Repeat("{\"question\":\"Ship today?\",\"kind\":\"YesNo\"}", ConversationQuestionSet.MaxQuestions + 1)) + "]}";
+            foreach (string arguments in new[] { "{}", "{\"questions\":null}", "{\"questions\":[]}", "{\"questions\":[{\"question\":\" \",\"kind\":\"YesNo\"}]}", "{\"questions\":[{\"question\":\"Ship today?\",\"kind\":\"Maybe\"}]}", five })
+                AssertRefusedResult(await CallToolAsync(h, owner, thread.Id, arguments).ConfigureAwait(false), arguments);
+            AssertRefusedResult(await CallToolAsync(h, owner, null, one).ConfigureAwait(false), "outside a conversation");
+            AssertEqual(0, (await MessagesAsync(h, thread).ConfigureAwait(false)).Count, "nothing was stored");
+
+            // The same call is accepted once, so the refusals above are about their own input.
+            AssertTrue(await CallToolAsync(h, owner, thread.Id, one).ConfigureAwait(false) is AskUserResult, "a valid call is accepted");
+            AssertRefusedResult(await CallToolAsync(h, owner, thread.Id, one).ConfigureAwait(false), "a second set while one is open");
+            AssertEqual(1, (await MessagesAsync(h, thread).ConfigureAwait(false)).Count(m => m.Kind == ConversationMessageKindEnum.Question), "no second card");
+        }
+
+        private static void RuleInEveryTurn()
+        {
+            const string rule = "Without ask_user, ask one question as text, with its options as a numbered list, then end your turn. Ask the next one after the answer.";
+            const string oneCall = "Put all the questions you need into one call: the person sees them one at a time. Without ask_user,";
+            string earlier = PromptTemplateService.ExecutiveSystemBeforeOneQuestion;
+            List<ConversationMessage> history = new List<ConversationMessage> { new ConversationMessage { Role = ConversationMessageRoleEnum.User, ContentText = "Set up the database" } };
+            foreach (string? template in new[] { null, "", " \n", "You are our own executive.", earlier + "- Operator note\n", PromptTemplateService.ExecutiveSystemDefault })
+            {
+                string prompt = ExecutiveTurnBuilder.BuildPrompt(new Conversation(), new Captain("one"), history, null, template);
+                string label = "template: " + (template == null ? "null" : template.Length + " characters");
+                AssertEqual(2, prompt.Split(rule).Length, label + ", the rule is there once");
+                AssertContains(oneCall, prompt, label);
+                int at = prompt.IndexOf(rule, StringComparison.Ordinal);
+                AssertTrue(at < prompt.IndexOf("Set up the database", StringComparison.Ordinal), label + ", before the conversation");
+                // An edited copy of the earlier default still has the short wording, so the rule has to come after it.
+                int stale = prompt.IndexOf("Without ask_user in this session, write a numbered list.", StringComparison.Ordinal);
+                AssertEqual(template != null && template.StartsWith(earlier, StringComparison.Ordinal), stale >= 0, label + ", the earlier wording");
+                AssertTrue(stale < at, label + ", the rule has the last word");
+            }
+        }
+
+        private static void AssertRefusedResult(object result, string label)
+        {
+            AssertFalse(result is AskUserResult, label);
+            string text = JsonHelper.Serialize(result);
+            AssertContains("error", text.ToLowerInvariant(), label);
+            AssertFalse(text.Contains("one at a time", StringComparison.Ordinal), label + ": " + text);
+            AssertFalse(text.Contains("The person sees", StringComparison.Ordinal), label + ": " + text);
+        }
+
+        private static async Task<object> CallToolAsync(AskTestHarness h, AuthContext owner, string? conversationId, string json)
+        {
+            McpQuestionTools.Register((name, description, schema, handler) => h.Gated[name] = handler, h.Threads.Questions);
+            Dictionary<string, string> claims = new Dictionary<string, string>
+            {
+                ["tenantId"] = owner.TenantId!, ["userId"] = owner.UserId!, ["isAdmin"] = "false", ["isTenantAdmin"] = "false"
+            };
+            if (conversationId != null)
+            {
+                claims["conversationId"] = conversationId;
+                claims["turnId"] = "trn_x";
+            }
+
+            using JsonDocument arguments = JsonDocument.Parse(json);
+            using (RpcCallContext.Push(new RpcCallContext(owner.UserId, claims)))
+                return await h.Gated[McpQuestionTools.AskTool](arguments.RootElement.Clone()).ConfigureAwait(false);
         }
 
         private static async Task AnsweredAsync(AskTestHarness h)
