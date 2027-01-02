@@ -717,7 +717,7 @@ namespace Test.Shared.Suites.Services
                 }));
             }
 
-            foreach (string next in new[] { "older" })
+            foreach (string next in new[] { "older", "job_ack", "heartbeats_on" })
             {
                 cases.Add(CaseAsync("exit_of_a_replaced_legacy_harbor_is_kept_" + next, "The exit of a Harbor whose link does not confirm results is kept although that Harbor was replaced while the exit was being written (" + next + ")", TestTags.Reliability, async () =>
                 {

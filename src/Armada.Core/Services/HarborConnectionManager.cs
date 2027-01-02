@@ -307,6 +307,11 @@ namespace Armada.Core.Services
                 _JobSequences.TryRemove(handshake.HarborId, out HarborJobSequenceState? _);
             }
 
+            // The Harbor keeps a sent exit only when heartbeat answers or jobAck confirm it. Without them the Admiral has the only copy.
+            string? unconfirmed = lastJobSequence == null ? "the Harbor does not number its job messages (an older version)"
+                : handshake.HeartbeatIntervalMs == 0 && !jobAcks ? "the Harbor's heartbeats are off" : null;
+            connection.UnconfirmedReason = unconfirmed;
+
             _Links.AddOrUpdate(send, connection);
             _Connections[handshake.HarborId] = connection;
 
@@ -320,9 +325,6 @@ namespace Armada.Core.Services
 
             List<string> missingCapabilities = HarborCapabilityFlags.Missing(handshake.Capabilities);
 
-            // The Harbor keeps a sent exit only when heartbeat answers or jobAck confirm it. Without them the Admiral has the only copy.
-            string? unconfirmed = lastJobSequence == null ? "the Harbor does not number its job messages (an older version)"
-                : handshake.HeartbeatIntervalMs == 0 && !jobAcks ? "the Harbor's heartbeats are off" : null;
             if (unconfirmed == null)
             {
                 _UnconfirmedLinks.TryRemove(handshake.HarborId, out string? _);
@@ -414,16 +416,27 @@ namespace Armada.Core.Services
         /// <param name="message">Inbound message.</param>
         /// <param name="token">Cancellation token.</param>
         /// <param name="link">Send delegate of the link the message arrived on, as given to the handshake, so that its sequence
-        /// counts in the outbox that link named even when a restarted Harbor has linked since. Null takes the latest link.</param>
+        /// counts in the outbox that link named, and an exit that cannot be stored is judged by whether that link confirms
+        /// results, even when a restarted Harbor has linked since. Null takes the latest link.</param>
         public async Task OnMessageAsync(string harborId, HarborMessage message, CancellationToken token = default, HarborSendDelegate? link = null)
         {
             if (String.IsNullOrWhiteSpace(harborId)) throw new ArgumentNullException(nameof(harborId));
             if (message == null) throw new ArgumentNullException(nameof(message));
 
-            // Settled before anything is awaited: a Harbor that restarts meanwhile has another outbox.
+            // Settled before anything is awaited: a Harbor that restarts meanwhile has another outbox, and its link may confirm
+            // results when this one does not.
             HarborJobSequenceState? sequences;
-            if (link != null && _Links.TryGetValue(link, out HarborConnection? origin)) sequences = origin.JobSequences;
-            else _JobSequences.TryGetValue(harborId, out sequences);
+            string? unconfirmed;
+            if (link != null && _Links.TryGetValue(link, out HarborConnection? origin))
+            {
+                sequences = origin.JobSequences;
+                unconfirmed = origin.UnconfirmedReason;
+            }
+            else
+            {
+                _JobSequences.TryGetValue(harborId, out sequences);
+                _UnconfirmedLinks.TryGetValue(harborId, out unconfirmed);
+            }
 
             // Any message shows the link is alive.
             if (_Connections.TryGetValue(harborId, out HarborConnection? seen)) seen!.LastSeenUtc = _Clock();
@@ -449,9 +462,9 @@ namespace Armada.Core.Services
                             ? String.Equals(owner, harborId, StringComparison.Ordinal)
                             : Metrics != null && await Metrics.JobRecords.IsOwnedByHarborAsync(harborId, referencedJob, token).ConfigureAwait(false));
                 }
-                catch (Exception e) when (message is HarborExited && !ConfirmsExit(harborId, message))
+                catch (Exception e) when (message is HarborExited && !ConfirmsExit(message, unconfirmed))
                 {
-                    KeepExit(harborId, (HarborExited)message, false, e);
+                    KeepExit(harborId, (HarborExited)message, false, unconfirmed, e);
                     return;
                 }
 
@@ -506,7 +519,7 @@ namespace Armada.Core.Services
             // instead of dropping it from its outbox: an exit is never lost to a database fault.
             if (message is HarborExited exited)
             {
-                if (!await ApplyExitAsync(harborId, exited, token).ConfigureAwait(false)) return;
+                if (!await ApplyExitAsync(harborId, exited, unconfirmed, token).ConfigureAwait(false)) return;
             }
             else
             {
@@ -1860,7 +1873,7 @@ namespace Armada.Core.Services
         }
 
         // Store the end of a job, then forget it and tell its listener. False when the exit was kept for a later try.
-        private async Task<bool> ApplyExitAsync(string harborId, HarborExited exited, CancellationToken token)
+        private async Task<bool> ApplyExitAsync(string harborId, HarborExited exited, string? unconfirmed, CancellationToken token)
         {
             DropUnsupportedContext(harborId, exited);
 
@@ -1875,9 +1888,9 @@ namespace Armada.Core.Services
                 {
                     await Metrics.JobRecords.StoreExitAsync(harborId, connection?.TenantId, exited, token).ConfigureAwait(false);
                 }
-                catch (Exception e) when (!ConfirmsExit(harborId, exited))
+                catch (Exception e) when (!ConfirmsExit(exited, unconfirmed))
                 {
-                    KeepExit(harborId, exited, true, e);
+                    KeepExit(harborId, exited, true, unconfirmed, e);
                     return false;
                 }
                 catch (Exception e)
@@ -1925,17 +1938,18 @@ namespace Armada.Core.Services
             exited.DiscoveredContextSource = null;
         }
 
-        // Whether the Harbor keeps this exit until it is confirmed, so an error here makes it send the exit again.
-        private bool ConfirmsExit(string harborId, HarborMessage message)
+        // Whether the Harbor keeps this exit until it is confirmed, so an error here makes it send the exit again. Decided by the
+        // link the exit arrived on: the reason that link does not confirm results, or null.
+        private static bool ConfirmsExit(HarborMessage message, string? unconfirmed)
         {
-            return message.OutboxSequence.HasValue && !_UnconfirmedLinks.ContainsKey(harborId);
+            return message.OutboxSequence.HasValue && unconfirmed == null;
         }
 
-        private void KeepExit(string harborId, HarborExited exited, bool ownerChecked, Exception reason)
+        private void KeepExit(string harborId, HarborExited exited, bool ownerChecked, string? unconfirmed, Exception reason)
         {
             DropUnsupportedContext(harborId, exited);
             _UnstoredExits[exited.JobId] = new HarborUnstoredExit(harborId, exited, ownerChecked);
-            string link = _UnconfirmedLinks.TryGetValue(harborId, out string? why) ? why : "the message has no sequence";
+            string link = unconfirmed ?? "the message has no sequence";
             _Logging.Warn(_Header + "could not store the exit of job " + exited.JobId + " of harbor " + harborId + ", and the link does not confirm results (" + link
                 + "); keeping the exit in memory and writing it again until it is stored: " + reason.Message);
             EnsureSweepLoop();

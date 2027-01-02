@@ -59,6 +59,13 @@ namespace Armada.Core.Services
         public HarborJobSequenceState? JobSequences { get; set; } = null;
 
         /// <summary>
+        /// Why nothing confirms the job messages of this link, or null when heartbeat answers or <see cref="HarborJobAck"/> do. The
+        /// Harbor then does not keep an exit it has sent, so the Admiral must. Settled by the handshake of this link; a newer
+        /// link of the same Harbor does not change it.
+        /// </summary>
+        public string? UnconfirmedReason { get; set; } = null;
+
+        /// <summary>
         /// When the last heartbeat arrived on this link (UTC), or null before the first.
         /// </summary>
         public DateTime? LastHeartbeatUtc { get; private set; } = null;
