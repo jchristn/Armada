@@ -58,6 +58,8 @@ namespace Test.Shared.Suites.Services
                 Case("failed_record_is_counted", "A provision that fails after the worktree was made leaves no holder: the mission starts on the next attempt, and a lasting failure ends at the limit with its real cause", FailedRecordAsync),
                 Case("registration_without_folder_holds_nothing", "A worktree whose folder somebody deleted does not keep its branch, whoever made it; a locked one does until it is unlocked", DeletedFolderAsync),
                 Case("finished_work_with_changes_is_kept", "A child and a pipeline stage wait for finished work whose worktree has uncommitted changes, and delete nothing", FinishedWithChangesAsync),
+                Case("removed_changes_free_the_branch", "Finished work that was kept for staged changes is released once they are discarded, and a host that is away is not asked to release anything", RemovedChangesAsync),
+                Case("prune_keeps_other_worktrees", "Clearing a registration without a folder leaves a person's other worktree, its branch and its changes alone", PruneKeepsOthersAsync),
                 Case("harbor_away_keeps_waiting", "While its Harbor is away, a mission keeps waiting for the branch and is not failed", HarborAwayAsync)
             };
             return new TestSuiteDescriptor(SuiteId, "Branch gate", cases);
@@ -670,6 +672,64 @@ namespace Test.Shared.Suites.Services
             AssertTrue(await rig.AssignAsync(next).ConfigureAwait(false), row + "it starts once the changes are committed");
             Dock continued = (await rig.Db.Docks.ReadAsync((await rig.ReadAsync(next).ConfigureAwait(false)).DockId!).ConfigureAwait(false))!;
             AssertEqual("committed\n", await File.ReadAllTextAsync(Path.Combine(continued.WorktreePath!, "only-copy.txt")).ConfigureAwait(false), row + "with them");
+        }
+
+        private static async Task RemovedChangesAsync(CancellationToken token)
+        {
+            foreach (bool harbor in new[] { false, true })
+            {
+                string host = harbor ? "Harbor: " : "Admiral: ";
+                using Rig rig = await Rig.CreateAsync(harbor: harbor, failureLimit: 1).ConfigureAwait(false);
+                Mission finished = await rig.MissionAsync("finished").ConfigureAwait(false);
+                Dock dock = await rig.DockForAsync(finished, MissionStatusEnum.Complete).ConfigureAwait(false);
+                await File.WriteAllTextAsync(Path.Combine(dock.WorktreePath!, "kept.txt"), "staged\n").ConfigureAwait(false);
+                await HarborDockGitFixture.GitAsync(dock.WorktreePath!, "add", "kept.txt").ConfigureAwait(false);
+                Mission next = await rig.MissionAsync("next", branch: dock.BranchName, dependsOn: finished).ConfigureAwait(false);
+                for (int i = 0; i < 3; i++) AssertFalse(await rig.AssignAsync(next).ConfigureAwait(false), host + "staged changes are uncommitted work");
+                next = await rig.ReadAsync(next).ConfigureAwait(false);
+                AssertEqual(MissionStatusEnum.Pending, next.Status, host + "three passes at a limit of one do not fail it");
+                AssertTrue(next.CaptainId == null && next.DockId == null, host + "it holds no captain and no dock");
+                AssertTrue((await rig.Db.Docks.ReadAsync(dock.Id).ConfigureAwait(false))!.State != DockStateEnum.Reclaiming, host + "no release was requested");
+
+                await HarborDockGitFixture.GitAsync(dock.WorktreePath!, "reset", "--hard").ConfigureAwait(false);
+                AssertTrue(await rig.AssignAsync(next).ConfigureAwait(false), host + "it starts once they are discarded");
+                AssertFalse((await rig.Db.Docks.ReadAsync(dock.Id).ConfigureAwait(false))!.Active, host + "and the finished dock is released");
+            }
+
+            using Rig away = await Rig.CreateAsync(harbor: true, failureLimit: 1).ConfigureAwait(false);
+            Mission earlier = await away.MissionAsync("earlier").ConfigureAwait(false);
+            Dock clean = await away.DockForAsync(earlier, MissionStatusEnum.Complete).ConfigureAwait(false);
+            Mission waiting = await away.MissionAsync("waiting", branch: clean.BranchName, dependsOn: earlier).ConfigureAwait(false);
+            away.Harbor!.Dispose();
+            for (int i = 0; i < 2; i++) AssertFalse(await away.AssignAsync(waiting).ConfigureAwait(false), "nobody can tell what its worktree holds");
+            AssertEqual(MissionStatusEnum.Pending, (await away.ReadAsync(waiting).ConfigureAwait(false)).Status, "which is no failure");
+            AssertEqual(0, away.Docks.Provisions, "and no dock is asked for");
+            AssertTrue((await away.Db.Docks.ReadAsync(clean.Id).ConfigureAwait(false))!.State != DockStateEnum.Reclaiming, "the dock is not given up unseen");
+            AssertTrue(Directory.Exists(clean.WorktreePath), "and stays");
+        }
+
+        private static async Task PruneKeepsOthersAsync(CancellationToken token)
+        {
+            foreach (bool harbor in new[] { false, true })
+            {
+                string host = harbor ? "Harbor: " : "Admiral: ";
+                using Rig rig = await Rig.CreateAsync(harbor: harbor, failureLimit: 1).ConfigureAwait(false);
+                string person = Path.Combine(rig.Git.Root, "person");
+                await HarborDockGitFixture.GitAsync(rig.Repository, "worktree", "add", "-b", "person/work", person, "main").ConfigureAwait(false);
+                await File.WriteAllTextAsync(Path.Combine(person, "draft.txt"), "draft\n").ConfigureAwait(false);
+                Dock gone = await rig.AbandonedDockAsync().ConfigureAwait(false);
+                Directory.Delete(gone.WorktreePath!, true);
+                string before = await HarborDockGitFixture.GitAsync(rig.Repository, "worktree", "list", "--porcelain").ConfigureAwait(false);
+                AssertContains("refs/heads/" + gone.BranchName, before, host + "the registration is there to clear");
+
+                Mission next = await rig.MissionAsync("next", branch: gone.BranchName).ConfigureAwait(false);
+                AssertTrue(await rig.Missions.Context.BranchHolds.FindAfterRefusalAsync(next, rig.Vessel, gone.BranchName!, harbor ? HarborId : null, new IOException("disk full"), token).ConfigureAwait(false) == null, host + "no holder");
+                string after = await HarborDockGitFixture.GitAsync(rig.Repository, "worktree", "list", "--porcelain").ConfigureAwait(false);
+                AssertFalse(after.Contains("refs/heads/" + gone.BranchName, StringComparison.Ordinal), host + "it is cleared");
+                AssertEqual("person/work", await HarborDockGitFixture.GitAsync(person, "branch", "--show-current").ConfigureAwait(false), host + "the person's worktree stays on its branch");
+                AssertContains("refs/heads/person/work", after, host + "and stays registered");
+                AssertEqual("draft\n", await File.ReadAllTextAsync(Path.Combine(person, "draft.txt")).ConfigureAwait(false), host + "with its changes");
+            }
         }
 
         private static TestCaseDescriptor Case(string caseId, string displayName, Func<CancellationToken, Task> body)

@@ -420,6 +420,38 @@ namespace Test.Shared.Suites.Services
                 }));
             }
 
+            foreach (bool mapped in new[] { true, false })
+            {
+                cases.Add(CaseAsync("failed_checkout_holds_no_branch_" + (mapped ? "checkout" : "clone"), "A dock whose checkout hook fails after git made the worktree leaves no holder of an existing branch, from a " + (mapped ? "checkout" : "clone"), TestTags.Negative, async () =>
+                {
+                    using HarborDockGitFixture git = await HarborDockGitFixture.CreateAsync().ConfigureAwait(false);
+                    if (mapped) git.Settings.Repositories.Add(new HarborRepositoryMapping("app", git.Checkout));
+                    HarborDockManager manager = NewManager(git);
+                    HarborDockResult first = await manager.HandleAsync(Provision(git.Origin, "armada/hook", "msn_first")).ConfigureAwait(false);
+                    AssertTrue(first.Success, first.Message);
+                    string commit = await HarborDockGitFixture.CommitFileAsync(first.WorktreePath!, "a.txt", "a\n", "A").ConfigureAwait(false);
+                    AssertTrue((await manager.HandleAsync(Reclaim(first)).ConfigureAwait(false)).Success);
+
+                    string hooks = Path.Combine(git.Root, "hooks");
+                    Directory.CreateDirectory(hooks);
+                    string hook = Path.Combine(hooks, "post-checkout");
+                    string ran = Path.Combine(git.Root, "hook-ran");
+                    await File.WriteAllTextAsync(hook, "#!/bin/sh\n: > '" + ran.Replace('\\', '/') + "'\nexit 1\n").ConfigureAwait(false);
+                    if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(hook, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+                    await HarborDockGitFixture.GitAsync(first.RepositoryPath!, "config", "core.hooksPath", hooks).ConfigureAwait(false);
+                    HarborDockResult failed = await manager.HandleAsync(Provision(git.Origin, "armada/hook", "msn_second")).ConfigureAwait(false);
+                    AssertFalse(failed.Success, "the hook fails the request");
+                    AssertTrue(File.Exists(ran), "after git made the worktree");
+                    AssertFalse((failed.Message ?? "").Contains("already used", StringComparison.Ordinal), "and it is no held branch: " + failed.Message);
+                    AssertFalse((await HarborDockGitFixture.GitAsync(first.RepositoryPath!, "worktree", "list", "--porcelain").ConfigureAwait(false)).Contains("armada/hook", StringComparison.Ordinal), "no registration is left");
+
+                    await HarborDockGitFixture.GitAsync(first.RepositoryPath!, "config", "--unset", "core.hooksPath").ConfigureAwait(false);
+                    HarborDockResult next = await manager.HandleAsync(Provision(git.Origin, "armada/hook", "msn_third")).ConfigureAwait(false);
+                    AssertTrue(next.Success, "the next request gets the branch: " + next.Message);
+                    AssertEqual(commit, next.HeadCommit, "with its commits");
+                }));
+            }
+
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Harbor Dock Manager", cases: cases);
         }
 
