@@ -6,7 +6,8 @@ functions (api/client.ts), WebSocket event types, and Server-page settings field
 TUI manifest (scripts/tui/dashboard_surfaces.py and client_exports.py). Each entry has a status (implemented,
 planned, not-applicable, extension), the mobile screen or service, and the workstream that delivers it. Existing
 entries keep their status, screen, workstream, and notes (maintained by hand); new surfaces are added as planned
-with the workstream from the plan. Run after dashboard changes:
+with the workstream from the plan. A planned entry that this script declares not applicable takes that status and
+reason. Run after dashboard changes:
 
   python3 scripts/mobile/generate-parity-manifest.py
 
@@ -79,6 +80,11 @@ IMPLEMENTED_API = {
     "getInbox": ("ApprovalsContext", "Approvals badge count (W0.6); the approvals center itself is W1.3"),
 }
 
+# Client calls the phone deliberately has no screen for: name -> reason. The decision replaces an entry still "planned".
+NOT_APPLICABLE_API = {
+    "getVoyageFlow": "the voyage flowchart is on the dashboard only; the phone has the page that explains why a voyage is not finished",
+}
+
 # Proxy session calls belong to proxy profiles (W5.4).
 PROXY_API = {"getProxySessionContext", "clearProxySessionInstance", "logoutProxy"}
 
@@ -100,7 +106,7 @@ def generate(old):
 
     def add(kind, key, status, mobile, workstream, notes=""):
         prev = old.get((kind, key))
-        if prev:
+        if prev and not (prev["status"] == "planned" and status == "not-applicable"):
             entries.append(prev)
             return
         entries.append({"kind": kind, "key": key, "status": status, "mobile": mobile, "workstream": workstream, "notes": notes})
@@ -137,7 +143,10 @@ def generate(old):
         else:
             if area not in AREA_WORKSTREAMS:
                 raise SystemExit("mobile parity: no workstream for client.ts area %r (%s); add it to AREA_WORKSTREAMS" % (area, name))
-            add("api", name, "planned", "", AREA_WORKSTREAMS[area], area)
+            if name in NOT_APPLICABLE_API:
+                add("api", name, "not-applicable", "", AREA_WORKSTREAMS[area], NOT_APPLICABLE_API[name])
+            else:
+                add("api", name, "planned", "", AREA_WORKSTREAMS[area], area)
 
     for ev in events():
         if ev in ENTITY_EVENTS:

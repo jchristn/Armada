@@ -5186,10 +5186,10 @@
     {
       "kind": "api",
       "key": "getVoyageFlow",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "W2.3",
-      "notes": "Voyages; the flowchart is in the dashboard only, follow-up"
+      "notes": "the voyage flowchart is on the dashboard only; the phone has the page that explains why a voyage is not finished"
     },
     {
       "kind": "api",

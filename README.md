@@ -306,97 +306,26 @@ Armada does not replace your agent. It runs it. The comparison is with the work 
 
 ## Quick Start
 
-### Prerequisites
-
-- [.NET 10 SDK](https://dot.net/download). Armada targets `net10.0` only.
-- At least one agent runtime on your PATH, signed in:
-  - [Claude Code](https://docs.anthropic.com/en/docs/claude-code) (`claude`)
-  - [Codex](https://github.com/openai/codex) (`codex`)
-  - [Gemini CLI](https://github.com/google-gemini/gemini-cli) (`gemini`)
-  - [Cursor](https://cursor.com/cli) (`cursor-agent`)
-  - Mux (`mux`)
-  - [OpenCode](https://opencode.ai) (`opencode`)
-  - [pi](https://pi.dev) (`pi`; install with `curl -fsSL https://pi.dev/install.sh | sh` or `npm install -g --ignore-scripts @earendil-works/pi-coding-agent`, sign in to a provider or set its API key, and confirm with `pi auth check --provider <name>`). See [docs/INSTRUCTIONS_FOR_PI.md](docs/INSTRUCTIONS_FOR_PI.md).
-- Optional: Node.js to rebuild the dashboard (without it, the install needs a dashboard that was built before: `src/Armada.Dashboard/dist` is not in the repository).
-
-### Install
+You need git, the [.NET 10 SDK](https://dot.net/download), [Node.js](https://nodejs.org), and an agent that is installed and signed in, here [Claude Code](https://docs.anthropic.com/en/docs/claude-code).
 
 ```bash
-git clone https://github.com/jchristn/armada.git
-cd armada
+git clone https://github.com/jchristn/armada.git && cd armada   # install
 ./scripts/macos/install.sh      # Linux: ./scripts/linux/install.sh   Windows: scripts\windows\install.bat
+
+armada server start             # sign in: admin@armada, and the password
+armada login                    # from ~/.armada/first-sign-in.txt
+
+armada captain add claude-1 --runtime claude                   # first answer
+armada executive say CEO "What can you do for me?" --follow
+
+cd ~/code/your-project          # first dispatch: a git repository with a remote
+armada go "Add input validation to the signup form" --landing-mode None
+armada watch                    # live progress; Ctrl+C leaves it
 ```
 
-On WSL, use `scripts/wsl2/` (WSL 2) or `scripts/wsl/` (WSL 1). They have the same script names as `scripts/linux/` and fix what breaks under WSL: Windows `dotnet`/`node`/`claude` shims on the PATH, `~/.dotnet/tools` missing from the PATH, CRLF checkouts, and (WSL 2) an Admiral on Windows that is not reachable at `localhost`.
+Agents run without asking you first ([how to change that](GETTING_STARTED.md#running-agents-safely)). `--landing-mode None` keeps the finished work on a branch for you to review; without it, the work is merged and pushed.
 
-**Native libraries on Linux and WSL.** Building never loads these, so a missing one only shows when a program starts. The install-type scripts (`install`, `reinstall`, `update`, `install-startup`, `update-startup`) install what is missing themselves, with `sudo apt-get install -y` (or `dnf install -y`): ICU always, plus `xclip` for the TUI's clipboard and, on WSL, `wslu xdg-utils` for opening links. Set `INSTALL_SYSTEM_PACKAGES=0` to have them only list the packages (they still stop when ICU is missing). The `run-*` scripts only check, with `ldconfig`, and print the command:
-
-- .NET itself needs ICU. Without it `dotnet` fails with "Couldn't find a valid ICU package installed on the system": `sudo apt install libicu-dev` (or the `libicuNN` package; Fedora: `sudo dnf install libicu`). The Admiral server needs nothing else.
-- Harbor (an Avalonia desktop app) needs the X11 client libraries. WSLg supplies only the display, and the stock WSL images lack them, so Harbor fails with "Unable to load shared library 'libICE.so.6'" (or another of these): `sudo apt install libx11-6 libice6 libsm6 libxext6 libxrandr2 libxi6 libxcursor1 libxfixes3 libfontconfig1` (Fedora: `sudo dnf install libX11 libICE libSM libXext libXrandr libXi libXcursor libXfixes fontconfig`). `run-harbor` and `run-local` stop before building when they are missing; Harbor itself prints the same command and keeps running headless.
-- The terminal UI (`armada tui`) copies with `wl-copy`, `xclip` or `xsel` (`sudo apt install xclip`) and opens links with `xdg-open`; under WSL install `sudo apt install wslu xdg-utils` so links reach the Windows browser through `wslview`.
-
-The install script builds the solution, deploys the dashboard, and installs the `armada` CLI as a global .NET tool. Prebuilt installers and Docker images are listed under [Deployment](#deployment).
-
-#### Behind an enterprise proxy or firewall
-
-TLS-inspecting proxies make the dashboard's npm build fail with `SELF_SIGNED_CERT_IN_CHAIN`. Add `--insecure` (alias `-k` or `--no-strict-ssl`) to any install, update, reinstall, publish, mcp, or task script, for example `./scripts/linux/install.sh --insecure` or `scripts\windows\install.bat net10.0 --insecure` (framework first). The flag sets `NODE_TLS_REJECT_UNAUTHORIZED=0` and `npm_config_strict_ssl=false` for that run and propagates to every sub-script. It affects only npm and Node: `dotnet` and NuGet use the OS certificate store, so if `dotnet restore` also fails on certificates, an administrator must install the proxy's root CA. To avoid passing the flag each time, set `NODE_TLS_REJECT_UNAUTHORIZED=0` in your shell or run `npm config set strict-ssl false` once.
-
-### Start and Sign In
-
-```bash
-armada server start   # names the file with the first password
-armada login          # admin@armada, and the password from ~/.armada/first-sign-in.txt
-```
-
-On first boot, Armada creates a default tenant and its administrator, `admin@armada`. No password or token is known in advance:
-
-- The Admiral generates the password, prints it once, and keeps it in `first-sign-in.txt` in the data directory (`~/.armada` by default, readable only by you) until somebody signs in with it. The sign-in of the TUI and of the phone app says where the file is.
-- With `ARMADA_INITIAL_ADMIN_PASSWORD` set (8 or more characters), it uses that one and prints nothing. Use it for Docker and other headless installs.
-
-`armada login` signs the CLI and the TUI in; the session is kept in the OS keychain. A program gets a token of its own with `armada token create --name my-script`, which asks for your password and shows the token once. An administrator who lost the password, and whom nobody else can help, runs `armada server reset-admin` on the Admiral's computer. See [OPERATIONS.md](docs/OPERATIONS.md#when-the-only-administrator-lost-the-password).
-
-A headless installation that nobody signs in to can redeem one enrollment code for its first token: set `ARMADA_ENROLLMENT_CODE` (for example from `openssl rand -hex 24`) for the Admiral, and run `armada token enroll --redeem`.
-
-### Your First Executive's Answer
-
-In the dashboard, open `http://localhost:7890/dashboard` and sign in. On an empty Armada the setup wizard opens by itself: it creates a fleet, registers a repository, creates a captain, and ends with your executive's first answer. No repository yet? Choose **No Repository Yet** on the Vessel step: the first question then needs no repository, and you add one later under Vessels. The TUI (`armada tui`) and the phone have the same wizard.
-
-From the terminal:
-
-```bash
-armada executive say CEO "What is running, and what did the last mission change?" --follow
-```
-
-The CEO is the executive every installation starts with. It reads without asking. What it wants to change comes to you as a proposal: `armada inbox` lists what waits, and `armada inbox answer <id> approve` or `deny` answers it. The same conversation is open under **Executives** at `http://localhost:7890/dashboard/executives` and in `armada tui`. To give a product an executive of its own, see [Organizations of agents](#organizations-of-agents).
-
-### Your First Dispatch
-
-You can also hand work to agents yourself, as in 1.x:
-
-```bash
-cd your-project
-armada go "Add input validation to the signup form"
-armada watch   # live progress
-```
-
-`armada go` detects your runtime, registers the current repository as a vessel, creates a captain, provisions a worktree, and dispatches. With the default landing mode (`MergeAndPush`), finished work is merged into your checkout's default branch and pushed. Pass `--landing-mode PullRequest` to open a pull request instead, or `--landing-mode None` to leave the branch for you to review.
-
-To let Claude Code (or Codex, Gemini, Cursor, Mux, OpenCode, pi, Antigravity) drive Armada, run `armada login` and then `armada mcp install`. See [MCP Integration](#mcp-integration). For a longer walkthrough, see the [Getting Started Guide](GETTING_STARTED.md); to onboard many repositories through an agent, see [FAST_TRACK_SETUP.md](FAST_TRACK_SETUP.md).
-
-### Planning Before Dispatch
-
-To work out a plan first, open a conversation on the vessel: **Plan** on a vessel's Workspace, **Plan This** on a backlog item, or **Plan Hotfix** on an incident opens one with the planning prompt as a draft. Talk it through with an executive or any employee, then dispatch from the conversation. 2.0.0 replaced planning sessions with these conversations; `/planning` and `/planning/{id}` redirect.
-
-- A conversation on a vessel reads the code in a reading dock: a checkout of the vessel made at its first turn, on the Admiral or on the Harbor that serves the vessel. Nothing lands from it; it is removed when the conversation is archived or deleted, or after `conversations.readingDockIdleMinutes` (120) idle minutes.
-- Each turn shows Markdown replies, live tool calls, and a Stop button.
-
-### Running Agents Safely
-
-Captains run as CLI agents with your account's permissions, and by default with their auto-approve flags (Claude Code `--dangerously-skip-permissions`, Codex `--sandbox workspace-write`, or `--dangerously-bypass-approvals-and-sandbox` on Windows, Gemini `--approval-mode yolo`, Cursor `--force`, Mux `--yolo`, OpenCode `--auto`, pi by default since it never prompts), so they can read, write, and execute without confirmation. To run a captain or an employee without them, set its **CLI tool permissions** to Refuse (MCP `set_captain_cli_permission_policy` or `set_employee_cli_permission_policy`); the runtime then uses its safer mode (for example Claude Code `--permission-mode acceptEdits`, Codex `--sandbox workspace-write`, pi `--exclude-tools bash,powershell`).
-
-Which of a captain's own tools may run is set by the CLI tool permission policy of the employee, or of the captain it runs on: `Refuse`, `ApproveInArmada` (permission prompts become approval cards in the conversation and in Needs You, on every client, with remembered allow and deny rules; available for Claude Code, Mux 1.5.0 or later, pi (through Armada's pi permission gate extension), and `ApiEndpoint` captains), or `Bypass`. See [CLI tool permissions](docs/CAPTAINS.md#cli-tool-permissions) and the `Permissions` settings.
-
-Run Armada under a dedicated account, keep it on localhost unless you need remote access (then follow [docs/REMOTE_SERVER.md](docs/REMOTE_SERVER.md): a non-default admin password, TLS in front, and one bearer token per user or machine), and review `audit.command` events for commands run through workspace exec, fleet actions, and check runs. A command that a person chooses on a host (a Harbor probe, a workspace command, a check with a command override, a fleet action that runs a command) needs a signed-in person who gives the password again. It is refused to tokens and through the Proxy. See [Running agents safely](docs/SECURITY_REVIEW.md#running-agents-safely) and [SECURITY.md](SECURITY.md).
+<a id="prerequisites"></a><a id="install"></a><a id="behind-an-enterprise-proxy-or-firewall"></a><a id="start-and-sign-in"></a><a id="your-first-executives-answer"></a><a id="your-first-dispatch"></a><a id="planning-before-dispatch"></a><a id="running-agents-safely"></a>**Next: [GETTING_STARTED.md](GETTING_STARTED.md)**, the full path: other agents, WSL, Linux libraries and proxies, the setup wizard, and several agents in parallel.
 
 ---
 
@@ -1503,7 +1432,7 @@ ID prefixes include `flt_` (fleet), `vsl_` (vessel), `cpt_` (captain), `msn_` (m
 | Topic | Read |
 |-------|------|
 | What is new in 2.0 | [docs/WHATS_NEW_2.0.md](docs/WHATS_NEW_2.0.md), [CHANGELOG.md](CHANGELOG.md) |
-| First steps | [GETTING_STARTED.md](GETTING_STARTED.md), [FAST_TRACK_SETUP.md](FAST_TRACK_SETUP.md), [docs/NEW_REPOSITORIES.md](docs/NEW_REPOSITORIES.md) |
+| First steps | [GETTING_STARTED.md](GETTING_STARTED.md), [docs/NEW_REPOSITORIES.md](docs/NEW_REPOSITORIES.md) |
 | The organization on one page, and its words | [docs/ORGANIZATIONS.md](docs/ORGANIZATIONS.md), [docs/GLOSSARY.md](docs/GLOSSARY.md), and for people who know Garrison [docs/GARRISON_PARITY.md](docs/GARRISON_PARITY.md) |
 | Employees: hiring, changing, finding them | [docs/EMPLOYEES.md](docs/EMPLOYEES.md), [docs/EMPLOYEES_GUIDE.md](docs/EMPLOYEES_GUIDE.md), [docs/DUTIES.md](docs/DUTIES.md) ([who does what](docs/DUTIES.md#who-does-what)), [docs/HIRING.md](docs/HIRING.md), [docs/RETUNING.md](docs/RETUNING.md), [docs/EMPLOYEE_MEMORY.md](docs/EMPLOYEE_MEMORY.md), [docs/DIRECTORY.md](docs/DIRECTORY.md), [docs/ORG_MANIFESTS.md](docs/ORG_MANIFESTS.md) |
 | Executives, authority and approvals | [docs/EXECUTIVES.md](docs/EXECUTIVES.md), [docs/AUTHORITY.md](docs/AUTHORITY.md), [docs/LINEAGE.md](docs/LINEAGE.md), [docs/NOTIFICATIONS.md](docs/NOTIFICATIONS.md) |
@@ -1520,7 +1449,7 @@ ID prefixes include `flt_` (fleet), `vsl_` (vessel), `cpt_` (captain), `msn_` (m
 | Runtimes, captains and models | [docs/CAPTAINS.md](docs/CAPTAINS.md), [docs/CAPTAIN_ACTIVE.md](docs/CAPTAIN_ACTIVE.md), [docs/CAPTAIN_ROUTING.md](docs/CAPTAIN_ROUTING.md), [docs/RUNTIME_LOGINS.md](docs/RUNTIME_LOGINS.md), [docs/SCHEDULING.md](docs/SCHEDULING.md), [docs/OPEN_MODELS.md](docs/OPEN_MODELS.md), [docs/MODEL_GUIDANCE.md](docs/MODEL_GUIDANCE.md), [docs/MODEL_HETEROGENEITY.md](docs/MODEL_HETEROGENEITY.md) |
 | Pipelines, recovery and landing | [docs/PIPELINES.md](docs/PIPELINES.md), [docs/RECOVERY.md](docs/RECOVERY.md), [docs/MERGING.md](docs/MERGING.md), [docs/MESSAGE_TEMPLATES.md](docs/MESSAGE_TEMPLATES.md) |
 | Why a mission failed (black box) | [docs/BLACKBOX.md](docs/BLACKBOX.md), [docs/BLACKBOX_SCHEMA.md](docs/BLACKBOX_SCHEMA.md) |
-| Many repositories | [docs/FLEET_ACTIONS.md](docs/FLEET_ACTIONS.md), [docs/VESSEL_HEALTH.md](docs/VESSEL_HEALTH.md) |
+| Many repositories | [FAST_TRACK_SETUP.md](FAST_TRACK_SETUP.md), [docs/FLEET_ACTIONS.md](docs/FLEET_ACTIONS.md), [docs/VESSEL_HEALTH.md](docs/VESSEL_HEALTH.md) |
 | Delivery and publishing | [docs/DELIVERY_OPERATIONS.md](docs/DELIVERY_OPERATIONS.md), [docs/PUBLISHING.md](docs/PUBLISHING.md) |
 | Dashboard, terminal UI and mobile | [docs/DASHBOARD_NAVIGATION.md](docs/DASHBOARD_NAVIGATION.md), [docs/TUI.md](docs/TUI.md), [docs/MOBILE.md](docs/MOBILE.md), [docs/LOCALIZATION.md](docs/LOCALIZATION.md) |
 | Harbors and split mode | [docs/HARBOR.md](docs/HARBOR.md), [docs/HARBOR_PROTOCOL.md](docs/HARBOR_PROTOCOL.md) |

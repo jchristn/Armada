@@ -37,6 +37,6 @@ call "%~dp0build-vscode.bat"
 set "EXIT_CODE=%ERRORLEVEL%"
 
 :done
-if "%EXIT_CODE%"=="0" echo === All images built for %TAG% and latest, pushed to Docker Hub, and pulled locally; VSIX built in src\Armada.VSCode ===
+if "%EXIT_CODE%"=="0" echo === All images built for %TAG% and latest, pushed to Docker Hub, and pulled locally; VSIX built in vsix\ ===
 popd
 endlocal & exit /b %EXIT_CODE%
