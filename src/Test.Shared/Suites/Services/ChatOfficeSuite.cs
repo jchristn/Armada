@@ -9,6 +9,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Services;
     using Armada.Core.Services.Ask;
     using Armada.Core.Services.Chat;
+    using Armada.Core.Services.Secrets;
     using Armada.Core.Settings;
     using Armada.Server;
     using Armada.Server.Ask;
@@ -61,6 +62,14 @@ namespace Test.Shared.Suites.Services
             cases.Add(Case("replies_not_taken", "A reply that is too long or that no turn can take is refused with the reason, and its question still waits", TestTags.Negative, NotTakenAsync));
             cases.Add(Case("questions_in_direct_messages", "In direct messages the next message answers the question, and an edit of a reply says how to change it", TestTags.Positive, DirectQuestionsAsync));
             cases.Add(Case("replies_of_others", "Who may not write in the conversation answers none of its questions", TestTags.Negative, OthersReplyAsync));
+            cases.Add(Case("asked_again", "When the answers bring new questions, the next reply in the thread answers the new set, and the old answers stay", TestTags.Positive, AskedAgainAsync));
+            cases.Add(Case("reply_after_the_last", "A reply written right after the last answer is a message of its own and is not called late", TestTags.Positive, AfterTheLastAsync));
+            cases.Add(Case("last_reply_races_armada", "When the last reply and an answer in Armada come at the same moment, one of them wins, one turn starts and the loser is told", TestTags.Reliability, RaceAsync));
+            cases.Add(Case("stopped_then_closed_elsewhere", "A reply that the stop cut off is told that the questions were closed in Armada meanwhile, and no question is posted again", TestTags.Reliability, StoppedThenClosedAsync));
+            cases.Add(Case("questions_nobody_saw", "A question that the service never took, or that was asked in Armada, does not catch a reply in the thread: it is an ordinary message that closes the set", TestTags.Negative, UnseenAsync));
+            cases.Add(Case("deleted_while_open", "When the conversation is deleted on question 2, the thread is told once", TestTags.Negative, DeletedWhileOpenAsync));
+            cases.Add(Case("replies_during_a_freeze", "A reply during a freeze is not kept, and after it the same question goes on", TestTags.Negative, FrozenReplyAsync));
+            cases.Add(Case("secrets_in_kept_answers", "A secret of a run that is written in a reply is not stored with the kept answers", TestTags.Negative, KeptSecretAsync));
             return new TestSuiteDescriptor(SuiteId, "Offices in a chat", cases);
         }
 
@@ -625,6 +634,178 @@ namespace Test.Shared.Suites.Services
             AssertEqual(0, (await office.KeptAsync()).Count);
             AssertEqual(1, (await office.QuestionsAsync(connection)).Count);
             AssertEqual(1, office.Runner.Calls.Count);
+        }
+
+        private static async Task AskedAgainAsync(Office office)
+        {
+            ChatConnection connection = await AskedAsync(office, ChatProviderEnum.Slack, Database());
+            ConversationQuestionSet first = await office.SetAsync();
+            office.Asks = Four();
+            await ReplyAsync(office, connection, "2", "2");
+            await office.AnswersAsync(connection, 2);
+            ConversationQuestionSet second = await office.SetAsync();
+            AssertNotEqual(first.Id, second.Id, "the second turn asked");
+            AssertContains("Question 1 of 4", (await office.QuestionsAsync(connection)).Last().Text);
+            await ReplyAsync(office, connection, "3", "1");
+            AssertEqual("1:", Said(await office.KeptAsync()), "the reply answers the new set");
+            AssertContains("Question 2 of 4", (await office.QuestionsAsync(connection)).Last().Text);
+            AssertEqual("2:", Said((await office.Rig.Db.ConversationQuestions.ReadAsync(first.TenantId, first.Id))!.Answers), "the old one is as it was");
+            AssertEqual(0, (await office.NoticesAsync(connection)).Count);
+            AssertEqual(2, office.Runner.Calls.Count);
+        }
+
+        private static async Task AfterTheLastAsync(Office office)
+        {
+            ChatConnection connection = await AskedAsync(office, ChatProviderEnum.Slack, Database());
+            await office.Rig.Intake.AcceptAsync(connection, ChatRig.Says("2", "1", thread: "1"));
+            office.Rig.Time.Advance(TimeSpan.FromSeconds(1));
+            await office.Rig.Intake.AcceptAsync(connection, ChatRig.Says("3", "And tell the team", thread: "1"));
+            AssertEqual(2, await office.Rig.Intake.ProcessAsync(connection));
+            ChatEvent after = (await office.Rig.Db.ChatEvents.ReadMessageAsync(connection.Id, "C1", "3"))!;
+            AssertEqual(ChatEventStateEnum.Handled, after.State);
+            AssertNotNull(after.ConversationMessageId);
+            AssertNotEqual((await office.SetAsync()).AnswerMessageId, after.ConversationMessageId);
+            AssertEqual("1:", Said((await office.SetAsync()).Answers));
+            AssertTrue(await AskTestHarness.WaitUntilAsync(() => Task.FromResult(office.Runner.Calls.Any(c => c.Prompt.Contains("And tell the team", StringComparison.Ordinal)))), "the executive reads it");
+            AssertEqual(0, (await office.NoticesAsync(connection)).Count);
+        }
+
+        private static async Task RaceAsync(Office office)
+        {
+            ChatRig rig = office.Rig;
+            ChatConnection connection = await office.OpenAsync();
+            QuestionAnswerService inArmada = new QuestionAnswerService(rig.Db, office.Conversations, office.Turns);
+            for (int round = 0; round < 6; round++)
+            {
+                string thread = "race" + round;
+                bool chatFirst = round % 2 == 1;
+                await office.AskInThreadAsync(connection, thread, new[] { Database() });
+                ConversationQuestionSet set = await office.SetAsync();
+                int calls = office.Runner.Calls.Count;
+                int ended = office.Ended;
+                Task<bool> elsewhere = Task.Run(async () =>
+                {
+                    // Every other time the reply gets a head start: Armada answers only once the set was closed in the thread.
+                    if (chatFirst) AssertTrue(await AskTestHarness.WaitUntilAsync(async () => (await rig.Db.ConversationQuestions.ReadAsync(set.TenantId, set.Id))!.State != ConversationQuestionStateEnum.Open), "the reply closes the set");
+                    try
+                    {
+                        await inArmada.AnswerAsync(AuthorityFixture.AsPerson(rig.Fx.Admin), set.ConversationId, set.Id, new ConversationQuestionAnswerRequest { Answers = new List<ConversationQuestionAnswer> { new ConversationQuestionAnswer { Question = 1, Text = "in Armada" } } });
+                        return true;
+                    }
+                    catch (ConversationQuestionRefusedException)
+                    {
+                        return false;
+                    }
+                });
+                ChatEvent reply = await ReplyAsync(office, connection, thread + "r", "2", thread);
+                bool armadaWon = await elsewhere;
+                AssertFalse(chatFirst && armadaWon, "a set that the thread closed takes no answer");
+                ConversationQuestionSet closed = await office.SetAsync();
+                AssertEqual(ConversationQuestionStateEnum.Answered, closed.State);
+                AssertEqual(armadaWon ? ":in Armada" : "2:", Said(closed.Answers), "the answers of the winner");
+                AssertEqual(armadaWon ? ChatEventStateEnum.Refused : ChatEventStateEnum.Handled, reply.State);
+                AssertEqual(armadaWon ? null : closed.AnswerMessageId, reply.ConversationMessageId);
+                AssertTrue(await AskTestHarness.WaitUntilAsync(async () => office.Ended == ended + 1 && (await office.NoticesAsync(connection, thread)).Count == (armadaWon ? 1 : 0)), "one turn, and a line only for the loser in the thread");
+                AssertEqual(calls + 1, office.Runner.Calls.Count, "one turn");
+            }
+        }
+
+        private static async Task StoppedThenClosedAsync(Office office)
+        {
+            ChatRig rig = office.Rig;
+            ChatConnection connection = await AskedAsync(office, ChatProviderEnum.Slack, Four());
+            ConversationQuestionSet set = await office.SetAsync();
+            await ReplyAsync(office, connection, "r1", "2");
+            ChatEvent stopped = (await rig.Intake.AcceptAsync(connection, ChatRig.Says("r2", "1", thread: "1")))!;
+            AssertTrue(await rig.Db.ChatEvents.ClaimAsync(stopped.Id));
+            await new QuestionAnswerService(rig.Db, office.Conversations, office.Turns).DismissAsync(AuthorityFixture.AsPerson(rig.Fx.Admin), set.ConversationId, set.Id);
+            AssertTrue(await AskTestHarness.WaitUntilAsync(async () => (await office.NoticesAsync(connection)).Count == 1), "told when it was closed");
+
+            Office restarted = new Office(new ChatRig(rig.Fx), office);
+            AssertEqual(1, await restarted.Rig.Intake.RecoverAsync(connection));
+            AssertContains("dismissed in Armada", (await office.NoticesAsync(connection)).Single().Text, "and not a second time");
+            AssertEqual(2, (await office.QuestionsAsync(connection)).Count, "a closed set asks nothing");
+            AssertEqual(ChatEventStateEnum.Refused, (await rig.Db.ChatEvents.ReadMessageAsync(connection.Id, "C1", "r2"))!.State);
+            AssertFalse((await rig.PostsAsync(connection)).Contains("Armada stopped", StringComparison.Ordinal), "in place of the general note");
+            AssertEqual(1, office.Runner.Calls.Count + restarted.Runner.Calls.Count, "nothing was sent");
+        }
+
+        private static async Task UnseenAsync(Office office)
+        {
+            ChatRig rig = office.Rig;
+            ChatConnection connection = await AskedAsync(office, ChatProviderEnum.Slack, Four());
+            ChatPost lost = (await office.QuestionsAsync(connection)).Single();
+            lost.State = ChatPostStateEnum.Undelivered;
+            await rig.Db.ChatPosts.UpdateAsync(lost);
+            ChatEvent reply = await ReplyAsync(office, connection, "2", "Use the old server");
+            AssertNotNull(reply.ConversationMessageId, "an ordinary message");
+            ConversationQuestionSet undelivered = await office.SetAsync();
+            AssertEqual(ConversationQuestionStateEnum.Superseded, undelivered.State);
+            AssertEqual(reply.ConversationMessageId, undelivered.AnswerMessageId);
+            await office.AnswersAsync(connection, 2);
+
+            // The same conversation, and a turn that somebody started in Armada.
+            office.Asks = Four();
+            int ended = office.Ended;
+            AssertEqual(202, (await office.Turns.SendMessageAsync(AuthorityFixture.AsPerson(rig.Fx.Admin), undelivered.ConversationId, new ConversationMessageSendRequest { Content = "Plan it" })).StatusCode);
+            AssertTrue(await AskTestHarness.WaitUntilAsync(() => Task.FromResult(office.Ended > ended)), "the asking turn ends");
+            ConversationQuestionSet inArmada = await office.SetAsync();
+            AssertNotEqual(undelivered.Id, inArmada.Id);
+            AssertEqual(ConversationQuestionStateEnum.Open, inArmada.State);
+            AssertEqual(0, (await office.QuestionsAsync(connection)).Count, "what is asked in Armada is not posted");
+            ChatEvent second = await ReplyAsync(office, connection, "3", "2");
+            AssertNotNull(second.ConversationMessageId, "an ordinary message");
+            AssertEqual(ConversationQuestionStateEnum.Superseded, (await office.SetAsync()).State);
+            AssertEqual(0, (await office.QuestionsAsync(connection)).Count);
+            AssertEqual(0, (await office.NoticesAsync(connection)).Count, "a thread that showed nothing is told nothing");
+        }
+
+        private static async Task DeletedWhileOpenAsync(Office office)
+        {
+            ChatConnection connection = await AskedAsync(office, ChatProviderEnum.Slack, Four());
+            ConversationQuestionSet set = await office.SetAsync();
+            await ReplyAsync(office, connection, "r1", "2");
+            AssertTrue(await office.Conversations.DeleteConversationAsync(AuthorityFixture.AsPerson(office.Rig.Fx.Admin), set.ConversationId));
+            AssertTrue(await AskTestHarness.WaitUntilAsync(async () => (await office.NoticesAsync(connection)).Count == 1), "the thread is told");
+            AssertContains("their conversation was deleted", (await office.NoticesAsync(connection)).Single().Text);
+            AssertEqual(2, (await office.QuestionsAsync(connection)).Count, "no other question follows");
+            AssertEqual(1, office.Runner.Calls.Count, "no turn");
+        }
+
+        private static async Task FrozenReplyAsync(Office office)
+        {
+            ChatConnection connection = await AskedAsync(office, ChatProviderEnum.Slack, Four());
+            office.Rig.Freezes.Hold = new FreezeHold { FreezeId = "frz_1" };
+            foreach (string text in new[] { "2", "dismiss" }) AssertEqual(ChatEventStateEnum.Refused, (await ReplyAsync(office, connection, "f" + text, text)).State, text);
+            AssertEqual(ConversationQuestionStateEnum.Open, (await office.SetAsync()).State);
+            AssertEqual(0, (await office.KeptAsync()).Count);
+            office.Rig.Freezes.Hold = null;
+            await ReplyAsync(office, connection, "r1", "1");
+            AssertEqual("1:", Said(await office.KeptAsync()), "question 1 still waited");
+            AssertContains("Question 2 of 4", (await office.QuestionsAsync(connection)).Last().Text);
+        }
+
+        private static async Task KeptSecretAsync(Office office)
+        {
+            string secret = "kept-" + Guid.NewGuid().ToString("N");
+            string run = "trn_" + secret;
+            ChatConnection connection = await AskedAsync(office, ChatProviderEnum.Slack, Four());
+            await ReplyAsync(office, connection, "r1", "use " + secret);
+            AssertContains(secret, Said(await office.KeptAsync()), "without a registered secret the words are kept as written");
+            await ReplyAsync(office, connection, "r2", "back");
+            DeliveredSecrets.Register(run, secret);
+            try
+            {
+                await ReplyAsync(office, connection, "r3", "use " + secret + " now");
+                string kept = Said(await office.KeptAsync());
+                AssertFalse(kept.Contains(secret, StringComparison.Ordinal), "the secret is not stored");
+                AssertContains(" now", kept, "the rest of the answer is");
+                AssertContains("Question 2 of 4", (await office.QuestionsAsync(connection)).Last().Text);
+            }
+            finally
+            {
+                DeliveredSecrets.EndRun(run, DateTime.UtcNow - DeliveredSecrets.KeptAfterRun - TimeSpan.FromMinutes(1));
+            }
         }
 
         // A thread "1" in which the executive asked.
