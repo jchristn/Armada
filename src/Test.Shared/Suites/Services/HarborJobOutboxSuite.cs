@@ -244,6 +244,51 @@ namespace Test.Shared.Suites.Services
                 AssertEqual((int?)0, (await testDb.Driver.HarborJobs.ReadByJobIdAsync("job-q").ConfigureAwait(false))!.ExitCode);
             }));
 
+            foreach (string overlap in new[] { "kill_exit_first", "kill_stop_first", "confirm_exit_first", "confirm_stop_first" })
+            {
+                string order = overlap;
+                cases.Add(CaseAsync("acknowledged_exit_survives_a_" + order, "An exit that overlaps a stop of the same job on the link (" + order.Replace('_', ' ') + ") is still stored after its sequence was confirmed", TestTags.Reliability, async () =>
+                {
+                    using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                    HarborConnectionManager manager = NewRecordingManager(testDb);
+                    List<HarborMessage> sent = new List<HarborMessage>();
+                    CountingListener listener = new CountingListener();
+                    await manager.OnHandshakeAsync(Handshake("hbr_over", "epoch-1"), null, null, Recorder(sent)).ConfigureAwait(false);
+                    await manager.LaunchAsync("hbr_over", new HarborLaunchRequest { JobId = "job-over", Runtime = "ClaudeCode" }, listener).ConfigureAwait(false);
+                    await manager.OnMessageAsync("hbr_over", new HarborStarted { JobId = "job-over", ProcessId = 1, OutboxSequence = 1 }).ConfigureAwait(false);
+
+                    bool confirm = order.StartsWith("confirm", StringComparison.Ordinal);
+                    Func<Task> exit = () => manager.OnMessageAsync("hbr_over", new HarborExited { JobId = "job-over", ExitCode = 7, OutboxSequence = 2 });
+                    Func<Task> stop = () => confirm
+                        ? manager.StopJobAndConfirmAsync("hbr_over", "job-over", TimeSpan.FromSeconds(20))
+                        : manager.KillJobAsync("hbr_over", "job-over", 1000);
+                    bool exitFirst = order.EndsWith("exit_first", StringComparison.Ordinal);
+
+                    Task earlier;
+                    Task later;
+                    await using (HarborJobTableLock held = await HarborJobTableLock.StartAsync(testDb).ConfigureAwait(false))
+                    {
+                        earlier = exitFirst ? exit() : stop();
+                        await Task.Delay(300).ConfigureAwait(false);
+                        later = exitFirst ? stop() : exit();
+                        await Task.Delay(300).ConfigureAwait(false);
+                        AssertFalse(earlier.IsCompleted, "the first write waits for the lock");
+                        AssertFalse(later.IsCompleted, "the second write overlaps it");
+                    }
+
+                    await Task.WhenAll(earlier, later).WaitAsync(TimeSpan.FromSeconds(20)).ConfigureAwait(false);
+                    await manager.OnMessageAsync("hbr_over", new HarborHeartbeat { Sequence = 1, LiveJobIds = new List<string>() }).ConfigureAwait(false);
+                    AssertEqual(2L, sent.OfType<HarborHeartbeatAck>().Last().LastJobSequence, "the exit is confirmed, so the Harbor does not send it again");
+                    AssertEqual(1, sent.OfType<HarborKillRequest>().Count(), "the stop was sent");
+                    HarborJobRecord row = (await testDb.Driver.HarborJobs.ReadByJobIdAsync("job-over").ConfigureAwait(false))!;
+                    AssertNotNull(row.EndedUtc, "the confirmed end is stored");
+                    AssertEqual((int?)7, row.ExitCode, "the confirmed exit code is stored");
+                    // An exit that came before the stop may keep its own outcome; one that came after it counts as stopped.
+                    AssertTrue(row.Outcome == HarborJobOutcomeEnum.Stopped || (exitFirst && row.Outcome == HarborJobOutcomeEnum.Failed), "got outcome " + row.Outcome);
+                    if (confirm) AssertEqual("7", String.Join(",", listener.Exits), "a confirmed stop completes the job once");
+                }));
+            }
+
             foreach (bool confirmed in new[] { true, false })
             {
                 bool confirms = confirmed;
