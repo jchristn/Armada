@@ -39,6 +39,8 @@ namespace Test.Shared.Suites.Services
                 Case("decided_early", "A decision made while the review still completes is carried out when the completion ends", TestTags.Positive, EarlyAsync),
                 Case("decided_early_cut_off_overruled", "Overruled while the review still completes, then the Admiral stops: after the restart the review runs again", TestTags.Negative, rig => EarlyCutOffAsync(rig, DisputeDecisionEnum.Overrule)),
                 Case("decided_early_cut_off_upheld", "Upheld while the review still completes, then the Admiral stops: after the restart the work goes back to its builder", TestTags.Negative, rig => EarlyCutOffAsync(rig, DisputeDecisionEnum.Uphold)),
+                Case("decided_early_cut_off_amended", "Decided as the plan's fault while the review still completes, then the Admiral stops: after the restart the review runs again", TestTags.Negative, rig => EarlyCutOffAsync(rig, DisputeDecisionEnum.AmendPlan)),
+                Case("decided_early_in_handoff", "A decision made during the handoff of the review, whose end nobody reports, is carried out by the next sweep of the same Admiral", TestTags.Negative, EarlyInHandoffAsync),
                 Case("decided_early_once", "Decisions made while the review still completes are carried out once: no sweep starts a later attempt again over them", TestTags.Negative, EarlyOnceAsync),
                 Case("last_dispute_first", "Work goes on only when no other finding of the review is in dispute", TestTags.Negative, LastAsync),
                 Case("amend_plan", "A decision that the plan is at fault files a blocking finding about the plan and starts its amendment", TestTags.Positive, AmendPlanAsync),
@@ -295,7 +297,7 @@ namespace Test.Shared.Suites.Services
 
         private static async Task EarlyCutOffAsync(Rig rig, DisputeDecisionEnum decision)
         {
-            List<Mission> chain = await rig.ChainAsync(running: true);
+            List<Mission> chain = await rig.ChainAsync(planned: decision == DisputeDecisionEnum.AmendPlan, running: true);
             Finding finding = await rig.RejectedAsync(chain);
             AssertEqual(MissionStatusEnum.AwaitingAnswer, (await rig.CompleteReviewAsync(chain[3], finding)).Status);
             rig.Base.Missions.CompletionRuns.Enter(chain[3].Id);
@@ -324,6 +326,22 @@ namespace Test.Shared.Suites.Services
             AssertNull(await rig.Db.MissionWaits.ReadAsync(chain[3].Id), "it waits no more");
             AssertEqual(0, await mediation.SweepAsync(), "once");
             AssertEqual(all.Count, (await rig.Db.Missions.EnumerateByVoyageAsync(rig.Base.Voyage.Id)).Count, "no work is added twice");
+        }
+
+        private static async Task EarlyInHandoffAsync(Rig rig)
+        {
+            List<Mission> chain = await rig.ChainAsync();
+            Finding finding = await rig.DisputedAsync(chain);
+            await rig.Base.Missions.RunHandoffAsync(chain[3].Id, async () =>
+            {
+                await rig.Disputes.DecideAsync(rig.Fx.Admin, finding.Id, new DisputeDecisionRequest { Decision = DisputeDecisionEnum.Overrule, Reason = "AC-2 allows it." });
+                AssertEqual(0, await rig.Mediation.SweepAsync(), "the handoff still runs");
+            });
+            AssertEqual(MissionStatusEnum.Failed, (await rig.Db.Missions.ReadAsync(chain[3].Id))!.Status, "the end of a handoff starts nothing");
+            AssertEqual(1, await rig.Mediation.SweepAsync(), "the sweep carries the decision out");
+            AssertEqual(MissionStatusEnum.Pending, (await rig.Db.Missions.ReadAsync(chain[3].Id))!.Status, "the review runs again");
+            AssertEqual(0, (await rig.Db.RecoveryState.EnumerateAsync(RecoveryStateKinds.DecidedReview)).Count, "nothing is left to carry out");
+            AssertEqual(0, await rig.Mediation.SweepAsync(), "once");
         }
 
         private static async Task EarlyOnceAsync(Rig rig)
