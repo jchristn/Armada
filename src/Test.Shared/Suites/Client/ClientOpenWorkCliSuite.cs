@@ -48,6 +48,7 @@ namespace Test.Shared.Suites.Client
                 Case("scope", "Inside a repository only its vessel is listed, with --all everything", TestTags.Positive, ScopeAsync),
                 Case("pages", "Pages do not overlap, leave nothing out, and say when more exist", TestTags.Positive, PagesAsync),
                 Case("changed", "A mission that ends or changes its status while the list is read is not shown twice or as open", TestTags.Positive, ChangedAsync),
+                Case("standing", "The answer of the Admiral is printed when it is sent, and the rules of the CLI answer when it is not", TestTags.Positive, StandingAsync),
                 Case("unreadable", "A list that cannot be read fails, and never says that no work is open", TestTags.Negative, UnreadableAsync),
                 Case("without_work", "Without --work the dashboard and its JSON are as before, and paging options are refused", TestTags.Positive, WithoutAsync),
                 Case("since", "Since is the start of the state where the Admiral records one, else the last change", TestTags.Positive, SinceAsync),
@@ -133,6 +134,33 @@ namespace Test.Shared.Suites.Client
             row = (await JsonAsync(server, "--all").ConfigureAwait(false)).Objects.Single();
             AssertEqual("hbr_one", row.HarborId);
             AssertNull(row.HarborName);
+        }
+
+        private static async Task StandingAsync()
+        {
+            Mission told = Open("msn_told", MissionStatusEnum.WorkProduced, 1);
+            told.FailureReason = "not this one";
+            told.Standing = new MissionStanding { Reason = "The stage after it was cancelled.", NextStep = "Restart that stage", Command = "armada mission restart msn_next" };
+            Mission bare = Open("msn_bare", MissionStatusEnum.LandingFailed, 0);
+            bare.Standing = new MissionStanding { NextStep = "Ask a tenant admin" };
+            using (HelmStubServer server = new HelmStubServer(Stub(told, bare)))
+            {
+                List<StatusWorkRow> rows = (await JsonAsync(server, "--all").ConfigureAwait(false)).Objects;
+                AssertEqual("The stage after it was cancelled.|Restart that stage|armada mission restart msn_next", rows[0].Reason + "|" + rows[0].Next + "|" + rows[0].NextCommand);
+                AssertEqual("Ask a tenant admin", rows[1].Next);
+                AssertNull(rows[1].Reason, "the CLI adds no reason of its own");
+                AssertNull(rows[1].NextCommand, "the CLI adds no command that the Admiral left out");
+                string shown = await TextAsync(server, "--all").ConfigureAwait(false);
+                AssertContains("  armada mission restart msn_next\n", shown);
+                AssertFalse(shown.Contains("retry-landing", StringComparison.Ordinal), shown);
+            }
+
+            told.Standing = null;
+            using (HelmStubServer server = new HelmStubServer(Stub(told)))
+            {
+                StatusWorkRow row = (await JsonAsync(server, "--all").ConfigureAwait(false)).Objects.Single();
+                AssertEqual("not this one|Land the work, if it does not land by itself|armada mission retry-landing msn_told", row.Reason + "|" + row.Next + "|" + row.NextCommand, "an older Admiral");
+            }
         }
 
         private static async Task NoReasonAsync()

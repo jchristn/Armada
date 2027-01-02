@@ -1349,8 +1349,25 @@ export interface Mission {
   playbookSnapshots?: MissionPlaybookSnapshot[];
   /** Server-computed: why a Pending mission is still waiting for a captain (single mission and voyage reads only). */
   assignmentBlocker?: MissionAssignmentBlocker | null;
+  /** Server-computed: why an unfinished mission stands still and what comes next (single mission reads only). */
+  standing?: MissionStanding | null;
   /** True for evaluation work (fixture battery, model evaluation); its stage outcomes never count as production data. */
   isEvaluation?: boolean;
+}
+
+/** Why an unfinished mission stands still, what comes next and the armada command for it. */
+export interface MissionStanding {
+  /** Absent when Armada recorded no reason. */
+  reason?: string | null;
+  /** Catalog key and values of reason; absent when it is English only. */
+  reasonKey?: string | null;
+  reasonParams?: Record<string, string> | null;
+  nextStep: string;
+  /** Catalog key and values of nextStep; absent when it is English only. */
+  nextStepKey?: string | null;
+  nextStepParams?: Record<string, string> | null;
+  /** Absent when the next step needs no command or the caller may not run it. */
+  command?: string | null;
 }
 
 export type MissionAssignmentBlockerReason =

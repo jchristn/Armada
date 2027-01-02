@@ -1057,6 +1057,12 @@ if TYPE_CHECKING:
     from .mission_request import MissionRequest
     from .mission_restart_request import MissionRestartRequest
     from .mission_review_decision_request import MissionReviewDecisionRequest
+    from .mission_standing import MissionStanding
+    from .mission_standing_input import MissionStandingInput
+    from .mission_standing_input_next_step_params_type_0 import MissionStandingInputNextStepParamsType0
+    from .mission_standing_input_reason_params_type_0 import MissionStandingInputReasonParamsType0
+    from .mission_standing_next_step_params_type_0 import MissionStandingNextStepParamsType0
+    from .mission_standing_reason_params_type_0 import MissionStandingReasonParamsType0
     from .mission_status_enum import MissionStatusEnum
     from .mission_summary import MissionSummary
     from .mission_tree_node import MissionTreeNode
@@ -3030,6 +3036,12 @@ _MODULES = {
     "MissionRequest": ".mission_request",
     "MissionRestartRequest": ".mission_restart_request",
     "MissionReviewDecisionRequest": ".mission_review_decision_request",
+    "MissionStanding": ".mission_standing",
+    "MissionStandingInput": ".mission_standing_input",
+    "MissionStandingInputNextStepParamsType0": ".mission_standing_input_next_step_params_type_0",
+    "MissionStandingInputReasonParamsType0": ".mission_standing_input_reason_params_type_0",
+    "MissionStandingNextStepParamsType0": ".mission_standing_next_step_params_type_0",
+    "MissionStandingReasonParamsType0": ".mission_standing_reason_params_type_0",
     "MissionStatusEnum": ".mission_status_enum",
     "MissionSummary": ".mission_summary",
     "MissionTreeNode": ".mission_tree_node",
@@ -4992,6 +5004,12 @@ __all__ = (
     "MissionRequest",
     "MissionRestartRequest",
     "MissionReviewDecisionRequest",
+    "MissionStanding",
+    "MissionStandingInput",
+    "MissionStandingInputNextStepParamsType0",
+    "MissionStandingInputReasonParamsType0",
+    "MissionStandingNextStepParamsType0",
+    "MissionStandingReasonParamsType0",
     "MissionStatusEnum",
     "MissionSummary",
     "MissionTreeNode",
