@@ -286,6 +286,34 @@ namespace Test.Shared.Suites.Services
                 }));
             }
 
+            foreach (bool restart in new[] { false, true })
+            {
+                cases.Add(Case("year_long_branch_wait_keeps_count_" + (restart ? "after_restart" : "without_restart"), "A still-pending mission keeps its count through a 366-day branch wait " + (restart ? "across a restart" : "in the same service"), async () =>
+                {
+                    using Harness h = await Harness.CreateAsync(2, 2, "armada/held").ConfigureAwait(false);
+                    AssertEqual(MissionStatusEnum.Pending, (await h.FailAsync().ConfigureAwait(false)).Status);
+                    h.Git.Refusal = () => Harness.Held("/data/docks/app/holder");
+                    AssertEqual(MissionStatusEnum.Pending, (await h.FailAsync().ConfigureAwait(false)).Status);
+                    MissionLaunchFailure kept = (await h.StoredAsync().ConfigureAwait(false))!;
+                    AssertEqual(1, kept.IdenticalProvisionFailures, "the wait keeps the first failure");
+                    AssertEqual(0, kept.Count, "the wait imposes no launch backoff");
+
+                    // Age the production expiry, without declaring the still-pending mission abandoned.
+                    RecoveryStateEntry row = (await h.Db.RecoveryState.ReadAsync(RecoveryStateKinds.LaunchFailure, h.Mission.Id).ConfigureAwait(false))!;
+                    row.ExpiresUtc = row.ExpiresUtc.AddDays(-366);
+                    row.LastUpdateUtc = row.LastUpdateUtc.AddDays(-366);
+                    await h.Db.RecoveryState.UpsertAsync(row).ConfigureAwait(false);
+                    if (restart) await h.RestartAsync().ConfigureAwait(false);
+                    AssertEqual(MissionStatusEnum.Pending, (await h.ReadAsync().ConfigureAwait(false)).Status, "the mission is still waiting");
+                    AssertEqual(0, h.Launches, "no successful provisioning or launch ended the count");
+
+                    h.Git.Refusal = Harness.DiskFull;
+                    Mission second = await h.FailAsync().ConfigureAwait(false);
+                    AssertEqual(MissionStatusEnum.Failed, second.Status, "the second identical failure reaches the limit regardless of the wait's age");
+                    AssertContains("2 time(s) in a row", second.FailureReason ?? "");
+                }));
+            }
+
             cases.Add(Case("long_wait_keeps_count_without_old_backoff", "A restart two days after a failure keeps the provisioning count and forgets the failed launches and their backoff", async () =>
             {
                 using Harness h = await Harness.CreateAsync(2, 2).ConfigureAwait(false);
