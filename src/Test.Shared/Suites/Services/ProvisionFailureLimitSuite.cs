@@ -339,6 +339,62 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            foreach (int limit in new[] { 1, 3 })
+            {
+                cases.Add(Case("shutdown_is_not_counted_limit_" + limit, "A shutdown while git makes the worktree is no provisioning failure: the mission waits, the stored count stays, and the next failure reaches the limit of " + limit, async () =>
+                {
+                    // Git that is stopped reports the cancellation, or the error of a process that was killed.
+                    foreach (Exception stopped in new Exception[] { new OperationCanceledException(), new InvalidOperationException("git worktree add exited with code 143") })
+                    {
+                        using Harness h = await Harness.CreateAsync(limit, limit + 1).ConfigureAwait(false);
+                        for (int i = 1; i < limit; i++) await h.FailAsync().ConfigureAwait(false);
+                        using CancellationTokenSource shutdown = new CancellationTokenSource();
+                        h.Git.Refusal = () =>
+                        {
+                            shutdown.Cancel();
+                            return stopped;
+                        };
+                        await h.ShutDownDuringLaunchAsync(shutdown, () => Task.CompletedTask).ConfigureAwait(false);
+                        AssertEqual(limit, h.Git.Requests, "git was making the worktree");
+                        AssertEqual(limit - 1, (await h.StoredAsync().ConfigureAwait(false))?.IdenticalProvisionFailures ?? 0, "the stored count is unchanged after " + stopped.GetType().Name);
+                        AssertEqual(limit - 1, (await h.StoredAsync().ConfigureAwait(false))?.Count ?? 0, "no backoff is added");
+
+                        await h.RestartAsync().ConfigureAwait(false);
+                        h.Git.Refusal = Harness.DiskFull;
+                        Mission failed = await h.FailAsync().ConfigureAwait(false);
+                        AssertEqual(MissionStatusEnum.Failed, failed.Status, "the next identical failure reaches the limit");
+                        AssertContains("no space left on device", failed.FailureReason ?? "");
+                        AssertContains(limit + " time(s) in a row", failed.FailureReason ?? "");
+                    }
+                }));
+            }
+
+            cases.Add(Case("shutdown_during_a_harbor_request", "A shutdown while a Harbor makes the dock is no provisioning failure either, with a limit of 1", async () =>
+            {
+                using Harness h = await Harness.CreateAsync(1, 2).ConfigureAwait(false);
+                using ManualResetEventSlim asked = new ManualResetEventSlim(false);
+                using ManualResetEventSlim answer = new ManualResetEventSlim(false);
+                using CancellationTokenSource shutdown = new CancellationTokenSource();
+                using InProcessHarbor harbor = await h.ConnectHarborAsync(() =>
+                {
+                    asked.Set();
+                    answer.Wait(TimeSpan.FromSeconds(30));
+                }).ConfigureAwait(false);
+                try
+                {
+                    await h.ShutDownDuringLaunchAsync(shutdown, async () =>
+                    {
+                        AssertTrue(await Task.Run(() => asked.Wait(TimeSpan.FromSeconds(30))).ConfigureAwait(false), "the Harbor was asked for the dock");
+                        shutdown.Cancel();
+                    }).ConfigureAwait(false);
+                    AssertNull(await h.StoredAsync().ConfigureAwait(false), "nothing is counted");
+                }
+                finally
+                {
+                    answer.Set();
+                }
+            }));
+
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Dock Provisioning Failure Limit", cases: cases);
         }
 
@@ -423,6 +479,21 @@ namespace Test.Shared.Suites.Services
                 Mission mission = await FailAsync().ConfigureAwait(false);
                 AssertEqual(MissionStatusEnum.Pending, mission.Status);
                 return (await Service.GetAssignmentBlockerAsync(mission).ConfigureAwait(false))?.Summary ?? "";
+            }
+
+            // A launch in the background, as the server starts it, that a shutdown stops: the mission waits and its captain is free.
+            internal async Task ShutDownDuringLaunchAsync(CancellationTokenSource shutdown, Func<Task> stop)
+            {
+                Service.ShutdownToken = shutdown.Token;
+                AssertTrue(await Service.TryAssignAsync(await ReadAsync().ConfigureAwait(false), Vessel, true).ConfigureAwait(false), "admitted");
+                await stop().ConfigureAwait(false);
+                AssertTrue(await Service.WaitForBackgroundLaunchesAsync(TimeSpan.FromSeconds(30)).ConfigureAwait(false), "the launch ended");
+                AssertTrue(shutdown.IsCancellationRequested, "by the shutdown");
+                Mission mission = await ReadAsync().ConfigureAwait(false);
+                AssertEqual(MissionStatusEnum.Pending, mission.Status, mission.FailureReason ?? "the mission waits");
+                AssertNull(mission.CaptainId, "no captain is named");
+                foreach (Captain captain in Captains)
+                    AssertEqual(CaptainStateEnum.Idle, (await Db.Captains.ReadAsync(captain.Id).ConfigureAwait(false))!.State, "the captain is free");
             }
 
             // What an Admiral restart leaves: the database, and nothing of the service's memory.

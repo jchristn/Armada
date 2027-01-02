@@ -753,6 +753,14 @@ namespace Armada.Core.Services
 
                     if (dock != null) break;
 
+                    // A shutdown stopped the attempt, whatever error git or the Harbor gave for it: it says nothing about the dock, so
+                    // it is not counted. The rollback below gives the mission back.
+                    if (token.IsCancellationRequested)
+                    {
+                        _Docks.TakeProvisionFailure(mission.Id);
+                        throw new OperationCanceledException(token);
+                    }
+
                     // The Harbor was away, or its link was lost or replaced while it was asked: it gave no answer about the dock.
                     DateTime? stillLinked = harbors?.GetLinkedSinceUtc(placement.HarborId!);
                     bool harborAway = harbors != null && (stillLinked == null || stillLinked != linkedSince);
