@@ -393,7 +393,7 @@ namespace Armada.Core.Services.Chat
             }
 
             // A reply to a question is no message of the conversation before the last one is answered.
-            if (original == null || original.State != ChatEventStateEnum.Handled || original.ConversationId == null) return;
+            if (original == null || original.State != ChatEventStateEnum.Handled || (original.ConversationMessageId == null && original.ConversationId == null)) return;
             if (incoming.Kind == ChatEventKindEnum.Deleted)
             {
                 if (original.DeletedUtc != null) return;
