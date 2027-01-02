@@ -2,9 +2,11 @@ namespace Test.Shared.Suites.E2E
 {
     using System;
     using System.Collections.Generic;
+    using System.Diagnostics;
     using System.Linq;
     using System.Net.Http;
     using System.Runtime.InteropServices;
+    using System.Threading;
     using System.Threading.Tasks;
     using Armada.Runtimes.Mcp;
     using System.Text.Json;
@@ -18,8 +20,9 @@ namespace Test.Shared.Suites.E2E
     public sealed class CaptainConcurrencySuite : IArmadaTestSuite
     {
         // Longest time from a dispatch to a running process. Armada builds a git worktree between Assigned and InProgress, which
-        // is quick on a free machine and took 24 seconds on a busy one.
-        private const int LaunchSeconds = 60;
+        // is quick on a free machine. The first three together took 11 to 54 seconds at a load of 65 to 90 on 18 cores, and more than
+        // 60 at a load above 100.
+        private const int LaunchSeconds = 180;
 
         /// <summary>Build the credential-free HTTP scenario.</summary>
         public TestSuiteDescriptor Build()
@@ -54,16 +57,7 @@ namespace Test.Shared.Suites.E2E
                                 "create returns once the mission is admitted: " + mission.Status);
                         }
                         // Create returns after admission; dock provisioning and launch finish in the background.
-                        // Only the start is awaited here, so a busy machine gets time for three git worktrees.
-                        DateTime startedBy = DateTime.UtcNow.AddSeconds(LaunchSeconds);
-                        while (DateTime.UtcNow < startedBy)
-                        {
-                            missions.Clear();
-                            foreach (string id in missionIds) missions.Add(await Get<Mission>(client, "/api/v1/missions/" + id));
-                            if (missions.Count(m => m.Status == MissionStatusEnum.InProgress) == 3) break;
-                            await Task.Delay(100, ct);
-                        }
-                        AssertEqual(3, missions.Count(m => m.Status == MissionStatusEnum.InProgress));
+                        missions = await ThreeRunningAsync(client, missionIds, ct);
                         AssertEqual(1, missions.Count(m => m.Status == MissionStatusEnum.Pending));
                         List<Mission> running = missions.Where(m => m.Status == MissionStatusEnum.InProgress).ToList();
                         AssertEqual(3, running.Select(m => m.ProcessId).Distinct().Count());
@@ -168,6 +162,23 @@ namespace Test.Shared.Suites.E2E
         [DllImport("kernel32", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
         private static extern bool TerminateProcess(IntPtr process, uint exitCode);
+
+        // Waits for the first three launches. A mission that leaves the way to its launch ends the wait at once, and a wait that ends
+        // without them says where each mission was, so a slow launch can be told from one that never comes.
+        private static async Task<List<Mission>> ThreeRunningAsync(HttpClient client, List<string> ids, CancellationToken token)
+        {
+            Stopwatch clock = Stopwatch.StartNew();
+            while (true)
+            {
+                List<Mission> missions = new List<Mission>();
+                foreach (string id in ids) missions.Add(await Get<Mission>(client, "/api/v1/missions/" + id));
+                if (missions.Count(m => m.Status == MissionStatusEnum.InProgress) == 3) return missions;
+                bool stopped = missions.Any(m => m.Status != MissionStatusEnum.Pending && m.Status != MissionStatusEnum.Assigned && m.Status != MissionStatusEnum.InProgress);
+                AssertFalse(stopped || clock.Elapsed > TimeSpan.FromSeconds(LaunchSeconds), "three missions run after " + clock.ElapsedMilliseconds + " ms: "
+                    + String.Join("; ", missions.Select(m => m.Title + " " + m.Status + " since " + m.LastUpdateUtc.ToString("HH:mm:ss.fff") + " " + m.FailureReason + " " + m.AssignmentBlocker?.Summary)));
+                await Task.Delay(100, token);
+            }
+        }
 
         private static async Task<T> Post<T>(HttpClient client, string path, object payload)
         {
