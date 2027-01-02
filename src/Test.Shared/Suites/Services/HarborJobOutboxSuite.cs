@@ -752,6 +752,50 @@ namespace Test.Shared.Suites.Services
                 }));
             }
 
+            foreach (string refused in new[] { "UPDATE", "SELECT" })
+            {
+                cases.Add(CaseAsync("late_exit_of_a_replaced_legacy_harbor_is_kept" + (refused == "SELECT" ? "_read" : ""), "An exit that is read from the link of a Harbor that does not confirm results only after its successor linked, and that the database refuses (" + refused + "), is kept for the reason of its own link and counts nowhere in the successor's outbox", TestTags.Reliability, async () =>
+                {
+                    using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                    await testDb.Driver.HarborJobs.CreateAsync(new HarborJobRecord { JobId = "job-late", HarborId = "hbr_late" }).ConfigureAwait(false);
+                    List<string> kept = new List<string>();
+                    LoggingModule logging = Logging();
+                    logging.MessageLogged += entry =>
+                    {
+                        if (entry.Message.Contains("keeping the exit in memory", StringComparison.Ordinal)) lock (kept) kept.Add(entry.Message);
+                    };
+                    HarborConnectionManager manager = NewRecordingManager(testDb, logging);
+                    manager.Metrics!.JobRecords.ExitRetryDelay = TimeSpan.Zero;
+                    HarborSendDelegate old = Recorder(new List<HarborMessage>());
+                    await manager.OnHandshakeAsync(Unconfirmed("hbr_late"), null, null, old).ConfigureAwait(false);
+                    HarborHandshake two = Confirming("hbr_late");
+                    two.JobOutboxEpoch = "epoch-two";
+                    List<HarborMessage> sent = new List<HarborMessage>();
+                    HarborSendDelegate current = Recorder(sent);
+                    await manager.OnHandshakeAsync(two, null, null, current).ConfigureAwait(false);
+
+                    // The job is only in the database, as after an Admiral restart, so the owner is read from there first.
+                    await using (HarborJobTableFault fault = await HarborJobTableFault.StartAsync(testDb, refused).ConfigureAwait(false))
+                    {
+                        await manager.OnMessageAsync("hbr_late", new HarborExited { JobId = "job-late", ExitCode = 0, OutboxSequence = 9 }, default, old).ConfigureAwait(false);
+                        AssertContains("heartbeats are off", kept.Single(), "the log gives the reason of the link the exit arrived on");
+
+                        // The same refusal on the successor's own link is not kept: that Harbor sends its exit again.
+                        Exception? thrown = null;
+                        try { await manager.OnMessageAsync("hbr_late", new HarborExited { JobId = "job-late", ExitCode = 3, OutboxSequence = 1 }, default, current).ConfigureAwait(false); }
+                        catch (Exception e) { thrown = e; }
+                        AssertNotNull(thrown, "the link that confirms is still judged by its own handshake");
+                        AssertEqual(1, kept.Count, "and keeps nothing in memory");
+                        await fault.LiftAsync().ConfigureAwait(false);
+                    }
+
+                    AssertEqual(1, await manager.SweepAsync().ConfigureAwait(false), "the kept exit is stored once");
+                    AssertEqual((int?)0, (await testDb.Driver.HarborJobs.ReadByJobIdAsync("job-late").ConfigureAwait(false))!.ExitCode);
+                    AssertEqual("", Confirmed(sent), "the successor is told nothing about a message it did not send");
+                    AssertEqual((long?)0, (await manager.OnHandshakeAsync(two, null, null, current).ConfigureAwait(false)).LastJobSequence, "and its sequence did not move");
+                }));
+            }
+
             cases.Add(CaseAsync("same_epoch_while_an_exit_is_written", "A Harbor that only reconnects while its exit is being written gets that exit confirmed on the new link, and its replay is dropped", TestTags.Reliability, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
