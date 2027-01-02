@@ -2,13 +2,19 @@ namespace Test.Shared.Suites.Services
 {
     using System;
     using System.Collections.Generic;
+    using System.IO;
+    using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core;
+    using Armada.Core.BlackBox;
     using Armada.Core.Database;
     using Armada.Core.Enums;
+    using Armada.Core.Harbor;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Interfaces;
     using Armada.Core.Settings;
+    using Armada.Runtimes;
     using SyslogLogging;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
@@ -18,6 +24,8 @@ namespace Test.Shared.Suites.Services
     /// A dock that cannot be provisioned backs off like a failed launch, names its cause in the mission's blocker, and
     /// fails the mission once the same cause repeats MaxIdenticalProvisionFailures times, instead of flapping between
     /// Assigned and Pending forever (found in 1.6.0: a battery fixture vessel placed on a Harbor that could not clone it).
+    /// The count is stored: it goes on after a restart, compares the cause without its paths and ids, and is left alone by
+    /// what is a wait (a Harbor that is away, a branch that is held).
     /// </summary>
     public sealed class ProvisionFailureLimitSuite : IArmadaTestSuite
     {
@@ -94,6 +102,162 @@ namespace Test.Shared.Suites.Services
                 return Task.CompletedTask;
             }));
 
+            cases.Add(Case("count_survives_a_restart", "The count goes on in a new service over the same database, so restarts do not keep a mission from its limit", async () =>
+            {
+                using Harness h = await Harness.CreateAsync(3, 3).ConfigureAwait(false);
+                for (int i = 1; i <= 3; i++)
+                {
+                    AssertEqual(i < 3 ? MissionStatusEnum.Pending : MissionStatusEnum.Failed, (await h.FailAsync().ConfigureAwait(false)).Status, "after failure " + i);
+                    await h.RestartAsync().ConfigureAwait(false);
+                }
+
+                AssertContains("3 time(s) in a row", (await h.ReadAsync().ConfigureAwait(false)).FailureReason ?? "");
+            }));
+
+            cases.Add(Case("limit_clears_the_stored_count", "A mission that failed at the limit and is queued again starts with a new count, also after a restart", async () =>
+            {
+                using Harness h = await Harness.CreateAsync(2, 4).ConfigureAwait(false);
+                await h.FailAsync().ConfigureAwait(false);
+                Mission failed = await h.FailAsync().ConfigureAwait(false);
+                AssertEqual(MissionStatusEnum.Failed, failed.Status);
+                await h.RestartAsync().ConfigureAwait(false);
+                failed.Status = MissionStatusEnum.Pending;
+                failed.FailureReason = null;
+                failed.FailureKind = null;
+                failed.CompletedUtc = null;
+                await h.Db.Missions.UpdateAsync(failed).ConfigureAwait(false);
+                AssertEqual(MissionStatusEnum.Pending, (await h.FailAsync().ConfigureAwait(false)).Status, "one failure of the new run");
+            }));
+
+            cases.Add(Case("paths_and_ids_do_not_matter", "Two messages that differ only in the path of the holder are the same failure, and the reason keeps the last real path", async () =>
+            {
+                using Harness h = await Harness.CreateAsync(2, 2).ConfigureAwait(false);
+                h.Git.Refusal = () => new InvalidOperationException("fatal: cannot lock ref, worktree /data/docks/app/msn_aaaaaaaa_bbbbbbbb_dck_cccccccc_dddddddd has it");
+                AssertEqual(MissionStatusEnum.Pending, (await h.FailAsync().ConfigureAwait(false)).Status);
+                h.Git.Refusal = () => new InvalidOperationException("fatal: cannot lock ref, worktree /data/docks/app/msn_eeeeeeee_ffffffff_dck_gggggggg_hhhhhhhh has it");
+                Mission second = await h.FailAsync().ConfigureAwait(false);
+                AssertEqual(MissionStatusEnum.Failed, second.Status, "the same failure with another path");
+                AssertContains("dck_gggggggg_hhhhhhhh", second.FailureReason ?? "", "the reason is not the normalized text");
+            }));
+
+            cases.Add(Case("another_cause_starts_again", "A failure with another cause starts a new count", async () =>
+            {
+                using Harness h = await Harness.CreateAsync(2, 4).ConfigureAwait(false);
+                foreach (string cause in new[] { "no space left on device", "permission denied", "no space left on device" })
+                {
+                    h.Git.Refusal = () => new InvalidOperationException(cause);
+                    AssertEqual(MissionStatusEnum.Pending, (await h.FailAsync().ConfigureAwait(false)).Status, cause);
+                    await h.RestartAsync().ConfigureAwait(false);
+                }
+
+                AssertEqual(MissionStatusEnum.Failed, (await h.FailAsync().ConfigureAwait(false)).Status, "twice in a row");
+            }));
+
+            cases.Add(Case("a_dock_clears_the_count", "A dock that was made clears the stored count, also when the launch after it fails and the Admiral restarts", async () =>
+            {
+                using Harness h = await Harness.CreateAsync(2, 4).ConfigureAwait(false);
+                await h.FailAsync().ConfigureAwait(false);
+                h.Git.Refusal = null;
+                h.LaunchError = new InvalidOperationException("the agent did not start");
+                AssertEqual(MissionStatusEnum.Pending, (await h.FailAsync().ConfigureAwait(false)).Status);
+                AssertEqual(1, h.Launches, "the dock was made and the launch was tried");
+                await h.RestartAsync().ConfigureAwait(false);
+                AssertContains("the agent did not start", (await h.Service.GetAssignmentBlockerAsync(await h.ReadAsync().ConfigureAwait(false)).ConfigureAwait(false))?.Summary ?? "", "the launch failure itself is kept");
+                h.Git.Refusal = Harness.DiskFull;
+                AssertEqual(MissionStatusEnum.Pending, (await h.FailAsync().ConfigureAwait(false)).Status, "the first failure since the dock");
+                AssertEqual(MissionStatusEnum.Failed, (await h.FailAsync().ConfigureAwait(false)).Status, "the second");
+            }));
+
+            cases.Add(Case("row_of_an_older_version_loads", "A launch failure stored before the count was kept there still loads, and its failures do not count toward the limit", async () =>
+            {
+                using Harness h = await Harness.CreateAsync(2, 2).ConfigureAwait(false);
+                await h.Db.RecoveryState.UpsertAsync(new RecoveryStateEntry
+                {
+                    Kind = RecoveryStateKinds.LaunchFailure,
+                    Key = h.Mission.Id,
+                    PayloadJson = "{\"count\":5,\"reason\":\"Dock provisioning failed at WorktreeCreate: no space left on device.\",\"lastUtc\":\"2026-01-01T00:00:00Z\",\"nextAttemptUtc\":\"2026-01-01T00:05:00Z\",\"failedCaptainIds\":[]}",
+                    ExpiresUtc = DateTime.UtcNow.AddDays(1),
+                    LastUpdateUtc = DateTime.UtcNow
+                }).ConfigureAwait(false);
+                await h.RestartAsync().ConfigureAwait(false);
+                AssertContains("failed 5 times", (await h.Service.GetAssignmentBlockerAsync(h.Mission).ConfigureAwait(false))?.Summary ?? "", "the old row is read");
+                AssertEqual(MissionStatusEnum.Pending, (await h.FailAsync().ConfigureAwait(false)).Status, "the first counted failure");
+                AssertContains("failed 6 times", (await h.Service.GetAssignmentBlockerAsync(await h.ReadAsync().ConfigureAwait(false)).ConfigureAwait(false))?.Summary ?? "", "the backoff goes on from the old row");
+                AssertEqual(MissionStatusEnum.Failed, (await h.FailAsync().ConfigureAwait(false)).Status, "the second");
+            }));
+
+            cases.Add(Case("harbor_away_neither_counts_nor_resets", "A Harbor that is not connected between two failures on it leaves the count as it was, and alone never fails the mission", async () =>
+            {
+                using Harness h = await Harness.CreateAsync(2, 6).ConfigureAwait(false);
+                using BlackBoxRuntime box = BlackBoxTestKit.Runtime(h.Db, h.Settings);
+                h.BlackBox = box.Capture;
+                using (await h.ConnectHarborAsync().ConfigureAwait(false))
+                    AssertContains("could not create a dock", await h.FailOnceAsync().ConfigureAwait(false), "the connected Harbor answers with a failure");
+                for (int i = 0; i < 3; i++)
+                {
+                    AssertContains("not connected", await h.FailOnceAsync().ConfigureAwait(false), "the Harbor is away");
+                    if (i == 1) await h.RestartAsync().ConfigureAwait(false);
+                }
+
+                long entries = (await h.Db.BlackBoxEntries.EnumerateByMissionAsync(h.Mission.Id, null, new EnumerationQuery { MaxResults = 50 }).ConfigureAwait(false)).TotalRecords;
+                AssertEqual(2L, entries, "one black box entry for each cause, not one for each attempt");
+                using (await h.ConnectHarborAsync().ConfigureAwait(false))
+                {
+                    Mission mission = await h.FailAsync().ConfigureAwait(false);
+                    AssertEqual(MissionStatusEnum.Failed, mission.Status, "the second failure on the Harbor reaches the limit of 2");
+                    AssertContains("2 time(s) in a row", mission.FailureReason ?? "");
+                }
+            }));
+
+            cases.Add(Case("harbor_lost_during_the_request", "A Harbor whose link drops while it makes the dock is away too: with a limit of 1 the mission is not failed", async () =>
+            {
+                using Harness h = await Harness.CreateAsync(1, 2).ConfigureAwait(false);
+                using ManualResetEventSlim asked = new ManualResetEventSlim(false);
+                using ManualResetEventSlim answer = new ManualResetEventSlim(false);
+                using InProcessHarbor harbor = await h.ConnectHarborAsync(() =>
+                {
+                    asked.Set();
+                    answer.Wait(TimeSpan.FromSeconds(30));
+                }).ConfigureAwait(false);
+                Task<Mission> attempt = Task.Run(() => h.FailAsync());
+                AssertTrue(await Task.Run(() => asked.Wait(TimeSpan.FromSeconds(30))).ConfigureAwait(false), "the Harbor was asked for the dock");
+                Task drop = Task.Run(() => harbor.DisconnectAsync());
+                Mission mission = await attempt.WaitAsync(TimeSpan.FromSeconds(30)).ConfigureAwait(false);
+                answer.Set();
+                await drop.ConfigureAwait(false);
+                AssertEqual(MissionStatusEnum.Pending, mission.Status);
+                AssertContains("disconnected", (await h.Service.GetAssignmentBlockerAsync(mission).ConfigureAwait(false))?.Summary ?? "", "the link dropped during the request");
+            }));
+
+            cases.Add(Case("held_branch_never_fails", "A branch that is held is a wait on every attempt, whatever its holder, and never ends in this failure", async () =>
+            {
+                using Harness h = await Harness.CreateAsync(1, 2, "armada/held").ConfigureAwait(false);
+                for (int i = 0; i < 4; i++)
+                {
+                    string holder = "/data/docks/app/holder-" + i;
+                    h.Git.Refusal = () => Harness.Held(holder);
+                    AssertEqual(MissionStatusEnum.Pending, (await h.FailAsync().ConfigureAwait(false)).Status, "attempt " + (i + 1));
+                    MissionAssignmentBlocker blocker = (await h.Service.GetAssignmentBlockerAsync(await h.ReadAsync().ConfigureAwait(false)).ConfigureAwait(false))!;
+                    AssertEqual(MissionAssignmentBlockerReasonEnum.BranchHeld, blocker.Reason);
+                }
+
+                AssertEqual(4, h.Git.Requests, "git refused the branch each time");
+                AssertEqual(0, (await h.Db.RecoveryState.EnumerateAsync(RecoveryStateKinds.LaunchFailure).ConfigureAwait(false)).Count, "nothing is counted");
+            }));
+
+            cases.Add(Case("held_branch_keeps_the_count", "A wait for a held branch between two failures does not count and does not hide them from the limit, and the mission shows the wait and no backoff", async () =>
+            {
+                using Harness h = await Harness.CreateAsync(2, 2, "armada/held").ConfigureAwait(false);
+                AssertEqual(MissionStatusEnum.Pending, (await h.FailAsync().ConfigureAwait(false)).Status);
+                h.Git.Refusal = () => Harness.Held("/data/docks/app/holder");
+                for (int i = 0; i < 2; i++) AssertEqual(MissionStatusEnum.Pending, (await h.FailAsync().ConfigureAwait(false)).Status);
+                await h.RestartAsync().ConfigureAwait(false);
+                MissionAssignmentBlocker? blocker = await h.Service.GetAssignmentBlockerAsync(await h.ReadAsync().ConfigureAwait(false)).ConfigureAwait(false);
+                AssertTrue(blocker?.Reason != MissionAssignmentBlockerReasonEnum.LaunchFailing, "a kept count is no backoff");
+                h.Git.Refusal = Harness.DiskFull;
+                AssertEqual(MissionStatusEnum.Failed, (await h.FailAsync().ConfigureAwait(false)).Status, "the second failure reaches the limit of 2");
+            }));
+
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Dock Provisioning Failure Limit", cases: cases);
         }
 
@@ -112,29 +276,102 @@ namespace Test.Shared.Suites.Services
             internal Mission Mission { get; private set; } = null!;
             internal List<Captain> Captains { get; } = new List<Captain>();
             internal int Launches { get; private set; }
+            internal Exception? LaunchError { get; set; }
+            internal ScriptedGit Git { get; } = new ScriptedGit { Refusal = DiskFull };
+            internal IBlackBoxCapture? BlackBox
+            {
+                get => _BlackBox;
+                set { _BlackBox = value; Service.BlackBox = value; }
+            }
 
-            internal static async Task<Harness> CreateAsync(int limit, int captainCount)
+            private const string _HarborId = "hbr_provision_limit";
+            private readonly LoggingModule _Log = LocalLogging.Create();
+            private HarborConnectionManager _Manager = null!;
+            private IBlackBoxCapture? _BlackBox;
+            private bool _OnHarbor;
+
+            internal static Exception DiskFull() => new InvalidOperationException("no space left on device");
+
+            internal static Exception Held(string path) => new InvalidOperationException("fatal: 'armada/held' is already used by worktree at '" + path + "'");
+
+            internal static async Task<Harness> CreateAsync(int limit, int captainCount, string? branch = null)
             {
                 Harness h = new Harness();
                 h.Fixture = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
-                LoggingModule log = LocalLogging.Create();
                 h.Settings = new ArmadaSettings
                 {
+                    DataDirectory = TestTemp.NewDirectory("provision_limit_data"),
                     DocksDirectory = TestTemp.NewDirectory("provision_limit_docks"),
                     ReposDirectory = TestTemp.NewDirectory("provision_limit_repos"),
                     MaxIdenticalProvisionFailures = limit
                 };
-                StubGitService git = new StubGitService { ShouldThrowOnWorktree = true };
-                DockService docks = new DockService(log, h.Db, h.Settings, git);
-                CaptainService captains = new CaptainService(log, h.Db, h.Settings, git, docks);
-                captains.OnLaunchAgent = (_, _, _) => { h.Launches++; return Task.FromResult(8001); };
-                h.Service = new MissionService(log, h.Db, h.Settings, docks, captains, git: git);
-                h.Vessel = await h.Db.Vessels.CreateAsync(new Vessel("provision-limit", "https://example.invalid/repo")).ConfigureAwait(false);
+                h._Manager = new HarborConnectionManager(new HarborService(h.Db, h._Log), h._Log, null);
+                h.Service = h.NewService();
+                // No repository is there, so a Harbor that is asked for a dock of this vessel answers with a failure.
+                h.Vessel = await h.Db.Vessels.CreateAsync(new Vessel("provision-limit", Path.Combine(h.Settings.DataDirectory, "no-such-repository"))).ConfigureAwait(false);
                 for (int i = 0; i < captainCount; i++)
                     h.Captains.Add(await h.Db.Captains.CreateAsync(new Captain("provision-limit-" + i)).ConfigureAwait(false));
-                h.Mission = await h.Db.Missions.CreateAsync(new Mission("provision limit") { VesselId = h.Vessel.Id }).ConfigureAwait(false);
-                h.Mission = (await h.Db.Missions.ReadAsync(h.Mission.Id).ConfigureAwait(false))!;
+                h.Mission = await h.Db.Missions.CreateAsync(new Mission("provision limit") { VesselId = h.Vessel.Id, BranchName = branch }).ConfigureAwait(false);
+                h.Mission = await h.ReadAsync().ConfigureAwait(false);
                 return h;
+            }
+
+            internal async Task<Mission> ReadAsync() => (await Db.Missions.ReadAsync(Mission.Id).ConfigureAwait(false))!;
+
+            // One attempt that does not start the mission. An idle captain that has not failed it may try at once, so each attempt needs one.
+            internal async Task<Mission> FailAsync()
+            {
+                int before = Git.Requests;
+                AssertFalse(await Service.TryAssignAsync(await ReadAsync().ConfigureAwait(false), Vessel).ConfigureAwait(false), "nothing started");
+                if (!_OnHarbor) AssertEqual(before + 1, Git.Requests, "the attempt asked for a dock");
+                return await ReadAsync().ConfigureAwait(false);
+            }
+
+            // One attempt that leaves the mission waiting: what its blocker says.
+            internal async Task<string> FailOnceAsync()
+            {
+                Mission mission = await FailAsync().ConfigureAwait(false);
+                AssertEqual(MissionStatusEnum.Pending, mission.Status);
+                return (await Service.GetAssignmentBlockerAsync(mission).ConfigureAwait(false))?.Summary ?? "";
+            }
+
+            // What an Admiral restart leaves: the database, and nothing of the service's memory.
+            internal async Task RestartAsync()
+            {
+                Service = NewService();
+                await Service.LoadRecoveryStateAsync().ConfigureAwait(false);
+            }
+
+            internal Task<InProcessHarbor> ConnectHarborAsync(Action? onRequest = null)
+            {
+                _OnHarbor = true;
+                HarborDockSettings docks = new HarborDockSettings
+                {
+                    DocksDirectory = Path.Combine(Settings.DataDirectory, "harbor-docks"),
+                    ReposDirectory = Path.Combine(Settings.DataDirectory, "harbor-repos")
+                };
+                HarborDockManager host = new HarborDockManager(() =>
+                {
+                    onRequest?.Invoke();
+                    return docks;
+                }, _Log);
+                return InProcessHarbor.ConnectAsync(_Manager, _HarborId, null, null, new AgentRuntimeFactory(_Log), new List<string> { "ClaudeCode", "git" }, _Log, docks: host);
+            }
+
+            private MissionService NewService()
+            {
+                DockHostResolver hosts = new DockHostResolver(Git, _Log, _Manager);
+                DockService docks = new DockService(_Log, Db, Settings, Git) { Hosts = hosts };
+                CaptainService captains = new CaptainService(_Log, Db, Settings, Git, docks) { DockHosts = hosts };
+                captains.OnLaunchAgent = (_, _, _) =>
+                {
+                    Launches++;
+                    return LaunchError == null ? Task.FromResult(8001) : throw LaunchError;
+                };
+                MissionService service = new MissionService(_Log, Db, Settings, docks, captains, git: Git) { DockHosts = hosts, BlackBox = _BlackBox };
+                service.ResolveDockPlacementAsync = (_, _, _) => Task.FromResult(_OnHarbor ? DockPlacement.OnHarbor(_HarborId, "test") : DockPlacement.OnAdmiral("test"));
+                service.Context.BranchHolds.RefusalRecheck = TimeSpan.Zero;
+                return service;
             }
 
             public void Dispose()
@@ -142,9 +379,23 @@ namespace Test.Shared.Suites.Services
                 Fixture?.Dispose();
                 if (Settings != null)
                 {
+                    TestTemp.TryDelete(Settings.DataDirectory);
                     TestTemp.TryDelete(Settings.DocksDirectory);
                     TestTemp.TryDelete(Settings.ReposDirectory);
                 }
+            }
+        }
+
+        /// <summary>Git that refuses a worktree with the error a case chooses, and counts how often it was asked.</summary>
+        private sealed class ScriptedGit : StubGitService, IGitService
+        {
+            internal Func<Exception>? Refusal { get; set; }
+            internal int Requests { get; private set; }
+
+            public new Task CreateWorktreeAsync(string repoPath, string worktreePath, string branchName, string baseBranch = "main", CancellationToken token = default)
+            {
+                Requests++;
+                return Refusal != null ? Task.FromException(Refusal()) : base.CreateWorktreeAsync(repoPath, worktreePath, branchName, baseBranch, token);
             }
         }
     }

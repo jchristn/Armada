@@ -42,6 +42,47 @@ namespace Test.Shared.Suites.Services
         {
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>();
 
+            cases.Add(CaseAsync("failed_prune_and_removal_are_logged", "A prune or a stale worktree removal that fails before provisioning leaves a warning with the vessel, the path and the error, and the dock is still made", TestTags.Negative, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                string root = TestTemp.NewDirectory("dock_prune_warning");
+                try
+                {
+                    string log = Path.Combine(root, "test.log");
+                    LoggingModule logging = LocalLogging.Create();
+                    logging.Settings.FileLogging = FileLoggingMode.SingleLogFile;
+                    logging.Settings.LogFilename = log;
+
+                    ArmadaSettings settings = new ArmadaSettings { DocksDirectory = Path.Combine(root, "docks"), ReposDirectory = Path.Combine(root, "repos") };
+                    DockService service = new DockService(logging, testDb.Driver, settings, new FailingCleanupGit());
+                    Vessel vessel = await testDb.Driver.Vessels.CreateAsync(new Vessel("prune-vessel", "https://github.com/test/repo.git") { LocalPath = Path.Combine(settings.ReposDirectory, "prune.git") }).ConfigureAwait(false);
+                    Captain captain = await testDb.Driver.Captains.CreateAsync(new Captain("prune-captain")).ConfigureAwait(false);
+                    string stale = Path.Combine(settings.DocksDirectory, vessel.Name, "stale");
+                    Directory.CreateDirectory(Path.Combine(stale, ".git"));
+
+                    Dock? dock = await service.ProvisionAsync(vessel, captain, "armada/prune", "msn_prune").ConfigureAwait(false);
+                    AssertNotNull(dock, "a failed cleanup does not stop the dock");
+                    AssertFalse(Directory.Exists(stale), "the stale folder is still deleted");
+
+                    List<string> lines = new List<string>(await File.ReadAllLinesAsync(log).ConfigureAwait(false));
+                    List<string> prunes = lines.FindAll(l => l.Contains("prune refused", StringComparison.Ordinal));
+                    AssertEqual(2, prunes.Count, "the prune before the cleanup and the one after the removal each leave a line: " + String.Join("\n", lines));
+                    AssertContains(stale, prunes[1], "the second names the worktree it followed");
+                    List<string> removals = lines.FindAll(l => l.Contains("removal refused", StringComparison.Ordinal));
+                    AssertEqual(1, removals.Count, "the failed removal leaves a line");
+                    AssertContains(stale, removals[0], "it names the worktree");
+                    foreach (string line in new[] { prunes[0], prunes[1], removals[0] })
+                    {
+                        AssertContains(vessel.Id, line, "it names the vessel");
+                        AssertContains("warn", line.ToLowerInvariant(), "it is a warning");
+                    }
+                }
+                finally
+                {
+                    TestTemp.TryDelete(root);
+                }
+            }));
+
             cases.Add(CaseAsync("provision_async_serializes_repo_worktree_creation_per_vessel_repo", "ProvisionAsync serializes repo worktree creation per vessel repo", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
@@ -349,6 +390,14 @@ namespace Test.Shared.Suites.Services
             public Task<GitCommitLogPage> GetCommitLogAsync(string repoPath, string tipSha, long? untilUnixSeconds, int skip, int limit, CancellationToken token = default) => Task.FromResult(new GitCommitLogPage());
             public Task PushLocalBranchAsync(string repoPath, string branchName, string remoteName = "origin", CancellationToken token = default) => Task.CompletedTask;
             public Task MergeBranchesAsync(string repoPath, string sourceBranch, string targetBranch, bool push, CancellationToken token = default) => Task.CompletedTask;
+        }
+
+        /// <summary>Git whose prune and worktree removal fail, in a repository where every folder is a registered, clean worktree.</summary>
+        private sealed class FailingCleanupGit : StubGitService, IGitService
+        {
+            public new Task PruneWorktreesAsync(string repoPath, CancellationToken token = default) => throw new InvalidOperationException("prune refused");
+            public new Task RemoveWorktreeAsync(string worktreePath, CancellationToken token = default) => throw new InvalidOperationException("removal refused");
+            public new Task<bool> IsWorktreeRegisteredAsync(string repoPath, string worktreePath, CancellationToken token = default) => Task.FromResult(true);
         }
 
         #endregion

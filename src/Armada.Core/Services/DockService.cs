@@ -185,7 +185,10 @@ namespace Armada.Core.Services
                     {
                         await _Git.PruneWorktreesAsync(repoPath, token).ConfigureAwait(false);
                     }
-                    catch { }
+                    catch (Exception pruneEx)
+                    {
+                        _Logging.Warn(_Header + "could not prune worktrees of vessel " + vessel.Id + " in " + repoPath + " before provisioning: " + pruneEx.Message);
+                    }
                     timings.PruneMs = phase.ElapsedMilliseconds; phase.Restart();
                     _RecentPreparations[preparationKey] = DateTime.UtcNow;
                 }
@@ -244,7 +247,10 @@ namespace Armada.Core.Services
                                 {
                                     await _Git.RemoveWorktreeAsync(existingDir, token).ConfigureAwait(false);
                                 }
-                                catch { }
+                                catch (Exception removeEx)
+                                {
+                                    _Logging.Warn(_Header + "could not remove stale worktree " + existingDir + " of vessel " + vessel.Id + ": " + removeEx.Message);
+                                }
                             }
                             else
                             {
@@ -261,7 +267,10 @@ namespace Armada.Core.Services
                             {
                                 await _Git.PruneWorktreesAsync(repoPath, token).ConfigureAwait(false);
                             }
-                            catch { }
+                            catch (Exception pruneEx)
+                            {
+                                _Logging.Warn(_Header + "could not prune worktrees of vessel " + vessel.Id + " in " + repoPath + " after removing " + existingDir + ": " + pruneEx.Message);
+                            }
                         }
                     }
                 }

@@ -724,9 +724,11 @@ namespace Armada.Core.Services
             Dock? dock = null;
             try
             {
+                HarborConnectionManager? harbors = placement.HarborId == null ? null : _Service.DockHosts?.Harbors;
                 for (bool repeated = false; dock == null; repeated = true)
                 {
                     Exception? cause = null;
+                    DateTime? linkedSince = harbors?.GetLinkedSinceUtc(placement.HarborId!);
                     try
                     {
                         if (!usesDock)
@@ -751,6 +753,10 @@ namespace Armada.Core.Services
 
                     if (dock != null) break;
 
+                    // The Harbor was away, or its link was lost or replaced while it was asked: it gave no answer about the dock.
+                    DateTime? stillLinked = harbors?.GetLinkedSinceUtc(placement.HarborId!);
+                    bool harborAway = harbors != null && (stillLinked == null || stillLinked != linkedSince);
+
                     // Git refuses a branch that another worktree has. That is a wait, not a failure of the mission.
                     DockProvisionFailure? failure = _Docks.TakeProvisionFailure(mission.Id);
                     BranchHolder? holder = preserveExistingBranch
@@ -767,15 +773,15 @@ namespace Armada.Core.Services
                             + (cause is DockProvisioningException ? cause.Message : cause.ToString()));
                     else
                         _Logging.Warn(_Header + "dock provisioning failed for captain " + captain.Id + " vessel " + vessel.Id + " mission " + mission.Id + " -- reverting to Pending");
-                    await HandleProvisionFailureAsync(mission, captain, placement.HarborId, cause, preserveExistingBranch, failure).ConfigureAwait(false);
+                    await HandleProvisionFailureAsync(mission, captain, placement.HarborId, harborAway, cause, preserveExistingBranch, failure).ConfigureAwait(false);
                     return false;
                 }
 
                 _Context.BranchHolds.Forget(mission.Id);
+                await _LaunchBackoff.ClearProvisionFailuresAsync(mission.Id).ConfigureAwait(false);
 
                 // Track the dock on the mission and the captain, each only while they still describe this assignment. The
                 // mission keeps the commit its dock started from (durable evidence for scope checks and the black box).
-                _Context.MissionFailureCapture.ForgetProvisionFailureCapture(mission.Id);
                 // A scratch workspace is not a dock: neither the mission nor the captain points at one.
                 if (usesDock)
                 {
@@ -1098,13 +1104,12 @@ namespace Armada.Core.Services
         }
 
         // The mission goes back to Pending and waits for its branch. This counts as no failure: it starts as soon as the branch is
-        // free, so it has no backoff either.
+        // free, so it has no backoff either. The provisioning failures before it stay counted.
         private async Task WaitForBranchAsync(Mission mission, Captain captain, BranchHolder holder, bool inBackground)
         {
             MissionAssignmentBlocker wait = MissionAdmissionEvaluator.BranchHeld(holder);
             _Logging.Info(_Header + "mission " + mission.Id + " waits: " + wait.Summary);
-            _Context.MissionFailureCapture.ForgetProvisionFailureCapture(mission.Id);
-            await ForgetLaunchFailureAsync(mission.Id).ConfigureAwait(false);
+            await _LaunchBackoff.ForgetLaunchesAsync(mission.Id).ConfigureAwait(false);
             await RollbackAssignmentAsync(mission, captain, null, true).ConfigureAwait(false);
             _Context.MissionWaitCoordinator.NoteWait(mission, wait);
             // The attempt that started a background launch has recorded its result already.
@@ -1113,15 +1118,15 @@ namespace Armada.Core.Services
 
         // A provisioning failure normally sends the mission back to Pending for the next dispatch cycle. When the same cause
         // repeats MaxIdenticalProvisionFailures times in a row it is not transient, so the mission fails with that cause
-        // instead of looping between Assigned and Pending forever with its voyage open.
-        private async Task HandleProvisionFailureAsync(Mission mission, Captain captain, string? harborId, Exception? exception, bool preserveExistingBranch, DockProvisionFailure? failure)
+        // instead of looping between Assigned and Pending forever with its voyage open. The count is stored with the backoff.
+        private async Task HandleProvisionFailureAsync(Mission mission, Captain captain, string? harborId, bool harborAway, Exception? exception, bool preserveExistingBranch, DockProvisionFailure? failure)
         {
-            ProvisionFailureRecord record = _Context.MissionFailureCapture.TrackProvisionFailure(mission, harborId, exception, failure);
+            ProvisionFailureRecord record = _Context.MissionFailureCapture.TrackProvisionFailure(mission, harborId, harborAway, exception, failure);
             int limit = _Settings.MaxIdenticalProvisionFailures;
             if (limit > 0 && record.ConsecutiveIdentical >= limit)
             {
                 _Logging.Warn(_Header + "mission " + mission.Id + " failed: the same dock provisioning failure repeated " + record.ConsecutiveIdentical + " times: " + record.Reason);
-                _Context.MissionFailureCapture.ForgetProvisionFailureCapture(mission.Id);
+                await _LaunchBackoff.ClearProvisionFailuresAsync(mission.Id).ConfigureAwait(false);
                 await FailAssignmentAsync(mission, captain, null, record.Reason + " (it failed the same way " + record.ConsecutiveIdentical + " time(s) in a row)", record.Step, record.Cause).ConfigureAwait(false);
                 return;
             }
@@ -1133,7 +1138,8 @@ namespace Armada.Core.Services
             // Assigned and Pending every dispatch cycle and its blocker names the failure instead of "a captain is free".
             MissionLaunchFailure backoff = _LaunchBackoff.Record(mission.Id, captain.Id, record.Reason, out double seconds);
             await SaveLaunchFailureAsync(mission.Id, backoff).ConfigureAwait(false);
-            _Logging.Warn(_Header + "mission " + mission.Id + ": dock provisioning failed " + record.ConsecutiveIdentical + " time(s) in a row; next attempt in " + seconds.ToString("0") + "s");
+            _Logging.Warn(_Header + "mission " + mission.Id + ": "
+                + (harborAway ? "Harbor " + harborId + " is away, which does not count as a dock provisioning failure" : "dock provisioning failed " + record.ConsecutiveIdentical + " time(s) in a row") + "; next attempt in " + seconds.ToString("0") + "s");
         }
 
         internal async Task FailAssignmentAsync(Mission mission, Captain captain, Dock? dock, string reason, BlackBoxStepEnum step, Exception? exception = null, bool mayHaveLaunched = false)

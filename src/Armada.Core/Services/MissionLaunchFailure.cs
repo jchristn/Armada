@@ -5,7 +5,8 @@ namespace Armada.Core.Services
 
     /// <summary>
     /// Consecutive failures to start a mission's captain, so assignment backs off instead of retrying every dispatch
-    /// cycle, and the reason can be shown on the mission.
+    /// cycle, and the reason can be shown on the mission. Also holds how often in a row its dock could not be provisioned for
+    /// one and the same cause. Stored as JSON: a field that an older row lacks keeps its default.
     /// </summary>
     public class MissionLaunchFailure
     {
@@ -36,6 +37,17 @@ namespace Armada.Core.Services
         /// captain is not picked again and again for the same mission.
         /// </summary>
         public HashSet<string> FailedCaptainIds { get; set; } = new HashSet<string>(StringComparer.Ordinal);
+
+        /// <summary>
+        /// Cause of the last counted provisioning failure (step, Harbor, exception type and the message without its paths and
+        /// ids), or null when none is counted.
+        /// </summary>
+        public string? ProvisionSignature { get; set; } = null;
+
+        /// <summary>
+        /// Consecutive provisioning failures with that cause.
+        /// </summary>
+        public int IdenticalProvisionFailures { get; set; } = 0;
 
         #endregion
 
