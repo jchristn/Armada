@@ -81,7 +81,7 @@ namespace Armada.Server.Mcp.Tools
                     try
                     {
                         ConversationQuestionSet set = await questions.AskAsync(McpToolHelpers.ResolveCallerContext(), request.Questions, McpToolHelpers.CallToken).ConfigureAwait(false);
-                        return new AskUserResult { QuestionSetId = set.Id, MessageId = set.MessageId, State = set.State, Next = "The person sees your questions. End your turn now, without repeating them. The answer starts your next turn." };
+                        return new AskUserResult { QuestionSetId = set.Id, MessageId = set.MessageId, State = set.State, Next = "The person sees your questions one at a time and sends the answers together. End your turn now, without repeating them. The answer starts your next turn." };
                     }
                     catch (ConversationQuestionRefusedException ex) when (ex.Code == ConversationQuestionRefusedException.NoConversationCode)
                     {

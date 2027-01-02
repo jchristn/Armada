@@ -1546,7 +1546,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
             try { mission.LastBlackBoxEntryId = NullableString(reader["last_blackbox_entry_id"]); } catch { }
             try { mission.StartCommit = NullableString(reader["start_commit"]); } catch { }
             try { mission.WaitForVoyageWorkers = reader["wait_for_voyage_workers"] != DBNull.Value && Convert.ToBoolean(reader["wait_for_voyage_workers"]); } catch { }
-            try { mission.RequiresReview = Convert.ToBoolean(reader["requires_review"]); } catch { }
+            mission.RequiresReview = VesselMethods.ReadSafetyFlag(reader, "requires_review", "mission", mission.Id);
             try
             {
                 string? reviewDenyAction = NullableString(reader["review_deny_action"]);

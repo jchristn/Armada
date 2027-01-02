@@ -75,6 +75,8 @@ namespace Armada.Server
                 people, outbox, intake, () => components.Settings.A2A.PublicBaseUrl, components.Time, components.Logging);
             intake.Handlers[ChatLinkKindEnum.NeedsYou] = cards;
             ChatAnswers answers = new ChatAnswers(components.Database, outbox, components.Logging);
+            intake.Questions = answers.Questions;
+            components.Conversations.Questions.OnClosed += set => Tell(components, answers.Questions, set, stop);
             intake.Handlers[ChatLinkKindEnum.Office] = new ChatOfficeHandler(components.Database, components.Conversations, components.AskTurns, intake, answers);
             Func<Turn, bool, string?, Task>? ended = components.AskTurns.OnTurnEnded;
             components.AskTurns.OnTurnEnded = async (turn, finished, text) =>
@@ -145,6 +147,26 @@ namespace Armada.Server
             {
                 components.Logging.Warn(_Header + "answers were not caught up: " + ex.Message);
             }
+        }
+
+        // Whoever closes a set does not wait for the posts about it.
+        private static void Tell(ArmadaServerComponents components, ChatQuestions questions, ConversationQuestionSet set, CancellationToken stop)
+        {
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await questions.OnClosedAsync(set, stop).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (stop.IsCancellationRequested)
+                {
+                    // The Admiral stops.
+                }
+                catch (Exception ex)
+                {
+                    components.Logging.Warn(_Header + "the end of " + set.Id + " was not shown in its thread: " + ex.Message);
+                }
+            });
         }
 
         private static void Broadcast(ArmadaServerComponents components, string tenantId, string kind, string id, string connectionId, string? state)

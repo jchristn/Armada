@@ -43,6 +43,11 @@ namespace Armada.Core.Services.Chat
         public ChatNames? Names { get; set; } = null;
 
         /// <summary>
+        /// The questions in the threads, or null when none are asked there. After a stop the open one is posted again.
+        /// </summary>
+        public ChatQuestions? Questions { get; set; } = null;
+
+        /// <summary>
         /// Starts the triggers of the kind Chat, or null when there are none.
         /// </summary>
         public IChatTriggers? Triggers { get; set; } = null;
@@ -215,7 +220,7 @@ namespace Armada.Core.Services.Chat
 
         /// <summary>
         /// Settle the events that an Admiral had begun to handle when it stopped. They are not handled again, because what they
-        /// asked for may have been started. Their writers are told. What an employee only hears starts nothing twice, so it is
+        /// asked for may have been started. Their writers are told; in the thread of open questions the current one is posted again. What an employee only hears starts nothing twice, so it is
         /// looked at again.
         /// </summary>
         /// <param name="connection">Connection.</param>
@@ -251,7 +256,9 @@ namespace Armada.Core.Services.Chat
 
                 chatEvent.State = ChatEventStateEnum.Refused;
                 chatEvent.Note = "The Admiral stopped while it handled this.";
-                await ReplyAsync(connection, chatEvent, "failed:" + chatEvent.Id, "Armada stopped while it read this message. Look in Armada before you write it again.", token).ConfigureAwait(false);
+                ChatSpeaker? speaker = Questions == null ? null : await _People.FindAsync(connection, chatEvent.AccountId, token).ConfigureAwait(false);
+                if (speaker == null || !await Questions!.RecoverAsync(chatEvent, speaker, token).ConfigureAwait(false))
+                    await ReplyAsync(connection, chatEvent, "failed:" + chatEvent.Id, "Armada stopped while it read this message. Look in Armada before you write it again.", token).ConfigureAwait(false);
                 await _Database.ChatEvents.UpdateAsync(chatEvent, token).ConfigureAwait(false);
                 ChatTelemetry.Received(connection.Provider, chatEvent);
             }
@@ -385,7 +392,8 @@ namespace Armada.Core.Services.Chat
                 return;
             }
 
-            if (original == null || original.State != ChatEventStateEnum.Handled || original.ConversationMessageId == null) return;
+            // A reply to a question is no message of the conversation before the last one is answered.
+            if (original == null || original.State != ChatEventStateEnum.Handled || (original.ConversationMessageId == null && original.ConversationId == null)) return;
             if (incoming.Kind == ChatEventKindEnum.Deleted)
             {
                 if (original.DeletedUtc != null) return;
@@ -399,7 +407,7 @@ namespace Armada.Core.Services.Chat
             bool first = original.EditedUtc == null;
             original.EditedUtc = now;
             await _Database.ChatEvents.UpdateAsync(original, token).ConfigureAwait(false);
-            if (first) await ReplyAsync(connection, original, "edited:" + original.Id, "Armada took this message as you first wrote it. Write a new message to change or add something.", token).ConfigureAwait(false);
+            if (first) await ReplyAsync(connection, original, "edited:" + original.Id, original.ConversationMessageId == null ? ChatQuestions.EditedReply : "Armada took this message as you first wrote it. Write a new message to change or add something.", token).ConfigureAwait(false);
         }
 
         private async Task<ChatLink?> FindLinkAsync(string connectionId, string channelId, bool isDirect, CancellationToken token)

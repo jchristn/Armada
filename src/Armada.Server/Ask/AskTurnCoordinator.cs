@@ -264,7 +264,9 @@ namespace Armada.Server.Ask
                 ConversationQuestionSet? asked = CallerKinds.IsRun(auth) ? null : await _Conversations.Questions.ReadOpenAsync(conversation, token).ConfigureAwait(false);
                 // Recorded first: from the moment the message is stored the set closes, also when the Admiral stops in between.
                 if (asked != null) await _Database.ConversationQuestions.SetReplyAsync(asked.Id, message.Id, auth.UserId, token).ConfigureAwait(false);
-                EmployeeInboxItem item = await _Queue.FileMessageAsync(conversation, message, request?.ShowThinking == true, token, asked == null ? null : ConversationQuestionText.SupersededNote(asked)).ConfigureAwait(false);
+                // What the person answered before in a chat thread is dropped with the set, so the turn is told it here.
+                string? note = asked == null ? null : ConversationQuestionText.SupersededNote(asked, await _Database.ConversationQuestions.ReadKeptAnswersAsync(asked.TenantId, asked.Id, token).ConfigureAwait(false));
+                EmployeeInboxItem item = await _Queue.FileMessageAsync(conversation, message, request?.ShowThinking == true, token, note).ConfigureAwait(false);
                 if (asked != null) await _Conversations.Questions.CloseAsync(conversation, asked, ConversationQuestionStateEnum.Superseded, auth.UserId, message.Id, CancellationToken.None).ConfigureAwait(false);
                 response.MessageId = message.Id;
                 AskTurnHandle? handle = await TryStartAsync(conversation, TurnKindEnum.Message, item).ConfigureAwait(false);

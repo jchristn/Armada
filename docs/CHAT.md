@@ -194,6 +194,7 @@ Link a channel, or the direct messages, to an executive's office. Then:
 | "Look again in 5 minutes" | The executive asks to be woken in this conversation (`schedule_wake`). When it wakes, its answer comes to the same thread by itself, with no `UseChat` grant. See [one-time wakes](STANDING_ORDERS.md#one-time-wakes) |
 | "Keep an eye on it every 10 minutes" | The executive sets a standing order for itself here (it needs `SetStandingOrders`). Each wake runs in this conversation, and its answer comes to the same thread. See [where an order's wakes run](STANDING_ORDERS.md#where-an-orders-wakes-run) |
 | A decision that waits | The thread says that one waits. Writing "yes" approves nothing |
+| A question the executive asks (`ask_user`) | Comes to the thread, one question at a time. A reply answers it and brings the next: see [Answering questions](#answering-questions) |
 | An edit | Answered once: Armada keeps the first text. Write a new message to change the work |
 | A deletion | Noted at the message. Armada keeps the text, and work that started goes on |
 | A file | Not read. The app says so, and the text of the message is used |
@@ -201,13 +202,35 @@ Link a channel, or the direct messages, to an executive's office. Then:
 The same conversation is open in every client, and each message that came from a chat says where it was written (`ChatSource`). What
 somebody writes in Armada itself is answered there and not in the chat.
 
+### Answering questions
+
+An executive can ask up to four questions at once. The thread shows the first, with its position ("Question 1 of 4") when there are
+several, and each reply brings the next. Two quick replies answer two questions.
+
+| Reply | What it does |
+|---|---|
+| The number of an option | Chooses it. Where several count, separate them with commas: `1,3` |
+| `back`, and nothing else | Returns to the question before, which takes a new answer. The answers before that one stay |
+| `dismiss`, and nothing else | Closes the questions without an answer. No turn starts |
+| Anything else | Is your answer in your own words, up to 4,000 characters, also when it is a question of your own |
+
+The answers go to the executive together with the last one, as one message, and start one turn. Until then Armada keeps them, also
+through a restart, and shows them nowhere. In a channel whose link listens to mentions only, each reply has to mention the app.
+
+The same questions wait in Armada, and the first complete answer wins. When they are answered, dismissed or replaced by a message in
+Armada, the thread says so once, and a reply written before that line is not sent. A message written in Armada closes the questions, and
+the executive reads the answers given in the thread before it, shortened when they are long.
+
+### Who is heard, and the limits
+
 **Who is heard.** Only a linked person. Link an account with a one-time code: it works for ten minutes, once, sent to the app in a direct
 message. After five wrong codes the account has to wait ten minutes. The Admiral keeps that count in memory, so a restart clears it. Anybody else starts nothing and is told, once a day, how to link. A link can name the people who may write, and the person has to
 be allowed to talk to the executive, as in Armada. Who may not read the conversation of a thread cannot write in it. All of this is read at
 each message: when a user is turned off or an account unlinked, it has no effect from then on.
 
 **What can happen twice.** A message is handled once. When the Admiral stops while it reads one, the message is not read again, and the
-thread says so. A post is sent again when the service did not say that it took it, so in rare cases it appears twice.
+thread says so. In the thread of open questions it shows the current question again instead: the next one when your reply was kept, the
+same one when it was not. A post is sent again when the service did not say that it took it, so in rare cases it appears twice.
 
 **Limits.** [Guards](GUARDS.md) limit the posts of a channel in an hour (further ones wait) and the posts of employees in a thread without
 a person's message between them (further ones are not delivered). A freeze stops listening and posting; posts wait up to four hours. Records

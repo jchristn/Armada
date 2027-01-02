@@ -89,6 +89,16 @@ namespace Test.Shared.Infrastructure
         }
 
         /// <summary>
+        /// Add a Microsoft Teams connection.
+        /// </summary>
+        /// <param name="name">Name.</param>
+        /// <returns>The connection.</returns>
+        public Task<ChatConnection> TeamsAsync(string name = "teams")
+        {
+            return Connections.CreateAsync(Fx.Admin, new ChatConnectionRequest { Name = name, Provider = ChatProviderEnum.Teams, WorkspaceId = FakeTeams.Tenant, AppId = FakeTeams.App, ClientSecret = FakeTeams.Secret });
+        }
+
+        /// <summary>
         /// Give the VP an office and link it.
         /// </summary>
         /// <param name="connection">Connection.</param>
