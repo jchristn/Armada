@@ -8,7 +8,7 @@ says otherwise.
 
 The named check for this document is `Usage.InterfaceEvidence`, a shared Touchstone suite
 (`src/Test.Shared/Suites/Runtimes/UsageInterfaceEvidenceSuite.cs`). It asserts that all eight
-runtimes carry the required evidence fields below, that every fixture in
+runtimes, and Antigravity, which was added later, carry the required evidence fields below, that every fixture in
 `src/Test.Shared/Fixtures/Usage/` is inventoried, and that no fixture claims to be verified unless
 it was actually observed on this host.
 
@@ -262,6 +262,30 @@ Provenance labels used below:
 - Fixtures: `custom-usage-contract.sanitized.json`.
 - Next step: the phase 3 validator must treat unknown schema versions, NaN or infinity, negative
   counts, impossible percentages and non-positive limits as failures.
+
+### Antigravity
+
+- Runtime: Antigravity
+- Binary: `agy`, a native executable.
+- Version: 1.6.7, inspected 2027-01-02. The CLI's changelog dates the `usage` command to 1.5.22 and the shared server with
+  `--no-server` to 1.6.0. An older CLI answers exit 2 with `unexpected argument`, or `provided but not defined` for a flag.
+- Host OS: macOS 26.6 arm64.
+- Auth mode: the Google sign-in of the profile. An empty profile read with `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=true` answers
+  exit 1 and `Please sign in to view account usage`. Without the variable the same empty profile returned the limits of the
+  host's signed-in account and got directories created in it, so Armada never asks without it for a login with its own directory.
+- Interface: `agy --no-server usage --json`, one JSON line of about 2 KB in about 3 seconds. It reported `num_turns` 0 and zero
+  tokens, so it makes no model call. `agy server status` was inactive before and after, with and without `--no-server`.
+- Fields: `status`, `error`, `command.name` (`usage`) and `command.data.groups[]` with `name` and `buckets[]`. A bucket has `id`
+  (`gemini-weekly`, `gemini-5h`, `3p-weekly`, `3p-5h`), `window` (`weekly` or `5h`), `remaining_fraction` (0 to 1, left out when
+  the CLI does not know it) and `reset_time`. Two groups, `Gemini Models` and `Claude and GPT models`, each have their own pair.
+- Timestamps: `reset_time` is an absolute RFC 3339 UTC time, absent for a bucket that is not used yet. The answer has no capture
+  time, so Armada records when it was received.
+- Confidence: Undocumented; observed on one signed-in account on one host. A login with its own directory that is signed in was
+  not available, so that path is covered by a fake `agy` only.
+- Fixtures: `antigravity-usage-v1.sanitized.json`.
+- Model in the stream: type data in the installed 1.6.7 binary gives the `init` event an optional `model` field and the
+  `step_update` event none. No prompt was sent, so a live value was not observed; captures of 1.5.18 had no model. Armada
+  records the model when `init` names one and otherwise leaves it unknown.
 
 ### Pi
 

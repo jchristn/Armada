@@ -8,6 +8,7 @@ namespace Armada.Server
     using Armada.Core.Database;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Runtimes.Usage;
 
     /// <summary>Caller-scoped usage access shared by REST and MCP.</summary>
     public class UsageAccessService
@@ -226,7 +227,7 @@ namespace Armada.Server
                     ObservedUtc = state.LastGoodCapturedUtc, Status = (failed ? state.LastErrorStatus : state.LastGoodStatus) ?? Armada.Core.Enums.UsageSnapshotStatusEnum.Failed,
                     ErrorCode = failed ? state.LastErrorCode : null, Windows = UsageWindowsJson.Deserialize(state.LastGoodWindowsJson),
                     Stale = failed || !state.LastGoodCapturedUtc.HasValue || state.LastGoodCapturedUtc.Value.AddSeconds(interval * 2) < DateTime.UtcNow,
-                    RequestedIntervalSeconds = requestedInterval, EffectiveIntervalSeconds = interval, CapabilityReason = AgentRuntimeCapabilities.UsageCapture(state.Runtime).Reason });
+                    RequestedIntervalSeconds = requestedInterval, EffectiveIntervalSeconds = interval, CapabilityReason = UnsupportedReason(state, failed) });
             }
             telemetry.Complete();
             Func<UsageSnapshotView, IComparable?> key = sortBy switch {
@@ -251,6 +252,15 @@ namespace Armada.Server
             await AttachCaptainNamesAsync(query.TenantId!, visible).ConfigureAwait(false);
             result.TotalMs = Math.Round(timer.Elapsed.TotalMilliseconds, 2);
             return result;
+        }
+
+        // Why there are no limits: the newest capture's own reason when Armada has a fixed text for it, else the runtime's. The
+        // stored excerpt is never shown, because a custom command can write to it.
+        private static string? UnsupportedReason(UsageLatestState state, bool failed)
+        {
+            string? specific = failed && state.Runtime == Armada.Core.Enums.AgentRuntimeEnum.Antigravity && state.LastErrorStatus == Armada.Core.Enums.UsageSnapshotStatusEnum.Unsupported
+                ? AntigravityUsageProbe.UnsupportedReason(state.LastErrorCode) : null;
+            return specific ?? AgentRuntimeCapabilities.UsageCapture(state.Runtime).Reason;
         }
 
         // The soonest reset among the account's limit windows, or null when no window reports one.

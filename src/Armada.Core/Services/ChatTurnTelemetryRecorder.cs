@@ -406,7 +406,7 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Observe an Antigravity stream-json event: reply deltas are text, other steps are output, every finished model step
+        /// Observe an Antigravity stream-json event: init may name the model, reply deltas are text, other steps are output, every finished model step
         /// adds its usage, and the result states the usage of the whole run. Its input leaves out the tokens read from the
         /// cache, and its output holds the thinking.
         /// </summary>
@@ -414,6 +414,8 @@ namespace Armada.Core.Services
         public void ObserveAntigravity(AntigravityStreamEvent evt)
         {
             if (evt == null) return;
+            // Only init names the model; step and result events do not.
+            if (evt.Event == AntigravityStreamEvent.EventInit) SetModel(evt.Init?.Model);
             AntigravityStepUpdate? step = evt.StepUpdate;
             if (!String.IsNullOrEmpty(evt.ReplyTextDelta)) MarkText();
             else if (step != null && step.StepType != AntigravityStepUpdate.StepTypeUserInput) MarkOutput();

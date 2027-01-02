@@ -5,6 +5,7 @@ namespace Armada.Core.Services
     using System.Linq;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Protocol;
     using Armada.Core.Settings;
 
     // Shared normalization for previews and transaction-time admission checks.
@@ -40,7 +41,8 @@ namespace Armada.Core.Services
                 if (window == null) { candidate.Windows.Add(new UsageSelectionWindowEvidence()); continue; }
                 string key = UsageBudgetIdentity.WindowKey(window, CustomRevision(captain, account, captureEnabled));
                 candidate.Windows.Add(new UsageSelectionWindowEvidence { Window = window,
-                    ScopeApplies = String.IsNullOrEmpty(window.Scope) || String.Equals(window.Scope, "account", StringComparison.OrdinalIgnoreCase),
+                    ScopeApplies = String.IsNullOrEmpty(window.Scope) || String.Equals(window.Scope, "account", StringComparison.OrdinalIgnoreCase)
+                        || (AntigravityModelGroups.Of(window) != null && AntigravityModelGroups.Applies(window, candidate.Model)),
                     WindowIdentityConfirmed = !String.IsNullOrWhiteSpace(window.Name)
                         && UsageSelectionEvidenceSanitizer.Label(window.Name) == window.Name
                         && UsageSelectionEvidenceSanitizer.Label(window.Model) == window.Model

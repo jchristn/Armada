@@ -11,6 +11,12 @@ namespace Armada.Core.Protocol
         #region Public-Members
 
         /// <summary>
+        /// Model of the run, or null: <c>agy</c> 1.6.7 has the field, 1.5.18 did not, and it is left out when unknown.
+        /// </summary>
+        [JsonPropertyName("model")]
+        public string? Model { get; set; } = null;
+
+        /// <summary>
         /// Workspace directory of the run, or null.
         /// </summary>
         [JsonPropertyName("cwd")]

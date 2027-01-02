@@ -1601,6 +1601,7 @@ if TYPE_CHECKING:
     from .runtime_login_summary_input import RuntimeLoginSummaryInput
     from .runtime_login_terminal_result import RuntimeLoginTerminalResult
     from .runtime_login_usage import RuntimeLoginUsage
+    from .runtime_login_usage_group import RuntimeLoginUsageGroup
     from .runtime_login_usage_summary import RuntimeLoginUsageSummary
     from .schedule_wake_request import ScheduleWakeRequest
     from .scope_enum import ScopeEnum
@@ -3568,6 +3569,7 @@ _MODULES = {
     "RuntimeLoginSummaryInput": ".runtime_login_summary_input",
     "RuntimeLoginTerminalResult": ".runtime_login_terminal_result",
     "RuntimeLoginUsage": ".runtime_login_usage",
+    "RuntimeLoginUsageGroup": ".runtime_login_usage_group",
     "RuntimeLoginUsageSummary": ".runtime_login_usage_summary",
     "ScheduleWakeRequest": ".schedule_wake_request",
     "ScopeEnum": ".scope_enum",
@@ -5536,6 +5538,7 @@ __all__ = (
     "RuntimeLoginSummaryInput",
     "RuntimeLoginTerminalResult",
     "RuntimeLoginUsage",
+    "RuntimeLoginUsageGroup",
     "RuntimeLoginUsageSummary",
     "ScheduleWakeRequest",
     "ScopeEnum",

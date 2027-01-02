@@ -5,6 +5,7 @@ namespace Armada.Core.Services
     using System.Linq;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Protocol;
     using Armada.Core.Settings;
 
     /// <summary>
@@ -237,6 +238,8 @@ namespace Armada.Core.Services
                 }
 
                 UsageWindow window = evidence.Window;
+                // A limit of a model group the captain's model is not in says nothing about this captain.
+                if (!AntigravityModelGroups.Applies(window, candidate.Model)) continue;
                 if (!String.IsNullOrWhiteSpace(window.Model))
                 {
                     if (String.IsNullOrWhiteSpace(candidate.Model))
