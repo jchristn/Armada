@@ -4,7 +4,7 @@ import type { Captain, UsageSnapshotView } from 'armada-ai-client/types/models';
 import { USAGE_LEVEL_TEXT, captainCaptureActive, captainHeadline, captainUsagePath, usageLevel, viewKind, viewsForCaptainLogin } from '../../lib/usage';
 import type { UsageLoadStatus } from '../../lib/useUsage';
 import UsageState from './UsageState';
-import { usageWindowLabel } from '../../lib/usageWindowLabel';
+import { usageWindowLabel, windowsForModel } from '../../lib/usageWindowLabel';
 import { loginIdentity } from '../../lib/runtimeLogins';
 
 interface CaptainUsageCellProps {
@@ -20,7 +20,8 @@ export default function CaptainUsageCell({ captain, views, status }: CaptainUsag
   if (status === 'error' && !views) return <UsageState kind="error" compact />;
   const list = viewsForCaptainLogin(views, captain.loginId ?? captain.login?.id);
   if (list.length === 0) return <UsageState kind={captainCaptureActive(captain) ? 'empty' : 'disabled'} compact />;
-  const headline = captainHeadline(list);
+  // Only the limits of the captain's own model group count against it (Antigravity).
+  const headline = captainHeadline(list.map((view) => ({ ...view, windows: windowsForModel(view.windows, captain.model) })));
   if (!headline) return <UsageState kind="empty" compact />;
   const kind = viewKind(headline.view);
   const host = headline.view.harborId ?? headline.view.hostId;

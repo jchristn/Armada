@@ -193,4 +193,15 @@ describe('AccountLimitsTable', () => {
     expect(within(table).getByRole('button', { name: 'Resets' })).toBeInTheDocument();
   });
 
+  it('names the model group of each Antigravity limit, and of the soonest reset', async () => {
+    const soon = new Date(Date.now() + 2 * 3600_000).toISOString();
+    const limit = (name: string, windowMinutes: number, resetsUtc: string | null) => ({ name, usedPercent: 20, used: null, limit: null, unit: 'percent', windowMinutes, resetsUtc, model: null, scope: null, coverageNote: null });
+    vi.mocked(getUsageLatest).mockResolvedValue(page([view({ id: 'usn_g', runtime: 'Antigravity', windows: [limit('gemini-weekly', 10080, null), limit('gemini-5h', 300, soon), limit('3p-weekly', 10080, null), limit('3p-5h', 300, null)] })]));
+    renderTable();
+    const table = await screen.findByRole('table');
+    for (const name of ['Weekly (Gemini Models)', '5-hour limit (Gemini Models)', 'Weekly (Claude and GPT models)', '5-hour limit (Claude and GPT models)']) {
+      expect(within(table).getByRole('progressbar', { name: `${name} usage` })).toBeInTheDocument();
+    }
+    expect(within(table).getByText('(5-hour limit (Gemini Models))')).toBeInTheDocument();
+  });
 });

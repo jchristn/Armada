@@ -419,8 +419,15 @@ version outside the configurable known-good list (1.5.7 and 1.5.18) launches wit
 `agy X.Y.Z has not been verified with Armada.` API-key logins skip the check. See
 [runtime-logins/CLI_VERIFICATION_1.6.0.md](runtime-logins/CLI_VERIFICATION_1.6.0.md).
 
-Usage: `agy` exposes no plan window or quota command, so Antigravity reports token totals only. Armada adds up the
-usage of each model step and takes the total of the final result; a run that ended without one is marked as estimated.
+Usage: Armada reads the account's five-hour and weekly limits with `agy usage --json`, which makes no model call. It needs
+`agy` 1.5.22 or later; on an older one the captain's usage is `Unsupported` and names that version. The account has one pair of
+limits for the Gemini models and another for the Claude and GPT models. Every view names the group, and routing and quota holds
+judge a captain by the group its model belongs to. A captain with no model set, or a model of neither group, is judged by the
+tighter one, so set a model when one group may run out. A login with an API key has no plan windows.
+
+For token totals Armada adds up the usage of each model step and takes the total of the final result; a run that ended without
+one is marked as estimated. The tokens are recorded under the captain's model, or else the model `agy` names in its `init`
+event. When neither names one, they are recorded under `Antigravity` and have no price.
 
 Guides: [INSTRUCTIONS_FOR_ANTIGRAVITY.md](INSTRUCTIONS_FOR_ANTIGRAVITY.md), [ANTIGRAVITY_HARNESS.md](ANTIGRAVITY_HARNESS.md).
 

@@ -285,4 +285,12 @@ describe('CaptainUsageCard', () => {
     renderCard(baseCaptain, false);
     expect(await screen.findByText('Runs as the host default login.')).toBeInTheDocument();
   });
+
+  it('shows both model groups of an Antigravity account by name', async () => {
+    const limit = (name: string, usedPercent: number | null) => ({ name, usedPercent, used: null, limit: null, unit: 'percent', windowMinutes: 10080, resetsUtc: null, model: null, scope: null, coverageNote: null });
+    vi.mocked(getUsageLatest).mockResolvedValue(page([view('Ok', { runtime: 'Antigravity', windows: [limit('gemini-weekly', 30), limit('3p-weekly', 100)] })]) as never);
+    renderCard({ ...baseCaptain, runtime: 'Antigravity' } as Captain);
+    expect(await screen.findByRole('progressbar', { name: 'Weekly (Gemini Models) usage' })).toHaveAttribute('aria-valuenow', '30');
+    expect(screen.getByRole('progressbar', { name: 'Weekly (Claude and GPT models) usage' })).toHaveAttribute('aria-valuenow', '100');
+  });
 });

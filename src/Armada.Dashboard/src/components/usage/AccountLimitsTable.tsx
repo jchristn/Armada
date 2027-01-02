@@ -15,6 +15,7 @@ import UsageWindowBar from './UsageWindowBar';
 import { loginsOfUsage, useCaptainLogins } from './useCaptainLogins';
 import './UsageLogins.css';
 import { loginIdentity } from '../../lib/runtimeLogins';
+import { usageWindowGroup, usageWindowLabel } from '../../lib/usageWindowLabel';
 import type { RuntimeLogin } from 'armada-ai-client/types/models';
 
 interface AccountLimitsTableProps {
@@ -88,6 +89,8 @@ export default function AccountLimitsTable({ provider, accountKey, captainId, ho
   const groupKey = (view: UsageSnapshotView): string => { const l = rowLogins(view)[0]; return l ? loginIdentity(l).toLowerCase() : '\uffff'; };
   const rows = groupByLogin ? [...fetched].sort((a, b) => groupKey(a).localeCompare(groupKey(b))) : fetched;
   const hasLogins = captainLogins.byCaptain.size > 0;
+  // A window of a model group is named with its group, because the account has one pair of limits per group.
+  const resetName = (limit: UsageSnapshotView['windows'][number]): string => (usageWindowGroup(limit) ? usageWindowLabel(limit, t) : limit.name);
 
   const columns: DataTableColumn<UsageSnapshotView>[] = [
     {
@@ -158,12 +161,12 @@ export default function AccountLimitsTable({ provider, accountKey, captainId, ho
       headerTitle: t('When the soonest of this account\'s limit windows resets. Accounts that report no reset time sort last.'),
       cellTitle: (view) => {
         const next = nextReset(view);
-        return next ? `${next.window.name}: ${formatDateTime(next.resetsUtc)}` : undefined;
+        return next ? `${resetName(next.window)}: ${formatDateTime(next.resetsUtc)}` : undefined;
       },
       render: (view) => {
         const next = nextReset(view);
         if (!next) return <span className="text-dim">{t('Not reported')}</span>;
-        return <span>{formatRelativeTime(next.resetsUtc)} <span className="text-dim">({next.window.name})</span></span>;
+        return <span>{formatRelativeTime(next.resetsUtc)} <span className="text-dim">({resetName(next.window)})</span></span>;
       },
     },
     {

@@ -50,8 +50,9 @@ namespace Armada.Core.Enums
         Custom,
 
         /// <summary>
-        /// A local Codex <c>app-server</c> JSON-RPC session answering <c>account/rateLimits/read</c>; no
-        /// thread or turn is created, so no model is invoked.
+        /// The vendor CLI on the credential host answered its own limits command: a local Codex <c>app-server</c>
+        /// JSON-RPC session answering <c>account/rateLimits/read</c>, or <c>agy usage</c>. No thread or turn is
+        /// created, so no model is invoked.
         /// </summary>
         [EnumMember(Value = "AppServer")]
         AppServer,

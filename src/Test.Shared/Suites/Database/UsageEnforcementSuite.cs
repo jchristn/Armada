@@ -162,6 +162,23 @@ namespace Test.Shared.Suites.Database
                     AssertTrue((await fixture.Database.CaptainSelections.TryAdmitEnforcedAsync(records, token: token).ConfigureAwait(false)).Claimed, "captain " + sibling + " is admitted while login 0 cools down");
                 }
             });
+            Add("antigravity_limit_is_never_an_account_cooldown", async token =>
+            {
+                using UsageEnforcementFixture fixture = await UsageEnforcementFixture.CreateAsync(used: 40, token: token).ConfigureAwait(false);
+                CaptainSelectionRecordSet admitted = await fixture.RecordsAsync(0, token: token).ConfigureAwait(false);
+                AssertTrue((await fixture.Database.CaptainSelections.TryAdmitEnforcedAsync(admitted, token: token).ConfigureAwait(false)).Claimed);
+                AssertTrue(await fixture.Database.CaptainSelections.MarkLaunchAttemptedAsync(fixture.Tenant.Id, fixture.Missions[0].Id, fixture.Captains[0].Id, await fixture.ExecutionKeyAsync(0, token).ConfigureAwait(false), token).ConfigureAwait(false));
+                Mission running = (await fixture.Database.Missions.ReadAsync(fixture.Missions[0].Id, token).ConfigureAwait(false))!;
+                Captain captain = (await fixture.Database.Captains.ReadAsync(fixture.Captains[0].Id, token).ConfigureAwait(false))!;
+                captain.Runtime = AgentRuntimeEnum.Antigravity;
+                await fixture.Database.Captains.UpdateAsync(captain, token).ConfigureAwait(false);
+                RuntimeExitInfo limit = RuntimeFailureClassifier.Decide(1, new RuntimeProviderError { ErrorType = "usage_limit_reached", RetryAfterSeconds = 180 });
+                UsageSelectionCooldownService service = new UsageSelectionCooldownService(fixture.Database, new ArmadaSettings());
+                AssertFalse(await service.RecordAsync(running, limit, admitted.Decision.ExecutionAttemptId, DateTime.UtcNow, token).ConfigureAwait(false), "a model group's limit never cools the whole account down");
+                captain.Runtime = AgentRuntimeEnum.ClaudeCode;
+                await fixture.Database.Captains.UpdateAsync(captain, token).ConfigureAwait(false);
+                AssertTrue(await service.RecordAsync(running, limit, admitted.Decision.ExecutionAttemptId, DateTime.UtcNow, token).ConfigureAwait(false), "the same exit on another runtime still does");
+            });
             Add("cooldown_requires_classification_owned_attempt_and_actual_host_proof", async token =>
             {
                 using UsageEnforcementFixture fixture = await UsageEnforcementFixture.CreateAsync(used: 40, token: token).ConfigureAwait(false);

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import datetime
 from collections.abc import Mapping
-from typing import Any, TypeVar, cast
+from typing import TYPE_CHECKING, Any, TypeVar, cast
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
@@ -11,6 +11,10 @@ from ..models.usage_selection_band_enum import UsageSelectionBandEnum
 from ..models.usage_snapshot_status_enum import UsageSnapshotStatusEnum
 from ..types import UNSET, Unset
 from ..wire import camel_names, utc_text
+
+if TYPE_CHECKING:
+    from ..models.runtime_login_usage_group import RuntimeLoginUsageGroup
+
 
 T = TypeVar("T", bound="RuntimeLoginUsageSummary")
 
@@ -25,6 +29,7 @@ _WIRE_NAMES = camel_names(
     "RemainingPercent",
     "ObservedUtc",
     "Status",
+    "Groups",
 )
 
 
@@ -42,6 +47,7 @@ class RuntimeLoginUsageSummary:
         remaining_percent (float | None | Unset):
         observed_utc (datetime.datetime | None | Unset):
         status (None | Unset | UsageSnapshotStatusEnum):
+        groups (list[RuntimeLoginUsageGroup] | None | Unset):
     """
 
     band: UsageSelectionBandEnum
@@ -54,6 +60,7 @@ class RuntimeLoginUsageSummary:
     remaining_percent: float | None | Unset = UNSET
     observed_utc: datetime.datetime | None | Unset = UNSET
     status: None | Unset | UsageSnapshotStatusEnum = UNSET
+    groups: list[RuntimeLoginUsageGroup] | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -113,6 +120,18 @@ class RuntimeLoginUsageSummary:
         else:
             status = self.status
 
+        groups: list[dict[str, Any]] | None | Unset
+        if isinstance(self.groups, Unset):
+            groups = UNSET
+        elif isinstance(self.groups, list):
+            groups = []
+            for groups_type_0_item_data in self.groups:
+                groups_type_0_item = groups_type_0_item_data.to_dict()
+                groups.append(groups_type_0_item)
+
+        else:
+            groups = self.groups
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -136,11 +155,15 @@ class RuntimeLoginUsageSummary:
             field_dict["ObservedUtc"] = observed_utc
         if status is not UNSET:
             field_dict["Status"] = status
+        if groups is not UNSET:
+            field_dict["Groups"] = groups
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.runtime_login_usage_group import RuntimeLoginUsageGroup  # noqa: PLC0415
+
         d = {_WIRE_NAMES.get(key, key): value for key, value in src_dict.items()}
         band = UsageSelectionBandEnum(d.pop("Band"))
 
@@ -243,6 +266,28 @@ class RuntimeLoginUsageSummary:
 
         status = _parse_status(d.pop("Status", UNSET))
 
+        def _parse_groups(data: object) -> list[RuntimeLoginUsageGroup] | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, list):
+                    raise TypeError()
+                groups_type_0 = []
+                _groups_type_0 = data
+                for groups_type_0_item_data in _groups_type_0:
+                    groups_type_0_item = RuntimeLoginUsageGroup.from_dict(groups_type_0_item_data)
+
+                    groups_type_0.append(groups_type_0_item)
+
+                return groups_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(list[RuntimeLoginUsageGroup] | None | Unset, data)
+
+        groups = _parse_groups(d.pop("Groups", UNSET))
+
         runtime_login_usage_summary = cls(
             band=band,
             stale=stale,
@@ -254,6 +299,7 @@ class RuntimeLoginUsageSummary:
             remaining_percent=remaining_percent,
             observed_utc=observed_utc,
             status=status,
+            groups=groups,
         )
 
         runtime_login_usage_summary.additional_properties = d

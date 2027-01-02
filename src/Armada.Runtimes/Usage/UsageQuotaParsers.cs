@@ -7,6 +7,7 @@ namespace Armada.Runtimes.Usage
     using System.Text.RegularExpressions;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Protocol;
     using Armada.Core.Services;
     /// <summary>Typed, bounded parsers. Partial windows preserve unknown values instead of inventing zeros.</summary>
     public static class UsageQuotaParsers
@@ -55,7 +56,71 @@ namespace Armada.Runtimes.Usage
             catch (JsonException) { return Failure("MalformedOutput"); }
             return Finish(result);
         }
-        // Claude five_hour/seven_day and Gemini daily quota windows reset entirely at the reported absolute time.
+        /// <summary>
+        /// Parse the <c>agy usage --json</c> document (verified on 1.6.7). Every window keeps its model group in its scope. A
+        /// limit without a remaining fraction stays unknown, and a limit id or window this version does not know is skipped.
+        /// </summary>
+        /// <param name="json">The document.</param>
+        /// <param name="observed">Time the answer was received.</param>
+        /// <returns>Ok with windows, Unsupported when the plan reports no known limit, AuthMissing or Failed; never null.</returns>
+        /// <exception cref="ArgumentNullException">json is null.</exception>
+        public static UsageProbeResult Antigravity(string json, DateTime observed)
+        {
+            ArgumentNullException.ThrowIfNull(json);
+            UsageProbeResult result = AntigravityResult(new UsageProbeResult(), observed);
+            try
+            {
+                if (json.Length > 65536) return AntigravityResult(UsageProbeResult.Failed("OversizeOutput"), observed);
+                AntigravityQuotaReport? report = JsonSerializer.Deserialize<AntigravityQuotaReport>(json, UsageCredentialReader.Options);
+                if (report?.Status == Armada.Core.Protocol.AntigravityResult.StatusError)
+                {
+                    bool signedOut = (report.Error ?? String.Empty).Contains("sign in", StringComparison.OrdinalIgnoreCase);
+                    return AntigravityResult(signedOut ? UsageProbeResult.AuthMissing("CredentialUnavailable", "agy is not signed in for this login") : UsageProbeResult.Failed("ProviderError", "agy could not read the account's limits"), observed);
+                }
+
+                List<AntigravityQuotaGroup?>? groups = report?.Command?.Data?.Groups;
+                if (report?.Status != Armada.Core.Protocol.AntigravityResult.StatusSuccess || report.Command?.Name != AntigravityQuotaCommand.NameUsage || groups == null || groups.Count > 32)
+                    return AntigravityResult(UsageProbeResult.Failed("MalformedOutput"), observed);
+                foreach (AntigravityQuotaGroup? group in groups)
+                {
+                    if (group?.Buckets == null) continue;
+                    if (group.Buckets.Count > 32) return AntigravityResult(UsageProbeResult.Failed("MalformedOutput"), observed);
+                    foreach (AntigravityQuotaBucket? bucket in group.Buckets)
+                    {
+                        if (bucket?.Id == null) continue;
+                        Match known = Regex.Match(bucket.Id, "^(gemini|3p)-(weekly|5h)\\z");
+                        if (!known.Success || bucket.Window != known.Groups[2].Value) continue;
+                        double? remaining = bucket.RemainingFraction;
+                        if (remaining.HasValue && (!Double.IsFinite(remaining.Value) || remaining < 0 || remaining > 1)) return AntigravityResult(UsageProbeResult.Failed("MalformedOutput"), observed);
+                        if (result.Windows.Exists(w => w.Name == bucket.Id)) return AntigravityResult(UsageProbeResult.Failed("MalformedOutput"), observed);
+                        UsageWindow window = new UsageWindow
+                        {
+                            Name = bucket.Id, Scope = AntigravityModelGroups.ScopePrefix + known.Groups[1].Value, Unit = "percent",
+                            WindowMinutes = bucket.Window == "5h" ? 300 : 10080,
+                            // Rounded: 1 - 0.7 is 0.30000000000000004, and percentages are compared and shown.
+                            UsedPercent = remaining.HasValue ? Math.Round((1 - remaining.Value) * 100, 6) : null,
+                            ResetsUtc = Reset(bucket.ResetTime, observed)
+                        };
+                        window.ResetKind = FixedWhenReset(window);
+                        result.Windows.Add(window);
+                    }
+                }
+            }
+            catch (JsonException) { return AntigravityResult(UsageProbeResult.Failed("MalformedOutput"), observed); }
+            if (result.Windows.Count == 0) return AntigravityResult(UsageProbeResult.Unsupported("NoQuotaWindows", "the account's plan reports no five-hour or weekly limit that this version of Armada knows"), observed);
+            result.Status = UsageSnapshotStatusEnum.Ok;
+            return result;
+        }
+
+        internal static UsageProbeResult AntigravityResult(UsageProbeResult result, DateTime observed)
+        {
+            result.Provider = "google";
+            result.Source = UsageCaptureSourceEnum.AppServer;
+            result.CapturedUtc = observed;
+            return result;
+        }
+
+        // Claude five_hour/seven_day, Antigravity group limits and Gemini daily quota windows reset entirely at the reported absolute time.
         private static UsageWindowResetKindEnum FixedWhenReset(UsageWindow window)
             => window.ResetsUtc.HasValue ? UsageWindowResetKindEnum.Fixed : UsageWindowResetKindEnum.Unknown;
 

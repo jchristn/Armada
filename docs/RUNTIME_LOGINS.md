@@ -334,8 +334,13 @@ login to `SignedOut` with "sign in again"; any other failure changes nothing and
 failures in a row raise a notification, and `armada_runtime_login_renewals_total` counts results by runtime.
 
 Codex refreshes its own tokens inside the `codex app-server` call that reads its rate limits, so it needs no separate
-renewal. Gemini and Antigravity have no cheap refresh that spends no quota, and Antigravity exposes no plan windows at
-all; Antigravity logins report token totals only.
+renewal. Gemini and Antigravity have no cheap refresh that spends no quota.
+
+An Antigravity login is read with `agy usage --json` (`agy` 1.5.22 or later) and its captains' own launch arguments and
+environment. The account has a five-hour and a weekly limit for the Gemini models and another pair for the Claude and GPT
+models, so the login shows two pairs, each under its group's name, and a used-up group holds only the captains whose model is in
+it (see [Antigravity](CAPTAINS.md#antigravity)). Armada reads a login's limits only when its directory holds a sign-in and this
+`agy` passes the [isolation check](#antigravity-versions), because otherwise `agy` can answer with the host account's numbers.
 
 One limit to know about: renewal rides on usage capture, and usage capture is scheduled per bound captain. A login with
 no captains bound to it is verified on schedule but not refreshed.
