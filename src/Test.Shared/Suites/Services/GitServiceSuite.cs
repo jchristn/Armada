@@ -12,6 +12,8 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Settings;
+    using Armada.Server;
     using SyslogLogging;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
@@ -972,6 +974,112 @@ namespace Test.Shared.Suites.Services
                     // A commit that does resolve stays the base, even when origin has a later branch of that name.
                     await RunGitAsync(rootDir, "update-ref", "refs/remotes/origin/" + baseCommit, first).ConfigureAwait(false);
                     AssertEqual(2, (await service.GetBranchChangesAsync(rootDir, baseCommit).ConfigureAwait(false)).Count, "both commits since the given one");
+                }
+                finally
+                {
+                    if (Directory.Exists(rootDir))
+                    {
+                        try { Directory.Delete(rootDir, true); }
+                        catch { }
+                    }
+                }
+            }));
+
+            cases.Add(CaseAsync("capture_diff_base_only_on_origin_stores_snapshot", "A finished mission's diff is stored when its clone has the vessel's default branch only as origin's branch", TestTags.Positive, async () =>
+            {
+                GitService service = CreateService();
+                string rootDir = TestTemp.NewDirectory("gitservice");
+
+                try
+                {
+                    string sourceDir = TestGitRepoHelper.CreateWorkingRepoCopy();
+                    string bareDir = Path.Combine(rootDir, "bare.git");
+                    string worktreeDir = Path.Combine(rootDir, "worktree");
+                    await service.CloneBareAsync(sourceDir, bareDir).ConfigureAwait(false);
+
+                    // The branch appears at the source after the clone, so a fetch brings it in only as origin's branch.
+                    await CommitOnNewBranchAsync(sourceDir, "feature/v2", "main", "landed.txt", "landed\n").ConfigureAwait(false);
+                    await service.FetchAsync(bareDir).ConfigureAwait(false);
+                    await RunGitAsync(bareDir, "worktree", "add", "-q", "-b", "armada/mission", worktreeDir, "refs/remotes/origin/feature/v2").ConfigureAwait(false);
+                    await File.WriteAllTextAsync(Path.Combine(worktreeDir, "mine.txt"), "mine\n").ConfigureAwait(false);
+                    await RunGitAsync(worktreeDir, "add", "mine.txt").ConfigureAwait(false);
+                    await RunGitAsync(worktreeDir, "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "mine").ConfigureAwait(false);
+                    AssertEqual("", (await RunGitAsync(bareDir, "for-each-ref", "refs/heads/feature/v2").ConfigureAwait(false)).Trim(), "the clone has no local copy of the base");
+
+                    using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                    DatabaseDriver db = testDb.Driver;
+                    LoggingModule logging = LocalLogging.Create();
+                    ArmadaSettings settings = new ArmadaSettings { LogDirectory = Path.Combine(rootDir, "logs") };
+                    MissionLandingHandler handler = new MissionLandingHandler(logging, db, settings, service, new RecordingMergeQueueService(),
+                        new MessageTemplateService(logging), null, new DockService(logging, db, settings, service), null);
+                    Vessel vessel = await db.Vessels.CreateAsync(new Vessel("Origin only base", sourceDir) { LocalPath = bareDir, DefaultBranch = "feature/v2" }).ConfigureAwait(false);
+                    Dock dock = await db.Docks.CreateAsync(new Dock(vessel.Id) { Active = true, BranchName = "armada/mission", WorktreePath = worktreeDir }).ConfigureAwait(false);
+                    Mission mission = await db.Missions.CreateAsync(new Mission("Origin only base") { VesselId = vessel.Id, BranchName = "armada/mission", DockId = dock.Id }).ConfigureAwait(false);
+
+                    await handler.HandleCaptureDiffAsync(mission, dock).ConfigureAwait(false);
+
+                    string snapshot = (await db.Missions.ReadAsync(mission.Id).ConfigureAwait(false))!.DiffSnapshot ?? "";
+                    AssertTrue(snapshot.Contains("+++ b/mine.txt", StringComparison.Ordinal), "the committed change is stored");
+                    AssertFalse(snapshot.Contains("landed.txt", StringComparison.Ordinal), "without what the base has already");
+                }
+                finally
+                {
+                    if (Directory.Exists(rootDir))
+                    {
+                        try { Directory.Delete(rootDir, true); }
+                        catch { }
+                    }
+                }
+            }));
+
+            cases.Add(CaseAsync("diff_async_unrelated_local_base_wins_over_related_origin_base", "A local base that exists stays the base when its history is unrelated, even when origin's branch of that name is related", TestTags.Negative, async () =>
+            {
+                GitService service = CreateService();
+                string rootDir = TestGitRepoHelper.CreateWorkingRepoCopy();
+
+                try
+                {
+                    string first = await CommitOnNewBranchAsync(rootDir, "armada/first", "main", "first.txt", "first\n").ConfigureAwait(false);
+                    await CommitOnNewBranchAsync(rootDir, "armada/mission", "HEAD", "mine.txt", "mine\n").ConfigureAwait(false);
+                    await RunGitAsync(rootDir, "update-ref", "refs/remotes/origin/feature/v2", first).ConfigureAwait(false);
+                    string unrelated = (await RunGitAsync(rootDir, "-c", "user.email=t@t", "-c", "user.name=t", "commit-tree", "main^{tree}", "-m", "unrelated").ConfigureAwait(false)).Trim();
+                    await RunGitAsync(rootDir, "update-ref", "refs/heads/feature/v2", unrelated).ConfigureAwait(false);
+
+                    // Against the local tree both files differ; against origin's branch only mine.txt would.
+                    IReadOnlyList<GitChangedFile> changes = await service.GetBranchChangesAsync(rootDir, "feature/v2").ConfigureAwait(false);
+                    AssertEqual("first.txt,mine.txt", String.Join(",", changes.Select(change => change.Path).OrderBy(path => path, StringComparer.Ordinal)), "compared with the local base");
+                    AssertTrue((await service.DiffAsync(rootDir, "feature/v2").ConfigureAwait(false)).Contains("first.txt", StringComparison.Ordinal), "the diff too");
+                }
+                finally
+                {
+                    if (Directory.Exists(rootDir))
+                    {
+                        try { Directory.Delete(rootDir, true); }
+                        catch { }
+                    }
+                }
+            }));
+
+            cases.Add(CaseAsync("diff_async_base_only_on_origin_cancelled_throws", "A cancelled comparison with an origin-only base throws instead of returning an empty diff", TestTags.Negative, async () =>
+            {
+                GitService service = CreateService();
+                string rootDir = TestGitRepoHelper.CreateWorkingRepoCopy();
+
+                try
+                {
+                    await RunGitAsync(rootDir, "update-ref", "refs/remotes/origin/feature/v2", "main").ConfigureAwait(false);
+                    await CommitOnNewBranchAsync(rootDir, "armada/mission", "main", "mine.txt", "mine\n").ConfigureAwait(false);
+                    using CancellationTokenSource cancelled = new CancellationTokenSource();
+                    cancelled.Cancel();
+                    bool diffCancelled = false;
+                    try { await service.DiffAsync(rootDir, "feature/v2", cancelled.Token).ConfigureAwait(false); }
+                    catch (OperationCanceledException) { diffCancelled = true; }
+                    AssertTrue(diffCancelled, "DiffAsync reports the cancellation");
+
+                    bool changesCancelled = false;
+                    try { await service.GetBranchChangesAsync(rootDir, "feature/v2", cancelled.Token).ConfigureAwait(false); }
+                    catch (OperationCanceledException) { changesCancelled = true; }
+                    AssertTrue(changesCancelled, "GetBranchChangesAsync reports the cancellation");
                 }
                 finally
                 {
