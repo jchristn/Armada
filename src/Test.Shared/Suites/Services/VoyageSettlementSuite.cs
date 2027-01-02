@@ -192,6 +192,94 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(settled.CompletedUtc!.Value <= saved.CompletedUtc!.Value, "settled before the voyage completed: stage " + settled.CompletedUtc.Value.ToString("O") + ", voyage " + saved.CompletedUtc.Value.ToString("O"));
             }));
 
+            foreach (MissionStatusEnum ended in new[] { MissionStatusEnum.Cancelled, MissionStatusEnum.Blocked, MissionStatusEnum.Failed })
+            {
+                MissionStatusEnum status = ended;
+                cases.Add(CaseAsync("resting_stage_names_its_" + status.ToString().ToLowerInvariant() + "_follower", "A finished stage whose only follower is " + status + " records one mission.resting event that names it; the next pass and a new service record none, and nothing else changes", TestTags.Positive, async () =>
+                {
+                    using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                    DatabaseDriver database = testDb.Driver;
+                    Mission build = await CreateRestingStageAsync(database).ConfigureAwait(false);
+                    Mission follower = await CreateFollowerAsync(database, build, "Judge the work", status).ConfigureAwait(false);
+                    AdmiralService admiral = CreateAdmiral(database);
+
+                    await SweepAsync(admiral).ConfigureAwait(false);
+                    List<ArmadaEvent> resting = await RestingEventsAsync(database, build).ConfigureAwait(false);
+                    AssertEqual(1, resting.Count, "the first pass records the rest");
+                    AssertTrue(resting[0].Message.Contains(follower.Id) && resting[0].Message.Contains(follower.Title) && resting[0].Message.Contains(status.ToString()), "it names the follower and its status: " + resting[0].Message);
+                    AssertTrue(resting[0].Payload != null && resting[0].Payload!.Contains(follower.Id), "the payload names the follower");
+                    AssertEqual("mission", resting[0].EntityType);
+                    AssertEqual(build.Id, resting[0].EntityId);
+                    AssertEqual(build.VoyageId, resting[0].VoyageId);
+                    AssertEqual(build.VesselId, resting[0].VesselId);
+                    AssertEqual(build.TenantId, resting[0].TenantId, "the event stays in the mission's tenant");
+                    AssertEqual(build.UserId, resting[0].UserId, "and in its owner's scope");
+
+                    await SweepAsync(admiral).ConfigureAwait(false);
+                    AssertEqual(1, (await RestingEventsAsync(database, build).ConfigureAwait(false)).Count, "the next pass records nothing");
+                    await SweepAsync(CreateAdmiral(database)).ConfigureAwait(false);
+                    AssertEqual(1, (await RestingEventsAsync(database, build).ConfigureAwait(false)).Count, "a new service over the same database records nothing");
+
+                    Mission after = (await database.Missions.ReadAsync(build.Id).ConfigureAwait(false))!;
+                    AssertEqual(MissionStatusEnum.WorkProduced, after.Status, "the stage keeps its status");
+                    AssertNull(after.FailureReason, "and gets no failure");
+                    AssertEqual(0, after.AdmiralRestartRecoveries, "no landing was run again");
+                    AssertEqual(1, (await database.Events.EnumerateByMissionAsync(build.Id).ConfigureAwait(false)).Count, "no other event is recorded");
+                    AssertEqual(0, (await database.MergeEntries.EnumerateAsync(new EnumerationQuery { MissionId = build.Id }).ConfigureAwait(false)).Objects.Count, "nothing is enqueued");
+                }));
+            }
+
+            cases.Add(CaseAsync("resting_stage_waits_while_a_follower_can_run", "A finished stage records no mission.resting event while one follower can still run or has finished, and one that names every follower once none can", TestTags.Negative, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                DatabaseDriver database = testDb.Driver;
+                Mission build = await CreateRestingStageAsync(database).ConfigureAwait(false);
+                Mission cancelled = await CreateFollowerAsync(database, build, "Judge", MissionStatusEnum.Cancelled).ConfigureAwait(false);
+                Mission other = await CreateFollowerAsync(database, build, "Test", MissionStatusEnum.Pending).ConfigureAwait(false);
+                AdmiralService admiral = CreateAdmiral(database);
+
+                foreach (MissionStatusEnum status in Enum.GetValues<MissionStatusEnum>())
+                {
+                    if (status == MissionStatusEnum.Cancelled || status == MissionStatusEnum.Blocked || status == MissionStatusEnum.Failed) continue;
+                    // A stored Complete mission can only go back to Pending.
+                    other.Status = MissionStatusEnum.Pending;
+                    await database.Missions.UpdateAsync(other).ConfigureAwait(false);
+                    other.Status = status;
+                    await database.Missions.UpdateAsync(other).ConfigureAwait(false);
+                    AssertEqual(status, (await database.Missions.ReadAsync(other.Id).ConfigureAwait(false))!.Status, "the follower's status is stored");
+                    await SweepAsync(admiral).ConfigureAwait(false);
+                    AssertEqual(0, (await RestingEventsAsync(database, build).ConfigureAwait(false)).Count, "a follower is " + status);
+                }
+
+                other.Status = MissionStatusEnum.Failed;
+                await database.Missions.UpdateAsync(other).ConfigureAwait(false);
+                await SweepAsync(admiral).ConfigureAwait(false);
+                List<ArmadaEvent> resting = await RestingEventsAsync(database, build).ConfigureAwait(false);
+                AssertEqual(1, resting.Count, "no follower can run");
+                AssertTrue(resting[0].Message.Contains(cancelled.Id) && resting[0].Message.Contains(other.Id), "both are named: " + resting[0].Message);
+            }));
+
+            cases.Add(CaseAsync("resting_stage_speaks_again_after_a_new_run", "A follower that only changes from Blocked to Cancelled records no second mission.resting event; one that ran again and was cancelled does", TestTags.Positive, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                DatabaseDriver database = testDb.Driver;
+                Mission build = await CreateRestingStageAsync(database).ConfigureAwait(false);
+                Mission follower = await CreateFollowerAsync(database, build, "Judge", MissionStatusEnum.Blocked).ConfigureAwait(false);
+                AdmiralService admiral = CreateAdmiral(database);
+                await SweepAsync(admiral).ConfigureAwait(false);
+
+                follower.Status = MissionStatusEnum.Cancelled;
+                await database.Missions.UpdateAsync(follower).ConfigureAwait(false);
+                await SweepAsync(admiral).ConfigureAwait(false);
+                AssertEqual(1, (await RestingEventsAsync(database, build).ConfigureAwait(false)).Count, "the same rest");
+
+                follower.StartedUtc = DateTime.UtcNow;
+                await database.Missions.UpdateAsync(follower).ConfigureAwait(false);
+                await SweepAsync(admiral).ConfigureAwait(false);
+                await SweepAsync(admiral).ConfigureAwait(false);
+                AssertEqual(2, (await RestingEventsAsync(database, build).ConfigureAwait(false)).Count, "a new rest after the follower ran again, recorded once");
+            }));
+
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Voyage Settlement", cases: cases);
         }
 
@@ -214,6 +302,57 @@ namespace Test.Shared.Suites.Services
                 missions,
                 _ => false,
                 () => Task.FromResult(new HashSet<string>())).ConfigureAwait(false);
+        }
+
+        private static async Task<Mission> CreateRestingStageAsync(DatabaseDriver database)
+        {
+            TenantMetadata tenant = await database.Tenants.CreateAsync(new TenantMetadata { Name = "resting-owner" }).ConfigureAwait(false);
+            UserMaster user = await database.Users.CreateAsync(new UserMaster { TenantId = tenant.Id, Email = "resting-owner@acceptance.invalid" }).ConfigureAwait(false);
+            Vessel vessel = await database.Vessels.CreateAsync(new Vessel("resting", "https://example.invalid/resting.git") { TenantId = tenant.Id, UserId = user.Id }).ConfigureAwait(false);
+            Voyage voyage = await database.Voyages.CreateAsync(new Voyage("resting") { TenantId = tenant.Id, UserId = user.Id, Status = VoyageStatusEnum.InProgress, LandingMode = LandingModeEnum.MergeQueue }).ConfigureAwait(false);
+            return await database.Missions.CreateAsync(new Mission("Build")
+            {
+                TenantId = tenant.Id,
+                UserId = user.Id,
+                VesselId = vessel.Id,
+                VoyageId = voyage.Id,
+                Status = MissionStatusEnum.WorkProduced,
+                BranchName = "armada/resting",
+                StartedUtc = DateTime.UtcNow.AddMinutes(-30)
+            }).ConfigureAwait(false);
+        }
+
+        private static async Task<Mission> CreateFollowerAsync(DatabaseDriver database, Mission stage, string title, MissionStatusEnum status)
+        {
+            return await database.Missions.CreateAsync(new Mission(title)
+            {
+                TenantId = stage.TenantId,
+                UserId = stage.UserId,
+                VesselId = stage.VesselId,
+                VoyageId = stage.VoyageId,
+                DependsOnMissionId = stage.Id,
+                Status = status
+            }).ConfigureAwait(false);
+        }
+
+        private static AdmiralService CreateAdmiral(DatabaseDriver database)
+        {
+            LoggingModule logging = LocalLogging.Create();
+            ArmadaSettings settings = new ArmadaSettings();
+            StubGitService git = new StubGitService();
+            DockService docks = new DockService(logging, database, settings, git);
+            CaptainService captains = new CaptainService(logging, database, settings, git, docks);
+            return new AdmiralService(logging, database, settings, captains, new MissionService(logging, database, settings, docks, captains), new VoyageService(logging, database), docks);
+        }
+
+        private static Task SweepAsync(AdmiralService admiral)
+        {
+            return admiral.Recovery.FlagMissingLandingHandoffsAsync(DateTime.UtcNow.AddMinutes(10), CancellationToken.None);
+        }
+
+        private static async Task<List<ArmadaEvent>> RestingEventsAsync(DatabaseDriver database, Mission stage)
+        {
+            return (await database.Events.EnumerateByMissionAsync(stage.Id).ConfigureAwait(false)).Where(e => e.EventType == "mission.resting").ToList();
         }
 
         private static TestCaseDescriptor CaseAsync(string caseId, string displayName, string tag, Func<Task> body)
