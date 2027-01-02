@@ -40,6 +40,7 @@ import { usePersistedPageSize } from '../lib/usePersistedPageSize';
 import { useDeleteProgress } from '../lib/useDeleteProgress';
 import DispatchPreview, { DispatchWarningsBanner } from '../components/blackbox/DispatchWarnings';
 import { dispatchWarningsFrom, type DispatchWarnings } from '../lib/dispatchPreview';
+import { statusName } from '../lib/statusDescriptions';
 import ModalHeader from '../components/shared/ModalHeader';
 
 type SortDir = 'asc' | 'desc';
@@ -451,7 +452,7 @@ export default function Missions() {
             <ListSearch placeholder={t('Title, branch or ID')} onSearch={(text) => { setSearch(text); setPageNumber(1); }} />
             <select aria-label={t('Filter by status')} className="filter-select" value={statusFilter} onChange={e => { setStatusFilter(e.target.value); setPageNumber(1); }} title={t('Show only missions in this status. Filters on the server across every page.')}>
               <option value="">{t('All Statuses')}</option>
-              {MISSION_STATUSES.map(s => <option key={s} value={s}>{t(s)}</option>)}
+              {MISSION_STATUSES.map(s => <option key={s} value={s}>{t(statusName(s))}</option>)}
             </select>
             <UserScopeFilter value={userScope} onChange={(id) => { setUserScope(id); setPageNumber(1); }} />
             {selected.length > 0 && (
@@ -513,11 +514,11 @@ export default function Missions() {
         <div className="modal-overlay" onClick={() => setTransitionModal(null)}>
           <div className="modal" onClick={e => e.stopPropagation()}>
             <ModalHeader onClose={() => setTransitionModal(null)}><h3>{t('Transition Mission Status')}</h3></ModalHeader>
-            <p>{t('Current status:')} <strong>{t(transitionModal.currentStatus)}</strong></p>
+            <p>{t('Current status:')} <strong>{t(statusName(transitionModal.currentStatus))}</strong></p>
             <label title={t('Status to move the mission to. The server rejects moves that are not valid from the current status.')}>{t('New Status')}
               <select value={transitionTarget} onChange={e => setTransitionTarget(e.target.value)} title={t('Status to move the mission to. The server rejects moves that are not valid from the current status.')}>
                 <option value="">{t('Select status...')}</option>
-                {MISSION_STATUSES.filter(s => s !== transitionModal.currentStatus).map(s => <option key={s} value={s}>{t(s)}</option>)}
+                {MISSION_STATUSES.filter(s => s !== transitionModal.currentStatus).map(s => <option key={s} value={s}>{t(statusName(s))}</option>)}
               </select>
             </label>
             <div className="modal-actions">

@@ -23,6 +23,7 @@ import { useNotifications } from '../../notifications/NotificationContext';
 import { spacing } from '../../theme/typography';
 import type { OperationsListProps } from './listTypes';
 import { DEFAULT_VOYAGE_SORT, sortVoyages, type VoyageSort } from './voyage/voyageListFilters';
+import { statusName } from '@dashboard/lib/statusDescriptions';
 import { useHardwareBack } from '../../navigation/useHardwareBack';
 
 const SORTS: { value: VoyageSort; label: string }[] = [
@@ -169,7 +170,7 @@ export function VoyagesList({ onSelect, selectedId }: OperationsListProps) {
             allowEmpty
             placeholder={t('All Statuses')}
             closeLabel={t('Close')}
-            options={VOYAGE_STATUSES.map((s) => ({ value: s, label: t(s) }))}
+            options={VOYAGE_STATUSES.map((s) => ({ value: s, label: t(statusName(s)) }))}
             testID="voyages-filter-status"
           />
           <UserScopeSelect value={userScope} onChange={setUserScope} testID="voyages-filter-user" />
@@ -217,7 +218,7 @@ export function VoyagesList({ onSelect, selectedId }: OperationsListProps) {
               subtitle={`${v.id}\n${t('Landing Mode')}: ${v.landingMode || t('Default')} (${mode.short}) - ${formatRelativeTime(v.createdUtc)}`}
               selected={selecting ? checked : selectedId === v.id}
               accessory={<EntityStatusBadge status={v.status} />}
-              accessibilityValue={t(v.status)}
+              accessibilityValue={t(statusName(v.status))}
               menu={{ label: t('Actions'), onPress: () => setMenu(v), testID: `voyage-row-menu-${v.id}` }}
               accessibilityHint={selecting ? t('Select this voyage') : undefined}
               onPress={() => (selecting ? toggle(v.id) : onSelect(v.id))}

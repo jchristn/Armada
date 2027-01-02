@@ -56,14 +56,12 @@ namespace Armada.Helm.Commands
 
             foreach (Mission mission in result.Objects)
             {
-                string statusColor = TableRenderer.MissionStatusColor(mission.Status.ToString());
-
                 table.AddRow(
                     $"[dim]{Markup.Escape(mission.Id)}[/]",
                     $"[bold]{Markup.Escape(mission.Title)}[/]",
                     Markup.Escape(mission.VesselId ?? "-"),
                     Markup.Escape(mission.CaptainId ?? "-"),
-                    $"[{statusColor}]{mission.Status}[/]",
+                    TableRenderer.MissionStatusMarkup(mission.Status.ToString()),
                     $"[dim]{mission.CreatedUtc.ToString("yyyy-MM-dd HH:mm")}[/]");
             }
 

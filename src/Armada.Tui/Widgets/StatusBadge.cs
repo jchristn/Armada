@@ -4,6 +4,7 @@ namespace Armada.Tui.Widgets
     using System.Collections.Generic;
     using Armada.Client.Localization;
     using Armada.Core.Enums;
+    using Armada.Core.Services.Localization;
     using Armada.Tui.Services;
     using Armada.Tui.Theming;
     using TUIKit;
@@ -190,7 +191,7 @@ namespace Armada.Tui.Widgets
         public static string Label(Enum? status, ITextLocalizer loc)
         {
             ArgumentNullException.ThrowIfNull(loc);
-            return Marker(status) + " " + (status == null ? "" : loc.T(status.ToString()));
+            return Marker(status) + " " + (status == null ? "" : loc.T(StatusWords.Name(status.ToString())));
         }
 
         /// <summary>
@@ -203,7 +204,7 @@ namespace Armada.Tui.Widgets
         public static string Label(string? status, ITextLocalizer loc)
         {
             ArgumentNullException.ThrowIfNull(loc);
-            return Marker(status) + " " + (String.IsNullOrEmpty(status) ? "" : loc.T(status));
+            return Marker(status) + " " + (loc.T(StatusWords.Name(status)));
         }
 
         /// <summary>
@@ -246,9 +247,12 @@ namespace Armada.Tui.Widgets
                 case MissionStatusEnum.WaitingForApproval:
                 case MissionStatusEnum.AwaitingAnswer:
                 case MissionStatusEnum.AwaitingAmendment:
+                case MissionStatusEnum.WorkProduced:
+                case MissionStatusEnum.PullRequestOpen:
                 case MissionStatusEnum.Review: return StatusSeverityEnum.Warning;
                 case MissionStatusEnum.Assigned:
                 case MissionStatusEnum.InProgress:
+                case MissionStatusEnum.Verifying:
                 case MissionStatusEnum.Testing: return StatusSeverityEnum.Running;
                 case MissionStatusEnum.Pending: return StatusSeverityEnum.Warning;
                 default: return StatusSeverityEnum.Info;
@@ -334,9 +338,9 @@ namespace Armada.Tui.Widgets
                 map[name] = StatusSeverityEnum.Success;
             foreach (string name in new string[] { "Failed", "Fail", "Error", "Unhealthy", "LandingFailed", "VerificationFailed", "DependencyFailed", "MissionFailed", "TimedOut", "Host unreachable", "Check failed" })
                 map[name] = StatusSeverityEnum.Error;
-            foreach (string name in new string[] { "Cancelled", "Canceled", "Blocked", "Stalled", "Stopping", "RolledBack", "RollingBack", "Denied", "ReviewDenied", "AccessDenied", "Warn", "Warning", "Review", "Pending", "PendingApproval", "CompletedWithFailures", "Partial", "Signed out", "Expired", "Drained", "Frozen" })
+            foreach (string name in new string[] { "Cancelled", "Canceled", "Blocked", "Stalled", "Stopping", "RolledBack", "RollingBack", "Denied", "ReviewDenied", "AccessDenied", "Warn", "Warning", "Review", "WorkProduced", "PullRequestOpen", "WaitingForApproval", "AwaitingAnswer", "AwaitingAmendment", "Pending", "PendingApproval", "CompletedWithFailures", "Partial", "Signed out", "Expired", "Drained", "Frozen" })
                 map[name] = StatusSeverityEnum.Warning;
-            foreach (string name in new string[] { "InProgress", "Running", "Working", "Active", "Assigned", "Testing", "Queued" })
+            foreach (string name in new string[] { "InProgress", "Running", "Working", "Active", "Assigned", "Testing", "Verifying", "Queued" })
                 map[name] = StatusSeverityEnum.Running;
             return map;
         }

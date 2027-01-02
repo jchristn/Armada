@@ -11,6 +11,7 @@ import { useTheme } from '../../theme/ThemeContext';
 import { MIN_TOUCH, spacing } from '../../theme/typography';
 import { spaced } from './blackBoxModel';
 import { cascadeHasFailures, cascadeNodeName, cascadeRelations, orderedCascadeNodes } from './insightModel';
+import { statusName } from '@dashboard/lib/statusDescriptions';
 
 /** Pure view of a loaded graph: each mission (root first) with its status, failure kind and the edges touching it. */
 export function VoyageCascadeList({ graph }: { graph: BlackBoxCascadeGraph }) {
@@ -26,7 +27,7 @@ export function VoyageCascadeList({ graph }: { graph: BlackBoxCascadeGraph }) {
           <View key={node.missionId} style={[styles.node, { borderBottomColor: colors.border }]} testID={`cascade-node-${node.missionId}`}>
             <Pressable
               accessibilityRole="link"
-              accessibilityLabel={[node.title || node.missionId, t(node.status), node.isRoot ? t('Root cause') : null].filter(Boolean).join(', ')}
+              accessibilityLabel={[node.title || node.missionId, t(statusName(node.status)), node.isRoot ? t('Root cause') : null].filter(Boolean).join(', ')}
               accessibilityHint={t('Opens the mission')}
               onPress={() => open(`/missions/${node.missionId}`)}
               style={({ pressed }) => [styles.head, { opacity: pressed ? 0.6 : 1 }]}

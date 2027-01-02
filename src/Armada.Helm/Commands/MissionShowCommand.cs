@@ -53,14 +53,12 @@ namespace Armada.Helm.Commands
                 return 1;
             }
 
-            string statusColor = TableRenderer.MissionStatusColor(mission.Status.ToString());
-
             bool repository = mission.WorkspaceKind == WorkspaceKindEnum.Dock;
             List<Markup> rows = new List<Markup>();
             rows.Add(new Markup($"[dodgerblue1]Id:[/]          [dim]{Markup.Escape(mission.Id)}[/]"));
             rows.Add(new Markup($"[dodgerblue1]Title:[/]       [bold]{Markup.Escape(mission.Title)}[/]"));
             rows.Add(new Markup($"[dodgerblue1]Description:[/] {Markup.Escape(mission.Description ?? "-")}"));
-            rows.Add(new Markup($"[dodgerblue1]Status:[/]      [{statusColor}]{mission.Status}[/]"));
+            rows.Add(new Markup($"[dodgerblue1]Status:[/]      {TableRenderer.MissionStatusMarkup(mission.Status.ToString())}"));
             if (mission.AssignmentBlocker != null) rows.Add(new Markup($"[dodgerblue1]Waiting:[/]     {Markup.Escape(mission.AssignmentBlocker.Summary)}"));
             rows.Add(new Markup($"[dodgerblue1]Priority:[/]    {mission.Priority}"));
             rows.Add(new Markup($"[dodgerblue1]Voyage:[/]      {Markup.Escape(mission.VoyageId ?? "-")}"));
@@ -76,7 +74,7 @@ namespace Armada.Helm.Commands
             rows.Add(new Markup($"[dodgerblue1]Started:[/]     {(mission.StartedUtc.HasValue ? mission.StartedUtc.Value.ToString("yyyy-MM-dd HH:mm") : "-")}"));
             rows.Add(new Markup($"[dodgerblue1]Completed:[/]   {(mission.CompletedUtc.HasValue ? mission.CompletedUtc.Value.ToString("yyyy-MM-dd HH:mm") : "-")}"));
             Panel panel = new Panel(new Rows(rows));
-            panel.Header = new PanelHeader($"[{statusColor}]Mission Details[/]");
+            panel.Header = new PanelHeader($"[{TableRenderer.MissionStatusColor(mission.Status.ToString())}]Mission Details[/]");
             panel.Border = BoxBorder.Rounded;
             panel.BorderStyle = new Style(Color.DodgerBlue1);
 

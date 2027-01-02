@@ -11,6 +11,7 @@ namespace Armada.Tui.Screens.Operations
     using Armada.Client.Models;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Localization;
     using Armada.Tui.Input;
     using Armada.Tui.Routing;
     using Armada.Tui.Screens.Kit;
@@ -271,7 +272,7 @@ namespace Armada.Tui.Screens.Operations
             HistoryVessel.ValueChanged += (s, e) => LoadHistory();
 
             List<SelectOption<string>> statusOptions = new List<SelectOption<string>> { new SelectOption<string>("", Tr("All Statuses")) };
-            statusOptions.AddRange(_RecentStatuses.Select(s => new SelectOption<string>(s, Tr(s))));
+            statusOptions.AddRange(_RecentStatuses.Select(s => new SelectOption<string>(s, Tr(StatusWords.Name(s)))));
             StatusFilter = NewSelect("Status", statusOptions);
             StatusFilter.SetValue("");
             VesselFilter = NewSelect("Vessel", new List<SelectOption<string>> { new SelectOption<string>("", Tr("All Vessels")) });
@@ -308,7 +309,7 @@ namespace Armada.Tui.Screens.Operations
             Missions.ModalHost = context.Modals;
             Missions.AddColumn(new GridColumn<MissionSummary>("title", "Mission", m => m.Title) { Weight = 4 });
             Missions.AddColumn(new GridColumn<MissionSummary>("id", "ID", m => m.Id) { Width = 24 });
-            Missions.AddColumn(new GridColumn<MissionSummary>("status", "Status", m => StatusBadge.Label(m.Status, Context.Loc)) { Width = 16, Style = (m, t) => StatusBadge.Style(m.Status, t) });
+            Missions.AddColumn(new GridColumn<MissionSummary>("status", "Status", m => StatusBadge.Label(m.Status, Context.Loc)) { Width = 24, Style = (m, t) => StatusBadge.Style(m.Status, t) });
             Missions.AddColumn(new GridColumn<MissionSummary>("vessel", "Vessel", m => Reference.VesselName(m.VesselId)) { Weight = 2 });
             Missions.AddColumn(new GridColumn<MissionSummary>("captain", "Captain", m => Reference.CaptainName(m.CaptainId)) { Weight = 2 });
             Missions.AddColumn(new GridColumn<MissionSummary>("created", "Created", m => Context.Loc.FormatRelative(m.CreatedUtc, Context.Clock.UtcNow)) { Width = 16 });

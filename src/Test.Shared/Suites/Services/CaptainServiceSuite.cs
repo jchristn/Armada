@@ -3,6 +3,7 @@ namespace Test.Shared.Suites.Services
     using System.Linq;
     using System;
     using System.Collections.Generic;
+    using System.Data.Common;
     using System.IO;
     using System.Threading;
     using System.Threading.Tasks;
@@ -14,6 +15,8 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Settings;
     using Armada.Runtimes;
     using Armada.Server;
+    using Microsoft.Data.Sqlite;
+    using Npgsql;
     using SyslogLogging;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
@@ -572,6 +575,39 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(MissionStatusEnum.InProgress, (await db.Driver.Missions.ReadAsync(fixture.Mission.Id).ConfigureAwait(false))!.Status, "the mission is left as it was");
             }));
 
+            cases.Add(CaseAsync("failed_last_captain_update_names_the_mission", "When the cleanup of a broken recovery released the assignment before its last captain update failed, the warning still names the mission", TestTags.Negative, async () =>
+            {
+                using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                LoggingModule logging = VaultFixtures.Logging(out string log);
+                StubGitService git = new StubGitService { IsRepositoryResult = true };
+                CaptainService service = new CaptainService(logging, db.Driver, CreateSettings(), git, new StubDockService());
+                StopFixture fixture = await CreateStopFixtureAsync(db, Path.Combine(Path.GetTempPath(), "armada_test_recover_" + Guid.NewGuid().ToString("N")), "Software Engineer").ConfigureAwait(false);
+                bool refusing = false;
+                service.OnLaunchAgent = async (_, _, _) =>
+                {
+                    await RefuseCaptainUpdatesAsync(db).ConfigureAwait(false);
+                    refusing = true;
+                    throw new InvalidOperationException("synthetic relaunch failure");
+                };
+
+                try
+                {
+                    await service.TryRecoverAsync(fixture.Captain).ConfigureAwait(false);
+                }
+                finally
+                {
+                    if (refusing) await AllowCaptainUpdatesAsync(db).ConfigureAwait(false);
+                }
+
+                AssertTrue(refusing, "the recovery reached the relaunch");
+                AssertNull(fixture.Captain.Assignment, "the cleanup cleared the assignment");
+                string text = await File.ReadAllTextAsync(log).ConfigureAwait(false);
+                string warning = text.Substring(Math.Max(0, text.IndexOf("could not finish the failed recovery", StringComparison.Ordinal)));
+                AssertContains("could not finish the failed recovery of captain " + fixture.Captain.Id + " and mission " + fixture.Mission.Id + ": ", warning);
+                AssertContains("captain update refused", warning, "the warning carries the error");
+                AssertEqual(MissionStatusEnum.Failed, (await db.Driver.Missions.ReadAsync(fixture.Mission.Id).ConfigureAwait(false))!.Status, "the first cleanup failed the mission");
+            }));
+
             cases.Add(CaseAsync("failed_context_dock_removal_is_logged", "When the broken dock of a Model Context build cannot be removed, a warning names the dock, the vessel and the error, and the build still reports the missing worktree", TestTags.Negative, async () =>
             {
                 using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
@@ -656,6 +692,31 @@ namespace Test.Shared.Suites.Services
             settings.ReposDirectory = Path.Combine(Path.GetTempPath(), "armada_test_repos_" + Guid.NewGuid().ToString("N"));
             settings.LogDirectory = Path.Combine(Path.GetTempPath(), "armada_test_logs_" + Guid.NewGuid().ToString("N"));
             return settings;
+        }
+
+        // Refuses the full captain update, which writes the name; releasing an assignment does not write it.
+        private static Task RefuseCaptainUpdatesAsync(TestDatabase db)
+        {
+            return ExecuteAsync(db, TestDatabaseConfig.IsSqlite
+                ? "CREATE TRIGGER armada_test_refuse_captain BEFORE UPDATE OF name ON captains BEGIN SELECT RAISE(ABORT, 'captain update refused'); END;"
+                : "CREATE OR REPLACE FUNCTION armada_test_refuse_captain_fn() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'captain update refused'; END $$; "
+                    + "CREATE TRIGGER armada_test_refuse_captain BEFORE UPDATE OF name ON captains FOR EACH ROW EXECUTE FUNCTION armada_test_refuse_captain_fn();");
+        }
+
+        private static Task AllowCaptainUpdatesAsync(TestDatabase db)
+        {
+            return ExecuteAsync(db, TestDatabaseConfig.IsSqlite
+                ? "DROP TRIGGER armada_test_refuse_captain;"
+                : "DROP TRIGGER armada_test_refuse_captain ON captains; DROP FUNCTION armada_test_refuse_captain_fn();");
+        }
+
+        private static async Task ExecuteAsync(TestDatabase db, string sql)
+        {
+            using DbConnection connection = TestDatabaseConfig.IsSqlite ? new SqliteConnection(db.ConnectionString) : new NpgsqlConnection(db.ConnectionString);
+            await connection.OpenAsync().ConfigureAwait(false);
+            using DbCommand command = connection.CreateCommand();
+            command.CommandText = sql;
+            await command.ExecuteNonQueryAsync().ConfigureAwait(false);
         }
 
         private static async Task<StopFixture> CreateStopFixtureAsync(TestDatabase db, string worktree, string employee)
@@ -807,6 +868,7 @@ namespace Test.Shared.Suites.Services
             public Task<string?> GetHeadCommitHashAsync(string worktreePath, CancellationToken token = default) { throw new NotImplementedException(); }
             public Task<IReadOnlyList<string>> GetChangedFilesSinceAsync(string worktreePath, string startCommit, CancellationToken token = default) { throw new NotImplementedException(); }
             public Task<IReadOnlyList<string>> GetConflictedFilesAsync(string worktreePath, CancellationToken token = default) => Task.FromResult<IReadOnlyList<string>>(Array.Empty<string>());
+            public Task<IReadOnlyList<string>> ListConflictedFilesAsync(string worktreePath, CancellationToken token = default) => Task.FromResult<IReadOnlyList<string>>(Array.Empty<string>());
             public Task<PullRequestStateEnum> ReadPullRequestStateAsync(string workingDirectory, string prUrl, CancellationToken token = default) { throw new NotImplementedException(); }
             public Task<bool> BranchExistsAsync(string repoPath, string branchName, CancellationToken token = default) { throw new NotImplementedException(); }
             public Task<bool> EnsureLocalBranchAsync(string repoPath, string branchName, CancellationToken token = default) { throw new NotImplementedException(); }

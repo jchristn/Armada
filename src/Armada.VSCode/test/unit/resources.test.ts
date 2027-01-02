@@ -74,7 +74,7 @@ describe('display language', () => {
     const catalog = {
       defaultLocale: 'en',
       supportedLocales: [{ code: 'en', label: 'English', nativeLabel: 'English', dir: 'ltr' }, { code: 'de', label: 'German', nativeLabel: 'Deutsch', dir: 'ltr' }],
-      locales: { de: { terms: { Missions: 'Missionen' }, phrases: { 'In Progress': 'In Bearbeitung' } } },
+      locales: { de: { terms: { Missions: 'Missionen' }, phrases: { Working: 'In Bearbeitung' } } },
     };
     useCatalog(catalog as never, 'de');
     try {

@@ -4,6 +4,7 @@ namespace Armada.Helm.Rendering
     using Spectre.Console;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Localization;
 
     /// <summary>
     /// Shared rendering helpers for Armada CLI table output.
@@ -60,6 +61,16 @@ namespace Armada.Helm.Rendering
                 CaptainStateEnum.Stopping => "🛑",
                 _ => "❓"
             };
+        }
+
+        /// <summary>
+        /// A mission status as markup: its name (<see cref="StatusWords"/>) in its color.
+        /// </summary>
+        /// <param name="status">Status as the API writes it.</param>
+        /// <returns>Spectre markup.</returns>
+        public static string MissionStatusMarkup(string status)
+        {
+            return "[" + MissionStatusColor(status) + "]" + Markup.Escape(StatusWords.Name(status)) + "[/]";
         }
 
         /// <summary>

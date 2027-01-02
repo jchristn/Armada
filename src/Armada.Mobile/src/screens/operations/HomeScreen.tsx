@@ -57,6 +57,7 @@ import { useNameLookups } from '../../data/useNameLookups';
 import { useQuery } from '../../data/useQuery';
 import { useLocale } from '../../i18n/LocaleContext';
 import { statusTone } from '../../lib/statusTone';
+import { statusName } from '@dashboard/lib/statusDescriptions';
 import { useLayout } from '../../navigation/useLayout';
 import { useNotifications } from '../../notifications/NotificationContext';
 import { useTheme } from '../../theme/ThemeContext';
@@ -252,7 +253,7 @@ export function HomeScreen() {
           ) : null}
         </KpiCard>
         <KpiCard label={t('Missions')} value={totalMissionCount(status)} onPress={() => go('/missions')} testID="home-kpi-missions"
-          accessibilityValue={Object.entries(ms).map(([key, value]) => `${value} ${t(key)}`).join(', ')}
+          accessibilityValue={Object.entries(ms).map(([key, value]) => `${value} ${t(statusName(key))}`).join(', ')}
         >
           {Object.entries(ms).map(([key, value]) => <EntityStatusBadgeCount key={key} status={key} count={value} />)}
         </KpiCard>
@@ -330,7 +331,7 @@ export function HomeScreen() {
             title={m.title}
             subtitle={`${m.vesselId ? lookups.vesselName(m.vesselId) : t('No repository')} - ${lookups.captainName(m.captainId)} - ${formatRelativeTime(m.createdUtc)}`}
             accessory={<EntityStatusBadge status={m.status} />}
-            accessibilityValue={t(m.status)}
+            accessibilityValue={t(statusName(m.status))}
             menu={{ label: t('Actions'), onPress: () => setRowMenu(m), testID: `home-mission-${m.id}-menu` }}
             onPress={() => go(`/missions/${m.id}`)}
             onLongPress={() => setRowMenu(m)}
@@ -369,7 +370,7 @@ export function HomeScreen() {
 
 function EntityStatusBadgeCount({ status, count }: { status: string; count: number }) {
   const { t } = useLocale();
-  return <View accessible accessibilityLabel={`${count} ${t(status)}`}><StatusBadge label={`${count} ${t(status)}`} tone={statusTone(status)} /></View>;
+  return <View accessible accessibilityLabel={`${count} ${t(statusName(status))}`}><StatusBadge label={`${count} ${t(statusName(status))}`} tone={statusTone(status)} /></View>;
 }
 
 function VoyageProgressRow({ vp, vesselNames, onPress, onLongPress }: { vp: VoyageProgress; vesselNames: string; onPress: () => void; onLongPress: () => void }) {
@@ -380,7 +381,7 @@ function VoyageProgressRow({ vp, vesselNames, onPress, onLongPress }: { vp: Voya
     <Pressable
       testID={`home-voyage-${vp.voyage?.id}`}
       accessibilityRole="button"
-      accessibilityLabel={`${vp.voyage?.title || vp.voyage?.id}, ${t(vp.voyage?.status ?? '')}, ${percent}%`}
+      accessibilityLabel={`${vp.voyage?.title || vp.voyage?.id}, ${t(statusName(vp.voyage?.status ?? ''))}, ${t('Progress')}: ${percent}%`}
       accessibilityValue={{ text: [vesselNames, `${vp.completedMissions}/${vp.totalMissions} ${t('done')}${vp.failedMissions > 0 ? `, ${vp.failedMissions} ${t('failed')}` : ''}`].filter(Boolean).join(', ') }}
       onPress={onPress}
       onLongPress={onLongPress}

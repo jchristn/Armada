@@ -2,6 +2,7 @@
  * How Armada entities look in VS Code: codicons and theme colors per status, short descriptions. Pure, for tests.
  */
 
+import { STATUS_WORDS } from '@dashboard/lib/statusDescriptions';
 import { t } from '../../i18n';
 
 /** A codicon and an optional theme color id. */
@@ -84,10 +85,15 @@ export function inboxLook(severity: string): StatusLook {
   }
 }
 
-/** "In Progress" for "InProgress", "Pull Request Open" for "PullRequestOpen", in the display language. */
+/** The name of a mission status as on every client ("Working" for "InProgress"), else the value in words ("Rolling Back" for "RollingBack"), in the display language. */
 export function humanize(value: string | null | undefined): string {
   if (!value) return '';
-  return t(value.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' '));
+  return STATUS_WORDS[value] ? t(STATUS_WORDS[value]) : spaced(value);
+}
+
+/** A value that is no status in words (a phase named "Review" stays "Review"), in the display language. */
+export function spaced(value: string | null | undefined): string {
+  return value ? t(value.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ')) : '';
 }
 
 /** Short elapsed time ("12s", "4m", "3h 5m", "2d") between two ISO timestamps (end defaults to now). */

@@ -53,6 +53,16 @@ if errorlevel 1 exit /b 1
 
 echo.
 echo [2/4] Stopping the stack (volumes are preserved)...
+rem Never pass --timeout to "down": each container has its own stop time (stop_grace_period in the compose file), stored
+rem when it was created. An Admiral container from before that setting has none and would be killed after Docker's 10
+rem seconds, so it is stopped here first, with the same 120 seconds.
+for %%S in (armada-server armada-demo) do (
+  for /f "usebackq delims=" %%C in (`docker compose -f "%COMPOSE_FILE%" ps -q %%S 2^>nul`) do (
+    for /f "usebackq delims=" %%T in (`docker inspect -f "{{if not .Config.StopTimeout}}unset{{end}}" %%C`) do (
+      if "%%T"=="unset" docker stop -t 120 %%C
+    )
+  )
+)
 docker compose -f "%COMPOSE_FILE%" down
 if errorlevel 1 exit /b 1
 

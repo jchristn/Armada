@@ -47,14 +47,10 @@ namespace Test.Shared.Infrastructure
         /// <inheritdoc />
         public void Dispose()
         {
-            try
-            {
-                _Listener.Stop();
-                _Listener.Close();
-            }
-            catch (ObjectDisposedException)
-            {
-            }
+            try { _Listener.Stop(); } catch (ObjectDisposedException) { }
+            // After Stop, the managed listener's Close binds the port again to remove its prefix, and throws AddressAlreadyInUse
+            // when another process took the port meanwhile (see FakeChatEndpoint).
+            try { _Listener.Close(); } catch (HttpListenerException) { } catch (ObjectDisposedException) { }
         }
 
         private async Task LoopAsync()

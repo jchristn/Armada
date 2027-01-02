@@ -8,6 +8,7 @@ namespace Armada.Helm.Commands
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Localization;
     using Armada.Core.Settings;
     using Armada.Helm.Rendering;
 
@@ -206,7 +207,7 @@ namespace Armada.Helm.Commands
                 foreach (KeyValuePair<string, int> kvp in status.MissionsByStatus)
                 {
                     string color = TableRenderer.MissionStatusColor(kvp.Key);
-                    missionParts.Add($"[{color}]{kvp.Value} {kvp.Key}[/]");
+                    missionParts.Add($"[{color}]{kvp.Value} {StatusWords.Name(kvp.Key)}[/]");
                 }
                 summaryRow += $"    [bold]Missions:[/] " + String.Join(" ", missionParts);
             }
@@ -255,9 +256,7 @@ namespace Armada.Helm.Commands
 
                 foreach (Mission mission in displayMissions)
                 {
-                    string statusStr = mission.Status.ToString();
-                    string statusColor = TableRenderer.MissionStatusColor(statusStr);
-                    string statusMarkup = $"[{statusColor}]{statusStr}[/]";
+                    string statusMarkup = TableRenderer.MissionStatusMarkup(mission.Status.ToString());
 
                     string title = Markup.Escape(Truncate(mission.Title, 60));
 

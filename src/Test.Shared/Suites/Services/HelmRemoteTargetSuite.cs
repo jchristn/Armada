@@ -288,7 +288,7 @@ namespace Test.Shared.Suites.Services
                         }
                         else
                         {
-                            AssertContains("Status: Assigned", run.Output);
+                            AssertContains("Status: Starting", run.Output);
                             AssertContains("cpt_server_1", run.Output);
                         }
                     }

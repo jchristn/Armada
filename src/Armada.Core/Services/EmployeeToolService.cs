@@ -22,7 +22,7 @@ namespace Armada.Core.Services
         #region Public-Members
 
         /// <summary>
-        /// Most employees offered to one caller as tools ([Tool list budgets] in AGENTS_PLAN.md).
+        /// Most employees offered to one caller as tools ([Tool list budgets] in archive/AGENTS_PLAN.md).
         /// </summary>
         public const int MaxPerCaller = 20;
 
