@@ -339,6 +339,81 @@ namespace Test.Shared.Suites.Services
                 }));
             }
 
+            cases.Add(CaseAsync("exit_of_one_mission_does_not_hide_another", "While the exit of one mission is handled, the silent other mission of the same captain is still stopped and recovered once", TestTags.Reliability, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                DatabaseDriver db = testDb.Driver;
+                StallTestFixture fixture = await QuietToolWaitAsync(db, ExitSettings()).ConfigureAwait(false);
+                Captain owner = (await db.Captains.ReadAsync(fixture.Captain.Id).ConfigureAwait(false))!;
+                owner.MaxConcurrency = 2;
+                await db.Captains.UpdateAsync(owner, updateConcurrency: true).ConfigureAwait(false);
+                const int silentProcess = 777001;
+                Mission silent = await db.Missions.CreateAsync(new Mission("Silent beside an exit") { VesselId = fixture.Mission.VesselId }).ConfigureAwait(false);
+                AssertTrue(await db.Captains.TryClaimAsync(owner.Id, silent.Id, fixture.Mission.DockId).ConfigureAwait(false), "the captain takes a second mission");
+                silent = (await db.Missions.ReadAsync(silent.Id).ConfigureAwait(false))!;
+                silent.Status = MissionStatusEnum.InProgress;
+                silent.CaptainId = owner.Id;
+                silent.DockId = fixture.Mission.DockId;
+                silent.ProcessId = silentProcess;
+                silent.StartedUtc = DateTime.UtcNow.AddMinutes(-30);
+                silent.LastHeartbeatUtc = DateTime.UtcNow.AddMinutes(-20);
+                await db.Missions.UpdateAsync(silent).ConfigureAwait(false);
+                fixture.Processes.ToolWaitStartedUtc = processId => processId == silentProcess ? null : DateTime.UtcNow.AddMinutes(-20);
+                List<string> launched = new List<string>();
+                List<int?> stopped = new List<int?>();
+                fixture.Captains.OnStopAgent = (Captain c) => { lock (stopped) stopped.Add(c.ProcessId); return Task.CompletedTask; };
+                fixture.Captains.OnLaunchAgent = (Captain c, Mission m, Dock d) => { lock (launched) { launched.Add(m.Id); return Task.FromResult(4242 + launched.Count); } };
+                string duringExit = "";
+                await HandleExitWithAsync(fixture, default, async () =>
+                {
+                    await fixture.Admiral.HealthCheckAsync().ConfigureAwait(false);
+                    lock (launched) duringExit = String.Join(",", launched);
+                }).ConfigureAwait(false);
+
+                AssertEqual(silent.Id, duringExit, "only the silent mission is recovered while the other one's exit is handled");
+                AssertEqual(silentProcess.ToString(), String.Join(",", stopped), "only the silent agent is stopped");
+                AssertEqual(silent.Id + "," + fixture.Mission.Id, String.Join(",", launched), "the exit handler then relaunches its own mission once");
+                AssertEqual(1, await CountEventsAsync(db, silent.Id, "captain.stalled").ConfigureAwait(false));
+                AssertEqual(0, await CountEventsAsync(db, fixture.Mission.Id, "captain.stalled").ConfigureAwait(false));
+            }));
+
+            cases.Add(CaseAsync("second_exit_callback_keeps_the_hold", "A second callback for the same exit that returns early does not end the hold of the one still at work", TestTags.Negative, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                DatabaseDriver db = testDb.Driver;
+                StallTestFixture fixture = await QuietToolWaitAsync(db, ExitSettings()).ConfigureAwait(false);
+                int beside = -1;
+                await HandleExitWithAsync(fixture, default, async () =>
+                {
+                    await fixture.Admiral.HandleProcessExitAsync(Environment.ProcessId, -1, fixture.Captain.Id, fixture.Mission.Id).ConfigureAwait(false);
+                    await fixture.Admiral.HealthCheckAsync().ConfigureAwait(false);
+                    beside = fixture.Launched.Count;
+                }).ConfigureAwait(false);
+
+                AssertEqual(0, beside, "neither the second callback nor the health check launches");
+                AssertEqual(1, fixture.Launched.Count, "the first callback relaunches once");
+                AssertEqual(0, await CountEventsAsync(db, fixture.Mission.Id, "captain.stalled").ConfigureAwait(false));
+            }));
+
+            cases.Add(CaseAsync("cancelled_exit_handling_ends_the_hold", "A mission whose exit handling was cancelled after the claim is not held for good: the next health check recovers it once", TestTags.Negative, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                DatabaseDriver db = testDb.Driver;
+                StallTestFixture fixture = await QuietToolWaitAsync(db, ExitSettings()).ConfigureAwait(false);
+                using CancellationTokenSource stopping = new CancellationTokenSource();
+                bool cancelled = false;
+                try { await HandleExitWithAsync(fixture, stopping.Token, () => { stopping.Cancel(); return Task.CompletedTask; }).ConfigureAwait(false); }
+                catch (OperationCanceledException) { cancelled = true; }
+                AssertTrue(cancelled, "the handling was cancelled");
+                AssertEqual(0, fixture.Launched.Count, "before it launched anything");
+                AssertNull((await db.Missions.ReadAsync(fixture.Mission.Id).ConfigureAwait(false))!.ProcessId, "and after it claimed the exit");
+
+                await fixture.Admiral.HealthCheckAsync().ConfigureAwait(false);
+                await fixture.Admiral.HealthCheckAsync().ConfigureAwait(false);
+                AssertEqual(1, fixture.Launched.Count, "the mission is recovered once");
+                AssertEqual<int?>(4242, (await db.Missions.ReadAsync(fixture.Mission.Id).ConfigureAwait(false))!.ProcessId);
+            }));
+
             cases.Add(CaseAsync("exit_that_beats_the_stop_is_handled_once", "An agent that ends by itself while its stall is acted on is relaunched by its exit handler only", TestTags.Reliability, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
@@ -824,6 +899,30 @@ namespace Test.Shared.Suites.Services
             fixture.Processes.Tracked = _ => true;
             fixture.Processes.ToolWaitStartedUtc = _ => DateTime.UtcNow.AddMinutes(-20);
             return fixture;
+        }
+
+        private static ArmadaSettings ExitSettings()
+        {
+            ArmadaSettings settings = CreateSettings();
+            settings.MaxRecoveryAttempts = 3;
+            return settings;
+        }
+
+        // Handle a crash of the fixture's agent, and run an action once the exit is claimed and the resume has not begun.
+        private static async Task HandleExitWithAsync(StallTestFixture fixture, CancellationToken token, Func<Task> whileClaimed)
+        {
+            int calls = 0;
+            Task during = Task.CompletedTask;
+            fixture.Admiral.Missions.OnTakeMissionTelemetry = missionId =>
+            {
+                if (missionId != fixture.Mission.Id || Interlocked.Increment(ref calls) > 1) return null;
+                during = Task.Run(whileClaimed);
+                AssertTrue(during.Wait(TimeSpan.FromSeconds(30)), "the action ends while the exit is handled");
+                return null;
+            };
+            try { await fixture.Admiral.HandleProcessExitAsync(Environment.ProcessId, -1, fixture.Captain.Id, fixture.Mission.Id, token).ConfigureAwait(false); }
+            finally { await during.ConfigureAwait(false); }
+            AssertEqual(1, calls, "the action ran while the exit was handled");
         }
 
         // Give the fixture's mission back to the queue as a requeue does: its heartbeat and its recovery attempts stay stored.
