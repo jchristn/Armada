@@ -225,6 +225,9 @@ From 2.0.0 Harbor tells the person signed in to it what waits for them. Choose *
 - each new item of the Decision tier arrives as a notification of the operating system, and a click opens the dashboard at the
   item. Several at once arrive as one that opens Needs You.
 
+A question from an employee opens its conversation at the card of that question, from the tray and from the notification. You
+answer it there; Harbor itself has no question card.
+
 Your [delivery preferences](NOTIFICATIONS.md#delivery-preferences) decide: a tier or kind that is not `PushNow` is only counted,
 and an item held by quiet hours is told when they end if it still waits. To silence one computer, turn Armada Harbor's
 notifications off in its system settings. macOS asks once whether Harbor may notify; a Harbor that does not run from its app

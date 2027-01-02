@@ -17092,6 +17092,7 @@
     "Choose one or more": "請揀一項或者多項",
     "Other: answer in your own words, or add to your choice": "其他：用你自己嘅說話回答，或者補充你嘅選擇",
     "{{done}} of {{total}} questions answered": "已回答 {{done}} 條問題，共 {{total}} 條",
+    "Question {{number}} of {{total}}": "第 {{number}} 條問題，共 {{total}} 條",
     "Close these questions without an answer. The executive goes on when you write to it.": "唔回答就關閉呢啲問題。你寫訊息俾高階主管之後，佢會繼續。",
     "The questions could not be dismissed. Try again.": "冇辦法略過呢啲問題。請再試一次。",
     "Nothing was sent, because the questions were already closed.": "冇傳送任何內容，因為呢啲問題已經關閉。",
