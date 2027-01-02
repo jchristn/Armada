@@ -4,7 +4,7 @@ namespace Armada.Server.A2A
     using Voltaic.A2A;
 
     /// <summary>
-    /// The state table of A2A (AGENTS_PLAN.md, A2A) as code: a task record's state and the protocol's are the same eight,
+    /// The state table of A2A (archive/AGENTS_PLAN.md, A2A) as code: a task record's state and the protocol's are the same eight,
     /// one for one. The suite Services.A2AStateMapping holds every row.
     /// </summary>
     public static class A2AStateMapping

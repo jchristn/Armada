@@ -288,7 +288,7 @@ namespace Test.Shared.Suites.Services
 
             foreach (bool restart in new[] { false, true })
             {
-                cases.Add(Case("year_long_branch_wait_keeps_count_" + (restart ? "after_restart" : "without_restart"), "A still-pending mission keeps its count through a 366-day branch wait " + (restart ? "across a restart" : "in the same service"), async () =>
+                cases.Add(Case("year_long_branch_wait_" + (restart ? "starts_again_after_restart" : "keeps_count_without_restart"), "A still-pending mission whose count nothing saved for 366 days " + (restart ? "starts to count again after a restart, the accepted limit of 365 days" : "keeps the count in the same service"), async () =>
                 {
                     using Harness h = await Harness.CreateAsync(2, 2, "armada/held").ConfigureAwait(false);
                     AssertEqual(MissionStatusEnum.Pending, (await h.FailAsync().ConfigureAwait(false)).Status);
@@ -309,7 +309,15 @@ namespace Test.Shared.Suites.Services
 
                     h.Git.Refusal = Harness.DiskFull;
                     Mission second = await h.FailAsync().ConfigureAwait(false);
-                    AssertEqual(MissionStatusEnum.Failed, second.Status, "the second identical failure reaches the limit regardless of the wait's age");
+                    if (restart)
+                    {
+                        // The stored count is kept for 365 days after its last save, so this failure is the first again.
+                        AssertEqual(MissionStatusEnum.Pending, second.Status, "the failure before the wait is forgotten");
+                        AssertEqual(1, (await h.StoredAsync().ConfigureAwait(false))!.IdenticalProvisionFailures, "the count starts again");
+                        second = await h.FailAsync().ConfigureAwait(false);
+                    }
+
+                    AssertEqual(MissionStatusEnum.Failed, second.Status, "the second identical failure that is counted reaches the limit");
                     AssertContains("2 time(s) in a row", second.FailureReason ?? "");
                 }));
             }

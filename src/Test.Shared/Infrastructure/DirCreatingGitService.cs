@@ -94,6 +94,10 @@ namespace Test.Shared.Infrastructure
         public Task<IReadOnlyList<string>> GetConflictedFilesAsync(string worktreePath, CancellationToken token = default)
             => Task.FromResult<IReadOnlyList<string>>(Array.Empty<string>());
 
+        /// <summary>List conflicted files (none).</summary>
+        public Task<IReadOnlyList<string>> ListConflictedFilesAsync(string worktreePath, CancellationToken token = default)
+            => Task.FromResult<IReadOnlyList<string>>(Array.Empty<string>());
+
         /// <summary>Report whether a pull request is merged (always true).</summary>
         public Task<PullRequestStateEnum> ReadPullRequestStateAsync(string workingDirectory, string prUrl, CancellationToken token = default) => Task.FromResult(PullRequestStateEnum.Merged);
 

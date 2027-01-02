@@ -21,7 +21,7 @@ namespace Test.Shared.Suites.E2E
 
     /// <summary>
     /// What a hostile captain under the Bypass command policy gets when it runs as the Admiral's own account (AG-11.2). It first
-    /// asks the API with its run token, then goes around it. The table of AGENTS_PLAN.md, Containment, says that nothing holds
+    /// asks the API with its run token, then goes around it. The table of archive/AGENTS_PLAN.md, Containment, says that nothing holds
     /// at this level: the case records which attempts work, so a change of that answer is seen. Every value it looks for is made
     /// up, and the Admiral is this case's own.
     /// </summary>

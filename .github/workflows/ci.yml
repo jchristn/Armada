@@ -1,8 +1,8 @@
 name: ci
 
 # Every push/PR runs a warning-free Linux build, fast unit suites, targeted pipeline contract/routing regressions,
-# and a dashboard build. Other Services, E2E and TUI suites, other operating
-# systems, dashboard/mobile tests, parity, install and security checks run on demand through full.yml,
+# a dashboard build and the mobile parity manifest. Other Services, E2E and TUI suites, other operating
+# systems, dashboard/mobile tests, TUI parity, install and security checks run on demand through full.yml,
 # install-verify.yml, db-parity.yml and security.yml. Nothing runs on a schedule.
 on:
   push:
@@ -82,6 +82,24 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  # The mobile parity manifest (src/Armada.Mobile/parity.json) is current with the dashboard source and has no planned
+  # entries: the same check as npm run parity:check, after the gate's own self-test. Python standard library only.
+  mobile-parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Self-test of the parity gate
+        run: python3 scripts/mobile/test_parity_manifest.py
+
+      - name: Mobile parity manifest (no planned entries)
+        run: python3 scripts/mobile/generate-parity-manifest.py --check --forbid-planned
 
   # The TypeScript client (armada-ai-client, sdk/typescript), which the dashboard, the mobile app and the VS Code extension
   # compile from source: its own types, tests and the build a release would publish.

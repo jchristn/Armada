@@ -404,7 +404,7 @@ namespace Armada.Core.Services
                 try
                 {
                     // Not cancellable: the failure is being recorded even when the retry was cancelled.
-                    IReadOnlyList<string> conflicts = await git.GetConflictedFilesAsync(candidate, CancellationToken.None).ConfigureAwait(false);
+                    IReadOnlyList<string> conflicts = await git.ListConflictedFilesAsync(candidate, CancellationToken.None).ConfigureAwait(false);
                     if (conflicts.Count > 0) return conflicts;
                 }
                 catch (Exception ex)

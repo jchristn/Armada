@@ -480,14 +480,22 @@ namespace Armada.Core.Services
 
             try
             {
-                string output = await Processes.RunGitAsync(worktreePath, token, "diff", "--name-only", "-z", "--diff-filter=U").ConfigureAwait(false);
-                return GitMachineOutputParser.ParsePathListZ(output);
+                return await ListConflictedFilesAsync(worktreePath, token).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
                 _Logging.Debug(_Header + "could not list conflicted files in " + worktreePath + ": " + ex.Message);
                 return new List<string>();
             }
+        }
+
+        /// <inheritdoc />
+        public async Task<IReadOnlyList<string>> ListConflictedFilesAsync(string worktreePath, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(worktreePath)) throw new ArgumentNullException(nameof(worktreePath));
+
+            string output = await Processes.RunGitAsync(worktreePath, token, "diff", "--name-only", "-z", "--diff-filter=U").ConfigureAwait(false);
+            return GitMachineOutputParser.ParsePathListZ(output);
         }
 
         /// <inheritdoc />

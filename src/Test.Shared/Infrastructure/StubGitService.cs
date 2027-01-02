@@ -186,10 +186,13 @@ namespace Test.Shared.Infrastructure
         public Task<IReadOnlyList<string>> GetChangedFilesSinceAsync(string worktreePath, string startCommit, CancellationToken token = default)
             => Task.FromResult(ChangedFilesSinceResult);
 
-        /// <summary>Conflicted files returned by <see cref="GetConflictedFilesAsync"/>.</summary>
+        /// <summary>Conflicted files returned by <see cref="GetConflictedFilesAsync"/> and <see cref="ListConflictedFilesAsync"/>.</summary>
         public IReadOnlyList<string> ConflictedFilesResult { get; set; } = new List<string>();
 
         public Task<IReadOnlyList<string>> GetConflictedFilesAsync(string worktreePath, CancellationToken token = default)
+            => Task.FromResult(ConflictedFilesResult);
+
+        public Task<IReadOnlyList<string>> ListConflictedFilesAsync(string worktreePath, CancellationToken token = default)
             => Task.FromResult(ConflictedFilesResult);
 
         public Task<PullRequestStateEnum> ReadPullRequestStateAsync(string workingDirectory, string prUrl, CancellationToken token = default) => Task.FromResult(PullRequestState);
