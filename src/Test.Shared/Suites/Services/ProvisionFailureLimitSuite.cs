@@ -3,6 +3,7 @@ namespace Test.Shared.Suites.Services
     using System;
     using System.Collections.Generic;
     using System.IO;
+    using System.Text.Json;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core;
@@ -258,8 +259,90 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(MissionStatusEnum.Failed, (await h.FailAsync().ConfigureAwait(false)).Status, "the second failure reaches the limit of 2");
             }));
 
+            cases.Add(Case("setting_is_read_from_json", "MaxIdenticalProvisionFailures in a settings file: omitted keeps 8, explicit values win, values out of range are clamped, and null or text is refused", () =>
+            {
+                AssertEqual(8, JsonSerializer.Deserialize<ArmadaSettings>("{}")!.MaxIdenticalProvisionFailures, "omitted");
+                AssertEqual(0, ReadLimit("0"), "an explicit 0 is not taken for the default");
+                AssertEqual(3, ReadLimit("3"), "explicit");
+                AssertEqual(0, ReadLimit("-1"), "below the range");
+                AssertEqual(100, ReadLimit("101"), "above the range");
+                foreach (string refused in new[] { "null", "\"\"", "\"  \"" }) AssertThrows<JsonException>(() => ReadLimit(refused), refused);
+                return Task.CompletedTask;
+            }));
+
+            cases.Add(Case("default_limit_is_reached_across_restarts", "With the default limit, eight failures with a restart after each and another holder path in each message fail the mission at the eighth, not before", async () =>
+            {
+                using Harness h = await Harness.CreateAsync(new ArmadaSettings().MaxIdenticalProvisionFailures, 8).ConfigureAwait(false);
+                string[] holders = new[] { "/data/docks/app/msn_aaaaaaaa_bbbbbbbb_dck_cccccccc_dddddddd", "/srv/b", "C:\\docks\\app\\c", "C:/docks/app/d", "/data/docks/app/e.1", "/data/docks/app/f-2", "/g/h/i/j/k", "/data/docks/app/l_m" };
+                for (int i = 1; i <= 8; i++)
+                {
+                    string holder = holders[i - 1];
+                    h.Git.Refusal = () => Harness.Held(holder);
+                    AssertEqual(i < 8 ? MissionStatusEnum.Pending : MissionStatusEnum.Failed, (await h.FailAsync().ConfigureAwait(false)).Status, "after failure " + i);
+                    if (i < 8) AssertEqual(i, (await h.StoredAsync().ConfigureAwait(false))!.IdenticalProvisionFailures, "stored after failure " + i);
+                    await h.RestartAsync().ConfigureAwait(false);
+                }
+
+                AssertContains("8 time(s) in a row", (await h.ReadAsync().ConfigureAwait(false)).FailureReason ?? "");
+            }));
+
+            cases.Add(Case("started_mission_leaves_no_count", "A mission that starts after a failure leaves no stored count, and a failure of another mission is not added to it", async () =>
+            {
+                using Harness h = await Harness.CreateAsync(2, 3).ConfigureAwait(false);
+                await h.FailAsync().ConfigureAwait(false);
+                AssertEqual(1, (await h.StoredAsync().ConfigureAwait(false))!.IdenticalProvisionFailures, "counted before the start");
+                Mission other = await h.Db.Missions.CreateAsync(new Mission("other mission") { VesselId = h.Vessel.Id }).ConfigureAwait(false);
+                AssertFalse(await h.Service.TryAssignAsync(other, h.Vessel).ConfigureAwait(false), "the other mission fails once");
+                AssertEqual(MissionStatusEnum.Pending, (await h.Db.Missions.ReadAsync(other.Id).ConfigureAwait(false))!.Status, "each mission has its own count");
+
+                h.Git.Refusal = null;
+                AssertTrue(await h.Service.TryAssignAsync(await h.ReadAsync().ConfigureAwait(false), h.Vessel).ConfigureAwait(false), "the mission starts");
+                AssertEqual(1, h.Launches);
+                AssertNull(await h.StoredAsync().ConfigureAwait(false), "nothing is left in the store");
+            }));
+
+            cases.Add(Case("unreadable_row_starts_again", "A stored launch failure that cannot be read does not stop the start of the Admiral, and the count starts at 1", async () =>
+            {
+                using Harness h = await Harness.CreateAsync(2, 3).ConfigureAwait(false);
+                await h.FailAsync().ConfigureAwait(false);
+                RecoveryStateEntry row = (await h.Db.RecoveryState.EnumerateAsync(RecoveryStateKinds.LaunchFailure).ConfigureAwait(false))[0];
+                row.PayloadJson = "{\"identicalProvisionFailures\":\"many\"}";
+                await h.Db.RecoveryState.UpsertAsync(row).ConfigureAwait(false);
+                await h.RestartAsync().ConfigureAwait(false);
+                AssertEqual(MissionStatusEnum.Pending, (await h.FailAsync().ConfigureAwait(false)).Status, "the first failure since");
+                AssertEqual(1, (await h.StoredAsync().ConfigureAwait(false))!.IdenticalProvisionFailures, "the bad row is replaced");
+            }));
+
+            cases.Add(Case("harbor_link_replaced_during_the_request", "A Harbor that links again while it makes the dock gave no answer: with a limit of 1 the mission is not failed", async () =>
+            {
+                using Harness h = await Harness.CreateAsync(1, 2).ConfigureAwait(false);
+                using ManualResetEventSlim asked = new ManualResetEventSlim(false);
+                using ManualResetEventSlim answer = new ManualResetEventSlim(false);
+                using InProcessHarbor first = await h.ConnectHarborAsync(() =>
+                {
+                    asked.Set();
+                    answer.Wait(TimeSpan.FromSeconds(30));
+                }).ConfigureAwait(false);
+                try
+                {
+                    Task<Mission> attempt = Task.Run(() => h.FailAsync());
+                    AssertTrue(await Task.Run(() => asked.Wait(TimeSpan.FromSeconds(30))).ConfigureAwait(false), "the Harbor was asked for the dock");
+                    using InProcessHarbor second = await h.ConnectHarborAsync().ConfigureAwait(false);
+                    Mission mission = await attempt.WaitAsync(TimeSpan.FromSeconds(30)).ConfigureAwait(false);
+                    AssertEqual(MissionStatusEnum.Pending, mission.Status, "a replaced link is a wait");
+                    AssertEqual(0, (await h.StoredAsync().ConfigureAwait(false))!.IdenticalProvisionFailures, "and is not counted");
+                    AssertEqual(MissionStatusEnum.Failed, (await h.FailAsync().ConfigureAwait(false)).Status, "the new link answers, so its failure counts");
+                }
+                finally
+                {
+                    answer.Set();
+                }
+            }));
+
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Dock Provisioning Failure Limit", cases: cases);
         }
+
+        private static int ReadLimit(string json) => JsonSerializer.Deserialize<ArmadaSettings>("{\"MaxIdenticalProvisionFailures\":" + json + "}")!.MaxIdenticalProvisionFailures;
 
         private static TestCaseDescriptor Case(string caseId, string displayName, Func<Task> body)
         {
@@ -317,6 +400,13 @@ namespace Test.Shared.Suites.Services
             }
 
             internal async Task<Mission> ReadAsync() => (await Db.Missions.ReadAsync(Mission.Id).ConfigureAwait(false))!;
+
+            // What is stored for the mission, read past the service. Null when there is no row.
+            internal async Task<MissionLaunchFailure?> StoredAsync()
+            {
+                Dictionary<string, MissionLaunchFailure> rows = await new RecoveryStateStore(Db, _Log).LoadAsync<MissionLaunchFailure>(RecoveryStateKinds.LaunchFailure).ConfigureAwait(false);
+                return rows.TryGetValue(Mission.Id, out MissionLaunchFailure? row) ? row : null;
+            }
 
             // One attempt that does not start the mission. An idle captain that has not failed it may try at once, so each attempt needs one.
             internal async Task<Mission> FailAsync()
