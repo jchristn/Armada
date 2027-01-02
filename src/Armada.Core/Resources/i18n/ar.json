@@ -16857,6 +16857,7 @@
     "Deployments, Environments, Releases, Registries, Incidents, Checks, and Runbooks": "عمليات النشر والبيئات والإصدارات والسجلات والحوادث والفحوصات وأدلة التشغيل",
     "A secret is never shown in the editor. Open this page in the browser to see it.": "لا يُعرض السر أبدا في المحرر. افتح هذه الصفحة في المتصفح لرؤيته.",
     "Consult": "استشارة",
+    "Waiting for its branch to be free": "في انتظار تحرر الفرع",
     "Waiting for the plan to be changed": "في انتظار تغيير الخطة",
     "No work waits for this.": "لا عمل ينتظر هذا.",
     "The mission waits until this is answered.": "تنتظر المهمة حتى تتم الإجابة عن هذا.",

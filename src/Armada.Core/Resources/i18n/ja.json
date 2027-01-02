@@ -16795,6 +16795,7 @@
     "Deployments, Environments, Releases, Registries, Incidents, Checks, and Runbooks": "デプロイ、環境、リリース、レジストリ、インシデント、チェック、ランブック",
     "A secret is never shown in the editor. Open this page in the browser to see it.": "シークレットはエディターには表示されません。このページをブラウザーで開いて確認してください。",
     "Consult": "相談",
+    "Waiting for its branch to be free": "ブランチが空くのを待っています",
     "Waiting for the plan to be changed": "計画の変更を待っています",
     "No work waits for this.": "これを待っている作業はありません。",
     "The mission waits until this is answered.": "回答されるまでミッションは待機します。",

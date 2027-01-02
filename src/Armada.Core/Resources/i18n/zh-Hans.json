@@ -16830,6 +16830,7 @@
     "Deployments, Environments, Releases, Registries, Incidents, Checks, and Runbooks": "部署、环境、发布、注册表、事件、检查和运行手册",
     "A secret is never shown in the editor. Open this page in the browser to see it.": "编辑器中从不显示机密。请在浏览器中打开此页面查看。",
     "Consult": "咨询",
+    "Waiting for its branch to be free": "正在等待其分支空出",
     "Waiting for the plan to be changed": "正在等待计划被修改",
     "No work waits for this.": "没有工作在等待此项。",
     "The mission waits until this is answered.": "任务会一直等到此项得到答复。",

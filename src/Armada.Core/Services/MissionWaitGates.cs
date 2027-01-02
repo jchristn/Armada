@@ -22,6 +22,7 @@ namespace Armada.Core.Services
                 case MissionAssignmentBlockerReasonEnum.BroadScopeWaitingForVessel:
                     return MissionWaitGateEnum.BroadScope;
                 case MissionAssignmentBlockerReasonEnum.BranchInUse:
+                case MissionAssignmentBlockerReasonEnum.BranchHeld:
                     return MissionWaitGateEnum.BranchLock;
                 case MissionAssignmentBlockerReasonEnum.VesselVoyageLimit:
                     return MissionWaitGateEnum.VesselVoyageSlot;

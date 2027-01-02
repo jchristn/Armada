@@ -390,7 +390,7 @@ namespace Armada.Core.Services
                 return false;
             }
 
-            MissionAssignmentBlocker? admission = await _Context.MissionAdmissionPipeline.EvaluateSafetyAdmissionAsync(mission, vessel, token).ConfigureAwait(false);
+            MissionAssignmentBlocker? admission = await _Context.MissionAdmissionPipeline.EvaluateSafetyAdmissionAsync(mission, vessel, token, dispatching: true).ConfigureAwait(false);
             if (admission != null)
             {
                 _Logging.Debug(_Header + "mission " + mission.Id + " waits: " + admission.Summary);
@@ -549,8 +549,8 @@ namespace Armada.Core.Services
                 if (hierarchy.ParentTerminal != null) await _Context.MissionHierarchyService.ApplyHierarchyBranchAsync(mission, hierarchy.ParentTerminal, token).ConfigureAwait(false);
             }
 
-            // A child continuing its parent's branch needs it free of the parent's retained worktree (checked on every
-            // attempt: the branch was already set on a retry).
+            // A mission that continues finished work needs the branch free of the worktree that work still keeps (checked on
+            // every attempt: the branch was already set on a retry).
             if (usesDock) await _Context.MissionHierarchyService.ReleaseContinuedBranchAsync(mission, token).ConfigureAwait(false);
 
             // Missions with an existing branch continue work on that branch. This covers
@@ -560,6 +560,18 @@ namespace Armada.Core.Services
             string? branchName = !usesDock ? null : preserveExistingBranch
                 ? mission.BranchName!
                 : BuildMissionBranchName(captain, mission);
+
+            // The host is known now, so this is the same gate for exactly that host: a release above that is not confirmed yet,
+            // or a dock of another vessel on the same repository.
+            BranchHolder? held = preserveExistingBranch
+                ? await _Context.BranchHolds.FindOnHostAsync(mission, vessel, branchName!, placement.HarborId, token).ConfigureAwait(false) : null;
+            if (held != null)
+            {
+                MissionAssignmentBlocker wait = MissionAdmissionEvaluator.BranchHeld(held);
+                _Logging.Debug(_Header + "mission " + mission.Id + " waits: " + wait.Summary);
+                _Context.MissionWaitCoordinator.NoteWait(mission, wait);
+                return false;
+            }
 
             // Claim the captain before any slow work. The claim is atomic (only an Idle captain is taken), so a
             // concurrent dispatcher can never take it in the gap, and from here on the captain names this mission,
@@ -712,37 +724,54 @@ namespace Armada.Core.Services
             Dock? dock = null;
             try
             {
-                try
+                for (bool repeated = false; dock == null; repeated = true)
                 {
-                    if (!usesDock)
+                    Exception? cause = null;
+                    try
                     {
-                        _Logging.Debug(_Header + "preparing a scratch workspace for mission " + mission.Id + " with captain " + captain.Id);
-                        ScratchWorkspace workspace = await _Context.ScratchWorkspaces.PrepareAsync(mission, placement.HarborId, token).ConfigureAwait(false);
-                        dock = ScratchWorkspaceService.AsDock(workspace, mission, captain.Id);
-                    }
-                    else
-                    {
-                        _Logging.Debug(_Header + "provisioning dock for mission " + mission.Id + " on vessel " + vessel.Id + " with captain " + captain.Id);
-                        if (placement.HarborId != null)
-                            dock = await _Docks.ProvisionOnHarborAsync(vessel, captain, branchName!, mission.Id, placement.HarborId, mission.BaseBranchName, token).ConfigureAwait(false);
+                        if (!usesDock)
+                        {
+                            _Logging.Debug(_Header + "preparing a scratch workspace for mission " + mission.Id + " with captain " + captain.Id);
+                            ScratchWorkspace workspace = await _Context.ScratchWorkspaces.PrepareAsync(mission, placement.HarborId, token).ConfigureAwait(false);
+                            dock = ScratchWorkspaceService.AsDock(workspace, mission, captain.Id);
+                        }
                         else
-                            dock = await _Docks.ProvisionAsync(vessel, captain, branchName!, mission.Id, mission.BaseBranchName, token).ConfigureAwait(false);
+                        {
+                            _Logging.Debug(_Header + "provisioning dock for mission " + mission.Id + " on vessel " + vessel.Id + " with captain " + captain.Id);
+                            if (placement.HarborId != null)
+                                dock = await _Docks.ProvisionOnHarborAsync(vessel, captain, branchName!, mission.Id, placement.HarborId, mission.BaseBranchName, token).ConfigureAwait(false);
+                            else
+                                dock = await _Docks.ProvisionAsync(vessel, captain, branchName!, mission.Id, mission.BaseBranchName, token).ConfigureAwait(false);
+                        }
                     }
-                }
-                catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
-                {
-                    _Logging.Warn(_Header + "dock provisioning threw for mission " + mission.Id + " vessel " + vessel.Id + " captain " + captain.Id + ": "
-                        + (ex is DockProvisioningException ? ex.Message : ex.ToString()));
-                    await HandleProvisionFailureAsync(mission, captain, placement.HarborId, ex, preserveExistingBranch).ConfigureAwait(false);
+                    catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
+                    {
+                        cause = ex;
+                    }
+
+                    if (dock != null) break;
+
+                    // Git refuses a branch that another worktree has. That is a wait, not a failure of the mission.
+                    DockProvisionFailure? failure = _Docks.TakeProvisionFailure(mission.Id);
+                    BranchHolder? holder = preserveExistingBranch
+                        ? await _Context.BranchHolds.FindAfterRefusalAsync(mission, vessel, branchName!, placement.HarborId, cause ?? failure?.Exception, token).ConfigureAwait(false) : null;
+                    if (holder != null)
+                    {
+                        if (holder.Released && !repeated) continue;
+                        await WaitForBranchAsync(mission, captain, holder, launchInBackground).ConfigureAwait(false);
+                        return false;
+                    }
+
+                    if (cause != null)
+                        _Logging.Warn(_Header + "dock provisioning threw for mission " + mission.Id + " vessel " + vessel.Id + " captain " + captain.Id + ": "
+                            + (cause is DockProvisioningException ? cause.Message : cause.ToString()));
+                    else
+                        _Logging.Warn(_Header + "dock provisioning failed for captain " + captain.Id + " vessel " + vessel.Id + " mission " + mission.Id + " -- reverting to Pending");
+                    await HandleProvisionFailureAsync(mission, captain, placement.HarborId, cause, preserveExistingBranch, failure).ConfigureAwait(false);
                     return false;
                 }
 
-                if (dock == null)
-                {
-                    _Logging.Warn(_Header + "dock provisioning failed for captain " + captain.Id + " vessel " + vessel.Id + " mission " + mission.Id + " -- reverting to Pending");
-                    await HandleProvisionFailureAsync(mission, captain, placement.HarborId, null, preserveExistingBranch).ConfigureAwait(false);
-                    return false;
-                }
+                _Context.BranchHolds.Forget(mission.Id);
 
                 // Track the dock on the mission and the captain, each only while they still describe this assignment. The
                 // mission keeps the commit its dock started from (durable evidence for scope checks and the black box).
@@ -1068,12 +1097,26 @@ namespace Armada.Core.Services
                 BlackBoxStepEnum.AssignmentFailed, failure, mayHaveLaunched: true).ConfigureAwait(false);
         }
 
+        // The mission goes back to Pending and waits for its branch. This counts as no failure: it starts as soon as the branch is
+        // free, so it has no backoff either.
+        private async Task WaitForBranchAsync(Mission mission, Captain captain, BranchHolder holder, bool inBackground)
+        {
+            MissionAssignmentBlocker wait = MissionAdmissionEvaluator.BranchHeld(holder);
+            _Logging.Info(_Header + "mission " + mission.Id + " waits: " + wait.Summary);
+            _Context.MissionFailureCapture.ForgetProvisionFailureCapture(mission.Id);
+            await ForgetLaunchFailureAsync(mission.Id).ConfigureAwait(false);
+            await RollbackAssignmentAsync(mission, captain, null, true).ConfigureAwait(false);
+            _Context.MissionWaitCoordinator.NoteWait(mission, wait);
+            // The attempt that started a background launch has recorded its result already.
+            if (inBackground) await _Context.MissionWaitCoordinator.RecordAttemptWaitAsync(mission, false, CancellationToken.None).ConfigureAwait(false);
+        }
+
         // A provisioning failure normally sends the mission back to Pending for the next dispatch cycle. When the same cause
         // repeats MaxIdenticalProvisionFailures times in a row it is not transient, so the mission fails with that cause
         // instead of looping between Assigned and Pending forever with its voyage open.
-        private async Task HandleProvisionFailureAsync(Mission mission, Captain captain, string? harborId, Exception? exception, bool preserveExistingBranch)
+        private async Task HandleProvisionFailureAsync(Mission mission, Captain captain, string? harborId, Exception? exception, bool preserveExistingBranch, DockProvisionFailure? failure)
         {
-            ProvisionFailureRecord record = _Context.MissionFailureCapture.TrackProvisionFailure(mission, harborId, exception);
+            ProvisionFailureRecord record = _Context.MissionFailureCapture.TrackProvisionFailure(mission, harborId, exception, failure);
             int limit = _Settings.MaxIdenticalProvisionFailures;
             if (limit > 0 && record.ConsecutiveIdentical >= limit)
             {

@@ -137,12 +137,23 @@ Every `Pending` mission carries a server-computed **assignment blocker** (`Assig
 | `TenantSuspended` | The mission's tenant is suspended, pending deletion or inactive (2.0.0). |
 | `TenantConcurrencyLimit` | The tenant already runs as many missions as its entitlements allow (2.0.0). |
 | `BranchInUse` | Another active mission is working on the branch this mission continues. |
+| `BranchHeld` | No mission works on the branch any more, but another worktree on the same host still has it, and git checks a branch out in one worktree only. The summary names the dock, its mission, its host and since when; for a worktree Armada did not make, such as a person's checkout, it names the path relative to the docks folder (2.2.0). See [Waiting for a held branch](#waiting-for-a-held-branch). |
 | `SliceParallelLimit` | The first stage of a plan slice waits because the plan already runs its `MaxParallelSlices` slices (1.7.0). |
 | `SliceOverlap` | The first stage of a plan slice waits for an earlier or running slice of the same plan that is not disjoint from it; the summary names the shared path (1.7.0). |
 | `DispatchParallelLimit` | The employee that dispatched the work already runs as many voyages and missions outside a voyage as the parallel limit of its Dispatch authority allows (2.0.0). It starts when one of them finishes, or when a person raises the limit. |
 | `LaunchFailing` | The captain could not be started on the host the mission was placed on; the next attempt is shown as "Automatic retry". |
 | `PlacementWaiting` | A captain is free, but no host can take the mission's dock yet (for example Require Harbor is on and no Harbor is connected). |
 | `RemoteUnavailable` | The stage is a remote employee's, and its agent is not available: unreachable, its card changed and not yet accepted, or its announcement lapsed (2.0.0). See [REMOTE_EMPLOYEES.md](REMOTE_EMPLOYEES.md). |
+
+## Waiting for a held branch
+
+A mission that continues a branch gets no dock while another worktree on the same host and repository has that branch. It
+waits with `BranchHeld` (gate `BranchLock`), holds no captain, and the wait never counts toward `MaxIdenticalProvisionFailures`.
+
+- **A dock that is in use or not released yet.** The mission starts when the release is confirmed, which asks for a dispatch at once. A dock whose folder cannot be deleted stays pending, but it stops holding the branch as soon as git has the branch out of it.
+- **Finished work the mission continues.** A child mission on its parent's branch and the next stage of a pipeline release the dock of the finished work themselves. One rule covers both: the work is Complete, or it is WorkProduced and nothing will land it from that dock (landing mode None, parked work, or a later stage took the branch over), and its checks have ended. A child of work that still has to land waits for the landing.
+- **A dock recorded as released whose worktree stayed.** Armada releases it when nothing runs in it, it has no uncommitted changes and it is still on its branch, then asks for the new dock once more. With uncommitted changes the worktree is kept and the summary says so: commit or remove the changes there.
+- **Any other worktree.** Armada never changes it. Switch it to another branch, or remove it with `git worktree remove`. Armada looks again on every dispatch pass. A worktree in the middle of a rebase is looked at once a minute.
 
 ## Deadlocks and starvation
 

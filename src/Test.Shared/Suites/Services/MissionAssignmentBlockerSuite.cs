@@ -480,6 +480,62 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(CaseAsync("branch_held_by_dock_table", "A dock holds its branch for the missions of its own host and repository while its worktree is not confirmed gone", TestTags.Positive, async () =>
+            {
+                using TestDatabase fixture = await TestDatabaseHelper.CreateDatabaseAsync();
+                Harness h = await BuildHarnessAsync(fixture.Driver);
+                h.Vessel.MaxParallelVoyages = 0;
+                h.Vessel.MaxParallelMissionsPerVoyage = 0;
+                await fixture.Driver.Vessels.UpdateAsync(h.Vessel);
+                await AddCaptainAsync(fixture.Driver, "Idle One", CaptainStateEnum.Idle);
+                Mission earlier = await AddMissionAsync(fixture.Driver, h.Vessel, "earlier", MissionStatusEnum.Review);
+                int row = 0;
+                foreach (DockStateEnum state in new[] { DockStateEnum.Available, DockStateEnum.Leased, DockStateEnum.Reclaiming })
+                    foreach (bool active in new[] { true, false })
+                        foreach (string held in new[] { "armada/one", "armada/other" })
+                        {
+                            string name = "row " + row++ + ": " + state + (active ? ", active, " : ", inactive, ") + held;
+                            Dock dock = await fixture.Driver.Docks.CreateAsync(new Dock(h.Vessel.Id) { BranchName = held, State = state, Active = active, WorktreePath = "/docks/blocker-vessel/" + row });
+                            earlier.DockId = dock.Id;
+                            await fixture.Driver.Missions.UpdateAsync(earlier);
+                            Mission waiting = await AddMissionAsync(fixture.Driver, h.Vessel, "waiting", MissionStatusEnum.Pending);
+                            waiting.BranchName = "armada/one";
+                            await fixture.Driver.Missions.UpdateAsync(waiting);
+                            MissionAssignmentBlocker blocker = (await h.Missions.GetAssignmentBlockerAsync(waiting))!;
+                            bool expected = active && held == "armada/one";
+                            AssertEqual(expected, blocker.Reason.ToString() == "BranchHeld", name + " gave " + blocker.Reason);
+                            if (expected)
+                            {
+                                AssertContains(dock.Id, blocker.Summary ?? "", name);
+                                AssertContains(earlier.Id, blocker.Summary ?? "", name);
+                                AssertEqual(earlier.Id, blocker.BlockingMissionIds.Single(), name);
+                                AssertEqual(MissionWaitGateEnum.BranchLock, MissionWaitGates.FromBlocker(blocker.Reason), name);
+                                AssertEqual(VoyageBlockerReasonEnum.WaitingForCapacity, VoyageBlockerRules.ForAssignment(blocker.Reason), name);
+                                AssertEqual(0, VoyageBlockerRules.ActionsFor(VoyageBlockerReasonEnum.WaitingForCapacity, waiting, blocker.Reason.ToString()).Count, name + ": another captain does not help");
+                                AssertFalse(await h.Missions.TryAssignAsync(waiting, h.Vessel), name);
+                                AssertEqual(blocker.Reason, h.Missions.GetAdmissionResult(waiting.Id)!.Blocker.Reason, name + ": dispatch and diagnosis agree");
+                            }
+
+                            await fixture.Driver.Docks.DeleteAsync(dock.Id);
+                            await fixture.Driver.Missions.DeleteAsync(waiting.Id);
+                        }
+            }));
+
+            cases.Add(CaseAsync("branch_held_on_another_host_does_not_wait", "A dock with the branch on another host than the newest one does not hold the mission back", TestTags.Negative, async () =>
+            {
+                using TestDatabase fixture = await TestDatabaseHelper.CreateDatabaseAsync();
+                Harness h = await BuildHarnessAsync(fixture.Driver);
+                await AddCaptainAsync(fixture.Driver, "Idle One", CaptainStateEnum.Idle);
+                await fixture.Driver.Harbors.CreateAsync(new Harbor { Id = "hbr_far", Name = "far" });
+                Dock far = await fixture.Driver.Docks.CreateAsync(new Dock(h.Vessel.Id) { BranchName = "armada/one", HarborId = "hbr_far", RepositoryPath = "/code/app", WorktreePath = "/docks/app/a", CreatedUtc = DateTime.UtcNow.AddHours(-1) });
+                Mission mission = await AddMissionAsync(fixture.Driver, h.Vessel, "waiting", MissionStatusEnum.Pending);
+                mission.BranchName = "armada/one";
+                await fixture.Driver.Missions.UpdateAsync(mission);
+                AssertEqual("BranchHeld", (await h.Missions.GetAssignmentBlockerAsync(mission))!.Reason.ToString(), "the branch is on that Harbor, and so goes the mission");
+                await fixture.Driver.Docks.CreateAsync(new Dock(h.Vessel.Id) { BranchName = "armada/one", Active = false, WorktreePath = "/docks/app/b" });
+                AssertEqual(MissionAssignmentBlockerReasonEnum.AwaitingDispatch, (await h.Missions.GetAssignmentBlockerAsync(mission))!.Reason, "the newest dock is on this host, where nothing holds the branch");
+                AssertTrue((await fixture.Driver.Docks.ReadAsync(far.Id))!.Active);
+            }));
 
             return new TestSuiteDescriptor(SuiteId, "Mission assignment blocker", cases);
         }

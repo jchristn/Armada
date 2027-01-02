@@ -32,7 +32,7 @@ namespace Armada.Core.Services
 
         /// <summary>Evaluate running branch/broad-scope locks in their canonical order.</summary>
         public static MissionAssignmentBlocker? RunningLocks(Mission candidate, Vessel vessel,
-            IReadOnlyList<Mission> running, IReadOnlyList<Mission> broad, bool candidateIsBroad)
+            IReadOnlyList<Mission> running, IReadOnlyList<Mission> broad, bool candidateIsBroad, BranchHolder? held = null)
         {
             MissionAssignmentBlocker? result = null;
             IEnumerable<Mission> holders = running;
@@ -62,6 +62,48 @@ namespace Armada.Core.Services
                     result.Advice.Add(new AssignmentBlockerAdvice { Text = "Inspect mission " + holder.Id + " (" + holder.Status + ") before starting overlapping work.",
                         Action = AssignmentBlockerActionEnum.OpenMission, TargetType = "mission", TargetId = holder.Id });
             }
+            return result ?? (held == null ? null : BranchHeld(held));
+        }
+
+        /// <summary>
+        /// The wait for a branch that another worktree on the host still has.
+        /// </summary>
+        /// <param name="held">What has the branch.</param>
+        /// <returns>The blocker.</returns>
+        /// <exception cref="ArgumentNullException">A parameter is null.</exception>
+        internal static MissionAssignmentBlocker BranchHeld(BranchHolder held)
+        {
+            if (held == null) throw new ArgumentNullException(nameof(held));
+            MissionAssignmentBlocker result = new MissionAssignmentBlocker { Reason = MissionAssignmentBlockerReasonEnum.BranchHeld };
+            Dock? dock = held.Dock;
+            bool releasing = dock != null && dock.State == DockStateEnum.Reclaiming;
+            string where = held.HarborName == null ? "on the Admiral's host" : "on Harbor " + held.HarborName;
+            DateTime since = releasing ? dock!.ReclaimRequestedUtc ?? held.SinceUtc : held.SinceUtc;
+            int minutes = Math.Max(0, (int)(DateTime.UtcNow - since).TotalMinutes);
+            string age = minutes + (minutes == 1 ? " minute" : " minutes");
+            if (dock != null)
+            {
+                result.Summary = "Branch " + held.BranchName + " is still checked out in dock " + dock.Id
+                    + (held.Mission == null ? "" : " of mission " + held.Mission.Id + " '" + held.Mission.Title + "' (" + held.Mission.Status + ")") + " " + where
+                    + (releasing ? ", which has been releasing it for " + age : ", which has had it for " + age)
+                    + (held.KeptBecause != null ? ". Armada keeps the worktree because " + held.KeptBecause : "")
+                    + (releasing && !String.IsNullOrEmpty(dock.ReclaimLastError) ? ". The last attempt to remove the worktree did not succeed" : "")
+                    + ". This mission starts when the branch is free.";
+                if (held.Mission != null)
+                {
+                    result.SetBlockingMissions(new[] { held.Mission.Id });
+                    result.Advice.Add(new AssignmentBlockerAdvice { Text = "Inspect mission " + held.Mission.Id + " (" + held.Mission.Status + "), whose dock has the branch.",
+                        Action = AssignmentBlockerActionEnum.OpenMission, TargetType = "mission", TargetId = held.Mission.Id });
+                }
+
+                if (held.KeptBecause != null || releasing && !String.IsNullOrEmpty(dock.ReclaimLastError))
+                    result.Advice.Add(new AssignmentBlockerAdvice { Text = "Open dock " + dock.Id + " to see its worktree and why it is not released.", TargetType = "dock", TargetId = dock.Id });
+                return result;
+            }
+
+            result.Summary = "Branch " + held.BranchName + " is checked out in " + (held.RelativePath == null ? "another worktree " : "the worktree " + held.RelativePath
+                + " (relative to the docks folder) ") + where + ". Armada has known this for " + age + " and does not change that worktree. This mission starts when the branch is free.";
+            result.Advice.Add(new AssignmentBlockerAdvice { Text = "Switch it to another branch there, or finish the rebase in it." });
             return result;
         }
 

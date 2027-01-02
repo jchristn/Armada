@@ -16801,6 +16801,7 @@
     "Deployments, Environments, Releases, Registries, Incidents, Checks, and Runbooks": "部署、環境、發佈、登錄庫、事件、檢查和操作手冊",
     "A secret is never shown in the editor. Open this page in the browser to see it.": "編輯器中從不顯示機密。請在瀏覽器中開啟此頁面查看。",
     "Consult": "諮詢",
+    "Waiting for its branch to be free": "正在等待其分支空出",
     "Waiting for the plan to be changed": "正在等待計畫被修改",
     "No work waits for this.": "沒有工作在等待此項。",
     "The mission waits until this is answered.": "任務會一直等到此項得到答覆。",

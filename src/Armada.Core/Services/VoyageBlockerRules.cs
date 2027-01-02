@@ -44,6 +44,8 @@ namespace Armada.Core.Services
                 case MissionAssignmentBlockerReasonEnum.VesselMisconfigured:
                 case MissionAssignmentBlockerReasonEnum.RemoteUnavailable:
                     return VoyageBlockerReasonEnum.PausedForPerson;
+                // Nobody has to act on a dock that is being released; the detail says it when a person's checkout has the branch.
+                case MissionAssignmentBlockerReasonEnum.BranchHeld:
                 default:
                     return VoyageBlockerReasonEnum.WaitingForCapacity;
             }
@@ -109,7 +111,8 @@ namespace Armada.Core.Services
                         && detailCode == nameof(MissionAssignmentBlockerReasonEnum.VesselVoyageLimit)
                         && !String.IsNullOrEmpty(mission.VesselId))
                         actions.Add(Action(VoyageBlockerActionEnum.EditVessel, "PUT", "/api/v1/vessels/" + mission.VesselId, "Let the vessel run more voyages at once (MaxParallelVoyages)"));
-                    if (mission.Status == MissionStatusEnum.Pending)
+                    // Another captain needs the same branch on the same host.
+                    if (mission.Status == MissionStatusEnum.Pending && detailCode != nameof(MissionAssignmentBlockerReasonEnum.BranchHeld))
                         actions.Add(Action(VoyageBlockerActionEnum.ChooseCaptain, "POST", path + "/restart", "Run the stage on a captain you choose (requestedCaptainId)"));
                     break;
                 case VoyageBlockerReasonEnum.PausedForPerson:

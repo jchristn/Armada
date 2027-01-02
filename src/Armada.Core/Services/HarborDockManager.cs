@@ -176,7 +176,7 @@ namespace Armada.Core.Services
             if (location.CheckoutPath != null && HarborDockSettings.IsSameOrUnder(settings.DocksDirectory, location.CheckoutPath))
                 throw new InvalidOperationException("its docks folder " + settings.DocksDirectory + " is inside the checkout " + location.CheckoutPath + "; choose a docks folder outside your code in Harbor > Settings > Repositories");
             string repository = location.RepositoryPath;
-            SemaphoreSlim repoLock = _RepoLocks.GetOrAdd(Path.GetFullPath(repository), _ => new SemaphoreSlim(1, 1));
+            SemaphoreSlim repoLock = RepositoryLock(repository);
             await repoLock.WaitAsync(token).ConfigureAwait(false);
             try
             {
@@ -502,7 +502,7 @@ namespace Armada.Core.Services
                 return new HarborDockResult { Message = "its docks folder " + settings.DocksDirectory + " is inside the checkout " + location.CheckoutPath + "; choose a docks folder outside your code in Harbor > Settings > Repositories" };
 
             string repositoryPath = location.RepositoryPath!;
-            SemaphoreSlim repoLock = _RepoLocks.GetOrAdd(Path.GetFullPath(repositoryPath), _ => new SemaphoreSlim(1, 1));
+            SemaphoreSlim repoLock = RepositoryLock(repositoryPath);
             await repoLock.WaitAsync(token).ConfigureAwait(false);
             try
             {
@@ -534,6 +534,13 @@ namespace Armada.Core.Services
                     WorktreePath = worktreePath,
                     HeadCommit = headCommit
                 };
+            }
+            catch (GitCommandException ex) when (GitWorktreeProvisioner.ParseBranchHolder(ex.StandardError) is string holder)
+            {
+                // Git's own words, which an Admiral of any version reads, with a path that is no secret of this host.
+                string named = MissionBranchHolds.RelativePath(PathCanonicalizer.Canonicalize(settings.DocksDirectory), PathCanonicalizer.Canonicalize(holder));
+                _Logging.Info(_Header + "branch " + request.BranchName + " is held by worktree " + holder);
+                return new HarborDockResult { Message = "branch '" + request.BranchName + "' is already used by worktree at '" + named + "'" };
             }
             finally
             {
@@ -673,6 +680,22 @@ namespace Armada.Core.Services
                 if (common.Success) repositoryPath = ResolveAgainst(worktreePath, common.StandardOutput.Trim());
             }
 
+            // The same lock as a provision: a new dock never meets a branch that is half released.
+            SemaphoreSlim? repoLock = repositoryPath == null ? null : RepositoryLock(repositoryPath);
+            if (repoLock != null) await repoLock.WaitAsync(token).ConfigureAwait(false);
+            try
+            {
+                return await RemoveDockAsync(settings, worktreePath, repositoryPath, token).ConfigureAwait(false);
+            }
+            finally
+            {
+                repoLock?.Release();
+            }
+        }
+
+        private async Task<HarborDockResult> RemoveDockAsync(HarborDockSettings settings, string worktreePath, string? repositoryPath, CancellationToken token)
+        {
+            await DetachAsync(worktreePath, token).ConfigureAwait(false);
             if (repositoryPath != null && Directory.Exists(repositoryPath))
             {
                 HostCommandResult remove = await RunGitAsync(repositoryPath, token, "worktree", "remove", "--force", worktreePath).ConfigureAwait(false);
@@ -698,6 +721,27 @@ namespace Armada.Core.Services
 
             _Logging.Info(_Header + "reclaimed dock " + worktreePath);
             return new HarborDockResult { Success = true, WorktreePath = worktreePath, RepositoryPath = repositoryPath };
+        }
+
+        // Gives the branch back before the folder is removed: a folder that cannot be deleted then holds no branch. The commits
+        // stay on the branch, and no file changes.
+        private async Task DetachAsync(string worktreePath, CancellationToken token)
+        {
+            // Only a linked worktree has a .git file. Without one, git would answer for a repository around the folder.
+            if (!File.Exists(Path.Combine(worktreePath, ".git"))) return;
+            if (!(await RunGitAsync(worktreePath, token, "symbolic-ref", "--quiet", "HEAD").ConfigureAwait(false)).Success) return;
+            HostCommandResult head = await RunGitAsync(worktreePath, token, "rev-parse", "--verify", "HEAD^{commit}").ConfigureAwait(false);
+            if (!head.Success) return;
+            HostCommandResult detach = await RunGitAsync(worktreePath, token, "update-ref", "--no-deref", "HEAD", head.StandardOutput.Trim()).ConfigureAwait(false);
+            if (!detach.Success) _Logging.Debug(_Header + "could not detach " + worktreePath + " from its branch: " + detach.StandardError.Trim());
+        }
+
+        // One lock per repository, whether it is named by its folder or by its .git folder, and through a link or not.
+        private static SemaphoreSlim RepositoryLock(string repository)
+        {
+            string key = Path.TrimEndingDirectorySeparator(PathCanonicalizer.Canonicalize(repository));
+            if (String.Equals(Path.GetFileName(key), ".git", StringComparison.Ordinal)) key = Path.GetDirectoryName(key) ?? key;
+            return _RepoLocks.GetOrAdd(key, _ => new SemaphoreSlim(1, 1));
         }
 
         private async Task AddGitExcludeAsync(string worktreePath, string entry, CancellationToken token)

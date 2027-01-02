@@ -27,6 +27,12 @@ namespace Armada.Core.Services
         /// </summary>
         public Func<DateTime> UtcNow { get; set; } = () => DateTime.UtcNow;
 
+        /// <summary>
+        /// Runs after a dock is confirmed released, because a mission may wait for its branch. Not for a release that is still
+        /// pending.
+        /// </summary>
+        public Action? ReleaseConfirmed { get; set; } = null;
+
         #endregion
 
         #region Private-Members
@@ -224,6 +230,13 @@ namespace Armada.Core.Services
                         {
                             // Only attempt git worktree remove if the path is actually registered
                             bool isRegistered = await _Git.IsWorktreeRegisteredAsync(repoPath, existingDir, token).ConfigureAwait(false);
+                            if (isRegistered && !await IsCleanAsync(existingDir, token).ConfigureAwait(false))
+                            {
+                                // The only copy of somebody's changes. When it has the branch a mission needs, the mission waits and names it.
+                                _Logging.Warn(_Header + "keeping stale worktree " + existingDir + ": it has uncommitted changes, or git could not read it");
+                                continue;
+                            }
+
                             if (isRegistered)
                             {
                                 _Logging.Debug(_Header + "cleaning up stale worktree from previous captain: " + existingDir);
@@ -636,6 +649,18 @@ namespace Armada.Core.Services
             return taken ? Path.Combine(_Settings.ReposDirectory, vessel.Name + "-" + vessel.Id + ".git") : byName;
         }
 
+        private async Task<bool> IsCleanAsync(string worktreePath, CancellationToken token)
+        {
+            try
+            {
+                return (await _Git.GetWorkingTreeStatusAsync(worktreePath, token).ConfigureAwait(false)).IsClean;
+            }
+            catch (Exception ex) when (ex is InvalidOperationException || ex is TimeoutException)
+            {
+                return false;
+            }
+        }
+
         private static bool RecentlyPrepared(string key)
             => _RecentPreparations.TryGetValue(key, out DateTime prepared) && DateTime.UtcNow - prepared < _PreparationReuse;
 
@@ -814,6 +839,7 @@ namespace Armada.Core.Services
             _Logging.Info(_Header + "dock " + dock.Id + " reclaimed by " + caller + mission + (String.IsNullOrWhiteSpace(reason) ? "" : "; forced: " + reason));
             await EmitReclaimEventAsync("dock.reclaimed", "Reclaimed dock " + dock.Id + " for " + caller + mission,
                 dock, lease, caller, reason, false, token).ConfigureAwait(false);
+            ReleaseConfirmed?.Invoke();
             return removal;
         }
 
@@ -872,6 +898,7 @@ namespace Armada.Core.Services
             if (!String.IsNullOrEmpty(tenantId)) await _Database.Docks.DeleteAsync(tenantId, dock.Id, token).ConfigureAwait(false);
             else await _Database.Docks.DeleteAsync(dock.Id, token).ConfigureAwait(false);
             _ReleaseLocks.TryRemove(dock.Id, out SemaphoreSlim? _);
+            ReleaseConfirmed?.Invoke();
         }
 
         private static DockReleasePendingException StillPending(Dock dock, DockRemovalResult removal)

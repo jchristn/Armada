@@ -5,6 +5,7 @@ class MissionAssignmentBlockerReasonEnum(OpenStrEnum):
     ALLOWANCE_EXHAUSTED = "AllowanceExhausted"
     AWAITING_AMENDMENT = "AwaitingAmendment"
     AWAITING_DISPATCH = "AwaitingDispatch"
+    BRANCH_HELD = "BranchHeld"
     BRANCH_IN_USE = "BranchInUse"
     BROAD_SCOPE_WAITING_FOR_VESSEL = "BroadScopeWaitingForVessel"
     CAPTAIN_CONCURRENCY_LIMIT = "CaptainConcurrencyLimit"
