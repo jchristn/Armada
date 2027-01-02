@@ -32,6 +32,31 @@ All notable changes to Armada are documented in this file.
 - After a restart a mission is matched with the job of its current run, never with that of an earlier one.
 - A stop is sent also when the database cannot record it, and a stop at the same moment no longer erases the recorded end of a job.
 
+### A mission waits for its branch instead of failing
+
+- **A mission that continues a branch waits visibly while another worktree on the same host and repository has it**, and starts when the
+  branch is free. It shows the reason `BranchHeld` and names the dock or the path. Before, git refused the worktree, and after 8 equal
+  failures (`MaxIdenticalProvisionFailures`) the mission failed.
+- A worktree whose folder was deleted holds nothing, unless it is locked. Uncommitted work is never removed to free a branch: the mission
+  waits and says where it is. See [SCHEDULING.md](docs/SCHEDULING.md#waiting-for-a-held-branch).
+- With a new Harbor build, a dock folder that cannot be deleted no longer keeps its branch.
+
+### A stop that is taken back leaves no marks
+
+- **An agent whose stop was cancelled, or could not be sent, goes on as if nothing had happened.** It keeps its run token, can submit its
+  result, and its exit completes the mission once. Before, its result was refused and its finished run was repeated.
+
+### A safety setting that cannot be read is an error
+
+- **A vessel or mission whose safety setting cannot be read now fails to load, with an error that names the column.** Before, it loaded with
+  the protection off. This covers the secret scan, required checks, protected branches and paths, private identifiers, pull request and
+  merge queue rules, and the required review of a mission.
+
+### The Admiral's log reaches redirected output
+
+- **The Admiral prints its log lines to standard output also when that is not a terminal**, so `docker logs`, journald and launchd
+  receive them. On macOS `launchd-stdout.log` grows with every log line and is not rotated.
+
 ### Questions are asked one at a time in every client
 
 - **When an executive has several questions, you see one at a time**, with its position ("Question 2 of 4"), in the dashboard, the mobile
