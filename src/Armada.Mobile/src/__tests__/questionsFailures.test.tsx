@@ -145,6 +145,51 @@ describe('a question card when a request goes wrong', () => {
     expect(screen.getByTestId(`question-${id}-2`)).toBeTruthy();
   });
 
+  it('a dismissal that fails on question 2: that question and every answer stay, the reason goes with the next step, and Dismiss works again', async () => {
+    const set = setOf([DATABASE, PLATFORMS, NAME]);
+    serve([messageOf(set)], set);
+    api.dismissConversationQuestions.mockRejectedValueOnce(new client.ApiError('The database is locked.', 500, null));
+    api.dismissConversationQuestions.mockResolvedValueOnce({ ...set, state: 'Dismissed', closedByUserId: 'usr_1' });
+    await show();
+    await card();
+    await press(option(1, 1));
+    await press(`questions-next-${id}`);
+    await press(option(2, 3));
+    await press(`questions-dismiss-${id}`);
+    expect(await screen.findByTestId(`questions-error-${id}`)).toHaveTextContent('The database is locked.');
+    expect(screen.getByTestId(`questions-position-${id}`)).toHaveTextContent('Question 2 of 3');
+    expect(stateOf(option(2, 3)).checked).toBe(true);
+    await press(`questions-next-${id}`);
+    expect(screen.queryByTestId(`questions-error-${id}`)).toBeNull();
+    expect(screen.getByTestId(`questions-position-${id}`)).toHaveTextContent('Question 3 of 3');
+    await press(`questions-dismiss-${id}`);
+    expect(await outcome()).toHaveTextContent('These questions were dismissed without an answer.', { exact: true });
+    expect(api.dismissConversationQuestions.mock.calls).toEqual([['ath_1', id], ['ath_1', id]]);
+    expect(api.answerConversationQuestions).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['Dismiss on question 2', 'dismiss'],
+    ['Send on the last question', 'send'],
+  ])('Q5 without the event: %s after somebody else answered says that nothing was sent and shows their answers', async (_name, action) => {
+    const set = setOf([DATABASE, NAME]);
+    serve([messageOf(set)], set);
+    await show();
+    await card();
+    await press(option(1, 1));
+    await press(`questions-next-${id}`);
+    await write(2, 'Harbor');
+    serve([messageOf({ ...set, state: 'Answered', closedByUserId: 'usr_2', answers: [{ question: 1, choices: [2] }, { question: 2, choices: [], text: 'Quay' }] })]);
+    api.answerConversationQuestions.mockRejectedValue(closedError());
+    api.dismissConversationQuestions.mockRejectedValue(closedError());
+    await press(`questions-${action}-${id}`);
+    expect(await outcome()).toHaveTextContent('Nothing was sent, because the questions were already closed. Somebody else answered these questions.', { exact: true });
+    expect(screen.getByTestId(`questions-answers-${id}`)).toHaveTextContent(/PostgreSQL.*Quay/);
+    expect(screen.getByTestId(`questions-answers-${id}`)).not.toHaveTextContent(/SQLite|Harbor/);
+    expect(screen.queryByTestId(`questions-position-${id}`)).toBeNull();
+    expect(api.answerConversationQuestions.mock.calls.length + api.dismissConversationQuestions.mock.calls.length).toBe(1);
+  });
+
   it('a dismissal that comes after an answer shows that answer', async () => {
     const set = setOf([DATABASE]);
     serve([messageOf(set)], set);
@@ -219,6 +264,26 @@ describe('what counts as an answer, and what a closed card shows', () => {
 });
 
 describe('after being away', () => {
+  it('a person who took back answer 1 and left comes back to question 1, and answer 2 is still there', async () => {
+    const set = setOf([DATABASE, NAME]);
+    serve([messageOf(set)], set);
+    await show();
+    await card();
+    await press(option(1, 1));
+    await press(`questions-next-${id}`);
+    await write(2, 'Harbor');
+    await press(`questions-back-${id}`);
+    await press(`question-${id}-1-clear`);
+    await screen.unmount();
+    await show();
+    await card();
+    expect(screen.getByTestId(`questions-position-${id}`)).toHaveTextContent('Question 1 of 2');
+    expect([stateOf(option(1, 1)).checked, stateOf(`questions-next-${id}`).disabled]).toEqual([false, true]);
+    await press(option(1, 2));
+    await press(`questions-next-${id}`);
+    expect(screen.getByTestId(`question-${id}-2-text`).props.value).toBe('Harbor');
+  });
+
   it('questions closed while the connection was down are closed after the reconnect', async () => {
     const set = setOf([NAME]);
     serve([messageOf(set)], set);
