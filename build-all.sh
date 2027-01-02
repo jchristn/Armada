@@ -25,4 +25,4 @@ echo "=== Building Armada onboarding image ==="
 echo "=== Building Armada VS Code extension (VSIX) ==="
 "${SCRIPT_DIR}/build-vscode.sh"
 
-echo "=== All images built for ${TAG} and latest, pushed to Docker Hub, and pulled locally; VSIX built in src/Armada.VSCode ==="
+echo "=== All images built for ${TAG} and latest, pushed to Docker Hub, and pulled locally; VSIX built in vsix/ ==="

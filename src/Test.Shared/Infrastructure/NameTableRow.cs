@@ -4,7 +4,7 @@ namespace Test.Shared.Infrastructure
     using System.Collections.Generic;
 
     /// <summary>
-    /// One concept and the name it has on each surface, from "Names on every surface" in AGENTS_PLAN.md. A surface with
+    /// One concept and the name it has on each surface, from "Names on every surface" in archive/AGENTS_PLAN.md. A surface with
     /// no name for the concept keeps an empty list.
     /// </summary>
     public sealed class NameTableRow
