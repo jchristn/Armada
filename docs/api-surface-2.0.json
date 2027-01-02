@@ -4024,7 +4024,8 @@
       "requestRequired": false,
       "responses": {
         "200": "DockOperationResult",
-        "404": ""
+        "404": "",
+        "409": "ApiErrorResponse"
       },
       "tags": [
         "Docks"
@@ -28370,7 +28371,7 @@
           "required": false
         }
       ],
-      "description": "Unstick a wedged dock: release any captain still holding it back to Idle and reclaim its worktree so it stops pinning capacity. Committed branch history is preserved.",
+      "description": "Unstick a wedged dock: release any captain still holding it back to Idle and reclaim its worktree so it stops pinning capacity. Committed branch history is preserved. Status is unstuck, or reclaiming while the worktree is not confirmed removed; Armada then keeps trying.",
       "experimental": false
     },
     {

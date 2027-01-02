@@ -3,6 +3,7 @@ namespace Armada.Core.Services
     using System;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core.Enums;
     using Armada.Core.Harbor;
     using Armada.Core.Models;
 
@@ -110,6 +111,41 @@ namespace Armada.Core.Services
                 RepositoryPath = dock.RepositoryPath
             };
             return Harbors.SendDockAsync(dock.HarborId!, request, ReclaimTimeoutMs, token);
+        }
+
+        /// <summary>
+        /// Have a Harbor remove a mission dock, and say whether it is confirmed gone.
+        /// </summary>
+        /// <param name="dock">The Harbor-hosted dock.</param>
+        /// <param name="vessel">Its vessel, or null.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>What came of it; only Removed means that the worktree is gone.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when dock is null.</exception>
+        /// <exception cref="ArgumentException">Thrown when the dock is not on a Harbor.</exception>
+        public async Task<DockRemovalResult> RemoveAsync(Dock dock, Vessel? vessel, CancellationToken token = default)
+        {
+            if (dock == null) throw new ArgumentNullException(nameof(dock));
+            if (String.IsNullOrWhiteSpace(dock.HarborId)) throw new ArgumentException("The dock is not on a Harbor.", nameof(dock));
+            string harbor = "Harbor " + Harbors.Describe(dock.HarborId!);
+            if (!Harbors.IsConnected(dock.HarborId!)) return new DockRemovalResult(DockRemovalOutcomeEnum.NotConnected, harbor + " is not connected.");
+            if (!Harbors.HostsDocks(dock.HarborId!)) return new DockRemovalResult(DockRemovalOutcomeEnum.Refused, harbor + " does not host docks; update it.");
+
+            HarborDockResult? result;
+            try
+            {
+                result = await ReclaimAsync(dock, vessel, token).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
+            {
+                // The link closed after the check above. The Harbor may have read the request, so nothing is known.
+                return new DockRemovalResult(DockRemovalOutcomeEnum.NoAnswer, harbor + " did not answer: " + ex.Message);
+            }
+
+            if (result == null) return new DockRemovalResult(DockRemovalOutcomeEnum.NoAnswer, harbor + " did not answer within " + (ReclaimTimeoutMs / 1000) + " seconds.");
+            if (result.Success) return new DockRemovalResult(DockRemovalOutcomeEnum.Removed);
+            // A Harbor that tried names the worktree it could not remove; one that declined, or never got to it, does not.
+            return new DockRemovalResult(String.IsNullOrEmpty(result.WorktreePath) ? DockRemovalOutcomeEnum.Refused : DockRemovalOutcomeEnum.Failed,
+                harbor + " did not remove the worktree: " + (result.Message ?? "it did not say why"));
         }
 
         /// <summary>

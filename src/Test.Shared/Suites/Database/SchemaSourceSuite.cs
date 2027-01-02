@@ -173,7 +173,8 @@ namespace Test.Shared.Suites.Database
             ConversationFoldersSchema.Definition,
             ConversationQuestionsSchema.Definition,
             MessageOriginSchema.Definition,
-            DispatchWorkerSchema.Definition
+            DispatchWorkerSchema.Definition,
+            DockReclaimSchema.Definition
         };
 
         /// <summary>

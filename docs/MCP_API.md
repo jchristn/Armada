@@ -6142,6 +6142,9 @@ Unstick a wedged dock: release any captain still holding it back to Idle and rec
 { "Status": "unstuck", "DockId": "dck_..." }
 ```
 
+`Status` is `reclaiming` when the worktree is not confirmed removed, for example because the dock's Harbor is offline. The captain is
+released all the same, the dock stays in state `Reclaiming`, and Armada keeps trying. The dock's `ReclaimLastError` says why.
+
 Returns `{ "Error": "Dock not found", "ErrorCode": "NotFound" }` if the ID does not exist.
 
 ---
@@ -8971,6 +8974,10 @@ Paginated result wrapper returned by `enumerate`.
 | `LeaseExpiresUtc` | string \| null | UTC time at which the current lease expires. A leased dock whose lease has elapsed without renewal is eligible for reclamation even in a multi-instance deployment. Null when the dock is not leased. |
 | `OwnerToken` | string \| null | Opaque token identifying the current lease holder (typically the owning captain plus a generation stamp). Used for compare-and-swap lease acquisition and renewal so two instances cannot both claim the same dock. Null when the dock is not leased. |
 | `GitAnchorsJson` | string \| null | Resolved git anchors captured at dock provisioning, serialized as JSON (start commit, target branch, working branch, recent-commit and subject-term summaries). This is a documented, intentional raw-JSON snapshot for the dashboard and for a resuming captain - not a general data blob. Null when anchors were not resolved. |
+| `ReclaimRequestedUtc` | string \| null | UTC time at which the release of this dock was first asked for while its worktree is not confirmed removed (State `Reclaiming`). Null when no release is pending. |
+| `ReclaimReason` | string \| null | Why a leased dock may be removed anyway. Null when the pending release respects the lease, or none is pending. |
+| `ReclaimAttempts` | integer | How often the removal of the worktree was tried for the pending release. |
+| `ReclaimLastError` | string \| null | Why the last attempt did not confirm that the worktree is gone. Null when no attempt failed. |
 | `RepositoryPath`, `CheckoutPath` | string \| null | On a Harbor: the repository the worktree was added from, and the working directory of the checkout it lands in |
 
 #### Playbook

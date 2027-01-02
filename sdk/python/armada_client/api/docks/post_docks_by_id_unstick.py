@@ -53,7 +53,8 @@ def sync(
     """Unstick a wedged dock
 
      Releases any captain still holding the dock back to Idle and reclaims its worktree so it stops
-    pinning capacity. Committed branch history is preserved.
+    pinning capacity. Committed branch history is preserved. Status is unstuck, or reclaiming while the
+    worktree is not confirmed removed; Armada then keeps trying.
 
     Args:
         id (str): Dock ID (dck_ prefix)
@@ -81,7 +82,8 @@ async def asyncio(
     """Unstick a wedged dock
 
      Releases any captain still holding the dock back to Idle and reclaims its worktree so it stops
-    pinning capacity. Committed branch history is preserved.
+    pinning capacity. Committed branch history is preserved. Status is unstuck, or reclaiming while the
+    worktree is not confirmed removed; Armada then keeps trying.
 
     Args:
         id (str): Dock ID (dck_ prefix)

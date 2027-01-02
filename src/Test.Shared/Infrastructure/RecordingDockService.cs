@@ -100,9 +100,9 @@ namespace Test.Shared.Infrastructure
         }
 
         /// <inheritdoc />
-        public Task UnstickAsync(string dockId, string? tenantId = null, CancellationToken token = default)
+        public Task<DockRemovalResult> UnstickAsync(string dockId, string? tenantId = null, CancellationToken token = default)
         {
-            return Task.CompletedTask;
+            return Task.FromResult(new DockRemovalResult(Armada.Core.Enums.DockRemovalOutcomeEnum.Removed));
         }
 
         /// <inheritdoc />

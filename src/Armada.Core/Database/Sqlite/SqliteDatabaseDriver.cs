@@ -1174,6 +1174,10 @@ namespace Armada.Core.Database.Sqlite
             try { dock.GitAnchorsJson = NullableString(reader["git_anchors_json"]); } catch { }
             try { dock.RepositoryPath = NullableString(reader["repository_path"]); } catch { }
             try { dock.CheckoutPath = NullableString(reader["checkout_path"]); } catch { }
+            dock.ReclaimRequestedUtc = FromIso8601Nullable(reader["reclaim_requested_utc"]);
+            dock.ReclaimReason = NullableString(reader["reclaim_reason"]);
+            dock.ReclaimAttempts = reader["reclaim_attempts"] is DBNull ? 0 : Convert.ToInt32(reader["reclaim_attempts"]);
+            dock.ReclaimLastError = NullableString(reader["reclaim_last_error"]);
             return dock;
         }
 

@@ -6,6 +6,21 @@ All notable changes to Armada are documented in this file.
 
 ## Unreleased
 
+### A dock is released only when its worktree is gone
+
+- **A failed or unanswered release no longer counts as done.** When a Harbor is offline, refuses, fails or does not answer, or a local
+  worktree cannot be removed, the dock stays active in state `Reclaiming`, and no `dock.reclaimed` event is written. Before, it was shown
+  as reclaimed while its worktree still held the branch, and git refused the next stage.
+- **The release is tried again** as soon as the Harbor links, and otherwise after 10 and 30 seconds, 1, 2 and then every 5 minutes. It
+  also survives a restart of the Admiral.
+- A dock shows when its release was first asked for, why, how often it was tried and the last error: `ReclaimRequestedUtc`,
+  `ReclaimReason`, `ReclaimAttempts` and `ReclaimLastError`. The database gets the columns at the first start (migration 326).
+- **Deleting or purging a dock whose worktree cannot be removed now answers `409`** and keeps the record. The batch delete lists such docks
+  under `Skipped`. A dock whose Harbor is no longer registered can still be purged.
+- **Unsticking a dock answers `reclaiming`** instead of `unstuck` while its worktree is not confirmed removed.
+- A landing takes its dock back from a pending release, so the worktree is not removed while the landing runs.
+- A Harbor no longer reports a worktree as removed while git still has it registered, for example because it is locked.
+
 ### Open work and landings in the CLI
 
 - **New command `armada status --work`** lists each unfinished mission with its state, vessel, Harbor and dock, since when, the reason the

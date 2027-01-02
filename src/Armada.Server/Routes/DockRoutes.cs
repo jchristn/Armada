@@ -8,6 +8,7 @@ namespace Armada.Server.Routes
     using Armada.Server;
     using Armada.Core;
     using Armada.Core.Database;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
@@ -142,7 +143,9 @@ namespace Armada.Server.Routes
                         : await _database.Docks.ReadAsync(ctx.TenantId!, ctx.UserId!, id).ConfigureAwait(false);
                 if (dock == null) { req.Http.Response.StatusCode = 404; return new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Dock not found" }; }
 
-                bool deleted = await _dockService.DeleteAsync(id).ConfigureAwait(false);
+                bool deleted;
+                try { deleted = await _dockService.DeleteAsync(id).ConfigureAwait(false); }
+                catch (DockReleasePendingException ex) { return RouteErrorMapper.ToResponse(req, ex, 409); }
                 if (!deleted)
                 {
                     req.Http.Response.StatusCode = 409;
@@ -162,7 +165,7 @@ namespace Armada.Server.Routes
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Dock ID (dck_ prefix)"))
                 .WithResponse(204, OpenApiResponseMetadata.NoContent())
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
-                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Dock is actively in use")));
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Dock is actively in use, or its worktree is not confirmed removed")));
 
             app.Delete("/api/v1/docks/{id}/purge", async (ApiRequest req) =>
             {
@@ -180,7 +183,8 @@ namespace Armada.Server.Routes
                         : await _database.Docks.ReadAsync(ctx.TenantId!, ctx.UserId!, id).ConfigureAwait(false);
                 if (dock == null) { req.Http.Response.StatusCode = 404; return new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Dock not found" }; }
 
-                await _dockService.PurgeAsync(id).ConfigureAwait(false);
+                try { await _dockService.PurgeAsync(id).ConfigureAwait(false); }
+                catch (DockReleasePendingException ex) { return RouteErrorMapper.ToResponse(req, ex, 409); }
 
                 await _emitEvent("dock.purged", "Dock " + id + " force purged",
                     "dock", id, null, null, null, null).ConfigureAwait(false);
@@ -193,7 +197,8 @@ namespace Armada.Server.Routes
                 .WithDescription("Force purges a dock and its git worktree, even if a mission references it. This cannot be undone.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Dock ID (dck_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<DockOperationResult>("Purged dock"))
-                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
+                .WithResponse(404, OpenApiResponseMetadata.NotFound())
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("The worktree is not confirmed removed; the dock stays in state Reclaiming")));
 
             app.Post("/api/v1/docks/{id}/repair", async (ApiRequest req) =>
             {
@@ -240,17 +245,19 @@ namespace Armada.Server.Routes
                         : await _database.Docks.ReadAsync(ctx.TenantId!, ctx.UserId!, id).ConfigureAwait(false);
                 if (dock == null) { req.Http.Response.StatusCode = 404; return new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Dock not found" }; }
 
-                await _dockService.UnstickAsync(id).ConfigureAwait(false);
-                await _emitEvent("dock.unstuck", "Dock " + id + " unstuck (held captain released, worktree reclaimed)",
+                DockRemovalResult removal = await _dockService.UnstickAsync(id).ConfigureAwait(false);
+                bool removed = removal.Outcome == DockRemovalOutcomeEnum.Removed;
+                await _emitEvent("dock.unstuck", "Dock " + id + " unstuck (held captain released, " + (removed ? "worktree reclaimed)"
+                        : "but its worktree is not confirmed removed and its release is pending: " + removal.Message + ")"),
                     "dock", id, null, null, null, null).ConfigureAwait(false);
-                return (object)new DockOperationResult { Status = "unstuck", DockId = id };
+                return (object)new DockOperationResult { Status = removed ? "unstuck" : "reclaiming", DockId = id };
             },
             api => api
                 .WithTag("Docks")
                 .WithSummary("Unstick a wedged dock")
-                .WithDescription("Releases any captain still holding the dock back to Idle and reclaims its worktree so it stops pinning capacity. Committed branch history is preserved.")
+                .WithDescription("Releases any captain still holding the dock back to Idle and reclaims its worktree so it stops pinning capacity. Committed branch history is preserved. Status is unstuck, or reclaiming while the worktree is not confirmed removed; Armada then keeps trying.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Dock ID (dck_ prefix)"))
-                .WithResponse(200, OpenApiJson.For<DockOperationResult>("Unstuck dock"))
+                .WithResponse(200, OpenApiJson.For<DockOperationResult>("Unstuck dock, or a dock whose release is pending"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post<DeleteMultipleRequest>("/api/v1/docks/delete/multiple", async (ApiRequest req) =>
@@ -284,7 +291,12 @@ namespace Armada.Server.Routes
                         result.Skipped.Add(new DeleteMultipleSkipped(id, "Not found"));
                         continue;
                     }
-                    await _dockService.PurgeAsync(id).ConfigureAwait(false);
+                    try { await _dockService.PurgeAsync(id).ConfigureAwait(false); }
+                    catch (DockReleasePendingException ex)
+                    {
+                        result.Skipped.Add(new DeleteMultipleSkipped(id, ex.Message));
+                        continue;
+                    }
                     result.Deleted++;
                 }
 
