@@ -49,6 +49,7 @@ namespace Test.Shared.Suites.Client
                 Case("pages", "Pages do not overlap, leave nothing out, and say when more exist", TestTags.Positive, PagesAsync),
                 Case("changed", "A mission that ends or changes its status while the list is read is not shown twice or as open", TestTags.Positive, ChangedAsync),
                 Case("standing", "The answer of the Admiral is printed when it is sent, and the rules of the CLI answer when it is not", TestTags.Positive, StandingAsync),
+                Case("commands", "Each command of the rules is one the CLI runs, against the mission it names", TestTags.Positive, CommandsAsync),
                 Case("unreadable", "A list that cannot be read fails, and never says that no work is open", TestTags.Negative, UnreadableAsync),
                 Case("without_work", "Without --work the dashboard and its JSON are as before, and paging options are refused", TestTags.Positive, WithoutAsync),
                 Case("since", "Since is the start of the state where the Admiral records one, else the last change", TestTags.Positive, SinceAsync),
@@ -155,11 +156,49 @@ namespace Test.Shared.Suites.Client
                 AssertFalse(shown.Contains("retry-landing", StringComparison.Ordinal), shown);
             }
 
+            // Text of the server is shown as it is, never read as markup.
+            told.Standing = new MissionStanding { Reason = "[red]odd[/] [", NextStep = "Do [this]", Command = "armada mission restart msn_[x]" };
+            using (HelmStubServer server = new HelmStubServer(Stub(told)))
+            {
+                string shown = await TextAsync(server, "--all").ConfigureAwait(false);
+                AssertContains("[red]odd[/]", shown);
+                AssertContains("  armada mission restart msn_[x]\n", shown);
+            }
+
             told.Standing = null;
             using (HelmStubServer server = new HelmStubServer(Stub(told)))
             {
                 StatusWorkRow row = (await JsonAsync(server, "--all").ConfigureAwait(false)).Objects.Single();
                 AssertEqual("not this one|Land the work, if it does not land by itself|armada mission retry-landing msn_told", row.Reason + "|" + row.Next + "|" + row.NextCommand, "an older Admiral");
+            }
+        }
+
+        // A command that is misspelled, or that the mission's state refuses, would only show when a person copies it.
+        private static async Task CommandsAsync()
+        {
+            Mission cancelled = Open("msn_cancelled", MissionStatusEnum.Cancelled, 0);
+            Mission held = Open("msn_held", MissionStatusEnum.Blocked, 0);
+            held.FailureKind = MissionFailureKindEnum.MaxRuntimeExceeded;
+            Mission landing = Open("msn_landing", MissionStatusEnum.LandingFailed, 0);
+            Mission pending = Open("msn_pending", MissionStatusEnum.Pending, 0);
+            foreach (Mission after in new[] { cancelled, held, landing, pending })
+            {
+                after.DependsOnMissionId = "msn_rests";
+                string command = MissionStandingRules.Describe(Open("msn_rests", MissionStatusEnum.WorkProduced, 0), new MissionStandingView { Stages = new List<Mission> { after } })!.Command!;
+                StubHttpHandler stub = Stub(after);
+                string path = "/api/v1/missions/" + after.Id;
+                stub.Json("POST", path + "/restart", ArmadaJson.Serialize(after));
+                stub.Json("GET", path + "/log", "{\"Log\":\"\",\"TotalLines\":0}");
+                stub.Json("POST", path + "/retry-landing", ArmadaJson.Serialize(new Armada.Server.Responses.MissionLandingResult { MissionId = after.Id, Status = "landed", MissionStatus = MissionStatusEnum.Complete }));
+                using HelmStubServer server = new HelmStubServer(stub);
+                List<string> arguments = command.Replace("<minutes>", "90", StringComparison.Ordinal).Split(' ').Skip(1).ToList();
+                if (after != pending) arguments.Add("--yes");
+                HelmCliRun run = await server.RunAsync("open-work-command", arguments.ToArray()).ConfigureAwait(false);
+                AssertEqual(0, run.ExitCode, command + ": " + run.Output + run.StandardError);
+                AssertEqual(after == cancelled || after == held ? 1 : 0, stub.CountFor("POST", path + "/restart"), command);
+                AssertEqual(after == landing ? 1 : 0, stub.CountFor("POST", path + "/retry-landing"), command);
+                if (after == held) AssertEqual(90, stub.LastBody<Armada.Server.MissionRestartRequest>("POST", path + "/restart").StageBudgetMinutes);
+                if (after == pending) AssertContains("Work of msn_pending", run.Output);
             }
         }
 

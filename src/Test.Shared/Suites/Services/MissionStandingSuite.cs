@@ -13,6 +13,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Services;
     using Armada.Core.Services.Localization;
     using Test.Shared.Infrastructure;
+    using Test.Shared.Infrastructure.ApiSurface;
     using Touchstone.Core;
     using static Test.Shared.Infrastructure.Asserts;
 
@@ -46,6 +47,13 @@ namespace Test.Shared.Suites.Services
             cases.Add(Case("read", "The single read carries the answer for a resting stage; a list and a finished mission do not", TestTags.Positive, ReadAsync));
             cases.Add(Case("ignored", "A value sent on POST or PUT is ignored and not stored", TestTags.Negative, IgnoredAsync));
             cases.Add(Case("hidden", "A caller learns nothing of a dependent mission that the caller may not read", TestTags.Negative, HiddenAsync));
+            cases.Add(Case("commands_exist", "Every command that is given is one of the CLI, with its options", TestTags.Positive, _ => CommandsExistAsync()));
+            cases.Add(Case("blocker_read", "The single read repeats the blocker of a pending mission, for a member without an action", TestTags.Positive, BlockerReadAsync));
+            cases.Add(Case("lists", "No list and no voyage read carries the field, and reading a mission stores nothing", TestTags.Negative, ListsAsync));
+            cases.Add(Case("refused_commands", "A command is given to exactly the callers whose request the server accepts", TestTags.Negative, RefusedCommandsAsync));
+            cases.Add(Case("finished", "Only Complete, Failed and Cancelled count as finished", TestTags.Positive, _ => FinishedAsync()));
+            cases.Add(Case("sent_back", "A mission sent back as it was read keeps no old answer: the next read is computed again", TestTags.Negative, SentBackAsync));
+            cases.Add(Case("hidden_among", "Stages the caller may not read are not counted among those the caller may read", TestTags.Negative, HiddenAmongAsync));
             return new TestSuiteDescriptor(suiteId: Suite, displayName: "Why a mission stands still", cases: cases);
         }
 
@@ -291,6 +299,184 @@ namespace Test.Shared.Suites.Services
 
             using HttpResponseMessage refused = await reader.GetAsync("/api/v1/missions/" + hidden.Id, token).ConfigureAwait(false);
             AssertEqual(HttpStatusCode.NotFound, refused.StatusCode, "the caller really may not read it");
+        }
+
+        private static Task CommandsExistAsync()
+        {
+            List<Mission> missions = Enum.GetValues<MissionStatusEnum>().Select(s => Make("msn_a", s)).ToList();
+            Mission overBudget = Make("msn_a", MissionStatusEnum.Blocked);
+            overBudget.FailureKind = MissionFailureKindEnum.MaxRuntimeExceeded;
+            Mission waiting = Make("msn_a", MissionStatusEnum.Blocked);
+            waiting.DependsOnMissionId = "msn_first";
+            missions.Add(overBudget);
+            missions.Add(waiting);
+            List<string> given = missions.Select(m => MissionStandingRules.Describe(m)?.Command).Where(c => c != null).Select(c => c!).ToList();
+            foreach (Mission mission in missions)
+            {
+                mission.Id = "msn_b";
+                mission.DependsOnMissionId = "msn_a";
+                string? command = Rest(mission).Command;
+                if (command != null) given.Add(command);
+            }
+
+            List<ApiCliCommand> known = ApiSurfaceFiles.LoadBaseline().Cli;
+            foreach (string command in given.Distinct(StringComparer.Ordinal))
+            {
+                string[] words = command.Split(' ');
+                AssertEqual("armada", words[0], command);
+                string name = String.Join(" ", words.Skip(1).TakeWhile(w => !w.StartsWith("msn_", StringComparison.Ordinal) && !w.StartsWith("--", StringComparison.Ordinal)));
+                ApiCliCommand? found = known.SingleOrDefault(c => c.Command == name);
+                AssertNotNull(found, "the CLI has no command for: " + command);
+                foreach (string option in words.Where(w => w.StartsWith("--", StringComparison.Ordinal)))
+                    AssertTrue(found!.Parameters.Any(p => p.Kind == "option" && "--" + p.Name == option), "unknown option in: " + command);
+            }
+
+            foreach (string verb in new[] { "mission show", "mission restart", "mission retry-landing", "inbox", "--stage-budget" })
+                AssertTrue(given.Any(c => c.Contains(verb, StringComparison.Ordinal)), "the check saw " + verb);
+            return Task.CompletedTask;
+        }
+
+        private async Task BlockerReadAsync(CancellationToken token)
+        {
+            E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
+            DatabaseDriver db = fx.Server.Components.Database;
+            E2ETenantUser owner = await E2ETenantUser.CreateAsync(fx.AuthClient, "standing-blocker").ConfigureAwait(false);
+            E2ETenantUser member = await E2ETenantUser.CreateAsync(fx.AuthClient, "standing-blocked", false, owner.TenantId).ConfigureAwait(false);
+            using HttpClient reader = member.CreateClient(fx.BaseUrl);
+            Voyage voyage = await db.Voyages.CreateAsync(new Voyage("standing blocker") { TenantId = owner.TenantId, UserId = member.UserId, Status = VoyageStatusEnum.InProgress }, token).ConfigureAwait(false);
+            Mission pending = await StoreAsync(db, member, voyage.Id, MissionStatusEnum.Pending, null, token).ConfigureAwait(false);
+            try
+            {
+                foreach (HttpClient client in new[] { reader, fx.AuthClient })
+                {
+                    Mission read = await GetAsync(client, pending.Id).ConfigureAwait(false);
+                    AssertNotNull(read.AssignmentBlocker, "the mission has no vessel, so it has a blocker");
+                    AssertTrue(!String.IsNullOrWhiteSpace(read.AssignmentBlocker!.Summary), "the blocker says why");
+                    AssertEqual(read.AssignmentBlocker.Summary, read.Standing!.Reason);
+                    AssertEqual(read.AssignmentBlocker.SummaryKey, read.Standing.ReasonKey);
+                    AssertEqual(read.AssignmentBlocker.Advice.Select(a => a.Text).FirstOrDefault(t => !String.IsNullOrWhiteSpace(t)) ?? "Starts when a captain takes it", read.Standing.NextStep);
+                    AssertNull(read.Standing.Command);
+                }
+            }
+            finally
+            {
+                // A pending mission would stay in the queue of the shared server.
+                await db.Missions.DeleteAsync(pending.Id, token).ConfigureAwait(false);
+            }
+        }
+
+        private async Task ListsAsync(CancellationToken token)
+        {
+            E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
+            DatabaseDriver db = fx.Server.Components.Database;
+            E2ETenantUser owner = await E2ETenantUser.CreateAsync(fx.AuthClient, "standing-lists").ConfigureAwait(false);
+            using HttpClient client = owner.CreateClient(fx.BaseUrl);
+            Voyage voyage = await db.Voyages.CreateAsync(new Voyage("standing lists") { TenantId = owner.TenantId, UserId = owner.UserId, Status = VoyageStatusEnum.InProgress }, token).ConfigureAwait(false);
+            Mission stage = await StoreAsync(db, owner, voyage.Id, MissionStatusEnum.WorkProduced, null, token).ConfigureAwait(false);
+            await StoreAsync(db, owner, voyage.Id, MissionStatusEnum.Cancelled, stage.Id, token).ConfigureAwait(false);
+
+            string before = JsonHelper.Serialize((await db.Missions.ReadAsync(stage.Id, token).ConfigureAwait(false))!);
+            AssertContains("\"Standing\"", await BodyAsync(client, "GET", "/api/v1/missions/" + stage.Id, token).ConfigureAwait(false), "the check sees the field where it is sent");
+            AssertEqual(before, JsonHelper.Serialize((await db.Missions.ReadAsync(stage.Id, token).ConfigureAwait(false))!), "a read stores nothing");
+
+            foreach (string route in new[]
+            {
+                "GET /api/v1/missions?voyageId=" + voyage.Id, "POST /api/v1/missions/enumerate", "GET /api/v1/missions/summaries?voyageId=" + voyage.Id,
+                "POST /api/v1/missions/summaries/enumerate", "GET /api/v1/voyages/" + voyage.Id
+            })
+            {
+                string[] parts = route.Split(' ');
+                string body = await BodyAsync(client, parts[0], parts[1], token).ConfigureAwait(false);
+                AssertContains(parts[1].Contains("/voyages/", StringComparison.Ordinal) ? voyage.Id : stage.Id, body, route);
+                AssertFalse(body.Contains("\"Standing\"", StringComparison.Ordinal), route);
+            }
+        }
+
+        private async Task RefusedCommandsAsync(CancellationToken token)
+        {
+            E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
+            DatabaseDriver db = fx.Server.Components.Database;
+            E2ETenantUser owner = await E2ETenantUser.CreateAsync(fx.AuthClient, "standing-may").ConfigureAwait(false);
+            E2ETenantUser member = await E2ETenantUser.CreateAsync(fx.AuthClient, "standing-may-not", false, owner.TenantId).ConfigureAwait(false);
+            using HttpClient client = owner.CreateClient(fx.BaseUrl);
+            using HttpClient reader = member.CreateClient(fx.BaseUrl);
+            foreach (string row in new[] { "WorkProduced|retry-landing", "LandingFailed|retry-landing", "Review|review/approve", "Blocked|restart" })
+            {
+                string[] parts = row.Split('|');
+                Mission mission = await db.Missions.CreateAsync(new Mission("standing " + row, "text")
+                {
+                    TenantId = owner.TenantId, UserId = member.UserId, Status = Enum.Parse<MissionStatusEnum>(parts[0]),
+                    FailureKind = parts[0] == "Blocked" ? MissionFailureKindEnum.MaxRuntimeExceeded : null
+                }, token).ConfigureAwait(false);
+                MissionStanding may = (await GetAsync(client, mission.Id).ConfigureAwait(false)).Standing!;
+                MissionStanding mayNot = (await GetAsync(reader, mission.Id).ConfigureAwait(false)).Standing!;
+                AssertNotNull(may.Command, row);
+                AssertNull(mayNot.Command, row);
+                AssertEqual(may.NextStep, mayNot.NextStep, "the text stays: " + row);
+                using HttpResponseMessage refused = await reader.PostAsync("/api/v1/missions/" + mission.Id + "/" + parts[1], JsonHelper.ToJsonContent(new { }), token).ConfigureAwait(false);
+                AssertEqual(HttpStatusCode.Forbidden, refused.StatusCode, "the caller really may not: " + row);
+            }
+        }
+
+        private static async Task<string> BodyAsync(HttpClient client, string method, string path, CancellationToken token)
+        {
+            using HttpRequestMessage request = new HttpRequestMessage(new HttpMethod(method), path);
+            if (method == "POST") request.Content = JsonHelper.ToJsonContent(new { MaxResults = 100 });
+            using HttpResponseMessage response = await client.SendAsync(request, token).ConfigureAwait(false);
+            string body = await response.Content.ReadAsStringAsync(token).ConfigureAwait(false);
+            AssertEqual(HttpStatusCode.OK, response.StatusCode, body);
+            return body;
+        }
+
+        private static Task FinishedAsync()
+        {
+            // Named here and not asked of the state machine, so a status that becomes terminal by mistake fails.
+            List<MissionStatusEnum> finished = Enum.GetValues<MissionStatusEnum>().Where(s => MissionStandingRules.Describe(Make("msn_a", s)) == null).OrderBy(s => s.ToString(), StringComparer.Ordinal).ToList();
+            AssertEqual("Cancelled,Complete,Failed", String.Join(",", finished));
+            return Task.CompletedTask;
+        }
+
+        private async Task SentBackAsync(CancellationToken token)
+        {
+            E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
+            DatabaseDriver db = fx.Server.Components.Database;
+            E2ETenantUser owner = await E2ETenantUser.CreateAsync(fx.AuthClient, "standing-back").ConfigureAwait(false);
+            using HttpClient client = owner.CreateClient(fx.BaseUrl);
+            Voyage voyage = await db.Voyages.CreateAsync(new Voyage("standing back") { TenantId = owner.TenantId, UserId = owner.UserId, Status = VoyageStatusEnum.InProgress }, token).ConfigureAwait(false);
+            Mission stage = await StoreAsync(db, owner, voyage.Id, MissionStatusEnum.WorkProduced, null, token).ConfigureAwait(false);
+            Mission after = await StoreAsync(db, owner, voyage.Id, MissionStatusEnum.Failed, stage.Id, token).ConfigureAwait(false);
+
+            Mission read = await GetAsync(client, stage.Id).ConfigureAwait(false);
+            AssertEqual("The stage after it failed.", read.Standing!.Reason);
+            read.Title = "sent back";
+            after.Status = MissionStatusEnum.InProgress;
+            await db.Missions.UpdateAsync(after, token).ConfigureAwait(false);
+            using HttpResponseMessage put = await client.PutAsync("/api/v1/missions/" + stage.Id, JsonHelper.ToJsonContent(read), token).ConfigureAwait(false);
+            string answer = await put.Content.ReadAsStringAsync(token).ConfigureAwait(false);
+            AssertEqual(HttpStatusCode.OK, put.StatusCode, answer);
+            AssertFalse(answer.Contains("The stage after it", StringComparison.Ordinal), answer);
+
+            read = await GetAsync(client, stage.Id).ConfigureAwait(false);
+            AssertEqual("sent back", read.Title, "the change itself was taken");
+            AssertEqual("The stage after it is at work.|That stage finishes|", Line(read.Standing!));
+        }
+
+        private async Task HiddenAmongAsync(CancellationToken token)
+        {
+            E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
+            DatabaseDriver db = fx.Server.Components.Database;
+            E2ETenantUser admin = await E2ETenantUser.CreateAsync(fx.AuthClient, "standing-among").ConfigureAwait(false);
+            E2ETenantUser member = await E2ETenantUser.CreateAsync(fx.AuthClient, "standing-among-member", false, admin.TenantId).ConfigureAwait(false);
+            using HttpClient tenantAdmin = admin.CreateClient(fx.BaseUrl);
+            using HttpClient reader = member.CreateClient(fx.BaseUrl);
+            Voyage voyage = await db.Voyages.CreateAsync(new Voyage("standing among") { TenantId = admin.TenantId, UserId = admin.UserId, Status = VoyageStatusEnum.InProgress }, token).ConfigureAwait(false);
+            Mission stage = await StoreAsync(db, member, voyage.Id, MissionStatusEnum.WorkProduced, null, token).ConfigureAwait(false);
+            await StoreAsync(db, member, voyage.Id, MissionStatusEnum.Cancelled, stage.Id, token).ConfigureAwait(false);
+            await StoreAsync(db, member, voyage.Id, MissionStatusEnum.Failed, stage.Id, token).ConfigureAwait(false);
+            await StoreAsync(db, admin, voyage.Id, MissionStatusEnum.Cancelled, stage.Id, token).ConfigureAwait(false);
+
+            AssertEqual("None of the 2 stages after it can run.", (await GetAsync(reader, stage.Id).ConfigureAwait(false)).Standing!.Reason, "the number gives no hidden stage away");
+            AssertEqual("None of the 3 stages after it can run.", (await GetAsync(tenantAdmin, stage.Id).ConfigureAwait(false)).Standing!.Reason);
         }
 
         private static async Task<Mission> StoreAsync(DatabaseDriver db, E2ETenantUser owner, string voyageId, MissionStatusEnum status, string? dependsOn, CancellationToken token)
