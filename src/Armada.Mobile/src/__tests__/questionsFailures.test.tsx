@@ -102,6 +102,94 @@ describe('a question card when a request goes wrong', () => {
     expect(screen.queryByTestId(`questions-error-${id}`)).toBeNull();
   });
 
+  it('a request that fails on the last question: the question, its reason and every answer stay, and Send works again', async () => {
+    const set = setOf([DATABASE, PLATFORMS, NAME]);
+    serve([messageOf(set)], set);
+    await show();
+    await card();
+    await press(option(1, 1));
+    await press(`questions-next-${id}`);
+    await press(option(2, 3));
+    await press(`questions-next-${id}`);
+    await write(3, 'Harbor');
+    api.answerConversationQuestions.mockRejectedValueOnce(new client.ApiError('The database is locked.', 500, null));
+    await press(`questions-send-${id}`);
+    expect(await screen.findByTestId(`questions-error-${id}`)).toHaveTextContent('The database is locked.');
+    expect(screen.getByTestId(`questions-position-${id}`)).toHaveTextContent('Question 3 of 3');
+    expect(screen.getByTestId(`question-${id}-3-text`).props.value).toBe('Harbor');
+    expect(['send', 'back', 'dismiss'].map((name) => stateOf(`questions-${name}-${id}`).disabled)).toEqual([false, false, false]);
+    // The reason belongs to that try: it does not follow the person to another question.
+    await press(`questions-back-${id}`);
+    expect(screen.queryByTestId(`questions-error-${id}`)).toBeNull();
+    expect(stateOf(option(2, 3)).checked).toBe(true);
+    await press(`questions-next-${id}`);
+    api.answerConversationQuestions.mockResolvedValueOnce({ questionSet: { ...set, state: 'Answered', closedByUserId: 'usr_1' }, messageId: 'amg_10', turnId: 'trn_2', queuePosition: null } as never);
+    await press(`questions-send-${id}`);
+    await outcome();
+    const body = ['ath_1', id, [{ question: 1, choices: [1], text: null }, { question: 2, choices: [3], text: null }, { question: 3, choices: [], text: 'Harbor' }]];
+    expect(api.answerConversationQuestions.mock.calls).toEqual([body, body]);
+  });
+
+  it('while the answer is on its way, Back cannot be used either', async () => {
+    const set = setOf([SHIP, NAME]);
+    serve([messageOf(set)], set);
+    api.answerConversationQuestions.mockReturnValue(new Promise(() => undefined));
+    await show();
+    await card();
+    await press(option(1, 1));
+    await press(`questions-next-${id}`);
+    await write(2, 'Harbor');
+    await press(`questions-send-${id}`);
+    expect(stateOf(`questions-back-${id}`).disabled).toBe(true);
+    await press(`questions-back-${id}`);
+    expect(screen.getByTestId(`question-${id}-2`)).toBeTruthy();
+  });
+
+  it('a dismissal that fails on question 2: that question and every answer stay, the reason goes with the next step, and Dismiss works again', async () => {
+    const set = setOf([DATABASE, PLATFORMS, NAME]);
+    serve([messageOf(set)], set);
+    api.dismissConversationQuestions.mockRejectedValueOnce(new client.ApiError('The database is locked.', 500, null));
+    api.dismissConversationQuestions.mockResolvedValueOnce({ ...set, state: 'Dismissed', closedByUserId: 'usr_1' });
+    await show();
+    await card();
+    await press(option(1, 1));
+    await press(`questions-next-${id}`);
+    await press(option(2, 3));
+    await press(`questions-dismiss-${id}`);
+    expect(await screen.findByTestId(`questions-error-${id}`)).toHaveTextContent('The database is locked.');
+    expect(screen.getByTestId(`questions-position-${id}`)).toHaveTextContent('Question 2 of 3');
+    expect(stateOf(option(2, 3)).checked).toBe(true);
+    await press(`questions-next-${id}`);
+    expect(screen.queryByTestId(`questions-error-${id}`)).toBeNull();
+    expect(screen.getByTestId(`questions-position-${id}`)).toHaveTextContent('Question 3 of 3');
+    await press(`questions-dismiss-${id}`);
+    expect(await outcome()).toHaveTextContent('These questions were dismissed without an answer.', { exact: true });
+    expect(api.dismissConversationQuestions.mock.calls).toEqual([['ath_1', id], ['ath_1', id]]);
+    expect(api.answerConversationQuestions).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['Dismiss on question 2', 'dismiss'],
+    ['Send on the last question', 'send'],
+  ])('Q5 without the event: %s after somebody else answered says that nothing was sent and shows their answers', async (_name, action) => {
+    const set = setOf([DATABASE, NAME]);
+    serve([messageOf(set)], set);
+    await show();
+    await card();
+    await press(option(1, 1));
+    await press(`questions-next-${id}`);
+    await write(2, 'Harbor');
+    serve([messageOf({ ...set, state: 'Answered', closedByUserId: 'usr_2', answers: [{ question: 1, choices: [2] }, { question: 2, choices: [], text: 'Quay' }] })]);
+    api.answerConversationQuestions.mockRejectedValue(closedError());
+    api.dismissConversationQuestions.mockRejectedValue(closedError());
+    await press(`questions-${action}-${id}`);
+    expect(await outcome()).toHaveTextContent('Nothing was sent, because the questions were already closed. Somebody else answered these questions.', { exact: true });
+    expect(screen.getByTestId(`questions-answers-${id}`)).toHaveTextContent(/PostgreSQL.*Quay/);
+    expect(screen.getByTestId(`questions-answers-${id}`)).not.toHaveTextContent(/SQLite|Harbor/);
+    expect(screen.queryByTestId(`questions-position-${id}`)).toBeNull();
+    expect(api.answerConversationQuestions.mock.calls.length + api.dismissConversationQuestions.mock.calls.length).toBe(1);
+  });
+
   it('a dismissal that comes after an answer shows that answer', async () => {
     const set = setOf([DATABASE]);
     serve([messageOf(set)], set);
@@ -145,15 +233,19 @@ describe('what counts as an answer, and what a closed card shows', () => {
     serve([messageOf(set)], set);
     await show();
     await card();
+    expect(stateOf(`questions-next-${id}`).disabled).toBe(true);
     await press(option(1, 1));
+    expect(stateOf(`questions-next-${id}`).disabled).toBe(false);
+    await press(option(1, 1));
+    expect(stateOf(`questions-next-${id}`).disabled).toBe(true);
+    await press(option(1, 1));
+    await press(`questions-next-${id}`);
     await write(2, 'Harbor');
     expect(stateOf(`questions-send-${id}`).disabled).toBe(false);
     await write(2, ' \n ');
     expect(stateOf(`questions-send-${id}`).disabled).toBe(true);
-    await write(2, 'Harbor');
-    await press(option(1, 1));
-    expect(stateOf(`questions-send-${id}`).disabled).toBe(true);
-    expect(screen.getByTestId(`questions-progress-${id}`)).toHaveTextContent('1 of 2 questions answered');
+    await press(`questions-send-${id}`);
+    expect(api.answerConversationQuestions).not.toHaveBeenCalled();
   });
 
   it('an answered card reads each kind of answer back, and only what was chosen', async () => {
@@ -172,6 +264,26 @@ describe('what counts as an answer, and what a closed card shows', () => {
 });
 
 describe('after being away', () => {
+  it('a person who took back answer 1 and left comes back to question 1, and answer 2 is still there', async () => {
+    const set = setOf([DATABASE, NAME]);
+    serve([messageOf(set)], set);
+    await show();
+    await card();
+    await press(option(1, 1));
+    await press(`questions-next-${id}`);
+    await write(2, 'Harbor');
+    await press(`questions-back-${id}`);
+    await press(`question-${id}-1-clear`);
+    await screen.unmount();
+    await show();
+    await card();
+    expect(screen.getByTestId(`questions-position-${id}`)).toHaveTextContent('Question 1 of 2');
+    expect([stateOf(option(1, 1)).checked, stateOf(`questions-next-${id}`).disabled]).toEqual([false, true]);
+    await press(option(1, 2));
+    await press(`questions-next-${id}`);
+    expect(screen.getByTestId(`question-${id}-2-text`).props.value).toBe('Harbor');
+  });
+
   it('questions closed while the connection was down are closed after the reconnect', async () => {
     const set = setOf([NAME]);
     serve([messageOf(set)], set);
@@ -216,7 +328,7 @@ describe('after being away', () => {
 describe('the card in Arabic, read from right to left', () => {
   it('translates everything but the words of the executive, open and closed', async () => {
     await writePref(PREF_KEYS.locale, 'ar');
-    const english = /Questions from|Waiting for|Recommended|Choose|Yes|No\b|Other|Dismiss|Send|Your answer|answered|closed/;
+    const english = /Questions from|Waiting for|Recommended|Choose|Yes|No\b|Other|Dismiss|Send|Next|Back|Question \d|Your answer|answered|closed/;
     const set = setOf([SHIP, NAME]);
     const ui = (shown: ConversationQuestionSet) => <ThemeProvider><LocaleProvider serverUrl={null}><QuestionCard message={messageOf(shown)} set={shown} askedBy="Ada" me="usr_1" /></LocaleProvider></ThemeProvider>;
     await render(ui(set));
@@ -227,6 +339,10 @@ describe('the card in Arabic, read from right to left', () => {
     for (const radio of radios) expect(String(radio.props.accessibilityLabel)).toMatch(/[\u0600-\u06ff]/);
     expect(screen.getByTestId(`question-${id}-1-text`).props.accessibilityLabel).not.toMatch(english);
     expectAccessible(screen.root);
+    await press(option(1, 1));
+    await press(`questions-next-${id}`);
+    expect(screen.getByTestId(`questions-${id}`)).toHaveTextContent(/What is it called\?/);
+    expect(screen.getByTestId(`questions-${id}`)).not.toHaveTextContent(english);
     await screen.rerender(ui({ ...set, state: 'Dismissed', closedByUserId: 'usr_2' }));
     expect(screen.getByTestId(`questions-${id}`)).not.toHaveTextContent(/Dismissed|without an answer|Yes/);
   });

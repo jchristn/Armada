@@ -152,6 +152,28 @@ namespace Armada.Tui.Screens.Kit
             });
         }
 
+        /// <summary>
+        /// Add a Back button beside the primary one, for a form that is one step of several. Forms have none unless they ask.
+        /// Call it once, after the fields were added.
+        /// </summary>
+        /// <param name="back">Runs on the UI loop: returns an English error to show inline, or null to close the form.</param>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="back"/> is null.</exception>
+        public void AddBack(Func<string?> back)
+        {
+            ArgumentNullException.ThrowIfNull(back);
+            Armada.Tui.Widgets.ButtonRow buttons = new Armada.Tui.Widgets.ButtonRow();
+            buttons.Add(new Armada.Tui.Widgets.Button(Form.SaveButton.Label, Form.RequestSave) { Hint = Form.SaveButton.Hint });
+            buttons.Add(new Armada.Tui.Widgets.Button("Back", () =>
+            {
+                if (Busy) return;
+                Error = back();
+                if (Error == null) RequestClose(true);
+            }));
+            buttons.Add(new Armada.Tui.Widgets.Button(Form.DiscardButton.Label, Form.RequestDiscard));
+            Form.ShowButtons = false;
+            Form.AddField("", buttons);
+        }
+
         /// <inheritdoc />
         public override bool HandleKey(KeyEvent key)
         {
