@@ -717,6 +717,41 @@ namespace Test.Shared.Suites.Services
                 }));
             }
 
+            foreach (string next in new[] { "older" })
+            {
+                cases.Add(CaseAsync("exit_of_a_replaced_legacy_harbor_is_kept_" + next, "The exit of a Harbor whose link does not confirm results is kept although that Harbor was replaced while the exit was being written (" + next + ")", TestTags.Reliability, async () =>
+                {
+                    using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                    HarborConnectionManager manager = NewRetryingManager(testDb, out Task retrying);
+                    HarborHandshake two = next == "older" ? Unconfirmed("hbr_upg") : Confirming("hbr_upg");
+                    two.JobOutboxEpoch = "epoch-two";
+                    if (next == "heartbeats_on") two.HeartbeatIntervalMs = 15000;
+                    HarborSendDelegate old = Recorder(new List<HarborMessage>());
+                    CountingListener listener = new CountingListener();
+                    await manager.OnHandshakeAsync(Unconfirmed("hbr_upg"), null, null, old).ConfigureAwait(false);
+                    await manager.LaunchAsync("hbr_upg", new HarborLaunchRequest { JobId = "job-1", Runtime = "ClaudeCode" }, listener).ConfigureAwait(false);
+                    await manager.OnMessageAsync("hbr_upg", new HarborStarted { JobId = "job-1", ProcessId = 1, OutboxSequence = 1 }, default, old).ConfigureAwait(false);
+
+                    Exception? thrown = null;
+                    await using (HarborJobTableFault fault = await HarborJobTableFault.StartAsync(testDb, "UPDATE").ConfigureAwait(false))
+                    {
+                        Task writing = Task.Run(() => manager.OnMessageAsync("hbr_upg", new HarborExited { JobId = "job-1", ExitCode = 0, OutboxSequence = 2 }, default, old));
+                        await retrying.WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(false);
+                        await manager.OnHandshakeAsync(two, null, null, Recorder(new List<HarborMessage>())).ConfigureAwait(false);
+                        try { await writing.WaitAsync(TimeSpan.FromSeconds(20)).ConfigureAwait(false); }
+                        catch (Exception e) { thrown = e; }
+                        await fault.LiftAsync().ConfigureAwait(false);
+                    }
+
+                    manager.VanishedJobGrace = TimeSpan.Zero;
+                    await manager.SweepAsync().ConfigureAwait(false);
+                    await manager.OnMessageAsync("hbr_upg", new HarborHeartbeat { Sequence = 1, LiveJobIds = new List<string>() }).ConfigureAwait(false);
+                    await manager.SweepAsync().ConfigureAwait(false);
+                    HarborJobRecord row = (await testDb.Driver.HarborJobs.ReadByJobIdAsync("job-1").ConfigureAwait(false))!;
+                    AssertEqual("exits 0; failures 0; row 0", "exits " + String.Join(",", listener.Exits) + "; failures " + listener.Failures.Count + "; row " + (row.ExitCode?.ToString() ?? "none") + (thrown == null ? "" : "; thrown " + thrown.Message));
+                }));
+            }
+
             cases.Add(CaseAsync("same_epoch_while_an_exit_is_written", "A Harbor that only reconnects while its exit is being written gets that exit confirmed on the new link, and its replay is dropped", TestTags.Reliability, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
