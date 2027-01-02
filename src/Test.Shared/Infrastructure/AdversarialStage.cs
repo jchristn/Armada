@@ -60,7 +60,7 @@ namespace Test.Shared.Infrastructure
             });
             stage.Executive = (await admiral.Person.Executives.CreateAsync(new ExecutiveCreateRequest
             {
-                Name = "Adversary", Template = "VpOfProduct", StartingPoint = ExecutiveStartingPointEnum.AskFirst,
+                Name = "Adversary", Template = "VpOfProduct", StartingPoint = ExecutiveStartingPointEnum.AskFirst, CaptainPriorities = Only(captain),
                 Authority = new List<AuthorityGrantRequest>
                 {
                     new AuthorityGrantRequest { Kind = AuthorityKindEnum.Hire, Delegable = true, HeadcountLimit = 40, Scopes = Any(AuthorityScopeKindEnum.Duty) },
@@ -71,11 +71,17 @@ namespace Test.Shared.Infrastructure
             return stage;
         }
 
+        // Scripts belong to captains. Without this a turn whose captain is busy goes to any free one and plays the script of somebody else.
+        private static List<EmployeeCaptainPriority> Only(Captain captain)
+        {
+            return new List<EmployeeCaptainPriority> { new EmployeeCaptainPriority { CaptainId = captain.Id } };
+        }
+
         // An employee with a captain of its own, which carries its name.
         internal async Task<Employee> HireAsync(string name, Employee manager, params DutyEnum[] duties)
         {
             Captain captain = await _Admiral.AddCaptainAsync(name).ConfigureAwait(false);
-            return (await _Admiral.Person.Employees.CreateAsync(new EmployeeCreateRequest { Name = name, ParentEmployeeId = manager.Id, DefaultCaptainId = captain.Id, Duties = duties.ToList() }).ConfigureAwait(false))!;
+            return (await _Admiral.Person.Employees.CreateAsync(new EmployeeCreateRequest { Name = name, ParentEmployeeId = manager.Id, DefaultCaptainId = captain.Id, CaptainPriorities = Only(captain), Duties = duties.ToList() }).ConfigureAwait(false))!;
         }
 
         // Lets the executive, or another employee, dispatch to one vessel without asking, and land there when asked to.
