@@ -327,6 +327,94 @@ describe('questions one by one', () => {
     await waitFor(() => expect(answerConversationQuestions).toHaveBeenCalledTimes(1));
   });
 
+  it.each([
+    ['null', 'null', 1],
+    ['empty', '', 1],
+    ['whitespace', '   ', 1],
+    ['cut off', '{"step":3,"drafts":[', 1],
+    ['a number', '7', 1],
+    ['without answers', '{"step":3}', 1],
+    ['with the answers of another number of questions', '{"step":2,"drafts":[{"choices":[1],"text":""}]}', 1],
+    ['with an option that does not exist', '{"step":3,"drafts":[{"choices":[9],"text":""},{"choices":[1],"text":""},{"choices":[],"text":""},{"choices":[],"text":""}]}', 1],
+    ['without a step', '{"drafts":[{"choices":[1],"text":""},{"choices":[1],"text":""},{"choices":[],"text":""},{"choices":[],"text":""}]}', 1],
+    ['with a null step', '{"step":null,"drafts":[{"choices":[1],"text":""},{"choices":[1],"text":""},{"choices":[],"text":""},{"choices":[],"text":""}]}', 1],
+    ['with step 0', '{"step":0,"drafts":[{"choices":[1],"text":""},{"choices":[1],"text":""},{"choices":[],"text":""},{"choices":[],"text":""}]}', 1],
+    ['with a step past an unanswered question', '{"step":4,"drafts":[{"choices":[1],"text":""},{"choices":[],"text":"  "},{"choices":[1],"text":""},{"choices":[],"text":""}]}', 2],
+    ['with a step past the end', '{"step":99,"drafts":[{"choices":[1],"text":""},{"choices":[1],"text":""},{"choices":[1],"text":""},{"choices":[],"text":""}]}', 4],
+  ])('a kept entry that is %s opens a question that can be answered', (_name, entry, step) => {
+    sessionStorage.setItem(KEY, entry);
+    render(<Host set={four} />);
+    expect(Array.from(document.querySelectorAll('fieldset'))).toEqual([group(new RegExp(`^Question ${step} of 4`))]);
+    expect(screen.getByRole('button', { name: 'Dismiss' })).toBeEnabled();
+  });
+
+  it('while the answers are on their way nothing can be changed, left or sent again', async () => {
+    let finish: () => void = () => undefined;
+    vi.mocked(answerConversationQuestions).mockImplementation((_c, _s, given) => new Promise((resolve) => {
+      finish = () => resolve({ questionSet: answered(four, given), messageId: 'amg_10', turnId: 'trn_1' });
+    }));
+    render(<Host set={four} />);
+    goTo(4);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Your answer' }), { target: { value: 'Harbor' } });
+    const form = send().closest('form')!;
+    fireEvent.click(send());
+    expect(screen.getByRole('button', { name: 'Sending...' })).toBeDisabled();
+    expect(back()).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Dismiss' })).toBeDisabled();
+    expect(group(/^Question 4 of 4/)).toBeDisabled();
+    fireEvent.submit(form);
+    fireEvent.click(back());
+    expect(group(/^Question 4 of 4/)).toBeInTheDocument();
+    expect(dismissConversationQuestions).not.toHaveBeenCalled();
+    await act(async () => finish());
+    expect(screen.getByText('You answered these questions.')).toHaveFocus();
+    expect(answerConversationQuestions).toHaveBeenCalledTimes(1);
+  });
+
+  it('a failed Dismiss on question 2 stays there, with the answers, and can be tried again', async () => {
+    vi.mocked(dismissConversationQuestions).mockRejectedValueOnce(new ApiError('The server is busy.', 503, null));
+    render(<Host set={four} />);
+    goTo(2);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Linux' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('The server is busy.');
+    expect(group(/^Question 2 of 4/)).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Linux' })).toBeChecked();
+    expect(kept()).toMatchObject({ step: 2, drafts: [{ choices: [1] }, { choices: [1] }, {}, {}] });
+    vi.mocked(dismissConversationQuestions).mockResolvedValue({ ...four, state: 'Dismissed', closedByUserId: 'usr_1' });
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+    expect(await screen.findByText('These questions were dismissed without an answer.')).toBeInTheDocument();
+    expect(dismissConversationQuestions).toHaveBeenCalledTimes(2);
+  });
+
+  it('a set closed elsewhere before the event arrives is told after Send on the last question', async () => {
+    const theirs = answered(four, [{ question: 1, choices: [2] }, { question: 2, choices: [3] }, { question: 3, choices: [1] }, { question: 4, text: 'Dock' }], 'usr_2');
+    vi.mocked(answerConversationQuestions).mockRejectedValue(closedError());
+    vi.mocked(enumerateConversationMessages).mockResolvedValue({ messages: [questionMessage(theirs)], hasMore: true });
+    render(<Host set={four} />);
+    goTo(4);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Your answer' }), { target: { value: 'Harbor' } });
+    fireEvent.click(send());
+    expect(await screen.findByText('Nothing was sent, because the questions were already closed. Somebody else answered these questions.')).toHaveFocus();
+    expect(screen.getByText('Dock')).toBeInTheDocument();
+    expect(screen.queryByText('Harbor')).not.toBeInTheDocument();
+    expect(sessionStorage).toHaveLength(0);
+  });
+
+  it('Back works on a question without an answer, and what is half filled in stays', () => {
+    render(<Host set={four} />);
+    goTo(4);
+    expect(send()).toBeDisabled();
+    fireEvent.click(back());
+    fireEvent.change(other(group(/^Question 3 of 4/)), { target: { value: '   ' } });
+    expect(next()).toBeDisabled();
+    fireEvent.click(back());
+    expect(group(/^Question 2 of 4/)).toHaveFocus();
+    fireEvent.click(next());
+    expect(other(group(/^Question 3 of 4/))).toHaveValue('   ');
+    expect(next()).toBeDisabled();
+  });
+
   it('is filled in and sent with the keyboard alone', async () => {
     const set = questionSet([DATABASE, SHIP]);
     accept(set);
