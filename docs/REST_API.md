@@ -4362,7 +4362,8 @@ because the plan already runs its `MaxParallelSlices` slices) or `SliceOverlap` 
 of the same plan that it is not disjoint from; `Summary` names the shared path), or (2.0.0) `NoCaptainInAllowedSet` (no
 captain that the employee that asked for it may use can take it), `DispatchParallelLimit` (2.0.0: the employee that dispatched the
 work runs as much as its Dispatch authority allows), `ParentNotFinished`, `TenantSuspended`, `TenantConcurrencyLimit`, `Frozen` (a freeze holds it),
-`AwaitingAmendment` (its plan is being changed), `RemoteUnavailable` (its employee is remote and cannot be reached), `LoginSignedOut` or `AllowanceExhausted` (the captain's
+`AwaitingAmendment` (its plan is being changed), `RemoteUnavailable` (its employee is remote and cannot be reached), `BranchHeld` (2.2.0: another worktree on the
+host still has the branch it continues; `Summary` names the dock, its mission, its Harbor and since when, or the path of the worktree), `LoginSignedOut` or `AllowanceExhausted` (the captain's
 login must sign in again, or has used up its allowance; only turns wait with these two); `Summary` is an English sentence;
 `UntilUtc` is when it clears on its own (for example when the only captain's quarantine ends); `DependsOnMissionId` and
 `BlockingMissionIds` name the missions it waits for (the first 25; `BlockingMissionCount` is the full count);

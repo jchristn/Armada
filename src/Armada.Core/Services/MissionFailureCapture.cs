@@ -74,9 +74,9 @@ namespace Armada.Core.Services
 
         // Count a provisioning failure: how many consecutive failures of this mission had this same cause, this one
         // included. Called before the rollback; the black box capture follows it (CaptureProvisionFailureAsync).
-        internal ProvisionFailureRecord TrackProvisionFailure(Mission mission, string? harborId, Exception? exception)
+        internal ProvisionFailureRecord TrackProvisionFailure(Mission mission, string? harborId, Exception? exception, DockProvisionFailure? taken = null)
         {
-            DockProvisionFailure? failure = _Docks.TakeProvisionFailure(mission.Id);
+            DockProvisionFailure? failure = taken ?? _Docks.TakeProvisionFailure(mission.Id);
             Exception? cause = exception ?? failure?.Exception;
             BlackBoxStepEnum step = failure?.Step ?? BlackBoxStepEnum.DockProvision;
             string signature = step + "|" + (harborId ?? "") + "|" + (cause?.GetType().Name ?? "") + "|" + (cause?.Message ?? "");

@@ -1384,7 +1384,8 @@ export type MissionAssignmentBlockerReason =
   | 'LoginSignedOut'
   | 'AllowanceExhausted'
   | 'RemoteUnavailable'
-  | 'DispatchParallelLimit';
+  | 'DispatchParallelLimit'
+  | 'BranchHeld';
 
 export interface MissionAssignmentCaptainStatus {
   captainId: string;

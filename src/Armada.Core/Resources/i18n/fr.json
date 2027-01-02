@@ -16788,6 +16788,7 @@
     "Deployments, Environments, Releases, Registries, Incidents, Checks, and Runbooks": "Déploiements, environnements, versions, registres, incidents, vérifications et runbooks",
     "A secret is never shown in the editor. Open this page in the browser to see it.": "Un secret n'est jamais affiché dans l'éditeur. Ouvrez cette page dans le navigateur pour le voir.",
     "Consult": "Consultation",
+    "Waiting for its branch to be free": "En attente de la libération de sa branche",
     "Waiting for the plan to be changed": "En attente de la modification du plan",
     "No work waits for this.": "Aucun travail n'attend ceci.",
     "The mission waits until this is answered.": "La mission attend une réponse.",

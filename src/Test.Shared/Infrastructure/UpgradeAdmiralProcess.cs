@@ -17,11 +17,13 @@ namespace Test.Shared.Infrastructure
     /// </summary>
     public sealed class UpgradeAdmiralProcess : IDisposable
     {
+        private const int _StartMinutes = 4;
+
         private readonly Process _Process;
         private readonly StringBuilder _Output = new StringBuilder();
         private readonly TaskCompletionSource<bool> _Ready = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly int? _KillAtVersion;
-        private bool _Killed = false;
+        private volatile bool _Killed = false;
 
         /// <summary>
         /// What the process wrote so far.
@@ -44,11 +46,11 @@ namespace Test.Shared.Infrastructure
         /// Start the Admiral on the settings file of a data directory.
         /// </summary>
         /// <param name="settings">Settings; its ports are chosen here and it is saved to its settings file.</param>
-        /// <param name="killAtVersion">Kill the process as soon as it starts this migration, or null to leave it running.</param>
+        /// <param name="killAtVersion">Kill the process as soon as it says that it starts this migration, or null to leave it running.</param>
         /// <param name="save">False to start on the settings file as it is.</param>
         /// <returns>The process, ready to serve, or ended when it was to be killed.</returns>
         /// <exception cref="ArgumentNullException">The settings are missing.</exception>
-        /// <exception cref="TimeoutException">The Admiral neither got ready nor was killed.</exception>
+        /// <exception cref="TimeoutException">The Admiral did not get ready, or was never killed although it was to be.</exception>
         public static async Task<UpgradeAdmiralProcess> StartAsync(ArmadaSettings settings, int? killAtVersion = null, bool save = true)
         {
             ArgumentNullException.ThrowIfNull(settings);
@@ -85,16 +87,22 @@ namespace Test.Shared.Infrastructure
             if (!process.Start()) throw new InvalidOperationException("The Admiral process did not start.");
             process.BeginOutputReadLine();
             process.BeginErrorReadLine();
-            await Task.WhenAny(admiral._Ready.Task, process.WaitForExitAsync(), Task.Delay(TimeSpan.FromMinutes(4))).ConfigureAwait(false);
+            await Task.WhenAny(admiral._Ready.Task, process.WaitForExitAsync(), Task.Delay(TimeSpan.FromMinutes(_StartMinutes))).ConfigureAwait(false);
             if (killAtVersion.HasValue ? admiral._Killed : admiral._Ready.Task.IsCompleted)
             {
                 if (killAtVersion.HasValue) await process.WaitForExitAsync().ConfigureAwait(false);
                 return admiral;
             }
 
+            string ended = admiral._Ready.Task.IsCompleted ? "It got ready"
+                : process.HasExited ? "It exited by itself with code " + process.ExitCode
+                : "It was still starting after " + _StartMinutes + " minutes";
             string output = admiral.Output;
             admiral.Dispose();
-            throw new TimeoutException("The Admiral neither got ready nor was killed. Output:\n" + output.Substring(Math.Max(0, output.Length - 3000)));
+            throw new TimeoutException((killAtVersion.HasValue
+                ? "The Admiral was never killed: it did not print \"" + KillLine(killAtVersion.Value) + "\". "
+                : "The Admiral did not get ready. ")
+                + ended + ". Output:\n" + output.Substring(Math.Max(0, output.Length - 3000)));
         }
 
         /// <summary>
@@ -114,14 +122,19 @@ namespace Test.Shared.Infrastructure
             _Process.Dispose();
         }
 
+        private static string KillLine(int version)
+        {
+            return "applying migration v" + version + ":";
+        }
+
         private void OnOutput(string? line)
         {
             if (line == null) return;
             lock (_Output) _Output.AppendLine(line);
-            if (_KillAtVersion.HasValue && !_Killed && line.Contains("applying migration v" + _KillAtVersion.Value + ":", StringComparison.Ordinal))
+            if (_KillAtVersion.HasValue && !_Killed && line.Contains(KillLine(_KillAtVersion.Value), StringComparison.Ordinal))
             {
-                _Killed = true;
                 _Process.Kill();
+                _Killed = true;
             }
 
             if (line.Contains("Admiral running on port", StringComparison.Ordinal)) _Ready.TrySetResult(true);

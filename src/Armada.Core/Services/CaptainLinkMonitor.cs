@@ -101,7 +101,9 @@ namespace Armada.Core.Services
             if (!episode.StopPending) return CaptainLinkCheck.Continue;
 
             // The captain reported activity after its stop was requested: it is working, so the pending stop is cancelled.
-            if (captain.LastHeartbeatUtc.HasValue && captain.LastHeartbeatUtc.Value > episode.StopRequestedUtc!.Value)
+            // While the stop cannot be withdrawn the episode stays open, and the next check tries again.
+            if (captain.LastHeartbeatUtc.HasValue && captain.LastHeartbeatUtc.Value > episode.StopRequestedUtc!.Value
+                && await WithdrawStopAsync(captain, token).ConfigureAwait(false))
             {
                 _Logging.Info(_Header + "captain " + captain.Id + " reported activity after its unconfirmed stop; cancelling the pending stop");
                 await CloseEpisodeAsync(captain, mission, episode, CaptainReconcileOutcomeEnum.Resumed, null, token).ConfigureAwait(false);
@@ -186,6 +188,7 @@ namespace Armada.Core.Services
             {
                 if (captain.LastHeartbeatUtc.HasValue && captain.LastHeartbeatUtc.Value > episode.StopRequestedUtc!.Value)
                 {
+                    if (!await WithdrawStopAsync(captain, token).ConfigureAwait(false)) return CaptainLinkCheck.Hold;
                     _Logging.Info(_Header + "captain " + captain.Id + " is still working on reconnected Harbor " + harborId + "; cancelling its pending stop");
                     await ResetStallClockAsync(captain, linkedSince, token).ConfigureAwait(false);
                     await CloseEpisodeAsync(captain, mission, episode, CaptainReconcileOutcomeEnum.Resumed, linkedSince, token).ConfigureAwait(false);
@@ -236,7 +239,9 @@ namespace Armada.Core.Services
             }
 
             // Unreachable only: the captain was working through the outage, so monitoring resumes with the stall clock
-            // restarted at the reconnect (activity reported after it counts; the outage does not).
+            // restarted at the reconnect (activity reported after it counts; the outage does not). A stop that a person asked for
+            // and that was refused has no part in the episode, but may have left its intent: that ends here too.
+            if (!await WithdrawStopAsync(captain, token).ConfigureAwait(false)) return CaptainLinkCheck.Hold;
             _Logging.Info(_Header + "Harbor " + harborId + " reconnected; resuming stall monitoring of captain " + captain.Id + " from " + linkedSince.ToString("o"));
             await ResetStallClockAsync(captain, linkedSince, token).ConfigureAwait(false);
             await CloseEpisodeAsync(captain, mission, episode, CaptainReconcileOutcomeEnum.Resumed, linkedSince, token).ConfigureAwait(false);
@@ -251,6 +256,39 @@ namespace Armada.Core.Services
             else if (captain.CurrentSessionId != null)
                 await _Database.Captains.TryUpdateExclusiveAsync(captain.Id, captain.CurrentSessionId,
                     captain.State, captain.ProcessId, token).ConfigureAwait(false);
+        }
+
+        // Write a note on a mission whose run may end meanwhile: the exit of an agent whose stop was not confirmed is handled on
+        // its own, and a whole row written from an older copy would undo it. False when that run is over.
+        private async Task<bool> NoteOnRunAsync(Mission mission, Action<Mission> note, CancellationToken token)
+        {
+            DateTime version = mission.LastUpdateUtc;
+            int? processId = mission.ProcessId;
+            MissionStatusEnum status = mission.Status;
+            note(mission);
+            if (await _Database.Missions.TryUpdateIfUnchangedAsync(mission, version, new[] { status }, token).ConfigureAwait(false)) return true;
+            Mission? current = await _Database.Missions.ReadAsync(mission.Id, token).ConfigureAwait(false);
+            if (current == null || current.ProcessId != processId || current.Status != status) return false;
+            version = current.LastUpdateUtc;
+            note(current);
+            if (!await _Database.Missions.TryUpdateIfUnchangedAsync(current, version, new[] { status }, token).ConfigureAwait(false)) return false;
+            mission.LastUpdateUtc = current.LastUpdateUtc;
+            return true;
+        }
+
+        // Take back what a requested stop left on the job, before its episode is closed as Resumed. False while it still stands.
+        private async Task<bool> WithdrawStopAsync(Captain captain, CancellationToken token)
+        {
+            if (_Captains.OnWithdrawStop == null) return true;
+            try
+            {
+                return await _Captains.OnWithdrawStop.Invoke(captain).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
+            {
+                _Logging.Warn(_Header + "could not withdraw the stop of captain " + captain.Id + "; trying again on the next check: " + ex.Message);
+                return false;
+            }
         }
 
         private async Task ResetStallClockAsync(Captain captain, DateTime linkedSince, CancellationToken token)
@@ -302,11 +340,21 @@ namespace Armada.Core.Services
             {
                 // The owning host has not confirmed the job stopped: an environment problem, not the work.
                 bool alreadyRecorded = String.Equals(mission.FailureReason, _UnconfirmedStopReason, StringComparison.Ordinal);
-                mission.StallRecoveryAttempts = captain.RecoveryAttempts;
-                mission.FailureKind = MissionFailureKindEnum.Infra;
-                mission.FailureReason = _UnconfirmedStopReason;
-                mission.LastUpdateUtc = DateTime.UtcNow;
-                await _Database.Missions.UpdateAsync(mission, token).ConfigureAwait(false);
+                if (!await NoteOnRunAsync(mission, m =>
+                {
+                    m.StallRecoveryAttempts = captain.RecoveryAttempts;
+                    m.FailureKind = MissionFailureKindEnum.Infra;
+                    m.FailureReason = _UnconfirmedStopReason;
+                }, token).ConfigureAwait(false))
+                {
+                    // The agent ended after the stop gave up waiting, and its exit is being handled: no stop is pending any more.
+                    episode.StopRequestedUtc = null;
+                    episode.RecoveryAttemptsBefore = null;
+                    episode.RetryDelayMinutes = 0;
+                    episode.NextStopRetryUtc = DateTime.MinValue;
+                    return;
+                }
+
                 // Non-terminal (the mission keeps its status); recorded once per episode, not on every health check.
                 if (!alreadyRecorded)
                     await _Host.BlackBox.RecordMissionFailureAsync(mission, mission.Status, BlackBoxStepEnum.UnconfirmedStop, context =>
@@ -381,13 +429,14 @@ namespace Armada.Core.Services
                 && String.Equals(mission.FailureReason, _UnconfirmedStopReason, StringComparison.Ordinal))
             {
                 // The unconfirmed stop no longer describes the mission.
-                mission.StallRecoveryAttempts = captain.RecoveryAttempts;
-                mission.FailureReason = null;
-                mission.FailureKind = null;
-                mission.LastUpdateUtc = DateTime.UtcNow;
                 try
                 {
-                    await _Database.Missions.UpdateAsync(mission, token).ConfigureAwait(false);
+                    await NoteOnRunAsync(mission, m =>
+                    {
+                        m.StallRecoveryAttempts = captain.RecoveryAttempts;
+                        m.FailureReason = null;
+                        m.FailureKind = null;
+                    }, token).ConfigureAwait(false);
                 }
                 catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
                 {

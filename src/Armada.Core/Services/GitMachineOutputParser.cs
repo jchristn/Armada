@@ -293,6 +293,7 @@ namespace Armada.Core.Services
                 else if (field.StartsWith("branch ", StringComparison.Ordinal)) current.BranchRef = field.Substring("branch ".Length);
                 else if (String.Equals(field, "bare", StringComparison.Ordinal)) current.IsBare = true;
                 else if (String.Equals(field, "detached", StringComparison.Ordinal)) current.IsDetached = true;
+                else if (String.Equals(field, "prunable", StringComparison.Ordinal) || field.StartsWith("prunable ", StringComparison.Ordinal)) current.IsPrunable = true;
             }
 
             if (current != null) entries.Add(current);

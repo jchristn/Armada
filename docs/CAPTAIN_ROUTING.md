@@ -258,7 +258,7 @@ different stories about why a mission is waiting.
    `DependencyHandoffPending`), its parent mission must be finished (`ParentNotFinished`), and a mission the plan
    sequenced after the voyage's other implementation missions waits for them (`WaitingForVoyageWorkers`).
 4. **Vessel safety.** Broad-scope missions and branch locks on the vessel (`VesselBroadScopeMissionActive`,
-   `BroadScopeWaitingForVessel`, `BranchInUse`), then the vessel and voyage limits (`VesselVoyageLimit`,
+   `BroadScopeWaitingForVessel`, `BranchInUse`, `BranchHeld`), then the vessel and voyage limits (`VesselVoyageLimit`,
    `VoyageMissionLimit`).
 5. **Global capacity.** `GlobalMissionLimit` when the server's mission limit is full.
 6. **Usage selection**, when it is on, with its own reason codes under `NoEligibleCaptain`.

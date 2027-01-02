@@ -200,6 +200,7 @@ reason is gone.
 | `AwaitingDispatch` | Nothing blocks the mission. The next dispatch pass takes it. | Wait. It starts by itself. |
 | `AwaitingLanding` | The work waits in the merge queue or for its pull request. | Merge the pull request, or wait. |
 | `BackingOff` | The stage failed to start and waits before the next try. | Wait. It starts by itself. |
+| `BranchHeld` | Another worktree on the host still has the branch. | Wait. If the summary names a path and not a dock that is being released, switch that worktree to another branch. |
 | `BranchInUse` | Another mission works on the same branch. | Wait. It starts by itself. |
 | `BroadScopeWaitingForVessel` | It is broad scope and other missions run on the vessel. | Wait. It starts by itself. |
 | `CaptainConcurrencyLimit` | Every captain that may take it has no free slot. | Wait. It starts by itself. |

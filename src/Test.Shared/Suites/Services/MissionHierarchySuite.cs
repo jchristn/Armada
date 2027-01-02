@@ -94,12 +94,19 @@ namespace Test.Shared.Suites.Services
                 await completions.EndAsync(p.Id).ConfigureAwait(false);
                 AssertEqual(1, wakes, "the end of the checks asks for a dispatch");
 
+                if (!noLanding)
+                {
+                    // Git refuses the branch while this worktree has it, so the child waits for the landing instead of failing.
+                    AssertFalse(await h.Missions.TryAssignAsync(await h.ReadAsync(child), h.Vessel), "the child waits for the work to land");
+                    AssertEqual(MissionAssignmentBlockerReasonEnum.BranchHeld, h.Missions.GetAdmissionResult(child.Id)!.Blocker.Reason);
+                    AssertTrue((await h.Db.Docks.ReadAsync(parentDockId).ConfigureAwait(false))!.Active, "work still to land keeps its worktree");
+                    await h.FinishAsync(p);
+                }
+
                 AssertTrue(await h.Missions.TryAssignAsync(await h.ReadAsync(child), h.Vessel), "the child starts");
                 Mission running = await h.ReadAsync(child);
                 AssertEqual(MissionBranchStrategyEnum.ContinueParent, running.BranchStrategy);
-                bool parentDockActive = (await h.Db.Docks.ReadAsync(parentDockId).ConfigureAwait(false))!.Active;
-                if (noLanding) AssertFalse(parentDockActive, "landing mode None: the parent's worktree is released so the child can check out the branch");
-                else AssertTrue(parentDockActive, "work still to land keeps its worktree");
+                AssertFalse((await h.Db.Docks.ReadAsync(parentDockId).ConfigureAwait(false))!.Active, "the parent's worktree is released so the child can check out the branch");
             }
         }
 
@@ -255,7 +262,7 @@ namespace Test.Shared.Suites.Services
                 CaptainService captainService = new CaptainService(logging, h.Db, h.Settings, h.Git, docks);
                 int pid = 5000;
                 captainService.OnLaunchAgent = (_, _, _) => Task.FromResult(Interlocked.Increment(ref pid));
-                h.Missions = new MissionService(logging, h.Db, h.Settings, docks, captainService);
+                h.Missions = new MissionService(logging, h.Db, h.Settings, docks, captainService, git: h.Git);
                 h.Admiral = new AdmiralService(logging, h.Db, h.Settings, captainService, h.Missions, new VoyageService(logging, h.Db), docks);
                 h.Vessel = await h.Db.Vessels.CreateAsync(new Vessel("hierarchy", "https://github.com/test/repo") { MaxParallelVoyages = 0, MaxParallelMissionsPerVoyage = 0 }).ConfigureAwait(false);
                 h.Voyage = await h.Db.Voyages.CreateAsync(new Voyage("hierarchy") { Status = VoyageStatusEnum.InProgress }).ConfigureAwait(false);

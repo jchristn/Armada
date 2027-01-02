@@ -800,6 +800,7 @@ namespace Armada.Server
             // Wire up agent lifecycle events
             _Components.Admiral.Captains.OnLaunchAgent = _Components.AgentLifecycle.HandleLaunchAgentAsync;
             _Components.Admiral.Captains.OnStopAgent = _Components.AgentLifecycle.HandleStopAgentAsync;
+            _Components.Admiral.Captains.OnWithdrawStop = _Components.AgentLifecycle.WithdrawStopAsync;
             _Components.Admiral.Missions.OnCaptureDiff = _Components.MissionLanding.HandleCaptureDiffAsync;
             // A captain on a Harbor that lost its link is held as unreachable, not judged stalled, and reconciled on reconnect.
             admiralService.HarborLinks = _Components.HarborConnectionManager;

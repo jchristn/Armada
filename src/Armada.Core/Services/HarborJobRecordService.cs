@@ -161,6 +161,24 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// Take back the intent to stop a job whose agent works on: first on the row, then in memory, as one step for the other
+        /// writes of the job. When the row cannot be written both stay as they were. A row that already ended keeps its intent.
+        /// </summary>
+        /// <param name="jobId">Job identifier.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <exception cref="TimeoutException">Thrown when the database did not answer within <see cref="ExitDeadline"/>.</exception>
+        public async Task WithdrawStopIntentAsync(string jobId, CancellationToken token = default)
+        {
+            if (String.IsNullOrWhiteSpace(jobId)) return;
+            await ChangeAsync(jobId, record =>
+            {
+                if (record.EndedUtc.HasValue || !record.StopRequested) return false;
+                record.StopRequested = false;
+                return true;
+            }, () => _StopRequested.TryRemove(jobId, out bool _), token).ConfigureAwait(false);
+        }
+
+        /// <summary>
         /// Change the stored row of a job in one step with respect to the other writes of this service, so that none of them
         /// writes back a copy of the row read before another was stored. Does nothing for a job without a row.
         /// </summary>
@@ -174,26 +192,7 @@ namespace Armada.Core.Services
         {
             if (String.IsNullOrWhiteSpace(jobId)) throw new ArgumentNullException(nameof(jobId));
             if (change == null) throw new ArgumentNullException(nameof(change));
-            using CancellationTokenSource deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
-            deadline.CancelAfter(_ExitDeadline);
-            CancellationToken limit = deadline.Token;
-            bool stored = false;
-            try
-            {
-                await RunLockedAsync(jobId, async () =>
-                {
-                    HarborJobRecord? record = await _Database.HarborJobs.ReadByJobIdAsync(jobId, limit).ConfigureAwait(false);
-                    if (record == null || !change(record)) return;
-                    await _Database.HarborJobs.UpdateAsync(record, limit).ConfigureAwait(false);
-                    stored = true;
-                }, limit).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException) when (!token.IsCancellationRequested)
-            {
-                throw new TimeoutException("The change to the row of job " + jobId + " could not be stored within " + _ExitDeadline.TotalSeconds + " seconds.");
-            }
-
-            return stored;
+            return await ChangeAsync(jobId, change, null, token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -250,6 +249,36 @@ namespace Armada.Core.Services
         #endregion
 
         #region Private-Methods
+
+        // Reads and changes the row under the lock of its job. What is done then runs under the same lock, and not when the row
+        // could not be read or written.
+        private async Task<bool> ChangeAsync(string jobId, Func<HarborJobRecord, bool> change, Action? done, CancellationToken token)
+        {
+            using CancellationTokenSource deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
+            deadline.CancelAfter(_ExitDeadline);
+            CancellationToken limit = deadline.Token;
+            bool stored = false;
+            try
+            {
+                await RunLockedAsync(jobId, async () =>
+                {
+                    HarborJobRecord? record = await _Database.HarborJobs.ReadByJobIdAsync(jobId, limit).ConfigureAwait(false);
+                    if (record != null && change(record))
+                    {
+                        await _Database.HarborJobs.UpdateAsync(record, limit).ConfigureAwait(false);
+                        stored = true;
+                    }
+
+                    done?.Invoke();
+                }, limit).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (!token.IsCancellationRequested)
+            {
+                throw new TimeoutException("The change to the row of job " + jobId + " could not be stored within " + _ExitDeadline.TotalSeconds + " seconds.");
+            }
+
+            return stored;
+        }
 
         // Runs a read and write of a job's row under the lock of that job, on another thread, and stops waiting for it when the
         // token is cancelled. A provider may not watch its token while it waits for a lock, and SQLite blocks the thread that

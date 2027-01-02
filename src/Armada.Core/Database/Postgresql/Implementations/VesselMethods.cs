@@ -822,39 +822,17 @@ namespace Armada.Core.Database.Postgresql.Implementations
             vessel.MaxParallelVoyages = Convert.ToInt32(reader["max_parallel_voyages"]);
             vessel.MaxParallelMissionsPerVoyage = Convert.ToInt32(reader["max_parallel_missions_per_voyage"]);
             try { vessel.DefaultPipelineId = NullableString(reader["default_pipeline_id"]); } catch { }
-            try { vessel.RequirePassingChecksToLand = Convert.ToBoolean(reader["require_passing_checks_to_land"]); } catch { }
-            try
-            {
-                string? protectedPatternsJson = NullableString(reader["protected_branch_patterns_json"]);
-                if (!String.IsNullOrWhiteSpace(protectedPatternsJson))
-                    vessel.ProtectedBranchPatterns = JsonSerializer.Deserialize<List<string>>(protectedPatternsJson) ?? new List<string>();
-            }
-            catch (JsonException exception) { throw new InvalidOperationException("Invalid JSON in protected_branch_patterns_json for vessel " + vessel.Id + ".", exception); }
-            catch { }
+            vessel.RequirePassingChecksToLand = ReadSafetyFlag(reader, "require_passing_checks_to_land", "vessel", vessel.Id);
+            vessel.ProtectedBranchPatterns = ReadSafetyPatterns(reader, "protected_branch_patterns_json", vessel.Id);
             try { vessel.ReleaseBranchPrefix = NullableString(reader["release_branch_prefix"]) ?? "release/"; } catch { vessel.ReleaseBranchPrefix = "release/"; }
             try { vessel.HotfixBranchPrefix = NullableString(reader["hotfix_branch_prefix"]) ?? "hotfix/"; } catch { vessel.HotfixBranchPrefix = "hotfix/"; }
-            try { vessel.RequirePullRequestForProtectedBranches = Convert.ToBoolean(reader["require_pull_request_for_protected_branches"]); } catch { }
-            try { vessel.RequireMergeQueueForReleaseBranches = Convert.ToBoolean(reader["require_merge_queue_for_release_branches"]); } catch { }
+            vessel.RequirePullRequestForProtectedBranches = ReadSafetyFlag(reader, "require_pull_request_for_protected_branches", "vessel", vessel.Id);
+            vessel.RequireMergeQueueForReleaseBranches = ReadSafetyFlag(reader, "require_merge_queue_for_release_branches", "vessel", vessel.Id);
             vessel.ReleasePublisher = Enum.TryParse(NullableString(reader["release_publisher"]), out ReleasePublisherEnum publisher) ? publisher : ReleasePublisherEnum.Agent;
             vessel.ReleaseWorkflow = NullableString(reader["release_workflow"]);
-            try { vessel.SecretScanEnabled = Convert.ToBoolean(reader["secret_scan_enabled"]); }
-            catch { vessel.SecretScanEnabled = false; }
-            try
-            {
-                string? protectedPathPatternsJson = NullableString(reader["protected_path_patterns_json"]);
-                if (!String.IsNullOrWhiteSpace(protectedPathPatternsJson))
-                    vessel.ProtectedPathPatterns = JsonSerializer.Deserialize<List<string>>(protectedPathPatternsJson) ?? new List<string>();
-            }
-            catch (JsonException exception) { throw new InvalidOperationException("Invalid JSON in protected_path_patterns_json for vessel " + vessel.Id + ".", exception); }
-            catch { }
-            try
-            {
-                string? privateIdentifierDenylistJson = NullableString(reader["private_identifier_denylist_json"]);
-                if (!String.IsNullOrWhiteSpace(privateIdentifierDenylistJson))
-                    vessel.PrivateIdentifierDenylist = JsonSerializer.Deserialize<List<string>>(privateIdentifierDenylistJson) ?? new List<string>();
-            }
-            catch (JsonException exception) { throw new InvalidOperationException("Invalid JSON in private_identifier_denylist_json for vessel " + vessel.Id + ".", exception); }
-            catch { }
+            vessel.SecretScanEnabled = ReadSafetyFlag(reader, "secret_scan_enabled", "vessel", vessel.Id);
+            vessel.ProtectedPathPatterns = ReadSafetyPatterns(reader, "protected_path_patterns_json", vessel.Id);
+            vessel.PrivateIdentifierDenylist = ReadSafetyPatterns(reader, "private_identifier_denylist_json", vessel.Id);
             try { vessel.AutoLandEnabled = Convert.ToBoolean(reader["auto_land_enabled"]); }
             catch { vessel.AutoLandEnabled = false; }
             try { vessel.AutoLandMaxFiles = Convert.ToInt32(reader["auto_land_max_files"]); } catch { }
@@ -891,6 +869,38 @@ namespace Armada.Core.Database.Postgresql.Implementations
             vessel.CreatedUtc = DateTime.SpecifyKind((DateTime)reader["created_utc"], DateTimeKind.Utc);
             vessel.LastUpdateUtc = DateTime.SpecifyKind((DateTime)reader["last_update_utc"], DateTimeKind.Utc);
             return vessel;
+        }
+
+        // A column that switches a protection on or off. A value that cannot be read is an error, never "off".
+        internal static bool ReadSafetyFlag(NpgsqlDataReader reader, string column, string entity, string id)
+        {
+            try
+            {
+                return Convert.ToBoolean(reader[column]);
+            }
+            catch (Exception exception)
+            {
+                throw new InvalidOperationException("Cannot read " + column + " for " + entity + " " + id + ".", exception);
+            }
+        }
+
+        // The patterns of a protection. NULL and empty text are an empty list; anything else that cannot be read is an error.
+        private static List<string> ReadSafetyPatterns(NpgsqlDataReader reader, string column, string vesselId)
+        {
+            try
+            {
+                string? json = NullableString(reader[column]);
+                if (String.IsNullOrWhiteSpace(json)) return new List<string>();
+                return JsonSerializer.Deserialize<List<string>>(json) ?? new List<string>();
+            }
+            catch (JsonException exception)
+            {
+                throw new InvalidOperationException("Invalid JSON in " + column + " for vessel " + vesselId + ".", exception);
+            }
+            catch (Exception exception)
+            {
+                throw new InvalidOperationException("Cannot read " + column + " for vessel " + vesselId + ".", exception);
+            }
         }
 
         private static string? NullableString(object value)
