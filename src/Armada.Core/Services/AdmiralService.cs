@@ -244,6 +244,15 @@ namespace Armada.Core.Services
         /// <summary>Shared with the Admiral collaborators.</summary>
         internal System.Collections.Concurrent.ConcurrentDictionary<string, byte> ResumingMissions => _ResumingMissions;
 
+        /// <summary>
+        /// Whether an exit of this mission's agent is being handled, or the mission is being resumed in place. That handler decides
+        /// what runs next. It clears the stored process id first, so this asks by mission and not by process.
+        /// </summary>
+        internal bool IsExitBeingHandled(string? missionId)
+        {
+            return !String.IsNullOrEmpty(missionId) && (_ExitingMissions.ContainsKey(missionId) || _ResumingMissions.ContainsKey(missionId));
+        }
+
         /// <summary>Shared with the Admiral collaborators.</summary>
         internal System.Collections.Concurrent.ConcurrentDictionary<string, DateTime> TransientOutageStarts => _TransientOutageStarts;
 
@@ -321,6 +330,9 @@ namespace Armada.Core.Services
         // Process ids whose exit handler is running, with a count for overlapping callbacks; the health check skips them.
         private readonly System.Collections.Concurrent.ConcurrentDictionary<int, int> _ExitsInProgress =
             new System.Collections.Concurrent.ConcurrentDictionary<int, int>();
+        // The same by mission id, for the time after the exit was claimed, when the mission has no process id.
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<string, int> _ExitingMissions =
+            new System.Collections.Concurrent.ConcurrentDictionary<string, int>(StringComparer.Ordinal);
         // Missions with a resume in place in flight, so a second path reporting the same stop does not launch again.
         private readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> _ResumingMissions =
             new System.Collections.Concurrent.ConcurrentDictionary<string, byte>(StringComparer.Ordinal);
@@ -929,18 +941,20 @@ namespace Armada.Core.Services
             if (String.IsNullOrEmpty(missionId)) throw new ArgumentNullException(nameof(missionId));
 
             StageTrace.Exited(missionId, exitInfo);
-            // While this runs (it can verify the stage for many minutes) the health check leaves the process alone.
-            _ExitsInProgress.AddOrUpdate(processId, 1, (_, count) => count + 1);
-            // An unreachable or stop-pending captain is settled by its exit.
-            await _LinkMonitor.CloseEpisodeOnExitAsync(captainId, missionId, processId, token).ConfigureAwait(false);
             StageAttemptCapture capture = new StageAttemptCapture { MissionId = missionId, ExitCode = exitInfo.ExitCode, RuntimeFailureKind = exitInfo.FailureKind };
+            // While this runs (it can verify the stage for many minutes) the health check leaves the process and its mission alone.
+            _ExitsInProgress.AddOrUpdate(processId, 1, (_, count) => count + 1);
+            _ExitingMissions.AddOrUpdate(missionId, 1, (_, count) => count + 1);
             try
             {
+                // An unreachable or stop-pending captain is settled by its exit.
+                await _LinkMonitor.CloseEpisodeOnExitAsync(captainId, missionId, processId, token).ConfigureAwait(false);
                 await ProcessExits.HandleProcessExitCoreAsync(processId, exitInfo, captainId, missionId, capture, token).ConfigureAwait(false);
             }
             finally
             {
                 if (_ExitsInProgress.AddOrUpdate(processId, 0, (_, count) => count - 1) <= 0) _ExitsInProgress.TryRemove(processId, out _);
+                if (_ExitingMissions.AddOrUpdate(missionId, 0, (_, count) => count - 1) <= 0) _ExitingMissions.TryRemove(missionId, out _);
                 // One outcome per claimed exit, recorded after Armada has acted on it so the disposition is known.
                 if (capture.Claimed && !token.IsCancellationRequested)
                     await _StageOutcomes.RecordAttemptAsync(capture, token).ConfigureAwait(false);

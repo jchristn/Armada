@@ -912,6 +912,30 @@ namespace Test.Shared.Suites.Runtimes
                 }
             }));
 
+            cases.Add(CaseAsync("stop_of_a_run_that_goes_on_is_refused", "A stop is not confirmed while the run still works, and is once it has ended", TestTags.Negative, async () =>
+            {
+                string dir = NewTempDir();
+                TaskCompletionSource release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                try
+                {
+                    ModelEndpoint endpoint = new ModelEndpoint { InferenceOptions = new InferenceOptions { StreamingMode = InferenceStreamingModeEnum.Off }, Name = "blocking", Provider = ModelProviderEnum.OpenAICompatible, Kind = ModelEndpointKindEnum.Inference, Model = "m", BaseUrl = "http://localhost:1" };
+                    ApiAgentRuntime runtime = new ApiAgentRuntime(endpoint, CreateLogging(), 20, (ep, log) => new BlockingClient(log)) { StopWaitLimit = TimeSpan.FromMilliseconds(300) };
+                    // Holds the loop in its last step, as a tool that ignores the cancellation would.
+                    runtime.OnProcessExited += (_, _) => release.Task.Wait(TimeSpan.FromSeconds(30));
+                    int pid = await runtime.StartAsync(dir, "do work").ConfigureAwait(false);
+                    await Task.Delay(200).ConfigureAwait(false);
+                    await AssertThrowsAsync<TimeoutException>(() => runtime.StopAsync(pid)).ConfigureAwait(false);
+                    release.SetResult();
+                    runtime.StopWaitLimit = TimeSpan.FromSeconds(15);
+                    await runtime.StopAsync(pid).ConfigureAwait(false);
+                }
+                finally
+                {
+                    release.TrySetResult();
+                    Cleanup(dir);
+                }
+            }));
+
             cases.Add(CaseAsync("timeout_cancellation_fails_the_run", "An OperationCanceledException that is not a stop (an inference HTTP timeout) fails the run with exit 1; only a stop reports -1", TestTags.Negative, async () =>
             {
                 string dir = NewTempDir();
