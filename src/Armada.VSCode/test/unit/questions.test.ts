@@ -390,6 +390,114 @@ describe('the questions of an executive in the chat', () => {
     await until(() => chat.mock.calls('POST', ANSWER).length === 1, 'a click of its own sends');
   });
 
+  it('on every question: Dismiss is there, Tab reaches only what belongs to the question, and the others are marked hidden', async () => {
+    const chat = await open([messageOf(setOf(FOUR))]);
+    /** What Tab can reach in the card, in its order. A radio group counts with each of its buttons. */
+    const tabbable = (): string[] => Array.from(chat.card().querySelectorAll<HTMLInputElement>('input, textarea, button, a[href], [tabindex]'))
+      .filter((el) => perceivable(el) && !el.disabled && el.tabIndex >= 0).map((el) => el.tagName === 'BUTTON' ? el.textContent ?? '' : el.tagName === 'TEXTAREA' ? 'text' : el.closest('.choice')?.querySelector('[dir]')?.textContent ?? el.outerHTML);
+    const steps: Array<[() => void, string[], string[]]> = [
+      [() => chat.pick('SQLite'), ['SQLite', 'PostgreSQL', 'text', 'Dismiss'], ['SQLite', 'PostgreSQL', 'Clear the choice', 'text', 'Next', 'Dismiss']],
+      [() => chat.pick('Linux'), ['Linux', 'macOS', 'Windows', 'text', 'Back', 'Dismiss'], ['Linux', 'macOS', 'Windows', 'text', 'Back', 'Next', 'Dismiss']],
+      [() => chat.pick('Yes'), ['Yes', 'No', 'text', 'Back', 'Dismiss'], ['Yes', 'No', 'Clear the choice', 'text', 'Back', 'Next', 'Dismiss']],
+      [() => chat.write('Harbor'), ['text', 'Back', 'Dismiss'], ['text', 'Back', 'Send the answer', 'Dismiss']],
+    ];
+    steps.forEach(([fill, empty, filled], index) => {
+      assert.deepStrictEqual(tabbable(), empty, `question ${index + 1} without an answer`);
+      assert.deepStrictEqual(Array.from(chat.card().querySelectorAll('fieldset')).map((f) => f.hidden), steps.map((_, other) => other !== index));
+      fill();
+      assert.deepStrictEqual(tabbable(), filled, `question ${index + 1} with an answer`);
+      if (index < steps.length - 1) chat.button('Next').click();
+    });
+  });
+
+  it('an answer taken back right before the click counts as none, for Next and for Send', async () => {
+    const chat = await open([messageOf(setOf([NAME, NAME]))], { slow: true, answer: answered([NAME, NAME], []) });
+    await until(() => has(chat, 'Next'), 'the question shows');
+    const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 60));
+    for (const [name, position] of [['Next', 'Question 1 of 2'], ['Send the answer', 'Question 2 of 2']]) {
+      chat.write('Harbor');
+      await until(() => !chat.button(name).disabled, `${name} works`);
+      chat.write(' ');
+      // The page has not heard yet that the answer is gone, so the button still takes the click.
+      assert.strictEqual(chat.button(name).disabled, false);
+      chat.button(name).click();
+      await settle();
+      assert.deepStrictEqual([chat.position(), chat.button(name).disabled, chat.mock.calls('POST', ANSWER).length], [position, true, 0]);
+      chat.write('Dock');
+      await until(() => !chat.button(name).disabled, `${name} works again`);
+      chat.button(name).click();
+      await settle();
+    }
+    assert.deepStrictEqual(sentBody(chat), { Answers: [{ Question: 1, Choices: [], Text: 'Dock' }, { Question: 2, Choices: [], Text: 'Dock' }] });
+  });
+
+  it('a step on its way does not take the focus from where the person went meanwhile', async () => {
+    const chat = await open([messageOf(setOf([DATABASE, NAME]))], { slow: true });
+    await until(() => has(chat, 'Next'), 'the question shows');
+    chat.pick('SQLite');
+    await until(() => !chat.button('Next').disabled, 'Next works');
+    chat.button('Next').focus();
+    chat.button('Next').click();
+    const message = chat.document.getElementById('input') as HTMLElement;
+    message.focus();
+    await until(() => chat.position() === 'Question 2 of 2', 'the next question shows');
+    assert.strictEqual(chat.document.activeElement, message);
+  });
+
+  it('what is written right after the click on Next is kept, and does not lead back to the question before', async () => {
+    const chat = await open([messageOf(setOf([DATABASE, NAME]))], { slow: true });
+    await until(() => has(chat, 'Next'), 'the question shows');
+    chat.pick('SQLite');
+    await until(() => !chat.button('Next').disabled, 'Next works');
+    chat.button('Next').click();
+    chat.write('for now');
+    assert.strictEqual(chat.position(), 'Question 1 of 2', 'the step is still on its way');
+    await until(() => chat.position() === 'Question 2 of 2', 'the next question shows');
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    assert.strictEqual(chat.position(), 'Question 2 of 2');
+    assert.deepStrictEqual(chat.state(), { draft: '', questions: { cqs_1: { drafts: [{ choices: [1], text: 'for now' }, { choices: [], text: '' }], step: 2 } } });
+  });
+
+  it('a step that is on its way when the set closes elsewhere leaves the card closed and no draft behind', async () => {
+    const messages = [messageOf(setOf([DATABASE, NAME]))];
+    const chat = await open(messages, { slow: true });
+    await until(() => has(chat, 'Next'), 'the question shows');
+    chat.pick('SQLite');
+    await until(() => !chat.button('Next').disabled, 'Next works');
+    assert.ok(JSON.stringify(chat.state()).includes('cqs_1'), 'there is a draft to lose');
+    const page = chat.document.defaultView as unknown as JsdomWindow;
+    const at = { drafts: [{ choices: [1], text: '' }, { choices: [], text: '' }], step: 2, back: true, ready: false, last: true };
+    messages[0] = messageOf(setOf([DATABASE, NAME], { State: 'Superseded', ClosedByUserId: 'usr_2' }));
+    chat.button('Next').click();
+    chat.poll();
+    await until(() => chat.card().classList.contains('closed'), 'the card closes');
+    // The reply that the extension sent just before it heard of the close.
+    page.dispatchEvent(new page.MessageEvent('message', { data: { type: 'questionStep', id: 'cqs_1', from: 0, move: 'next', at } }));
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    assert.ok(chat.card().classList.contains('closed'));
+    assert.ok(!JSON.stringify(chat.state()).includes('cqs_1'), 'the draft is gone');
+    assert.deepStrictEqual(chat.errors, []);
+  });
+
+  it('a step goes to the page that asked, and not to the other page that shows the same conversation', async () => {
+    const chat = await open([messageOf(setOf([DATABASE, NAME]))]);
+    const heard: Array<{ type: string }> = [];
+    let ask: (message: unknown) => void = () => undefined;
+    const webview = { options: {}, cspSource: '', html: '', postMessage: async (data: { type: string }) => { heard.push(data); return true; }, onDidReceiveMessage: (handler: (message: unknown) => void) => { ask = handler; return nothing; } };
+    chat.chat.resolveWebviewView({ webview, visible: true, onDidDispose: () => nothing, onDidChangeVisibility: () => nothing, show: () => undefined } as unknown as vscode.WebviewView);
+    const steps = (): unknown[] => heard.filter((one) => one.type === 'questionStep');
+    chat.pick('SQLite');
+    chat.button('Next').click();
+    assert.strictEqual(chat.position(), 'Question 2 of 2');
+    assert.deepStrictEqual(steps(), []);
+    // The other page is heard and answered when it asks, from its own answers, and the first one stays where it is.
+    ask({ type: 'questionStep', id: 'cqs_1', from: 0 });
+    assert.deepStrictEqual(steps(), [{ type: 'questionStep', id: 'cqs_1', from: 0, move: undefined, at: { drafts: [{ choices: [], text: '' }, { choices: [], text: '' }], step: 1, back: false, ready: false, last: false } }]);
+    ask({ type: 'questionStep', id: 'cqs_gone', from: 0 });
+    assert.strictEqual(steps().length, 1, 'a set that is not there has no step');
+    assert.strictEqual(chat.position(), 'Question 2 of 2');
+  });
+
   it('keeps the question and the answers when the request on the last question fails', async () => {
     const chat = await open([messageOf(setOf([DATABASE, NAME]))], { answer: { status: 500, json: { Error: 'InternalError', Message: 'The database is locked.' } } });
     chat.pick('SQLite');
