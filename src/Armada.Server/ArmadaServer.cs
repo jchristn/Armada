@@ -1031,6 +1031,18 @@ namespace Armada.Server
             {
                 onLinked?.Invoke(harborId);
                 admiralService.RequestDispatch();
+                // Docks this Harbor could not release while it was away are released now; their branches are free for the next stage.
+                _ = Task.Run(async () =>
+                {
+                    try
+                    {
+                        if (await dockService.RetryPendingReclaimsAsync(harborId).ConfigureAwait(false) > 0) admiralService.RequestDispatch();
+                    }
+                    catch (Exception ex)
+                    {
+                        _Components.Logging.Warn(_Header + "releasing the pending docks of Harbor " + harborId + " failed: " + ex.Message);
+                    }
+                });
                 // A Harbor that just linked gets its Unreachable logins re-checked now, not at the next scheduled pass.
                 _ = Task.Run(async () =>
                 {

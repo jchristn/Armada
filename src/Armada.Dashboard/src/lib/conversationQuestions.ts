@@ -57,6 +57,65 @@ export function isAnswered(draft: QuestionDraft): boolean {
   return draft.choices.length > 0 || !!draft.text.trim();
 }
 
+/** What a person has filled in and the question they are at. Kept together, in the same place. */
+export interface QuestionProgress {
+  drafts: QuestionDraft[];
+  /** The number of the question, from 1. */
+  step: number;
+}
+
+/*
+ * The steps through a set, one question at a time. A step is the number of a question, from 1; one outside the set counts as
+ * the nearest question. ConversationQuestionSteps in Armada.Core has the same rules, and both run the same table of tests.
+ */
+
+function stepInSet(set: ConversationQuestionSet, step: number): number {
+  return Math.max(1, Math.min(step, set.questions.length));
+}
+
+/** The step a set starts at. */
+export function startStep(): number {
+  return 1;
+}
+
+/** Whether the question of this step has an answer that fits, so that Next, or Send on the last one, works. */
+export function canGoOn(set: ConversationQuestionSet, drafts: QuestionDraft[], step: number): boolean {
+  const index = stepInSet(set, step) - 1;
+  const question = set.questions[index];
+  const draft = drafts[index];
+  if (!question || !draft || !isAnswered(draft) || draft.text.trim().length > ANSWER_TEXT_LIMIT) return false;
+  const [fitting] = draftsFor({ ...set, questions: [question] }, [draft]);
+  return fitting.choices.length === draft.choices.length;
+}
+
+export function isLastStep(set: ConversationQuestionSet, step: number): boolean {
+  return stepInSet(set, step) >= set.questions.length;
+}
+
+/** The step after Next: the same one while its question has no answer, and on the last question. */
+export function nextStep(set: ConversationQuestionSet, drafts: QuestionDraft[], step: number): number {
+  const current = stepInSet(set, step);
+  return canGoOn(set, drafts, current) && !isLastStep(set, current) ? current + 1 : current;
+}
+
+/** The step after Back: the same one on the first question. */
+export function backStep(set: ConversationQuestionSet, step: number): number {
+  return stepInSet(set, stepInSet(set, step) - 1);
+}
+
+/**
+ * Where a person goes on with what was kept: at the kept question, but never past one without an answer.
+ * `kept` is a QuestionProgress, or the list of drafts alone that was kept before there were steps; that starts at question 1.
+ */
+export function restoreQuestions(set: ConversationQuestionSet, kept: unknown): QuestionProgress {
+  const progress = (Array.isArray(kept) ? { drafts: kept } : kept) as { drafts?: unknown; step?: unknown } | null | undefined;
+  const drafts = draftsFor(set, progress?.drafts);
+  const wanted = Number.isInteger(progress?.step) ? stepInSet(set, progress?.step as number) : startStep();
+  let step = startStep();
+  while (step < wanted && canGoOn(set, drafts, step)) step += 1;
+  return { drafts, step };
+}
+
 /** The body of the answer. */
 export function answersOf(drafts: QuestionDraft[]): ConversationQuestionAnswer[] {
   return drafts.map((draft, index) => ({ question: index + 1, choices: draft.choices, text: draft.text.trim() || null }));

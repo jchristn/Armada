@@ -687,6 +687,15 @@ namespace Armada.Core.Services
             if (Directory.Exists(worktreePath))
                 return new HarborDockResult { Message = "could not remove " + worktreePath + " (a file in it may still be open)", WorktreePath = worktreePath };
 
+            // Prune keeps a locked worktree, and a registration holds its branch even without a folder.
+            if (repositoryPath != null && Directory.Exists(repositoryPath) && await _Git.IsWorktreeRegisteredAsync(repositoryPath, worktreePath, token).ConfigureAwait(false))
+                return new HarborDockResult
+                {
+                    Message = "the folder " + worktreePath + " is gone, but git still has the worktree registered in " + repositoryPath + ", which holds its branch."
+                        + " If it is locked, run git worktree unlock for it there",
+                    WorktreePath = worktreePath
+                };
+
             _Logging.Info(_Header + "reclaimed dock " + worktreePath);
             return new HarborDockResult { Success = true, WorktreePath = worktreePath, RepositoryPath = repositoryPath };
         }

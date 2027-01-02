@@ -6,7 +6,7 @@ namespace Armada.Server.Responses
     public class DockOperationResult
     {
         /// <summary>
-        /// purged, repaired or unstuck.
+        /// purged, repaired or unstuck; reclaiming when an unstuck dock's worktree is not confirmed removed yet.
         /// </summary>
         public string Status { get; set; } = "";
 

@@ -117,6 +117,28 @@ namespace Armada.Core.Models
         public string? GitAnchorsJson { get; set; } = null;
 
         /// <summary>
+        /// UTC time at which the release of this dock was first asked for while its worktree is not confirmed removed
+        /// (State Reclaiming). Null when no release is pending.
+        /// </summary>
+        public DateTime? ReclaimRequestedUtc { get; set; } = null;
+
+        /// <summary>
+        /// Why a leased dock may be removed anyway, kept so that a later attempt passes the lease check too. Null when the
+        /// pending release respects the lease, or none is pending.
+        /// </summary>
+        public string? ReclaimReason { get; set; } = null;
+
+        /// <summary>
+        /// How often the removal of the worktree was tried for the pending release.
+        /// </summary>
+        public int ReclaimAttempts { get; set; } = 0;
+
+        /// <summary>
+        /// Why the last attempt did not confirm that the worktree is gone. Null when no attempt failed.
+        /// </summary>
+        public string? ReclaimLastError { get; set; } = null;
+
+        /// <summary>
         /// Creation timestamp in UTC.
         /// </summary>
         public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;

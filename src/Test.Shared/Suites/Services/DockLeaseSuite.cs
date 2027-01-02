@@ -149,6 +149,237 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(await docks.ReclaimAsync(entities.Dock.Id, caller: "AfterLanding").ConfigureAwait(false), "after landing the dock is released");
             }));
 
+            cases.Add(CaseAsync("local_removal_that_fails_stays_pending", "A local worktree that git still has registered keeps the dock pending, and the sweep releases it once git lets go (E11)", TestTags.Reliability, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                RealLandingFixture f = await RealLandingFixture.CreateAsync(testDb.Driver, LandingModeEnum.MergeAndPush).ConfigureAwait(false);
+                // A locked worktree is neither removed nor pruned, so its branch stays held even when its folder is gone.
+                await HarborDockGitFixture.GitAsync(f.Repos.VesselRepo, "worktree", "lock", f.Dock.WorktreePath!).ConfigureAwait(false);
+
+                AssertTrue(await f.Docks.ReclaimAsync(f.Dock.Id, forceReason: "pipeline handoff").ConfigureAwait(false));
+
+                Dock pending = (await testDb.Driver.Docks.ReadAsync(f.Dock.Id).ConfigureAwait(false))!;
+                AssertTrue(pending.Active, "the branch is still held");
+                AssertEqual(DockStateEnum.Reclaiming, pending.State);
+                AssertEqual("pipeline handoff", pending.ReclaimReason);
+                AssertFalse(String.IsNullOrEmpty(pending.ReclaimLastError), "the error is kept");
+                AssertEqual(0, await CountAsync(testDb.Driver, "dock.reclaimed").ConfigureAwait(false));
+
+                await HarborDockGitFixture.GitAsync(f.Repos.VesselRepo, "worktree", "unlock", f.Dock.WorktreePath!).ConfigureAwait(false);
+                f.Docks.UtcNow = () => DateTime.UtcNow.AddSeconds(11);
+                AssertEqual(1, await f.Docks.RetryPendingReclaimsAsync().ConfigureAwait(false));
+                AssertFalse(await f.Git.IsWorktreeRegisteredAsync(f.Repos.VesselRepo, f.Dock.WorktreePath!).ConfigureAwait(false), "the branch is free");
+                AssertFalse((await testDb.Driver.Docks.ReadAsync(f.Dock.Id).ConfigureAwait(false))!.Active);
+                AssertEqual(1, await CountAsync(testDb.Driver, "dock.reclaimed").ConfigureAwait(false));
+            }));
+
+            cases.Add(CaseAsync("delete_docks_skips_a_dock_that_is_not_removed", "The batch delete names the dock whose worktree is not confirmed removed and goes on with the others", TestTags.Negative, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                RealLandingFixture f = await RealLandingFixture.CreateAsync(testDb.Driver, LandingModeEnum.MergeAndPush).ConfigureAwait(false);
+                f.Dock.TenantId = Constants.DefaultTenantId;
+                await testDb.Driver.Docks.UpdateAsync(f.Dock).ConfigureAwait(false);
+                Dock empty = await testDb.Driver.Docks.CreateAsync(new Dock(f.Vessel.Id) { TenantId = Constants.DefaultTenantId }).ConfigureAwait(false);
+                await HarborDockGitFixture.GitAsync(f.Repos.VesselRepo, "worktree", "lock", f.Dock.WorktreePath!).ConfigureAwait(false);
+                Dictionary<string, Func<JsonElement?, Task<object>>> tools = new Dictionary<string, Func<JsonElement?, Task<object>>>();
+                Armada.Server.Mcp.Tools.McpDockTools.Register((name, description, schema, handler) => tools[name] = handler, testDb.Driver, f.Docks);
+
+                JsonElement args = JsonSerializer.SerializeToElement(new { ids = new[] { f.Dock.Id, empty.Id } });
+                DeleteMultipleResult result = (DeleteMultipleResult)await tools["delete_docks"](args).ConfigureAwait(false);
+
+                AssertEqual(1, result.Deleted);
+                AssertEqual(f.Dock.Id, result.Skipped.Single().Id);
+                AssertContains("not confirmed removed", result.Skipped.Single().Reason);
+                AssertNotNull(await testDb.Driver.Docks.ReadAsync(f.Dock.Id).ConfigureAwait(false));
+                AssertNull(await testDb.Driver.Docks.ReadAsync(empty.Id).ConfigureAwait(false));
+            }));
+
+            cases.Add(CaseAsync("concurrent_reclaims_record_one_event", "Callers that release one dock at the same time record one dock.reclaimed", TestTags.Reliability, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                DockService docks = new DockService(CreateLogging(), testDb.Driver, CreateSettings(), new StubGitService());
+                LeaseEntities entities = await CreateLeaseEntitiesAsync(testDb.Driver, MissionStatusEnum.Complete).ConfigureAwait(false);
+                bool[] released = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Run(() => docks.ReclaimAsync(entities.Dock.Id)))).ConfigureAwait(false);
+                AssertTrue(released.All(r => r));
+                AssertEqual(1, await CountAsync(testDb.Driver, "dock.reclaimed").ConfigureAwait(false));
+            }));
+
+            cases.Add(CaseAsync("integrity_sweep_leaves_a_dock_that_is_being_released", "A dock in state Reclaiming is not rebuilt by the integrity sweep; only a landing that asks for it takes it back", TestTags.Negative, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                RealLandingFixture f = await RealLandingFixture.CreateAsync(testDb.Driver, LandingModeEnum.MergeAndPush).ConfigureAwait(false);
+                f.Mission.Status = MissionStatusEnum.LandingFailed;
+                await testDb.Driver.Missions.UpdateAsync(f.Mission).ConfigureAwait(false);
+                f.Dock.State = DockStateEnum.Reclaiming;
+                f.Dock.ReclaimRequestedUtc = DateTime.UtcNow;
+                f.Dock.ReclaimReason = "pipeline handoff";
+                f.Dock.ReclaimAttempts = 2;
+                f.Dock.ReclaimLastError = "no answer";
+                await testDb.Driver.Docks.UpdateAsync(f.Dock).ConfigureAwait(false);
+                Directory.Delete(f.Dock.WorktreePath!, true);
+                LandingIntegrityService sweep = new LandingIntegrityService(f.Logging, testDb.Driver, f.Settings, f.Docks, new RecordingLandingService(), f.Git);
+
+                AssertEqual(0, await sweep.RepairMissingDocksAsync().ConfigureAwait(false));
+                AssertFalse((await f.Docks.RestoreWorktreeAsync(f.Dock.Id, "test").ConfigureAwait(false)).Restored, "nor by a direct restore");
+                AssertFalse(Directory.Exists(f.Dock.WorktreePath), "not rebuilt");
+                AssertEqual(0, await CountAsync(testDb.Driver, "dock.repair_failed").ConfigureAwait(false), "and not reported as broken");
+
+                AssertTrue((await f.Docks.RestoreWorktreeAsync(f.Dock.Id, "retry landing", true).ConfigureAwait(false)).Restored);
+                Dock back = (await testDb.Driver.Docks.ReadAsync(f.Dock.Id).ConfigureAwait(false))!;
+                AssertEqual(DockStateEnum.Available, back.State, "the release is withdrawn");
+                AssertNull(back.ReclaimReason);
+                AssertNull(back.ReclaimRequestedUtc);
+                AssertEqual(0, back.ReclaimAttempts);
+                f.Docks.UtcNow = () => DateTime.UtcNow.AddHours(1);
+                AssertEqual(0, await f.Docks.RetryPendingReclaimsAsync().ConfigureAwait(false), "so the sweep does not take it away again");
+                AssertTrue(Directory.Exists(f.Dock.WorktreePath));
+            }));
+
+            foreach (bool retry in new[] { true, false })
+            {
+                cases.Add(CaseAsync("landing_takes_back_a_pending_release_" + (retry ? "retry" : "handler"), "A " + (retry ? "landing retry" : "landing") + " withdraws the pending forced release of a dock whose worktree still exists, so a sweep that is due meanwhile leaves it alone", TestTags.Reliability, async () =>
+                {
+                    using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                    RealLandingFixture f = await RealLandingFixture.CreateAsync(testDb.Driver, LandingModeEnum.MergeAndPush).ConfigureAwait(false);
+                    f.Dock.State = DockStateEnum.Reclaiming;
+                    f.Dock.ReclaimRequestedUtc = DateTime.UtcNow;
+                    f.Dock.ReclaimReason = "pull request opened: the branch is published";
+                    f.Dock.ReclaimAttempts = 1;
+                    f.Dock.ReclaimLastError = "refused";
+                    await testDb.Driver.Docks.UpdateAsync(f.Dock).ConfigureAwait(false);
+                    f.Docks.UtcNow = () => DateTime.UtcNow.AddHours(1);
+                    int sweeps = 0;
+                    async Task SweepAsync()
+                    {
+                        sweeps++;
+                        AssertEqual(0, await f.Docks.RetryPendingReclaimsAsync().ConfigureAwait(false), "the sweep releases nothing during the landing");
+                        AssertTrue(Directory.Exists(f.Dock.WorktreePath), "the landing keeps its worktree");
+                    }
+
+                    if (retry)
+                    {
+                        f.Mission.Status = MissionStatusEnum.LandingFailed;
+                        await testDb.Driver.Missions.UpdateAsync(f.Mission).ConfigureAwait(false);
+                        LandingService landing = new LandingService(f.Logging, testDb.Driver, f.Settings, f.Git) { Docks = f.Docks };
+                        landing.OnPerformLanding = async (mission, dock) =>
+                        {
+                            await SweepAsync().ConfigureAwait(false);
+                            await f.Handler.HandleMissionCompleteAsync(mission, dock).ConfigureAwait(false);
+                        };
+                        AssertTrue(await landing.RetryLandingAsync(f.Mission.Id).ConfigureAwait(false), "the retry landed");
+                    }
+                    else
+                    {
+                        // The sweep runs while the landing's own check runs in the dock.
+                        await testDb.Driver.WorkflowProfiles.CreateAsync(new WorkflowProfile { TenantId = f.Vessel.TenantId ?? Constants.DefaultTenantId, Name = "check", BuildCommand = "check", IsDefault = true }).ConfigureAwait(false);
+                        f.Handler.LocalVerificationCommands = new HookedHostCommands(async (request, ct) =>
+                        {
+                            await SweepAsync().ConfigureAwait(false);
+                            return new HostCommandResult { ExitCode = 0 };
+                        });
+                        await f.Handler.HandleMissionCompleteAsync(f.Mission, f.Dock).ConfigureAwait(false);
+                    }
+
+                    AssertEqual(1, sweeps, "the sweep ran during the landing");
+                    Mission landed = (await testDb.Driver.Missions.ReadAsync(f.Mission.Id).ConfigureAwait(false))!;
+                    AssertEqual(MissionStatusEnum.Complete, landed.Status, landed.FailureReason);
+                    Dock kept = (await testDb.Driver.Docks.ReadAsync(f.Dock.Id).ConfigureAwait(false))!;
+                    AssertEqual(DockStateEnum.Available, kept.State, "the release is withdrawn");
+                    AssertNull(kept.ReclaimReason);
+                    AssertNull(kept.ReclaimRequestedUtc);
+                    AssertEqual(0, kept.ReclaimAttempts);
+                    AssertEqual(0, await CountAsync(testDb.Driver, "dock.reclaimed").ConfigureAwait(false));
+                }));
+            }
+
+            cases.Add(CaseAsync("landing_waits_for_a_removal_in_progress", "A landing that asks for its dock while a sweep removes it waits for the removal, is told that the worktree is gone, and gets it back from the branch", TestTags.Reliability, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                RealLandingFixture f = await RealLandingFixture.CreateAsync(testDb.Driver, LandingModeEnum.MergeAndPush).ConfigureAwait(false);
+                f.Dock.State = DockStateEnum.Reclaiming;
+                f.Dock.ReclaimRequestedUtc = DateTime.UtcNow;
+                f.Dock.ReclaimReason = "pipeline handoff";
+                await testDb.Driver.Docks.UpdateAsync(f.Dock).ConfigureAwait(false);
+
+                // The sweep asks for the time twice: before it holds the dock's release lock, and while it holds it.
+                int asked = 0;
+                Task<bool?>? taken = null;
+                bool waited = false;
+                f.Docks.UtcNow = () =>
+                {
+                    if (++asked == 2)
+                    {
+                        taken = Task.Run(() => f.Docks.TakeForLandingAsync(f.Dock));
+                        waited = !taken.Wait(300);
+                    }
+                    return DateTime.UtcNow.AddHours(1);
+                };
+
+                AssertEqual(1, await f.Docks.RetryPendingReclaimsAsync().ConfigureAwait(false));
+                AssertNotNull(taken, "the landing asked during the sweep");
+                AssertTrue(waited, "the landing waited for the sweep");
+                AssertEqual<bool?>(false, await taken!.WaitAsync(TimeSpan.FromSeconds(30)).ConfigureAwait(false), "the landing is not told that a removed worktree is there");
+
+                DockRestoreResult restored = await f.Docks.RestoreWorktreeAsync(f.Dock.Id, "landing", true).ConfigureAwait(false);
+                AssertTrue(restored.Restored, restored.Reason);
+                AssertEqual(f.WorkCommit, restored.HeadCommit, "the work is intact");
+                Dock back = (await testDb.Driver.Docks.ReadAsync(f.Dock.Id).ConfigureAwait(false))!;
+                AssertTrue(back.Active);
+                AssertEqual(DockStateEnum.Available, back.State);
+                AssertEqual(0, await f.Docks.RetryPendingReclaimsAsync().ConfigureAwait(false));
+                AssertTrue(Directory.Exists(f.Dock.WorktreePath));
+            }));
+
+            cases.Add(CaseAsync("failed_landing_restore_keeps_the_pending_release", "A landing that finds neither the worktree nor its branch leaves the pending release for the sweep to finish", TestTags.Negative, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                RealLandingFixture f = await RealLandingFixture.CreateAsync(testDb.Driver, LandingModeEnum.MergeAndPush).ConfigureAwait(false);
+                f.Dock.State = DockStateEnum.Reclaiming;
+                f.Dock.ReclaimRequestedUtc = DateTime.UtcNow;
+                f.Dock.ReclaimReason = "pipeline handoff";
+                await testDb.Driver.Docks.UpdateAsync(f.Dock).ConfigureAwait(false);
+                await HarborDockGitFixture.GitAsync(f.Repos.VesselRepo, "worktree", "remove", "--force", f.Dock.WorktreePath!).ConfigureAwait(false);
+                await HarborDockGitFixture.GitAsync(f.Repos.VesselRepo, "branch", "-D", f.Dock.BranchName!).ConfigureAwait(false);
+
+                await f.Handler.HandleMissionCompleteAsync(f.Mission, f.Dock).ConfigureAwait(false);
+
+                AssertEqual(MissionStatusEnum.LandingFailed, (await testDb.Driver.Missions.ReadAsync(f.Mission.Id).ConfigureAwait(false))!.Status);
+                AssertEqual("pipeline handoff", (await testDb.Driver.Docks.ReadAsync(f.Dock.Id).ConfigureAwait(false))!.ReclaimReason);
+                f.Docks.UtcNow = () => DateTime.UtcNow.AddHours(1);
+                AssertEqual(1, await f.Docks.RetryPendingReclaimsAsync().ConfigureAwait(false));
+                AssertEqual(1, await CountAsync(testDb.Driver, "dock.reclaimed").ConfigureAwait(false));
+            }));
+
+            cases.Add(CaseAsync("pending_release_yields_to_new_unlanded_work", "A pending release without a force reason is withdrawn when its mission has unlanded work, and waits while the mission runs", TestTags.Negative, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                DockService docks = new DockService(CreateLogging(), testDb.Driver, CreateSettings(), new StubGitService()) { UtcNow = () => DateTime.UtcNow.AddHours(1) };
+                LeaseEntities entities = await CreateLeaseEntitiesAsync(testDb.Driver, MissionStatusEnum.InProgress).ConfigureAwait(false);
+                entities.Dock.State = DockStateEnum.Reclaiming;
+                entities.Dock.ReclaimRequestedUtc = DateTime.UtcNow;
+                entities.Dock.ReclaimAttempts = 1;
+                await testDb.Driver.Docks.UpdateAsync(entities.Dock).ConfigureAwait(false);
+
+                AssertEqual(0, await docks.RetryPendingReclaimsAsync().ConfigureAwait(false), "a running mission keeps its worktree");
+                AssertTrue(Directory.Exists(entities.Dock.WorktreePath));
+                AssertEqual(DockStateEnum.Reclaiming, (await testDb.Driver.Docks.ReadAsync(entities.Dock.Id).ConfigureAwait(false))!.State);
+
+                entities.Mission.Status = MissionStatusEnum.LandingFailed;
+                await testDb.Driver.Missions.UpdateAsync(entities.Mission).ConfigureAwait(false);
+                AssertEqual(0, await docks.RetryPendingReclaimsAsync().ConfigureAwait(false), "unlanded work keeps its worktree");
+                AssertEqual(0, await docks.RetryPendingReclaimsAsync().ConfigureAwait(false));
+                AssertTrue(Directory.Exists(entities.Dock.WorktreePath));
+                AssertEqual(DockStateEnum.Available, (await testDb.Driver.Docks.ReadAsync(entities.Dock.Id).ConfigureAwait(false))!.State);
+                AssertEqual(1, await CountAsync(testDb.Driver, "dock.reclaim_refused").ConfigureAwait(false), "recorded once");
+            }));
+
+            cases.Add(new TestCaseDescriptor(SuiteId, "pending_release_holds_no_capacity", "A dock that is being released occupies no captain slot on its host", (CancellationToken ct) =>
+            {
+                Dock releasing = new Dock("vsl_x") { HarborId = "hbr_a", CaptainId = "cpt_x", State = DockStateEnum.Reclaiming };
+                AssertEqual(0, ConcurrencyCapacityPolicy.HostsByCaptain(new[] { releasing }).Count);
+                return Task.CompletedTask;
+            }, tags: new List<string> { TestTags.Positive }));
+
             cases.Add(CaseAsync("restore_recreates_missing_worktree", "A vanished dock worktree is recreated from its branch at its recorded path and recorded as dock.repaired", TestTags.Positive, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
@@ -358,6 +589,11 @@ namespace Test.Shared.Suites.Services
             mission.DiffSnapshot = "diff --git a/file.txt b/file.txt";
             mission = await db.Missions.CreateAsync(mission).ConfigureAwait(false);
             return new LeaseEntities(dock, mission);
+        }
+
+        private static async Task<int> CountAsync(DatabaseDriver db, string eventType)
+        {
+            return (await db.Events.EnumerateRecentAsync(200).ConfigureAwait(false)).Count(e => e.EventType == eventType);
         }
 
         private static async Task<DockReclaimRecord> ReadRecordAsync(DatabaseDriver db, string eventType)

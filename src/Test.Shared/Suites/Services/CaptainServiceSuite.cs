@@ -644,10 +644,10 @@ namespace Test.Shared.Suites.Services
                 return Task.CompletedTask;
             }
 
-            public Task UnstickAsync(string dockId, string? tenantId = null, CancellationToken token = default)
+            public Task<DockRemovalResult> UnstickAsync(string dockId, string? tenantId = null, CancellationToken token = default)
             {
                 ReclaimCalls++;
-                return Task.CompletedTask;
+                return Task.FromResult(new DockRemovalResult(DockRemovalOutcomeEnum.Removed));
             }
 
             public Task<bool> DeleteAsync(string dockId, string? tenantId = null, CancellationToken token = default)

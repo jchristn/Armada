@@ -149,6 +149,42 @@ namespace Test.Shared.Suites.Database
                 }
             }));
 
+            cases.Add(CaseAsync("dock_pending_release_round_trips", "Dock_PendingRelease_RoundTripsAndIsNotAvailable", TestTags.Positive, async () =>
+            {
+                TestDatabaseSetup setup = await SetupWithVesselAsync();
+                using (setup.Database)
+                {
+                    DatabaseDriver db = setup.Database.Driver;
+                    Dock plain = await db.Docks.CreateAsync(new Dock(setup.Vessel.Id));
+                    Dock read = (await db.Docks.ReadAsync(plain.Id))!;
+                    AssertNull(read.ReclaimRequestedUtc);
+                    AssertNull(read.ReclaimReason);
+                    AssertEqual(0, read.ReclaimAttempts);
+                    AssertNull(read.ReclaimLastError);
+
+                    DateTime requested = new DateTime(2027, 1, 2, 3, 4, 5, DateTimeKind.Utc);
+                    read.State = DockStateEnum.Reclaiming;
+                    read.ReclaimRequestedUtc = requested;
+                    read.ReclaimReason = "pipeline handoff";
+                    read.ReclaimAttempts = 3;
+                    read.ReclaimLastError = "not connected";
+                    await db.Docks.UpdateAsync(read);
+                    Dock created = new Dock(setup.Vessel.Id) { State = DockStateEnum.Reclaiming, ReclaimRequestedUtc = requested, ReclaimReason = "pipeline handoff", ReclaimAttempts = 3, ReclaimLastError = "not connected" };
+                    await db.Docks.CreateAsync(created);
+                    foreach (string id in new[] { plain.Id, created.Id })
+                    {
+                        Dock pending = (await db.Docks.ReadAsync(id))!;
+                        AssertEqual(DockStateEnum.Reclaiming, pending.State);
+                        AssertEqual(requested, pending.ReclaimRequestedUtc);
+                        AssertEqual(DateTimeKind.Utc, pending.ReclaimRequestedUtc!.Value.Kind);
+                        AssertEqual("pipeline handoff", pending.ReclaimReason);
+                        AssertEqual(3, pending.ReclaimAttempts);
+                        AssertEqual("not connected", pending.ReclaimLastError);
+                    }
+                    AssertNull(await db.Docks.FindAvailableAsync(setup.Vessel.Id), "a dock that is being released is not available");
+                }
+            }));
+
             cases.Add(CaseAsync("dock_exists", "Dock_Exists", TestTags.Positive, async () =>
             {
                 TestDatabaseSetup setup = await SetupWithVesselAsync();
@@ -370,6 +406,21 @@ namespace Test.Shared.Suites.Database
                     AssertEqual(available.Id, found!.Id);
                     AssertNull(found.CaptainId);
                     AssertTrue(found.Active);
+                }
+            }));
+
+            cases.Add(CaseAsync("dock_find_available_skips_pending_release_in_tenant", "Dock_FindAvailable_InTenant_SkipsADockThatIsBeingReleased", TestTags.Negative, async () =>
+            {
+                TestDatabaseSetup setup = await SetupWithVesselAsync();
+                using (setup.Database)
+                {
+                    DatabaseDriver db = setup.Database.Driver;
+                    Dock dock = await db.Docks.CreateAsync(new Dock(setup.Vessel.Id) { TenantId = Constants.DefaultTenantId });
+                    AssertEqual(dock.Id, (await db.Docks.FindAvailableAsync(Constants.DefaultTenantId, setup.Vessel.Id))?.Id, "the query sees the dock while nothing is pending");
+
+                    dock.State = DockStateEnum.Reclaiming;
+                    await db.Docks.UpdateAsync(dock);
+                    AssertNull(await db.Docks.FindAvailableAsync(Constants.DefaultTenantId, setup.Vessel.Id), "a dock that is being released");
                 }
             }));
 

@@ -259,7 +259,7 @@ namespace Armada.Core.Services
 
                 DockRestoreResult? restored = null;
                 if (dock != null && !String.IsNullOrEmpty(dock.WorktreePath) && Docks != null
-                    && !await DockWorktreeExistsAsync(dock, token).ConfigureAwait(false))
+                    && !(await Docks.TakeForLandingAsync(dock, token).ConfigureAwait(false) ?? await DockWorktreeExistsAsync(dock, token).ConfigureAwait(false)))
                 {
                     restored = await Docks.RestoreWorktreeAsync(dock.Id, "retry landing of mission " + mission.Id, true, token).ConfigureAwait(false);
                     if (!restored.Restored)

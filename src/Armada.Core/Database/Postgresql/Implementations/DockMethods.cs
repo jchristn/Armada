@@ -63,8 +63,8 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 using (NpgsqlCommand cmd = new NpgsqlCommand())
                 {
                     cmd.Connection = conn;
-                    cmd.CommandText = @"INSERT INTO docks (id, tenant_id, user_id, vessel_id, captain_id, worktree_path, harbor_id, branch_name, active, state, lease_expires_utc, owner_token, git_anchors_json, repository_path, checkout_path, created_utc, last_update_utc)
-                        VALUES (@id, @tenant_id, @user_id, @vessel_id, @captain_id, @worktree_path, @harbor_id, @branch_name, @active, @state, @lease_expires_utc, @owner_token, @git_anchors_json, @repository_path, @checkout_path, @created_utc, @last_update_utc);";
+                    cmd.CommandText = @"INSERT INTO docks (id, tenant_id, user_id, vessel_id, captain_id, worktree_path, harbor_id, branch_name, active, state, lease_expires_utc, owner_token, git_anchors_json, repository_path, checkout_path, reclaim_requested_utc, reclaim_reason, reclaim_attempts, reclaim_last_error, created_utc, last_update_utc)
+                        VALUES (@id, @tenant_id, @user_id, @vessel_id, @captain_id, @worktree_path, @harbor_id, @branch_name, @active, @state, @lease_expires_utc, @owner_token, @git_anchors_json, @repository_path, @checkout_path, @reclaim_requested_utc, @reclaim_reason, @reclaim_attempts, @reclaim_last_error, @created_utc, @last_update_utc);";
                     cmd.Parameters.AddWithValue("@id", dock.Id);
                     cmd.Parameters.AddWithValue("@tenant_id", (object?)dock.TenantId ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@user_id", (object?)dock.UserId ?? DBNull.Value);
@@ -80,6 +80,10 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     cmd.Parameters.AddWithValue("@git_anchors_json", (object?)dock.GitAnchorsJson ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@repository_path", (object?)dock.RepositoryPath ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@checkout_path", (object?)dock.CheckoutPath ?? DBNull.Value);
+                    PostgresqlCommandHelper.AddDate(cmd, "@reclaim_requested_utc", dock.ReclaimRequestedUtc);
+                    cmd.Parameters.AddWithValue("@reclaim_reason", (object?)dock.ReclaimReason ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@reclaim_attempts", dock.ReclaimAttempts);
+                    cmd.Parameters.AddWithValue("@reclaim_last_error", (object?)dock.ReclaimLastError ?? DBNull.Value);
                     PostgresqlCommandHelper.AddDate(cmd, "@created_utc", dock.CreatedUtc);
                     PostgresqlCommandHelper.AddDate(cmd, "@last_update_utc", dock.LastUpdateUtc);
                     await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
@@ -150,6 +154,10 @@ namespace Armada.Core.Database.Postgresql.Implementations
                         git_anchors_json = @git_anchors_json,
                             repository_path = @repository_path,
                             checkout_path = @checkout_path,
+                            reclaim_requested_utc = @reclaim_requested_utc,
+                            reclaim_reason = @reclaim_reason,
+                            reclaim_attempts = @reclaim_attempts,
+                            reclaim_last_error = @reclaim_last_error,
                         last_update_utc = @last_update_utc
                         WHERE id = @id;";
                     cmd.Parameters.AddWithValue("@id", dock.Id);
@@ -167,6 +175,10 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     cmd.Parameters.AddWithValue("@git_anchors_json", (object?)dock.GitAnchorsJson ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@repository_path", (object?)dock.RepositoryPath ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@checkout_path", (object?)dock.CheckoutPath ?? DBNull.Value);
+                    PostgresqlCommandHelper.AddDate(cmd, "@reclaim_requested_utc", dock.ReclaimRequestedUtc);
+                    cmd.Parameters.AddWithValue("@reclaim_reason", (object?)dock.ReclaimReason ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@reclaim_attempts", dock.ReclaimAttempts);
+                    cmd.Parameters.AddWithValue("@reclaim_last_error", (object?)dock.ReclaimLastError ?? DBNull.Value);
                     PostgresqlCommandHelper.AddDate(cmd, "@last_update_utc", dock.LastUpdateUtc);
                     await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
                 }
@@ -346,7 +358,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 using (NpgsqlCommand cmd = new NpgsqlCommand())
                 {
                     cmd.Connection = conn;
-                    cmd.CommandText = "SELECT * FROM docks WHERE vessel_id = @vesselId AND captain_id IS NULL AND active = TRUE LIMIT 1;";
+                    cmd.CommandText = "SELECT * FROM docks WHERE vessel_id = @vesselId AND captain_id IS NULL AND active = TRUE AND COALESCE(state, '') <> 'Reclaiming' LIMIT 1;";
                     cmd.Parameters.AddWithValue("@vesselId", vesselId);
                     using (NpgsqlDataReader reader = await cmd.ExecuteReaderAsync(token).ConfigureAwait(false))
                     {
@@ -574,7 +586,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 using (NpgsqlCommand cmd = new NpgsqlCommand())
                 {
                     cmd.Connection = conn;
-                    cmd.CommandText = "SELECT * FROM docks WHERE tenant_id = @tenant_id AND vessel_id = @vessel_id AND captain_id IS NULL AND active = TRUE LIMIT 1;";
+                    cmd.CommandText = "SELECT * FROM docks WHERE tenant_id = @tenant_id AND vessel_id = @vessel_id AND captain_id IS NULL AND active = TRUE AND COALESCE(state, '') <> 'Reclaiming' LIMIT 1;";
                     cmd.Parameters.AddWithValue("@tenant_id", tenantId);
                     cmd.Parameters.AddWithValue("@vessel_id", vesselId);
                     using (NpgsqlDataReader reader = await cmd.ExecuteReaderAsync(token).ConfigureAwait(false))
@@ -766,6 +778,10 @@ namespace Armada.Core.Database.Postgresql.Implementations
             try { dock.GitAnchorsJson = NullableString(reader["git_anchors_json"]); } catch { }
             try { dock.RepositoryPath = NullableString(reader["repository_path"]); } catch { }
             try { dock.CheckoutPath = NullableString(reader["checkout_path"]); } catch { }
+            dock.ReclaimRequestedUtc = NullableDateTime(reader["reclaim_requested_utc"]);
+            dock.ReclaimReason = NullableString(reader["reclaim_reason"]);
+            dock.ReclaimAttempts = reader["reclaim_attempts"] is DBNull ? 0 : Convert.ToInt32(reader["reclaim_attempts"]);
+            dock.ReclaimLastError = NullableString(reader["reclaim_last_error"]);
             dock.CreatedUtc = DateTime.SpecifyKind((DateTime)reader["created_utc"], DateTimeKind.Utc);
             dock.LastUpdateUtc = DateTime.SpecifyKind((DateTime)reader["last_update_utc"], DateTimeKind.Utc);
             return dock;

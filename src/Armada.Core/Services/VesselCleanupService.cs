@@ -384,7 +384,10 @@ namespace Armada.Core.Services
             }
             if (holder != null)
                 return Classify(r, VesselCleanupDispositionEnum.InUse, "Captain " + holder.Id + " (" + holder.State + ") is using this dock.");
-            if (dock.State == DockStateEnum.Provisioning || dock.State == DockStateEnum.Leased || dock.State == DockStateEnum.Reclaiming)
+            if (dock.State == DockStateEnum.Reclaiming)
+                return Classify(r, VesselCleanupDispositionEnum.InUse, "Release pending" + (dock.ReclaimRequestedUtc == null ? "" : " since " + dock.ReclaimRequestedUtc.Value.ToString("u"))
+                    + " after " + dock.ReclaimAttempts + " attempt(s): " + (dock.ReclaimLastError ?? "the removal of its worktree is running") + " Armada keeps trying.");
+            if (dock.State == DockStateEnum.Provisioning || dock.State == DockStateEnum.Leased)
                 return Classify(r, VesselCleanupDispositionEnum.InUse, "Dock is " + dock.State + ".");
             if (dock.Active)
                 return Classify(r, VesselCleanupDispositionEnum.InUse, "Dock is still active (not yet reclaimed); it may be reused.");

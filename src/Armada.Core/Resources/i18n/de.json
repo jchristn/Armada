@@ -17094,6 +17094,7 @@
     "Choose one or more": "Wählen Sie eine oder mehrere Optionen",
     "Other: answer in your own words, or add to your choice": "Andere Antwort: in eigenen Worten antworten oder die Auswahl ergänzen",
     "{{done}} of {{total}} questions answered": "{{done}} von {{total}} Fragen beantwortet",
+    "Question {{number}} of {{total}}": "Frage {{number}} von {{total}}",
     "Close these questions without an answer. The executive goes on when you write to it.": "Diese Fragen ohne Antwort schließen. Die Führungskraft macht weiter, wenn Sie ihr schreiben.",
     "The questions could not be dismissed. Try again.": "Die Fragen konnten nicht verworfen werden. Versuchen Sie es erneut.",
     "Nothing was sent, because the questions were already closed.": "Es wurde nichts gesendet, weil die Fragen bereits geschlossen waren.",
