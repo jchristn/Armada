@@ -79,7 +79,7 @@ namespace Test.Shared.Infrastructure
                 return;
             }
 
-            await _Manager.OnMessageAsync(_HarborId, message, token).ConfigureAwait(false);
+            await _Manager.OnMessageAsync(_HarborId, message, token, _Link).ConfigureAwait(false);
         }
 
         /// <inheritdoc />

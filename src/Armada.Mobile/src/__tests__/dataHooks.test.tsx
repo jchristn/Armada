@@ -8,6 +8,8 @@ import { usePagedList } from '../data/usePagedList';
 import { useQuery } from '../data/useQuery';
 import { matchesLivePrefixes } from '../data/useLiveRefresh';
 import { nameFrom } from '../data/useNameLookups';
+import { STATUS_WORDS } from '@dashboard/lib/statusDescriptions';
+import { statusTone as askStatusTone } from '../components/ask/statusTone';
 import { statusTone } from '../lib/statusTone';
 import type { PageParams } from 'armada-ai-client/types/models';
 
@@ -53,6 +55,15 @@ describe('small pure helpers', () => {
     expect(statusTone('Cancelled')).toBe('cancelled');
     expect(statusTone('Pending')).toBe('pending');
     expect(statusTone('Whatever')).toBe('info');
+  });
+
+  it('gives every mission status a tone, in the lists and in the conversations', () => {
+    for (const status of Object.keys(STATUS_WORDS)) {
+      expect([status, statusTone(status)]).not.toEqual([status, 'info']);
+      expect([status, askStatusTone(status)]).not.toEqual([status, 'info']);
+    }
+    for (const status of ['PullRequestOpen', 'WaitingForApproval', 'AwaitingAnswer', 'AwaitingAmendment']) expect(statusTone(status)).toBe('warning');
+    expect(statusTone('Verifying')).toBe('running');
   });
 
   it('names ids', () => {

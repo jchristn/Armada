@@ -138,7 +138,7 @@ namespace Armada.Tui.Screens.Operations
             MissionGrid.EmptyText = "No missions in this voyage.";
             MissionGrid.ModalHost = context.Modals;
             MissionGrid.AddColumn(new GridColumn<Mission>("title", "Mission", m => m.Title + "  " + m.Id) { Weight = 4 });
-            GridColumn<Mission> status = new GridColumn<Mission>("status", "Status", m => StatusBadge.Label(m.Status, Context.Loc)) { Width = 16 };
+            GridColumn<Mission> status = new GridColumn<Mission>("status", "Status", m => StatusBadge.Label(m.Status, Context.Loc)) { Width = 24 };
             status.Style = (m, t) => StatusBadge.Style(m.Status, t);
             MissionGrid.AddColumn(status);
             MissionGrid.AddColumn(new GridColumn<Mission>("vessel", "Vessel", m => Reference.VesselName(m.VesselId)) { Weight = 2 });
@@ -168,7 +168,7 @@ namespace Armada.Tui.Screens.Operations
             Cascade.ModalHost = context.Modals;
             Cascade.EmptyText = "Open this tab to read the cascade.";
             Cascade.AddColumn(new GridColumn<BlackBoxCascadeRow>("mission", "Mission", r => new string(' ', r.Depth * 2) + (r.Depth > 0 ? "> " : "") + (r.Node.IsRoot ? "* " : "") + (String.IsNullOrEmpty(r.Node.Title) ? r.Node.MissionId : r.Node.Title + "  " + r.Node.MissionId)) { Weight = 5 });
-            GridColumn<BlackBoxCascadeRow> cascadeStatus = new GridColumn<BlackBoxCascadeRow>("status", "Status", r => StatusBadge.Label(r.Node.Status, Context.Loc)) { Width = 16 };
+            GridColumn<BlackBoxCascadeRow> cascadeStatus = new GridColumn<BlackBoxCascadeRow>("status", "Status", r => StatusBadge.Label(r.Node.Status, Context.Loc)) { Width = 24 };
             cascadeStatus.Style = (r, t) => StatusBadge.Style(r.Node.Status, t);
             Cascade.AddColumn(cascadeStatus);
             Cascade.AddColumn(new GridColumn<BlackBoxCascadeRow>("kind", "Failure", r => r.Node.FailureKind ?? "-") { Width = 18 });
@@ -185,7 +185,7 @@ namespace Armada.Tui.Screens.Operations
             Tree.ModalHost = context.Modals;
             Tree.EmptyText = "Open this tab to read the mission tree.";
             Tree.AddColumn(new GridColumn<MissionTreeRow>("mission", "Mission", r => new string(' ', r.Depth * 2) + (r.Depth > 0 ? "> " : "") + MissionTreeText.BaseTitle(r.Mission.Title)) { Weight = 5 });
-            GridColumn<MissionTreeRow> treeStatus = new GridColumn<MissionTreeRow>("status", "Status", r => StatusBadge.Label(r.Mission.Status, Context.Loc)) { Width = 16 };
+            GridColumn<MissionTreeRow> treeStatus = new GridColumn<MissionTreeRow>("status", "Status", r => StatusBadge.Label(r.Mission.Status, Context.Loc)) { Width = 24 };
             treeStatus.Style = (r, t) => StatusBadge.Style(r.Mission.Status, t);
             Tree.AddColumn(treeStatus);
             Tree.AddColumn(new GridColumn<MissionTreeRow>("pipeline", "Pipeline", r => MissionTreeText.Pipeline(r, Context.Loc)) { Weight = 4 });

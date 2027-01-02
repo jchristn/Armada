@@ -47,6 +47,7 @@ import { MissionFormSheet, type MissionFormValues } from './mission/MissionFormS
 import { DispatchWarningsSheet } from '../blackbox/DispatchWarnings';
 import { dispatchWarningsOf, warningCount, type DispatchWarnings } from '../blackbox/insightModel';
 import { TransitionSheet } from './mission/TransitionSheet';
+import { statusName } from '@dashboard/lib/statusDescriptions';
 import { useHardwareBack } from '../../navigation/useHardwareBack';
 
 /** The dashboard Missions page's auto-refresh fallback (the socket is the primary source of updates). */
@@ -262,7 +263,7 @@ export function MissionsList({ onSelect, selectedId, onOpenTab }: MissionsListPr
             allowEmpty
             placeholder={t('All Statuses')}
             closeLabel={t('Close')}
-            options={MISSION_LIST_STATUSES.map((s) => ({ value: s, label: t(s) }))}
+            options={MISSION_LIST_STATUSES.map((s) => ({ value: s, label: t(statusName(s)) }))}
             testID="missions-filter-status"
           />
           {canScope ? (
@@ -333,7 +334,7 @@ export function MissionsList({ onSelect, selectedId, onOpenTab }: MissionsListPr
                 testID={`mission-row-${m.id}`}
                 accessibilityRole={selecting ? 'checkbox' : 'button'}
                 accessibilityState={selecting ? { checked } : { selected: m.id === selectedId }}
-                accessibilityLabel={`${m.title}, ${t(m.status)}, ${subtitle}, ${formatRelativeTime(m.createdUtc)}`}
+                accessibilityLabel={`${m.title}, ${t(statusName(m.status))}, ${subtitle}, ${formatRelativeTime(m.createdUtc)}`}
                 accessibilityHint={selecting ? undefined : t('Long press to select missions')}
                 onPress={() => (selecting ? toggle(m.id) : onSelect(m.id))}
                 onLongPress={() => (selecting ? toggle(m.id) : setSelection([m.id]))}

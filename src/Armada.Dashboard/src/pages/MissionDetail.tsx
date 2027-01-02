@@ -67,6 +67,7 @@ import { useLocale } from '../context/LocaleContext';
 import { isOutOfDate } from '../lib/answeredElsewhere';
 import { useDeleteProgress } from '../lib/useDeleteProgress';
 import { MISSION_TRANSITION_STATUSES, formatMissionDuration, isMissionLogCompleted, missionLandingState } from '../lib/missionActions';
+import { statusName } from '../lib/statusDescriptions';
 import ModalHeader from '../components/shared/ModalHeader';
 
 const MISSION_STATUSES = MISSION_TRANSITION_STATUSES;
@@ -698,7 +699,7 @@ export default function MissionDetail() {
               <select value={transitionStatus} onChange={e => setTransitionStatus(e.target.value)} title={t('Status to move the mission to. The server rejects moves that are not valid from the current status.')}>
                 <option value="">{t('Select status...')}</option>
                 {MISSION_STATUSES.map(s => (
-                  <option key={s} value={s}>{t(s)}</option>
+                  <option key={s} value={s}>{t(statusName(s))}</option>
                 ))}
               </select>
             </label>

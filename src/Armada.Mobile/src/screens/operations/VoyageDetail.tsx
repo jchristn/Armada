@@ -42,6 +42,7 @@ import { voyageMayHaveBlackBox } from '../blackbox/blackBoxModel';
 import { VoyageCascadeSection } from '../blackbox/VoyageCascadeSection';
 import { VoyageTreeSection } from './voyage/VoyageTreeSection';
 import { VoyageBlockerBadge, VoyageBlockerSection } from './voyage/VoyageBlockerSection';
+import { statusName } from '@dashboard/lib/statusDescriptions';
 
 interface VoyageData {
   voyage: Voyage;
@@ -342,7 +343,7 @@ export function VoyageDetail({ id, embedded }: OperationsDetailProps) {
                 <VoyageBlockerBadge blocker={blockerMap.get(m.id)} />
               </View>
             ) : <EntityStatusBadge status={m.status} />}
-            accessibilityValue={[t(m.status), blockerMap.has(m.id) ? t(BLOCKER_REASON_LABEL[blockerMap.get(m.id)!.reason] ?? 'Unknown') : null]}
+            accessibilityValue={[t(statusName(m.status)), blockerMap.has(m.id) ? t(BLOCKER_REASON_LABEL[blockerMap.get(m.id)!.reason] ?? 'Unknown') : null]}
             menu={{ label: t('Actions'), onPress: () => setMissionMenu(m), testID: `voyage-mission-menu-${m.id}` }}
             onPress={() => router.push(`/missions/${m.id}` as Href)}
             onLongPress={() => setMissionMenu(m)}

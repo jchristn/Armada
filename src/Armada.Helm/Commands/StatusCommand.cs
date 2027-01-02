@@ -101,10 +101,8 @@ namespace Armada.Helm.Commands
 
                 foreach (KeyValuePair<string, int> kvp in status.MissionsByStatus)
                 {
-                    string color = TableRenderer.MissionStatusColor(kvp.Key);
-
                     missionTable.AddRow(
-                        $"[{color}]{kvp.Key}[/]",
+                        TableRenderer.MissionStatusMarkup(kvp.Key),
                         $"[bold]{kvp.Value}[/]");
                 }
 
@@ -262,7 +260,7 @@ namespace Armada.Helm.Commands
                 if (item.DockId != null) where += "\n[dim]" + Markup.Escape(item.DockId) + "[/]";
                 table.AddRow(
                     "[bold]" + Markup.Escape(item.Title) + "[/]\n[dim]" + Markup.Escape(item.MissionId) + "[/]",
-                    "[" + TableRenderer.MissionStatusColor(item.State.ToString()) + "]" + item.State + "[/]",
+                    TableRenderer.MissionStatusMarkup(item.State.ToString()),
                     where,
                     item.SinceUtc.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + " UTC",
                     item.Reason == null ? "[dim]No reason recorded[/]" : Markup.Escape(item.Reason.Length > _ReasonLength ? item.Reason.Substring(0, _ReasonLength) + "..." : item.Reason),

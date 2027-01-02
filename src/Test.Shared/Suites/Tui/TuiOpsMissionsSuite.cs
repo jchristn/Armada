@@ -35,7 +35,7 @@ namespace Test.Shared.Suites.Tui
                     TuiCase.Contains(frame, "Individual work units assigned to captains", "subtitle");
                     TuiCase.Contains(frame, "DemoRepo", "vessel name");
                     TuiCase.Contains(frame, "claude-1", "captain name");
-                    TuiCase.Contains(frame, "x LandingFailed", "status badge");
+                    TuiCase.Contains(frame, "x Landing failed", "status badge");
                     MissionsScreen screen = Screen(host);
                     screen.StatusFilter.Choose(screen.StatusFilter.Options.First(o => o.Value == "Review"));
                     AssertTrue(host.PumpUntil(() => stub.Saw("GET", "/api/v1/missions/summaries", r => r.QueryValue("status") == "Review")), "server status filter: " + String.Join(" | ", stub.Requests));

@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import type { BriefLintFinding, MissionOverlapKind, MissionOverlapWarning, RoutingAdvice } from 'armada-ai-client/types/blackbox';
 import { useLocale } from '../../context/LocaleContext';
 import { useDispatchPreview, type DispatchPreviewInput } from '../../lib/dispatchPreview';
+import { statusName } from '../../lib/statusDescriptions';
 import LoadingIndicator from '../shared/LoadingIndicator';
 import './BlackBox.css';
 
@@ -70,7 +71,7 @@ export function DispatchWarningList({ overlapWarnings, briefLintWarnings, routin
                 {w.overlappingMissionId && (
                   <div style={{ fontSize: '0.82rem' }}>
                     <Link to={`/missions/${encodeURIComponent(w.overlappingMissionId)}`} title={t('Open the overlapping mission.')}>{w.overlappingMissionTitle || w.overlappingMissionId}</Link>
-                    {w.overlappingMissionStatus && <span className="text-dim"> · {t(w.overlappingMissionStatus)}</span>}
+                    {w.overlappingMissionStatus && <span className="text-dim"> · {t(statusName(w.overlappingMissionStatus))}</span>}
                   </div>
                 )}
                 {w.directory && <div className="mono text-dim" style={{ fontSize: '0.8rem' }}>{w.directory}{w.hotspotEntryCount ? ` · ${t('{{count}} black box entries', { count: w.hotspotEntryCount })}` : ''}</div>}

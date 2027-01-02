@@ -20811,7 +20811,14 @@
     "No active captain matches this list, so conversations and disputes wait. Add a captain that matches, or change the list.": "沒有使用中的隊長符合此清單，因此對話和爭議會等待。請新增符合的隊長，或變更清單。",
     "No captain is set here, so the server setting \"Captains for conversations and disputes\" applies to conversations.": "此處未設定隊長，因此對話會使用伺服器設定「對話和爭議的隊長」。",
     "Open the server setting": "開啟伺服器設定",
-    "The server setting \"Captains for conversations and disputes\" lists no captain that may answer this person. Add a captain that it matches, or change the setting.": "伺服器設定「對話和爭議的隊長」沒有列出可以答覆此人的隊長。請新增符合的隊長，或變更該設定。"
+    "The server setting \"Captains for conversations and disputes\" lists no captain that may answer this person. Add a captain that it matches, or change the setting.": "伺服器設定「對話和爭議的隊長」沒有列出可以答覆此人的隊長。請新增符合的隊長，或變更該設定。",
+    "The work is finished and saved on its branch. Next: a stage after it takes it over, or it lands. Open the mission to see what it waits for.": "工作已完成並儲存在其分支上。下一步：由後續階段接手，或進行落地。開啟任務可查看它在等待什麼。",
+    "The work waits in an open pull request. Next: review and merge the pull request. The mission then completes by itself.": "工作正在一個開啟的 pull request 中等待。下一步：審核並合併該 pull request。之後任務會自動完成。",
+    "Stopped until a request to run a command or take another action is decided. The work is saved. Next: approve or deny the request in Needs You, and the mission goes on.": "已停止，等待對執行命令或其他操作的請求作出決定。工作已儲存。下一步：在「待你處理」中核准或拒絕該請求，任務隨即繼續。",
+    "Stopped until a question is answered or a dispute over a finding is decided. The work is saved. Next: a manager or a person decides. Open the mission to see what it waits for.": "已停止，等待問題得到答覆，或等待對審查發現的爭議作出決定。工作已儲存。下一步：由主管或相關人員決定。開啟任務可查看它在等待什麼。",
+    "Stopped because the plan has to change. The work is saved. Next: the mission goes on when the new plan is there or the change is refused.": "因計劃需要變更而停止。工作已儲存。下一步：新計劃到達或變更被拒絕後，任務會繼續。",
+    "Finished. Work that had to land has landed or went to the next stage. No action needed.": "已完成。需要落地的工作已落地，或已交給下一階段。無需操作。",
+    "Ended without success. Next: read the reason and the log, fix the cause, then restart it if the work is still needed.": "未成功結束。下一步：閱讀原因和日誌，修復問題；如果仍需要這項工作，請重新啟動。"
   },
   "sections": {}
 }

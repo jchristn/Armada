@@ -125,7 +125,9 @@ namespace Test.Shared.Infrastructure.OpenModel
         {
             _Stop.Cancel();
             try { _Listener.Stop(); } catch (ObjectDisposedException) { }
-            _Listener.Close();
+            // After Stop, the managed listener's Close binds the port again to remove its prefix, and throws AddressAlreadyInUse
+            // when another process took the port meanwhile (see FakeChatEndpoint).
+            try { _Listener.Close(); } catch (HttpListenerException) { }
             try { _Loop.Wait(2000); } catch (AggregateException) { }
             _Stop.Dispose();
         }

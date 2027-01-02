@@ -1,5 +1,5 @@
 import { View } from 'react-native';
-import { statusDescription } from '@dashboard/lib/statusDescriptions';
+import { statusDescription, statusName } from '@dashboard/lib/statusDescriptions';
 import { useLocale } from '../../i18n/LocaleContext';
 import { statusTone } from '../../lib/statusTone';
 import { StatusBadge } from '../ui';
@@ -14,8 +14,8 @@ export function EntityStatusBadge({ status, testID }: { status: string | null | 
   if (!value) return null;
   const description = statusDescription(value);
   return (
-    <View testID={testID} accessible accessibilityLabel={t(value)} accessibilityHint={description ? t(description) : undefined}>
-      <StatusBadge label={t(value)} tone={statusTone(value)} />
+    <View testID={testID} accessible accessibilityLabel={t(statusName(value))} accessibilityHint={description ? t(description) : undefined}>
+      <StatusBadge label={t(statusName(value))} tone={statusTone(value)} />
     </View>
   );
 }

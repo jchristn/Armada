@@ -13,7 +13,7 @@ import type { BlackBoxRecord, BlackBoxStorageTarget } from 'armada-ai-client/typ
 import type { CaptainSelectionSummary, CheckRunType, UsageFilter, VesselHealthCriterion, VesselHealthStatus, WeathertopSettingsData, WorkflowProfile, ProjectProfile } from 'armada-ai-client/types/models';
 import { t, tf } from '../../i18n';
 import { showForm } from '../ops/formPanel';
-import { humanize } from '../ops/presentation';
+import { humanize, spaced } from '../ops/presentation';
 import { pickValue } from '../../util/pickValue';
 import { pricingStatusRecord, testConnectionMessage, weathertopFormFields, weathertopFromForm } from '../ops/usageCost';
 import { listAll } from 'armada-ai-client/paging';
@@ -131,7 +131,7 @@ export function resourceCatalogExtras(): ResourceSpec[] {
     // Activity: failure fingerprints and recovery statistics.
     {
       key: 'fingerprint', label: 'Failure Fingerprint', plural: 'Failure Fingerprints', icon: 'symbol-key', view: 'activity', idKey: 'fingerprint',
-      list: async () => rowsOf(await api.enumerateBlackBoxFingerprints({ maxResults: 200 })).map((r) => ({ name: [humanize(str(r, 'phase')), str(r, 'step')].filter(Boolean).join(': ') || str(r, 'fingerprint'), ...r })),
+      list: async () => rowsOf(await api.enumerateBlackBoxFingerprints({ maxResults: 200 })).map((r) => ({ name: [spaced(str(r, 'phase')), str(r, 'step')].filter(Boolean).join(': ') || str(r, 'fingerprint'), ...r })),
       describe: (r) => join(tf('{{count}} entries', { count: String(r.count ?? '') }), str(r, 'failureKind')),
       actions: [{ label: 'Show Trend', showResult: 'Fingerprint trend', run: (r) => api.getBlackBoxFingerprintTrend(str(r, 'fingerprint')) }],
       route: () => '/missions?tab=blackbox',

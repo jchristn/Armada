@@ -1,5 +1,5 @@
 import { useLocale } from '../../context/LocaleContext';
-import { statusDescription } from '../../lib/statusDescriptions';
+import { statusDescription, statusName } from '../../lib/statusDescriptions';
 
 interface StatusBadgeProps {
   status: string;
@@ -16,7 +16,7 @@ export default function StatusBadge({ status, className = '', title, text }: Sta
   const description = statusDescription(normalized);
   const tooltip = description ? t(description) : '';
   // A state that the catalog leaves as it is ("InProgress" in English) is written in words, as on the phone and in the terminal.
-  const translated = text || status ? t(text || status) : null;
+  const translated = text || status ? t(text || statusName(status)) : null;
   const words = translated !== null && translated === status && !text ? status.replace(/([a-z])([A-Z])/g, '$1 $2') : translated;
 
   return (

@@ -10,6 +10,7 @@ import { AppText } from '../ui/AppText';
 import { StatusBadge } from '../ui/StatusBadge';
 import { statusTone } from './statusTone';
 import { openExternalUrl } from '../../lib/externalLinks';
+import { statusName } from '@dashboard/lib/statusDescriptions';
 
 interface WorkCardProps {
   work: TrackedWork | null;
@@ -43,7 +44,7 @@ function MissionRow({ mission }: { mission: TrackedWorkMissionSnapshot }) {
   return (
     <View style={[styles.row, { borderTopColor: colors.border }, failed ? { backgroundColor: colors.warningSurface } : null]}>
       <View style={styles.rowMain}>
-        <StatusBadge label={t(mission.status)} tone={statusTone(mission.status)} />
+        <StatusBadge label={t(statusName(mission.status))} tone={statusTone(mission.status)} />
         <View style={styles.flex}><Link label={mission.title || mission.id} path={`/missions/${encodeURIComponent(mission.id)}`} /></View>
       </View>
       <View style={styles.facts}>
@@ -91,7 +92,7 @@ function TargetRow({ target }: { target: TrackedWorkTargetSnapshot }) {
   return (
     <View style={[styles.row, { borderTopColor: colors.border }, failed ? { backgroundColor: colors.warningSurface } : null]}>
       <View style={styles.rowMain}>
-        <StatusBadge label={t(target.status)} tone={statusTone(target.status)} />
+        <StatusBadge label={t(statusName(target.status))} tone={statusTone(target.status)} />
         <View style={styles.flex}>
           {target.vesselId
             ? <Link label={target.vesselName || target.vesselId} path={`/vessels/${encodeURIComponent(target.vesselId)}`} />
@@ -146,7 +147,7 @@ export function WorkCard({ work, snapshot, highlighted }: WorkCardProps) {
             ? <AppText variant="label" color="primary" accessibilityRole="link" onPress={() => router.push(route as Href)}>{title}</AppText>
             : <AppText variant="label">{title}</AppText>}
         </View>
-        {status ? <StatusBadge label={t(status)} tone={statusTone(status)} /> : <AppText variant="caption" muted>{t('Waiting for status...')}</AppText>}
+        {status ? <StatusBadge label={t(statusName(status))} tone={statusTone(status)} /> : <AppText variant="caption" muted>{t('Waiting for status...')}</AppText>}
       </View>
 
       {progress ? (
@@ -171,7 +172,7 @@ export function WorkCard({ work, snapshot, highlighted }: WorkCardProps) {
 
       {counts.length > 1 ? (
         <View style={styles.counts} accessibilityLabel={t('Counts by status')}>
-          {counts.map((c) => <AppText key={c.status} variant="caption" muted>{t(c.status)} <AppText variant="caption" style={styles.bold}>{c.count}</AppText></AppText>)}
+          {counts.map((c) => <AppText key={c.status} variant="caption" muted>{t(statusName(c.status))} <AppText variant="caption" style={styles.bold}>{c.count}</AppText></AppText>)}
         </View>
       ) : null}
 

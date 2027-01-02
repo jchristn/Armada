@@ -1,5 +1,6 @@
 import { catalogKeys, catalogProblems } from '../test/catalogKeys';
-import { DISPOSITION_WORDS, FLOW_CARGO_TEXT, FLOW_COUNT_TEXT, FLOW_EDGE_TEXT, FLOW_OUTCOME_TEXT, STATUS_WORDS } from './missionFlow';
+import { DISPOSITION_WORDS, FLOW_CARGO_TEXT, FLOW_COUNT_TEXT, FLOW_EDGE_TEXT, FLOW_OUTCOME_TEXT } from './missionFlow';
+import { STATUS_WORDS } from './statusDescriptions';
 
 const sources = import.meta.glob(['../components/missions/flow/*.{ts,tsx}', '!../components/missions/flow/*.test.tsx', './missionFlow.ts', './missionFlowWords.ts', './missionFlowDetails.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 

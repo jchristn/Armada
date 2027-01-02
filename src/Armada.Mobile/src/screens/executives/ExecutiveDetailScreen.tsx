@@ -20,6 +20,7 @@ import { StatusBadge } from '../../components/ui/StatusBadge';
 import { SwitchRow } from '../../components/ui/SwitchRow';
 import { useLocale } from '../../i18n/LocaleContext';
 import { employeeStatusBadge } from '../../lib/duties';
+import { statusName } from '@dashboard/lib/statusDescriptions';
 import { employeePath, reportsPath } from '../../navigation/hubLinks';
 import { useApprovals } from '../../notifications/ApprovalsContext';
 import { useNotifications } from '../../notifications/NotificationContext';
@@ -210,7 +211,7 @@ export function ExecutiveDetailScreen({ id, tab, onTabChange }: { id: string; ta
           </FieldCard>
           <FieldCard title={t('Objectives')}>
             {objectives.length === 0 ? <AppText muted>{t('None yet. Open a conversation about an objective, and it appears here.')}</AppText> : objectives.map((objective) => (
-              <ResourceRow key={objective.id} title={objective.title} badge={{ label: t(objective.status), tone: statusTone(objective.status) }} onPress={() => go(`/objectives/${encodeURIComponent(objective.id)}`)} />
+              <ResourceRow key={objective.id} title={objective.title} badge={{ label: t(statusName(objective.status)), tone: statusTone(objective.status) }} onPress={() => go(`/objectives/${encodeURIComponent(objective.id)}`)} />
             ))}
           </FieldCard>
           <FieldCard title={`${t('Team')} (${team.length})`}>

@@ -10,6 +10,7 @@ namespace Armada.Helm.Commands
     using Spectre.Console.Cli;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Localization;
     using Armada.Helm.Infrastructure;
     using Armada.Server.Responses;
 
@@ -47,7 +48,7 @@ namespace Armada.Helm.Commands
             {
                 AnsiConsole.MarkupLine($"[dodgerblue1]Mission:[/]  {Markup.Escape(mission.Id)}");
                 AnsiConsole.MarkupLine($"[dodgerblue1]Title:[/]    {Markup.Escape(mission.Title)}");
-                AnsiConsole.MarkupLine($"[dodgerblue1]Status:[/]   {mission.Status}");
+                AnsiConsole.MarkupLine($"[dodgerblue1]Status:[/]   {StatusWords.Name(mission.Status.ToString())}");
             }
 
             if (!HelmConfirmation.Ask(settings.Yes, json, "Retry the landing of this mission?",

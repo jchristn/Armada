@@ -7,6 +7,7 @@ namespace Armada.Tui.Screens.Operations
     using Armada.Client.Models;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Localization;
     using Armada.Tui.Approvals;
     using Armada.Tui.Screens.Kit;
     using Armada.Tui.Services;
@@ -171,7 +172,7 @@ namespace Armada.Tui.Screens.Operations
             status.Placeholder = "Select status...";
             status.Required = true;
             string[] statuses = detail ? DetailStatuses : ListStatuses.Where(s => s != current).ToArray();
-            status.Options = statuses.Select(s => new SelectOption<string>(s, _Screen.Tr(s))).ToList();
+            status.Options = statuses.Select(s => new SelectOption<string>(s, _Screen.Tr(StatusWords.Name(s)))).ToList();
             dialog.AddField("New Status", status);
             dialog.Submit = d =>
             {

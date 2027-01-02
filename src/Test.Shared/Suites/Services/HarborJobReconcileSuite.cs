@@ -312,12 +312,14 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(CaseAsync("unknown_ack_fields_are_ignored_by_older_parsers", "The new handshake and acknowledgement fields round-trip, and a message without them still parses", TestTags.Positive, () =>
             {
-                HarborHandshakeAck ack = (HarborHandshakeAck)HarborProtocol.Deserialize(HarborProtocol.Serialize(new HarborHandshakeAck { ProtocolVersion = HarborProtocol.Version, Accepted = true, OwnedJobIds = new List<string> { "a" }, LastJobSequence = 7 }));
+                HarborHandshakeAck ack = (HarborHandshakeAck)HarborProtocol.Deserialize(HarborProtocol.Serialize(new HarborHandshakeAck { ProtocolVersion = HarborProtocol.Version, Accepted = true, OwnedJobIds = new List<string> { "a" }, LastJobSequence = 7, JobAcks = true }));
                 AssertEqual("a", ack.OwnedJobIds![0]);
                 AssertEqual(7L, ack.LastJobSequence);
+                AssertEqual(true, ack.JobAcks);
                 HarborHandshakeAck plain = (HarborHandshakeAck)HarborProtocol.Deserialize("{\"type\":\"handshakeAck\",\"accepted\":true}");
                 AssertNull(plain.OwnedJobIds, "an older Admiral sends no list");
                 AssertNull(plain.LastJobSequence);
+                AssertNull(plain.JobAcks);
                 HarborOutput output = (HarborOutput)HarborProtocol.Deserialize("{\"type\":\"output\",\"jobId\":\"j\",\"data\":\"x\",\"outboxSequence\":4,\"someFutureField\":1}");
                 AssertEqual(4L, output.OutboxSequence, "sequence parsed; unknown fields ignored");
                 return Task.CompletedTask;

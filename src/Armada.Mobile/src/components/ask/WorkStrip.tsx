@@ -9,6 +9,7 @@ import { AppText } from '../ui/AppText';
 import { Icon } from '../ui/Icon';
 import { StatusBadge } from '../ui/StatusBadge';
 import { statusTone } from './statusTone';
+import { statusName } from '@dashboard/lib/statusDescriptions';
 
 /** Collapsible "Work in this conversation" strip (the dashboard's AskWorkStrip): every tracked item with a live status chip. */
 export function WorkStrip({ work, onSelect }: { work: TrackedWork[]; onSelect: (work: TrackedWork) => void }) {
@@ -43,14 +44,14 @@ export function WorkStrip({ work, onSelect }: { work: TrackedWork[]; onSelect: (
               testID={`work-chip-${item.id}`}
               accessibilityRole="button"
               accessibilityLabel={t('Show the live card for {{title}}', { title: item.title || item.entityId })}
-              accessibilityValue={{ text: [entityTypeLabel(t, item.entityType), item.status ? t(item.status) : null].filter(Boolean).join(', ') }}
+              accessibilityValue={{ text: [entityTypeLabel(t, item.entityType), item.status ? t(statusName(item.status)) : null].filter(Boolean).join(', ') }}
               onPress={() => onSelect(item)}
               hitSlop={touchSlop(MIN_TOUCH - 8)}
               style={[styles.chip, { borderColor: isWorkActive(item) ? colors.info : colors.border }]}
             >
               <AppText variant="caption" muted>{entityTypeLabel(t, item.entityType)}</AppText>
               <AppText variant="caption" numberOfLines={1} style={styles.title}>{item.title || item.entityId}</AppText>
-              {item.status ? <StatusBadge label={t(item.status)} tone={statusTone(item.status)} /> : null}
+              {item.status ? <StatusBadge label={t(statusName(item.status))} tone={statusTone(item.status)} /> : null}
             </Pressable>
           ))}
         </ScrollView>
