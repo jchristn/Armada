@@ -1,10 +1,11 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type FocusEvent, type FormEvent } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type FocusEvent, type FormEvent, type MouseEvent, type Ref } from 'react';
 import { answerConversationQuestions, apiErrorMessage, dismissConversationQuestions } from 'armada-ai-client';
 import type { ConversationMessage, ConversationQuestion, ConversationQuestionAnswerResult, ConversationQuestionSet } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import {
-  ANSWER_TEXT_LIMIT, answersOf, draftsFor, isAnswered, isMultiple, isOpenSet, isQuestionClosedError, pickChoice, questionChoices, questionOutcome, QUESTION_STATE_TEXT, readQuestionSet,
-  type QuestionDraft,
+  ANSWER_TEXT_LIMIT, answersOf, backStep, canGoOn, isLastStep, isMultiple, isOpenSet, isQuestionClosedError, nextStep, pickChoice, questionChoices, questionOutcome, QUESTION_STATE_TEXT,
+  readQuestionSet, restoreQuestions, startStep,
+  type QuestionDraft, type QuestionProgress,
 } from '../../lib/conversationQuestions';
 import ApprovalFrame from '../approvals/ApprovalFrame';
 import './AskQuestionCard.css';
@@ -21,21 +22,21 @@ interface AskQuestionCardProps {
   onChanged: (set: ConversationQuestionSet, result?: ConversationQuestionAnswerResult) => void;
 }
 
-// What is filled in is kept for this tab, because the card goes away with its page of messages and on a reload.
+// What is filled in, and the question the person is at, are kept for this tab, because the card goes away with its page of messages and on a reload.
 const DRAFT_KEY = 'armada_ask_questions:';
 
 function readDraft(setId: string): unknown {
   try { return JSON.parse(sessionStorage.getItem(DRAFT_KEY + setId) ?? 'null'); } catch { return null; }
 }
 
-function storeDraft(setId: string, drafts: QuestionDraft[] | null) {
+function storeDraft(setId: string, progress: QuestionProgress | null) {
   try {
-    if (drafts) sessionStorage.setItem(DRAFT_KEY + setId, JSON.stringify(drafts));
+    if (progress) sessionStorage.setItem(DRAFT_KEY + setId, JSON.stringify(progress));
     else sessionStorage.removeItem(DRAFT_KEY + setId);
   } catch { /* storage unavailable: the card itself still holds it */ }
 }
 
-/** The questions an executive asks in a conversation: a form while they wait, then what was answered. */
+/** The questions an executive asks in a conversation: one at a time while they wait, then what was answered. */
 export default function AskQuestionCard({ message, set, askedBy, me, highlighted, onChanged }: AskQuestionCardProps) {
   const { t } = useLocale();
   const open = isOpenSet(set);
@@ -91,25 +92,55 @@ interface QuestionFormProps extends Pick<AskQuestionCardProps, 'message' | 'set'
 function QuestionForm({ message, set, me, onChanged, onNotice }: QuestionFormProps) {
   const { t } = useLocale();
   const id = useId();
-  const [drafts, setDrafts] = useState(() => draftsFor(set, readDraft(set.id)));
+  const [progress, setProgress] = useState(() => restoreQuestions(set, readDraft(set.id)));
   const [busy, setBusy] = useState<'answer' | 'dismiss' | null>(null);
   const [error, setError] = useState('');
   const errorRef = useRef<HTMLDivElement>(null);
-  const done = drafts.filter(isAnswered).length;
+  const fieldRef = useRef<HTMLFieldSetElement>(null);
+  const { drafts, step } = progress;
+  const shownStepRef = useRef(step);
   const total = set.questions.length;
-  const ready = done === total;
+  const last = isLastStep(set, step);
+  const ready = canGoOn(set, drafts, step);
 
   // The button that had the focus was disabled meanwhile.
   useEffect(() => { if (error) errorRef.current?.focus(); }, [error]);
 
-  function change(index: number, draft: QuestionDraft) {
-    const next = drafts.map((other, i) => (i === index ? draft : other));
-    setDrafts(next);
+  // Go on at the new question. The card itself takes no focus when it appears.
+  useLayoutEffect(() => {
+    if (shownStepRef.current === step) return;
+    shownStepRef.current = step;
+    fieldRef.current?.focus();
+  }, [step]);
+
+  function keep(next: QuestionProgress) {
+    setProgress(next);
     storeDraft(set.id, next);
   }
 
+  function change(draft: QuestionDraft) {
+    keep({ drafts: drafts.map((other, index) => (index === step - 1 ? draft : other)), step });
+  }
+
+  function goTo(next: number) {
+    if (busy || next === step) return;
+    setError('');
+    keep({ drafts, step: next });
+  }
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    if (last) void run('answer');
+    else goTo(nextStep(set, drafts, step));
+  }
+
+  // Send takes the place of Next, so the second click of a double click on Next would send answers nobody looked at again.
+  function onSubmitClick(event: MouseEvent) {
+    if (last && total > 1 && event.detail > 1) event.preventDefault();
+  }
+
   async function run(action: 'answer' | 'dismiss') {
-    if (busy || (action === 'answer' && !ready)) return;
+    if (busy || (action === 'answer' && !(last && ready))) return;
     setBusy(action);
     setError('');
     try {
@@ -135,15 +166,23 @@ function QuestionForm({ message, set, me, onChanged, onNotice }: QuestionFormPro
   }
 
   return (
-    <form className="ask-question-form" onSubmit={(event: FormEvent) => { event.preventDefault(); void run('answer'); }}>
-      {set.questions.map((question, index) => (
-        <QuestionField key={index} name={`${id}-${index}`} question={question} draft={drafts[index]} disabled={!!busy} onChange={(draft) => change(index, draft)} />
-      ))}
+    <form className="ask-question-form" onSubmit={submit}>
+      <QuestionField
+        key={step}
+        fieldRef={fieldRef}
+        name={`${id}-${step}`}
+        question={set.questions[step - 1]}
+        position={total > 1 ? t('Question {{number}} of {{total}}', { number: step, total }) : null}
+        draft={drafts[step - 1]}
+        disabled={!!busy}
+        onChange={change}
+      />
       {error && <div ref={errorRef} tabIndex={-1} className="alert alert-error" role="alert">{error}</div>}
       <div className="cli-perm-actions">
-        <button type="submit" className="btn btn-sm btn-primary" disabled={!!busy || !ready}>{busy === 'answer' ? t('Sending...') : t('Send the answer')}</button>
+        {/* First and never hidden, so that no other button comes under the pointer when the question changes. */}
+        {total > 1 && <button type="button" className="btn btn-sm" disabled={!!busy || step === startStep()} onClick={() => goTo(backStep(set, step))}>{t('Back')}</button>}
+        <button type="submit" className="btn btn-sm btn-primary" disabled={!!busy || !ready} onClick={onSubmitClick}>{busy === 'answer' ? t('Sending...') : last ? t('Send the answer') : t('Next')}</button>
         <button type="button" className="btn btn-sm" disabled={!!busy} onClick={() => void run('dismiss')} title={t('Close these questions without an answer. The executive goes on when you write to it.')}>{t('Dismiss')}</button>
-        {total > 1 && <span className="text-dim" role="status">{t('{{done}} of {{total}} questions answered', { done, total })}</span>}
       </div>
     </form>
   );
@@ -159,25 +198,28 @@ function QuestionTitle({ question }: { question: ConversationQuestion }) {
 }
 
 interface QuestionFieldProps {
+  fieldRef: Ref<HTMLFieldSetElement>;
   name: string;
   question: ConversationQuestion;
+  /** Where the question is in its set. It is part of the name of the field. Null when it is the only one. */
+  position: string | null;
   draft: QuestionDraft;
   disabled: boolean;
   onChange: (draft: QuestionDraft) => void;
 }
 
-function QuestionField({ name, question, draft, disabled, onChange }: QuestionFieldProps) {
+function QuestionField({ fieldRef, name, question, position, draft, disabled, onChange }: QuestionFieldProps) {
   const { t } = useLocale();
   const choices = questionChoices(t, question);
   const multiple = isMultiple(question);
-  const fieldRef = useRef<HTMLFieldSetElement>(null);
-  function clear() {
+  function clear(event: MouseEvent<HTMLButtonElement>) {
     onChange({ ...draft, choices: [] });
-    fieldRef.current?.querySelector('input')?.focus();
+    event.currentTarget.closest('fieldset')?.querySelector('input')?.focus();
   }
   return (
-    <fieldset ref={fieldRef} className="choice-list" disabled={disabled}>
+    <fieldset ref={fieldRef} tabIndex={-1} className="choice-list" disabled={disabled}>
       <legend>
+        {position && <><span className="ask-question-position">{position}</span>{' '}</>}
         <QuestionTitle question={question} />
         {choices.length > 0 && <span className="ask-question-hint">{multiple ? t('Choose one or more') : t('Choose one')}</span>}
       </legend>
