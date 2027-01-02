@@ -390,7 +390,7 @@ namespace Armada.Tui.Screens.Ask
             }
             else if (message.Kind == ConversationMessageKindEnum.Question && message.QuestionSet != null)
             {
-                lines.AddRange(AskQuestionCard.Lines(message.QuestionSet, view.FocusedKey == message.Id, theme, loc, w));
+                lines.AddRange(AskQuestionCard.Lines(message.QuestionSet, ask.QuestionDraft(message.QuestionSet), view.FocusedKey == message.Id, theme, loc, w));
             }
             else if (message.Kind == ConversationMessageKindEnum.CliPermission)
             {

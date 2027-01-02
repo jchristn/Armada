@@ -102,24 +102,46 @@ path, start it with `//`.
 
 ### Questions from an executive
 
-An executive that needs a decision asks up to four questions at once. In the dashboard, the mobile
-app and VS Code they stand on one card in the conversation:
+An executive that needs a decision asks up to four questions at once. Every client shows them one at a time. The dashboard, the
+mobile app, VS Code and the TUI show a card in the conversation, and the CLI asks in the terminal:
 
+- The card shows the current question and its position, such as "Question 2 of 4". A single question has no position.
 - Choose an option, or several where the question allows it, or answer in your own words under **Other**. The option the executive
   recommends is marked and never chosen for you.
-- **Send the answer** works once every question has an answer. It starts the executive's next turn. **Dismiss** closes the card
-  without an answer and starts nothing.
-- What you filled in is kept until the questions close: in the browser tab and in VS Code also through a reload, in the mobile app
-  while it runs.
+- **Next** goes on once the question has an answer. **Back** returns to the question before and keeps every answer. On the last
+  question, **Send the answer** takes the place of **Next**: it sends all answers together and starts the executive's next turn.
+- **Dismiss** is there on every question. It closes the card without an answer and starts nothing.
 - Write an ordinary message instead, and the questions close: the executive reads your message as the answer.
-- The first answer counts. If somebody else in a shared conversation was faster, the card shows theirs.
+- The first complete answer counts. If somebody else in a shared conversation was faster, nothing of yours is sent and the card
+  shows theirs.
+- A closed card shows all its questions.
 
-In the TUI, Enter on the card opens a form with all questions, Ctrl+S sends it and `d` on the card dismisses it.
+Your answers and the question you are at are kept until the questions close, but not everywhere for the same time:
 
-With `armada executive say ... --follow`, an interactive terminal prints the questions with numbered options and asks for option
-numbers, separated by commas where several count, and for your own words. Type `send` to send all answers, `/dismiss` to dismiss
-the questions, or `/cancel` to leave them open; the end of the input leaves them open too. With redirected input or `--json`
-nothing is read: the questions and their ID are printed for a later command.
+| Client | Kept | Lost, so that you start at question 1 |
+|---|---|---|
+| Dashboard | In the browser tab, also through a reload | When the tab closes |
+| VS Code | In the conversation view, also through a reload | When the view closes |
+| Mobile app | While the app runs, also when you leave the screen | When the app restarts |
+| TUI | While the TUI runs, also when you close the form or leave the screen | When the TUI restarts or you sign out |
+| CLI | While the command runs | When the command ends |
+
+The questions themselves stay open until somebody answers or dismisses them, or writes a message.
+
+In the TUI, Enter on the card opens a form with the current question. Ctrl+S is **Next**, and **Send** on the last question. Tab
+reaches the **Back** button. Esc closes the form and keeps what you filled in. `d` on the card dismisses the questions.
+
+With `armada executive say ... --follow`, an interactive terminal prints one question with numbered options and asks for option
+numbers, separated by commas where several count, and for your own words. After the last question, type `send` to send all answers.
+These commands work at each prompt:
+
+- `/back` returns to the question before and shows your answer. An empty line keeps it. Type `0` to choose no option, or `-` to
+  remove your own words.
+- `/dismiss` dismisses the questions.
+- `/cancel` leaves them open, and so does the end of the input. The command prints how to answer later.
+
+With redirected input or `--json` nothing is read: all questions and their ID are printed for a later command, which sends all
+answers at once:
 
 ```bash
 armada question answer cqs_abc123 --option 2

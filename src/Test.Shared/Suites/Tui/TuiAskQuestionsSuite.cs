@@ -33,7 +33,14 @@ namespace Test.Shared.Suites.Tui
         {
             return new TestSuiteDescriptor(Suite, "Conversation question picker", new List<TestCaseDescriptor>
             {
-                TuiCase.Sync(Suite, "all_kinds", "Blank defaults, four questions, recommended, Other and a single complete submission", AllKinds),
+                TuiCase.Sync(Suite, "Q1", "One question is shown without a position, and one answer sends it", Q1),
+                TuiCase.Sync(Suite, "Q2", "Four questions of every kind come one at a time, Next waits for an answer, and one request sends all", Q2),
+                TuiCase.Sync(Suite, "Q3", "Back from question 3 keeps every answer, and the changed one is sent", Q3),
+                TuiCase.Sync(Suite, "Q4", "Dismiss on question 2 closes the set without an answer or a turn", Q4),
+                TuiCase.Sync(Suite, "Q5", "A set answered elsewhere on question 2 is told, nothing is sent, and the card shows the outcome", Q5),
+                TuiCase.Sync(Suite, "Q6", "Leaving the screen on question 3 keeps the answers, and a restart starts at question 1", Q6),
+                TuiCase.Sync(Suite, "signed_out", "Signing out forgets the kept answers", SignedOut),
+                TuiCase.Sync(Suite, "back_opt_in", "A form has a Back button only when it asks for one", BackOptIn),
                 TuiCase.Sync(Suite, "other", "Every question kind can be answered with Other alone", Other),
                 TuiCase.Sync(Suite, "live", "Needs You focuses the card and live states become read-only", Live),
                 TuiCase.Sync(Suite, "asked", "A live question event loads the new card", Asked),
@@ -114,43 +121,309 @@ namespace Test.Shared.Suites.Tui
 
         private static List<T> Fields<T>(FormModal modal) => modal.Form.Rows.Select(r => r.Field).OfType<T>().ToList();
 
-        private static void AllKinds()
+        // The form of the next or the previous question, which takes the place of this one.
+        private static FormModal Moved(TuiTestHost host, FormModal from)
         {
-            ConversationQuestionSet set = Set();
-            AskFixtures fx = Fixture(set);
+            AssertTrue(host.PumpUntil(() => from.IsClosed && host.App.Modals.Top is FormModal top && !ReferenceEquals(top, from)), "another question is shown: " + from.Error);
+            return (FormModal)host.App.Modals.Top!;
+        }
+
+        private static FormModal Next(TuiTestHost host, FormModal from)
+        {
+            host.Press("ctrl+s");
+            return Moved(host, from);
+        }
+
+        // With the keys: from the text field to the buttons, and to the one after Next.
+        private static FormModal Back(TuiTestHost host, FormModal from)
+        {
+            MultilineField text = Fields<MultilineField>(from).Single();
+            for (int i = 0; i < 4 && !ReferenceEquals(from.Form.Scope.Focused, text); i++) host.Press("tab");
+            host.Press("tab").Press("right").Press("enter");
+            return Moved(host, from);
+        }
+
+        private static void Words(FormModal modal, string text) => Fields<MultilineField>(modal).Single().Value = text;
+
+        // Every question answered with the same words, and the form of the last one open.
+        private static FormModal Last(TuiTestHost host, string text)
+        {
+            FormModal modal = Open(host);
+            for (int i = 0; i < 3; i++)
+            {
+                Words(modal, text);
+                modal = Next(host, modal);
+            }
+
+            Words(modal, text);
+            return modal;
+        }
+
+        private static string Answers(AskFixtures fx)
+        {
+            return String.Join("|", fx.Stub.LastBody<ConversationQuestionAnswerRequest>("POST", Path + "/answer").Answers.Select(a => a.Question + ":" + String.Join(",", a.Choices) + ":" + a.Text));
+        }
+
+        private static void TakeAnswer(AskFixtures fx, ConversationQuestionSet set)
+        {
             fx.Stub.On("POST", Path + "/answer", body =>
             {
                 set.Answers = ArmadaJson.Deserialize<ConversationQuestionAnswerRequest>(body)!.Answers;
                 set.State = ConversationQuestionStateEnum.Answered;
                 return StubHttpHandler.Response(HttpStatusCode.OK, ArmadaJson.Serialize(new ConversationQuestionAnswerResponse { QuestionSet = set }));
             });
+        }
+
+        private static void Q1()
+        {
+            ConversationQuestionSet set = Set();
+            set.Questions = new List<ConversationQuestion> { set.Questions[0] };
+            AskFixtures fx = Fixture(set);
+            TakeAnswer(fx, set);
+            using TuiTestHost host = TuiCase.SignedIn(100, 35, "/conversations/ath_question", fx.Stub);
+            AskScreen screen = Screen(host, fx);
+            AssertContains("Pick a system", Transcript(screen));
+            FormModal modal = Open(host);
+            AssertFalse(host.Screen().Contains("Question 1"), "no position on the card or the form");
+            AssertContains("Send", host.Screen());
+            AssertFalse(host.Screen().Contains("[ Back ]"), "nowhere to go back to");
+            host.Press("enter").Press("down").Press("enter");
+            AssertTrue(host.PumpUntil(() => ReferenceEquals(host.App.Modals.Top, modal) && Fields<SelectField<int>>(modal)[0].Value == 1), "option picked");
+            host.Press("ctrl+s");
+            AssertTrue(host.PumpUntil(() => !host.App.Modals.IsActive), "one answer sends it: " + modal.Error);
+            AssertEqual("1:1:", Answers(fx));
+            AssertContains("Answered", Transcript(screen));
+        }
+
+        private static void Q2()
+        {
+            ConversationQuestionSet set = Set();
+            AskFixtures fx = Fixture(set);
+            TakeAnswer(fx, set);
             using TuiTestHost host = TuiCase.SignedIn(130, 45, "/conversations/ath_question", fx.Stub);
             AskScreen screen = Screen(host, fx);
+            string[] texts = set.Questions.Select(q => q.Question).ToArray();
             AssertContains("recommended", Transcript(screen));
             FormModal modal = Open(host);
-            List<SelectField<int>> single = Fields<SelectField<int>>(modal);
-            AssertTrue(single.All(f => f.Value == 0), "recommendations are never preselected");
-            AssertTrue(Fields<CheckField>(modal).All(f => !f.Value), "multi choices start empty");
-            host.Press("ctrl+s");
-            AssertTrue(host.PumpUntil(() => modal.Error != null), "empty form is refused");
-            AssertEqual(0, fx.Stub.CountFor("POST", Path + "/answer"), "no incomplete request");
-            // Exercise the actual keyboard picker; the remaining fields use their public widget seams.
-            host.Press("enter").Press("down").Press("down").Press("enter");
-            AssertTrue(host.PumpUntil(() => ReferenceEquals(host.App.Modals.Top, modal) && single[0].Value == 2), "second option selected with the keyboard");
-            single[1].SetValue(1);
-            foreach (CheckField check in Fields<CheckField>(modal)) check.SetValue(true);
-            List<MultilineField> text = Fields<MultilineField>(modal);
-            for (int i = 0; i < text.Count; i++) text[i].Value = "Other " + (i + 1);
+            for (int i = 0; i < 4; i++)
+            {
+                string card = Transcript(screen);
+                string shown = host.Screen();
+                AssertContains("Question " + (i + 1) + " of 4", card, "position on the card");
+                AssertContains("Question " + (i + 1) + " of 4", modal.Intro, "position on the form");
+                for (int j = 0; j < 4; j++)
+                {
+                    AssertEqual(i == j, card.Contains(texts[j]), "card of question " + (i + 1) + ": " + texts[j]);
+                    AssertEqual(i == j, shown.Contains(texts[j]), "form of question " + (i + 1) + ": " + texts[j]);
+                }
+
+                AssertEqual(1, Fields<MultilineField>(modal).Count, "one question in the form");
+                AssertTrue(Fields<SelectField<int>>(modal).All(f => f.Value == 0) && Fields<CheckField>(modal).All(f => !f.Value), "nothing is chosen for the person");
+                AssertContains(i == 3 ? "Ctrl+S Send" : "Ctrl+S Next", modal.FooterHint ?? "");
+                AssertEqual(i > 0, shown.Contains("[ Back ]"), "Back from question 2 on");
+                host.Press("ctrl+s");
+                AssertTrue(host.PumpUntil(() => modal.Error != null), "question " + (i + 1) + " waits for an answer");
+                AssertTrue(ReferenceEquals(host.App.Modals.Top, modal), "still the same question");
+                if (i == 0)
+                {
+                    host.Press("enter").Press("down").Press("down").Press("enter");
+                    AssertTrue(host.PumpUntil(() => ReferenceEquals(host.App.Modals.Top, modal) && Fields<SelectField<int>>(modal)[0].Value == 2), "second option selected with the keyboard");
+                }
+
+                if (i == 2) Fields<SelectField<int>>(modal)[0].SetValue(1);
+                foreach (CheckField check in Fields<CheckField>(modal)) check.SetValue(true);
+                Words(modal, "Other " + (i + 1));
+                AssertEqual(0, fx.Stub.CountFor("POST", Path + "/answer"), "nothing is sent before the end");
+                if (i < 3)
+                {
+                    // A key typed ahead goes to the next form, never to the card, where d dismisses.
+                    host.Press("ctrl+s");
+                    if (i == 0) host.Press("d");
+                    modal = Moved(host, modal);
+                }
+            }
+
+            Words(modal, "Other 4");
             host.Press("ctrl+s");
             AssertTrue(host.PumpUntil(() => !host.App.Modals.IsActive), "sent and closed");
-            ConversationQuestionAnswerRequest sent = fx.Stub.LastBody<ConversationQuestionAnswerRequest>("POST", Path + "/answer");
-            AssertEqual(4, sent.Answers.Count, "all four questions");
-            AssertEqual("2", String.Join(",", sent.Answers[0].Choices));
-            AssertEqual("1,2", String.Join(",", sent.Answers[1].Choices));
-            AssertEqual("1", String.Join(",", sent.Answers[2].Choices));
-            AssertEqual(0, sent.Answers[3].Choices.Count);
-            AssertTrue(sent.Answers.All(a => a.Text == "Other " + a.Question), "Other beside every kind");
-            AssertTrue(host.PumpUntil(() => Transcript(screen).Contains("Answered")), "answer visible");
+            AssertEqual(1, fx.Stub.CountFor("POST", Path + "/answer"), "one request");
+            AssertEqual(0, fx.Stub.CountFor("POST", Path + "/dismiss"));
+            AssertEqual("1:2:Other 1|2:1,2:Other 2|3:1:Other 3|4::Other 4", Answers(fx));
+            string record = Transcript(screen);
+            AssertContains("Answered", record);
+            AssertTrue(texts.All(t => record.Contains(t)) && !record.Contains("Question 4 of 4"), "a closed set is a record of all its questions");
+        }
+
+        private static void Q3()
+        {
+            ConversationQuestionSet set = Set();
+            AskFixtures fx = Fixture(set);
+            TakeAnswer(fx, set);
+            using TuiTestHost host = TuiCase.SignedIn(80, 24, "/conversations/ath_question", fx.Stub);
+            AskScreen screen = Screen(host, fx);
+            FormModal modal = Open(host);
+            Words(modal, "one");
+            modal = Next(host, modal);
+            host.Press("space").Press("tab").Press("space").Press("tab").Type("two");
+            modal = Next(host, modal);
+            // What is filled in on question 3 is there again after Back, although it was never confirmed.
+            host.Press("tab").Type("three");
+            modal = Back(host, modal);
+            AssertContains("Question 2 of 4", modal.Intro);
+            AssertContains("[x] 2. Windows", Transcript(screen), "the card shows the kept answer");
+            AssertTrue(Fields<CheckField>(modal).All(f => f.Value), "both choices kept");
+            AssertEqual("two", Fields<MultilineField>(modal).Single().Value);
+            host.Press("space");
+            modal = Back(host, modal);
+            AssertEqual("one", Fields<MultilineField>(modal).Single().Value, "answer 1 kept");
+            modal = Next(host, modal);
+            AssertEqual("False,True", String.Join(",", Fields<CheckField>(modal).Select(f => f.Value)), "the change is kept too");
+            modal = Next(host, modal);
+            AssertEqual("three", Fields<MultilineField>(modal).Single().Value, "answer 3 kept");
+            modal = Next(host, modal);
+            host.Type("four").Press("ctrl+s");
+            AssertTrue(host.PumpUntil(() => !host.App.Modals.IsActive), "sent: " + modal.Error);
+            AssertEqual("1::one|2:2:two|3::three|4::four", Answers(fx));
+            AssertEqual(1, fx.Stub.CountFor("POST", Path + "/answer"));
+        }
+
+        private static void Q4()
+        {
+            ConversationQuestionSet set = Set();
+            AskFixtures fx = Fixture(set);
+            fx.Stub.On("POST", Path + "/dismiss", _ =>
+            {
+                set.State = ConversationQuestionStateEnum.Dismissed;
+                return StubHttpHandler.Response(HttpStatusCode.OK, ArmadaJson.Serialize(set));
+            });
+            using TuiTestHost host = TuiCase.SignedIn(100, 35, "/conversations/ath_question", fx.Stub);
+            AskScreen screen = Screen(host, fx);
+            FormModal modal = Open(host);
+            Words(modal, "one");
+            Next(host, modal);
+            host.Press("esc");
+            AssertTrue(host.PumpUntil(() => !host.App.Modals.IsActive), "form closed");
+            AssertContains("Question 2 of 4", Transcript(screen));
+            AssertContains("d Dismiss", Transcript(screen));
+            host.Press("d");
+            AssertTrue(host.PumpUntil(() => Transcript(screen).Contains("Dismissed")), "dismissed state");
+            AssertEqual(1, fx.Stub.CountFor("POST", Path + "/dismiss"));
+            AssertEqual(0, fx.Stub.CountFor("POST", Path + "/answer"), "no answer");
+            AssertEqual(0, fx.Stub.CountFor("POST", "/api/v1/conversations/ath_question/messages"), "no message, so no turn");
+        }
+
+        private static void Q5()
+        {
+            ConversationQuestionSet set = Set();
+            AskFixtures fx = Fixture(set);
+            using TuiTestHost host = TuiCase.SignedIn(100, 35, "/conversations/ath_question", fx.Stub);
+            AskScreen screen = Screen(host, fx);
+            FormModal modal = Open(host);
+            Words(modal, "one");
+            modal = Next(host, modal);
+            Words(modal, "mine");
+            ConversationQuestionSet closed = Copy(set, ConversationQuestionStateEnum.Answered);
+            closed.Answers = Enumerable.Range(1, 4).Select(n => new ConversationQuestionAnswer { Question = n, Text = "theirs " + n }).ToList();
+            fx.Messages[set.ConversationId][0].QuestionSet = closed;
+            host.Tui.Context.Events.Inject(AskFixtures.Event("question.closed", new ConversationQuestionEvent { ConversationId = set.ConversationId, QuestionSet = closed }));
+            AssertTrue(host.PumpUntil(() => Transcript(screen).Contains("theirs 4")), "the card shows the answer that won");
+            host.Press("ctrl+s");
+            AssertTrue(host.PumpUntil(() => modal.Error != null), "told on Next");
+            AssertContains("already closed", modal.Error!);
+            modal.Error = null;
+            host.Press("tab").Press("tab").Press("tab").Press("right").Press("enter");
+            AssertTrue(host.PumpUntil(() => modal.Error != null), "told on Back");
+            AssertTrue(ReferenceEquals(host.App.Modals.Top, modal), "no other question is shown");
+            host.Press("esc");
+            AssertTrue(host.PumpUntil(() => !host.App.Modals.IsActive), "form closed");
+            AssertContains("Answered", Transcript(screen));
+            AssertEqual(0, fx.Stub.CountFor("POST", Path + "/answer") + fx.Stub.CountFor("POST", Path + "/dismiss"), "nothing is sent");
+        }
+
+        private static void Q6()
+        {
+            ConversationQuestionSet set = Set();
+            AskFixtures fx = Fixture(set);
+            using (TuiTestHost host = TuiCase.SignedIn(100, 35, "/conversations/ath_question", fx.Stub))
+            {
+                AskScreen screen = Screen(host, fx);
+                FormModal modal = Open(host);
+                Words(modal, "one");
+                modal = Next(host, modal);
+                Words(modal, "two");
+                modal = Next(host, modal);
+                host.Press("enter").Press("down").Press("down").Press("enter");
+                AssertTrue(host.PumpUntil(() => ReferenceEquals(host.App.Modals.Top, modal) && Fields<SelectField<int>>(modal)[0].Value == 2), "no picked");
+                host.Press("tab").Type("half").Press("esc");
+                AssertTrue(host.PumpUntil(() => !host.App.Modals.IsActive), "form closed");
+                host.Tui.Context.Navigate("/inbox");
+                AssertTrue(host.PumpUntil(() => host.Tui.Shell.Screen is Armada.Tui.Screens.Operations.InboxScreen), "left the conversation");
+                host.Tui.Context.Navigate("/conversations/ath_question");
+                AssertTrue(host.PumpUntil(() => host.Tui.Shell.Screen is AskScreen), "back in the conversation");
+                screen = Screen(host, fx);
+                AssertContains("Question 3 of 4", Transcript(screen));
+                AssertContains("[x] 2. No", Transcript(screen));
+                modal = Open(host);
+                AssertContains("Question 3 of 4", modal.Intro);
+                AssertEqual(2, Fields<SelectField<int>>(modal)[0].Value);
+                AssertEqual("half", Fields<MultilineField>(modal).Single().Value);
+                modal = Back(host, modal);
+                AssertEqual("two", Fields<MultilineField>(modal).Single().Value);
+            }
+
+            using (TuiTestHost host = TuiCase.SignedIn(100, 35, "/conversations/ath_question", fx.Stub))
+            {
+                AskScreen screen = Screen(host, fx);
+                AssertContains("Question 1 of 4", Transcript(screen), "a restart starts at question 1");
+                AssertContains("Enter Answer the question", Transcript(screen), "still open");
+                AssertEqual("", Fields<MultilineField>(Open(host)).Single().Value);
+            }
+
+            AssertEqual(0, fx.Stub.CountFor("POST", Path + "/answer") + fx.Stub.CountFor("POST", Path + "/dismiss"), "nothing is sent");
+        }
+
+        private static void SignedOut()
+        {
+            ConversationQuestionSet set = Set();
+            AskFixtures fx = Fixture(set);
+            using TuiTestHost host = TuiCase.SignedIn(100, 35, "/conversations/ath_question", fx.Stub);
+            AskScreen screen = Screen(host, fx);
+            FormModal modal = Open(host);
+            Words(modal, "one");
+            Next(host, modal);
+            host.Press("esc");
+            AssertTrue(host.PumpUntil(() => !host.App.Modals.IsActive), "form closed");
+            AssertContains("Question 2 of 4", Transcript(screen));
+            host.Tui.Ask.Clear();
+            host.Tui.Ask.Open(set.ConversationId);
+            AssertTrue(host.PumpUntil(() => host.Tui.Ask.Conversation.Messages.Count > 0), "question loaded again");
+            AssertContains("Question 1 of 4", Transcript(screen), "another person finds nothing of the last one");
+        }
+
+        private static void BackOptIn()
+        {
+            using TuiTestHost host = TuiCase.SignedIn(100, 35, "/inbox", new StubHttpHandler());
+            FormView plain = new FormView();
+            plain.AddField("Name", new MultilineField());
+            FormModal modal = new FormModal("Edit", plain, host.Tui.Context);
+            host.Tui.Context.Modals.Show(modal);
+            AssertFalse(host.Screen().Contains("[ Back ]"), "no Back button by default");
+            AssertContains("Cancel", host.Screen());
+            host.Press("esc");
+            host.PumpUntil(() => !host.App.Modals.IsActive);
+            FormView form = new FormView();
+            form.AddField("Name", new MultilineField());
+            string? refusal = "Not now.";
+            modal = new FormModal("Edit", form, host.Tui.Context);
+            modal.AddBack(() => refusal);
+            host.Tui.Context.Modals.Show(modal);
+            string shown = host.Screen();
+            AssertTrue(shown.IndexOf("[ Save") < shown.IndexOf("[ Back ]") && shown.IndexOf("[ Back ]") < shown.IndexOf("[ Cancel ]", shown.IndexOf("[ Back ]")), "Save, Back, Cancel: " + shown);
+            host.Press("tab").Press("right").Press("enter");
+            AssertTrue(host.PumpUntil(() => modal.Error == "Not now."), "a refusal is shown and the form stays");
+            refusal = null;
+            host.Press("enter");
+            AssertTrue(host.PumpUntil(() => modal.IsClosed), "Back closes the form");
         }
 
         private static void Other()
@@ -160,11 +433,10 @@ namespace Test.Shared.Suites.Tui
             fx.Stub.Json("POST", Path + "/answer", ArmadaJson.Serialize(new ConversationQuestionAnswerResponse { QuestionSet = new ConversationQuestionSet { Id = set.Id, ConversationId = set.ConversationId, State = ConversationQuestionStateEnum.Answered } }));
             using TuiTestHost host = TuiCase.SignedIn(100, 35, "/conversations/ath_question", fx.Stub);
             Screen(host, fx);
-            FormModal modal = Open(host);
-            foreach (MultilineField field in Fields<MultilineField>(modal)) field.Value = "My alternative";
+            Last(host, "My alternative");
             host.Press("ctrl+s");
             AssertTrue(host.PumpUntil(() => !host.App.Modals.IsActive), "Other sends");
-            AssertTrue(fx.Stub.LastBody<ConversationQuestionAnswerRequest>("POST", Path + "/answer").Answers.All(a => a.Choices.Count == 0 && a.Text == "My alternative"), "no implicit choices");
+            AssertEqual("1::My alternative|2::My alternative|3::My alternative|4::My alternative", Answers(fx), "no implicit choices");
         }
 
         private static void Live()
@@ -200,7 +472,7 @@ namespace Test.Shared.Suites.Tui
             host.Tui.Context.Events.Inject(AskFixtures.Event("question.asked", new ConversationQuestionEvent { ConversationId = set.ConversationId, QuestionSet = set }));
             AssertTrue(host.PumpUntil(() => host.Tui.Ask.Conversation.Messages.Any(m => m.QuestionSet?.Id == set.Id)), "question event fetched new message");
             AskScreen screen = Screen(host, fx);
-            AssertContains("Pick targets", Transcript(screen));
+            AssertContains("Pick a system", Transcript(screen));
         }
 
         private static void StalePicker()
@@ -210,7 +482,7 @@ namespace Test.Shared.Suites.Tui
             using TuiTestHost host = TuiCase.SignedIn(100, 35, "/conversations/ath_question", fx.Stub);
             AskScreen screen = Screen(host, fx);
             FormModal modal = Open(host);
-            foreach (MultilineField field in Fields<MultilineField>(modal)) field.Value = "My draft";
+            Words(modal, "My draft");
             ConversationQuestionSet closed = ArmadaJson.Deserialize<ConversationQuestionSet>(ArmadaJson.Serialize(set))!;
             closed.State = ConversationQuestionStateEnum.Dismissed;
             fx.Messages[set.ConversationId][0].QuestionSet = closed;
@@ -250,8 +522,7 @@ namespace Test.Shared.Suites.Tui
             });
             using TuiTestHost host = TuiCase.SignedIn(100, 35, "/conversations/ath_question", fx.Stub);
             AskScreen screen = Screen(host, fx);
-            FormModal modal = Open(host);
-            foreach (MultilineField field in Fields<MultilineField>(modal)) field.Value = "Keep my words";
+            FormModal modal = Last(host, "Keep my words");
             host.Press("ctrl+s");
             AssertTrue(host.PumpUntil(() => modal.Error != null), "failure shown");
             AssertTrue(Fields<MultilineField>(modal).All(f => f.Value == "Keep my words"), "draft retained");
@@ -261,8 +532,14 @@ namespace Test.Shared.Suites.Tui
                 AssertContains("already closed", modal.Error!);
                 AssertContains("Superseded", Transcript(screen));
             }
-            else if (status == HttpStatusCode.InternalServerError)
-                AssertContains("Store is down", modal.Error!);
+            else
+            {
+                if (status == HttpStatusCode.InternalServerError) AssertContains("Store is down", modal.Error!);
+                host.Press("esc");
+                AssertTrue(host.PumpUntil(() => !host.App.Modals.IsActive), "form closed");
+                AssertContains("Question 4 of 4", Transcript(screen), "the last question is kept");
+                AssertEqual("Keep my words", Fields<MultilineField>(Open(host)).Single().Value, "with its answer");
+            }
         }
 
         private static AskFixtures Paged(ConversationQuestionSet set)
@@ -323,13 +600,18 @@ namespace Test.Shared.Suites.Tui
             FormModal modal = Open(host);
             host.Press("enter").Press("down").Press("enter");
             AssertTrue(host.PumpUntil(() => ReferenceEquals(host.App.Modals.Top, modal) && Fields<SelectField<int>>(modal)[0].Value == 1), "single choice picked");
-            host.Press("tab").Type("one").Press("tab").Press("space").Press("tab").Press("space").Press("tab").Type("two").Press("tab");
+            // Tab to the button and Enter goes on as Ctrl+S does. Drawing the form is what adds its buttons.
+            host.Screen();
+            host.Press("tab").Type("one").Press("tab").Press("enter");
+            modal = Moved(host, modal);
+            host.Press("space").Press("tab").Press("space").Press("tab").Type("two").Press("tab").Press("enter");
+            modal = Moved(host, modal);
             host.Press("enter").Press("down").Press("down").Press("enter");
-            AssertTrue(host.PumpUntil(() => ReferenceEquals(host.App.Modals.Top, modal) && Fields<SelectField<int>>(modal)[1].Value == 2), "yes or no picked");
-            host.Press("tab").Press("tab").Type("four").Press("ctrl+s");
+            AssertTrue(host.PumpUntil(() => ReferenceEquals(host.App.Modals.Top, modal) && Fields<SelectField<int>>(modal)[0].Value == 2), "yes or no picked");
+            modal = Next(host, modal);
+            host.Type("four").Press("tab").Press("enter");
             AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", Path + "/answer") == 1), "sent: " + modal.Error);
-            List<ConversationQuestionAnswer> sent = fx.Stub.LastBody<ConversationQuestionAnswerRequest>("POST", Path + "/answer").Answers;
-            AssertEqual("1:1:one|2:1,2:two|3:2:|4::four", String.Join("|", sent.Select(a => a.Question + ":" + String.Join(",", a.Choices) + ":" + a.Text)));
+            AssertEqual("1:1:one|2:1,2:two|3:2:|4::four", Answers(fx));
         }
 
         private static void Cancel()
@@ -404,8 +686,7 @@ namespace Test.Shared.Suites.Tui
             fx.Stub.Json("POST", Path + "/answer", "{\"Error\":\"Conflict\",\"Message\":\"Ava is retired. Start a conversation with another employee.\"}", HttpStatusCode.Conflict);
             using TuiTestHost host = TuiCase.SignedIn(100, 35, "/conversations/ath_question", fx.Stub);
             AskScreen screen = Screen(host, fx);
-            FormModal modal = Open(host);
-            foreach (MultilineField field in Fields<MultilineField>(modal)) field.Value = "Keep my words";
+            FormModal modal = Last(host, "Keep my words");
             host.Press("ctrl+s");
             AssertTrue(host.PumpUntil(() => modal.Error != null), "refusal shown");
             AssertEqual("Ava is retired. Start a conversation with another employee.", modal.Error, "the reason of the server");
@@ -439,8 +720,7 @@ namespace Test.Shared.Suites.Tui
                 }
                 else
                 {
-                    FormModal modal = Open(host);
-                    foreach (MultilineField field in Fields<MultilineField>(modal)) field.Value = "Words";
+                    FormModal modal = Last(host, "Words");
                     host.Press("ctrl+s");
                     AssertTrue(host.PumpUntil(() => modal.Error != null), "refusal shown");
                 }

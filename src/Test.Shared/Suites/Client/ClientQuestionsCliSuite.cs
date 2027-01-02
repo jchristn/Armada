@@ -5,6 +5,7 @@ namespace Test.Shared.Suites.Client
     using System.IO;
     using System.Linq;
     using System.Net;
+    using System.Net.Http;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Client;
@@ -27,6 +28,13 @@ namespace Test.Shared.Suites.Client
         {
             return new TestSuiteDescriptor(Suite, "CLI conversation questions", new List<TestCaseDescriptor>
             {
+                Case("Q1", "One question is asked without a position, and one answer sends it", Q1Async),
+                Case("Q2", "Four questions of every kind are asked one at a time, and one request sends all", Q2Async),
+                Case("Q3", "/back from question 3 shows and keeps every answer, and the changed one is sent", Q3Async),
+                Case("Q4", "/dismiss on question 2 closes the set without an answer", Q4Async),
+                Case("Q5", "A set closed elsewhere on question 2 is told with its outcome, and nothing is sent", Q5Async),
+                Case("Q6", "A command that is cut off on question 3 starts again at question 1, and the set stays open", Q6Async),
+                Case("back", "/back at each prompt, clearing a part of an answer, and a refusal that leaves the set open", BackAsync),
                 Case("prompt", "All kinds and Other are read with no recommended default", PromptAsync),
                 Case("eof", "EOF and cancel leave open; only explicit dismiss dismisses", EofAsync),
                 Case("commands", "Repeated options/text send every question, explicit conversation wins and dismiss sends no answer", CommandsAsync),
@@ -38,6 +46,203 @@ namespace Test.Shared.Suites.Client
         }
 
         private static TestCaseDescriptor Case(string id, string text, Func<Task> run) => new TestCaseDescriptor(Suite, id, text, _ => run(), tags: new[] { TestTags.Positive });
+
+        // Each line is what a person types; the prompts up to the next line are what they saw first.
+        private sealed class Person : StringReader
+        {
+            internal Person(StringWriter output, params string[] lines) : base(String.Join("\n", lines) + (lines.Length > 0 ? "\n" : ""))
+            {
+                _Output = output;
+            }
+
+            internal List<string> Saw { get; } = new List<string>();
+
+            internal Action<int>? BeforeLine { get; set; } = null;
+
+            private readonly StringWriter _Output;
+            private int _Seen = 0;
+
+            public override ValueTask<string?> ReadLineAsync(CancellationToken cancellationToken)
+            {
+                string all = _Output.ToString();
+                Saw.Add(all.Substring(_Seen));
+                _Seen = all.Length;
+                BeforeLine?.Invoke(Saw.Count);
+                return base.ReadLineAsync(cancellationToken);
+            }
+        }
+
+        // The set on the server, and what the command did with it.
+        private sealed class Server
+        {
+            internal ConversationQuestionSet Set { get; set; } = TuiAskQuestionsSuite.Set();
+
+            internal List<List<ConversationQuestionAnswer>> Sent { get; } = new List<List<ConversationQuestionAnswer>>();
+
+            internal int Dismissed { get; private set; } = 0;
+
+            internal Func<Exception?>? Refuse { get; set; } = null;
+
+            internal bool Unreadable { get; set; } = false;
+
+            internal Task<ConversationQuestionSet> AskAsync(TextReader input, TextWriter output)
+            {
+                return QuestionPrompt.AskAsync(Copy(Set.State), input, output, () => Task.FromResult(Unreadable ? null : Copy(Set.State)), answers =>
+                {
+                    Sent.Add(answers);
+                    if (Refuse?.Invoke() is Exception refused) throw refused;
+                    Set.State = ConversationQuestionStateEnum.Answered;
+                    return Task.FromResult(Copy(Set.State));
+                }, () =>
+                {
+                    Dismissed++;
+                    if (Refuse?.Invoke() is Exception refused) throw refused;
+                    Set.State = ConversationQuestionStateEnum.Dismissed;
+                    return Task.FromResult(Copy(Set.State));
+                }, CancellationToken.None);
+            }
+
+            private ConversationQuestionSet Copy(ConversationQuestionStateEnum state)
+            {
+                ConversationQuestionSet copy = ArmadaJson.Deserialize<ConversationQuestionSet>(ArmadaJson.Serialize(Set))!;
+                copy.State = state;
+                return copy;
+            }
+        }
+
+        private static string Text(List<ConversationQuestionAnswer> answers) => String.Join("|", answers.Select(a => a.Question + ":" + String.Join(",", a.Choices) + ":" + a.Text));
+
+        private static async Task Q1Async()
+        {
+            Server server = new Server();
+            server.Set.Questions = new List<ConversationQuestion> { server.Set.Questions[0] };
+            StringWriter output = new StringWriter();
+            ConversationQuestionSet result = await server.AskAsync(new Person(output, "2", "", "send"), output).ConfigureAwait(false);
+            AssertEqual("1:2:", Text(server.Sent.Single()));
+            AssertEqual(ConversationQuestionStateEnum.Answered, result.State);
+            AssertContains("System: Pick a system", output.ToString());
+            AssertFalse(output.ToString().Contains("Question 1") || output.ToString().Contains(" of 1") || output.ToString().Contains("1. System"), "no position: " + output);
+        }
+
+        private static async Task Q2Async()
+        {
+            Server server = new Server();
+            StringWriter output = new StringWriter();
+            Person person = new Person(output, "", "", "2", "other one", "1,2", "", "1", "", "", "four", "send");
+            await server.AskAsync(person, output).ConfigureAwait(false);
+            AssertEqual("1:2:other one|2:1,2:|3:1:|4::four", Text(server.Sent.Single()), "one request with four answers");
+            string[] texts = server.Set.Questions.Select(q => q.Question).ToArray();
+            int[] shownBefore = new[] { 0, 4, 6, 8 };
+            for (int i = 0; i < 4; i++)
+            {
+                string shown = person.Saw[shownBefore[i]];
+                AssertContains("Question " + (i + 1) + " of 4", shown);
+                for (int j = 0; j < 4; j++) AssertEqual(i == j, shown.Contains(texts[j]), "question " + (i + 1) + ": " + texts[j]);
+            }
+
+            AssertContains("This needs one option", person.Saw[2], "the next question waits for an answer");
+            AssertFalse(person.Saw[2].Contains("Question 2"), "still question 1");
+            AssertContains("This needs your own words", person.Saw[9]);
+            AssertContains("Type send", person.Saw[10]);
+            AssertFalse(person.Saw.Take(10).Any(s => s.Contains("Type send")), "send is asked at the end only");
+        }
+
+        private static async Task Q3Async()
+        {
+            Server server = new Server();
+            StringWriter output = new StringWriter();
+            Person person = new Person(output, "1", "one", "1,2", "two", "/back", "2", "", "2", "three", "four", "send");
+            await server.AskAsync(person, output).ConfigureAwait(false);
+            AssertContains("Question 2 of 4", person.Saw[5]);
+            AssertContains("Your answer: option 1,2 - two", person.Saw[5], "the kept answer is shown");
+            AssertEqual("1:1:one|2:2:two|3:2:three|4::four", Text(server.Sent.Single()));
+        }
+
+        private static async Task Q4Async()
+        {
+            Server server = new Server();
+            StringWriter output = new StringWriter();
+            ConversationQuestionSet result = await server.AskAsync(new Person(output, "1", "", "/dismiss", "2", "send"), output).ConfigureAwait(false);
+            AssertEqual(1, server.Dismissed);
+            AssertEqual(0, server.Sent.Count, "no answer is sent");
+            AssertEqual(ConversationQuestionStateEnum.Dismissed, result.State);
+            AssertContains("Dismissed.", output.ToString());
+            AssertFalse(output.ToString().Contains("already"), "closed here, not elsewhere");
+        }
+
+        private static async Task Q5Async()
+        {
+            Dictionary<ConversationQuestionStateEnum, string> outcomes = new Dictionary<ConversationQuestionStateEnum, string>
+            {
+                [ConversationQuestionStateEnum.Answered] = "already answered", [ConversationQuestionStateEnum.Dismissed] = "already dismissed", [ConversationQuestionStateEnum.Superseded] = "already closed by a message"
+            };
+            foreach (KeyValuePair<ConversationQuestionStateEnum, string> outcome in outcomes)
+            {
+                Server server = new Server();
+                StringWriter output = new StringWriter();
+                Person person = new Person(output, "1", "", "2", "mine", "1", "", "four", "send");
+                person.BeforeLine = line => { if (line == 3) server.Set.State = outcome.Key; };
+                ConversationQuestionSet result = await server.AskAsync(person, output).ConfigureAwait(false);
+                AssertEqual(outcome.Key, result.State);
+                AssertContains(outcome.Value, output.ToString());
+                AssertContains("Nothing you entered was sent.", output.ToString());
+                AssertFalse(output.ToString().Contains("Question 3"), "no further question");
+                AssertEqual(0, server.Sent.Count + server.Dismissed, "nothing is sent");
+
+                // Closed between the last look and the request: the refusal of the server is told the same way.
+                foreach (string last in new[] { "send", "/dismiss" })
+                {
+                    server = new Server();
+                    server.Refuse = () => { server.Set.State = outcome.Key; return new HttpRequestException("closed", null, HttpStatusCode.Conflict); };
+                    output = new StringWriter();
+                    result = await server.AskAsync(new Person(output, "1", "", "2", "", "1", "", "four", last), output).ConfigureAwait(false);
+                    AssertEqual(1, server.Sent.Count + server.Dismissed, "the refused request was seen");
+                    AssertEqual(outcome.Key, result.State);
+                    AssertContains(outcome.Value, output.ToString());
+                }
+            }
+        }
+
+        private static async Task Q6Async()
+        {
+            Server server = new Server();
+            StringWriter output = new StringWriter();
+            ConversationQuestionSet result = await server.AskAsync(new Person(output, "1", "one", "2", "two", "1"), output).ConfigureAwait(false);
+            AssertContains("Question 3 of 4", output.ToString());
+            AssertEqual(ConversationQuestionStateEnum.Open, result.State, "still open");
+            AssertContains("armada question answer cqs_question", output.ToString(), "how to answer later");
+            output = new StringWriter();
+            Person person = new Person(output);
+            await server.AskAsync(person, output).ConfigureAwait(false);
+            AssertContains("Question 1 of 4", person.Saw.Single());
+            AssertFalse(person.Saw.Single().Contains("Your answer"), "nothing is kept");
+            AssertEqual(0, server.Sent.Count + server.Dismissed);
+        }
+
+        private static async Task BackAsync()
+        {
+            Server server = new Server { Unreadable = true };
+            StringWriter output = new StringWriter();
+            // Question 1 has nothing before it. An option typed before /back is kept. 0 and - empty a part, and both at once do not fit.
+            Person person = new Person(output, "/back", "1", "one", "2", "/back", "0", "", "", "two", "1", "three", "/back", "", "-", "four", "/back", "4", "send");
+            await server.AskAsync(person, output).ConfigureAwait(false);
+            AssertContains("This is the first question.", person.Saw[1]);
+            AssertContains("Your answer: option 1 - one", person.Saw[5]);
+            AssertContains("Your answer: option 2", person.Saw[7], "the option typed before /back");
+            AssertContains("Question 3 of 4", person.Saw[12], "/back at the words of question 4");
+            AssertContains("Your answer: four", person.Saw[16], "/back from the end shows the last question");
+            AssertEqual("1::one|2:2:two|3:1:|4::4", Text(server.Sent.Single()));
+            person = new Person(output = new StringWriter(), "1", "one", "/back", "0", "-", "", "", "1", "", "1", "", "-", "/back", "", "send");
+            server = new Server();
+            await server.AskAsync(person, output).ConfigureAwait(false);
+            AssertContains("This needs one option", person.Saw[5], "an emptied answer does not go on");
+            AssertEqual("1:1:one|2:1:|3:1:|4::-", Text(server.Sent.Single()), "a dash is an answer where there is nothing to choose");
+
+            // A conflict that leaves the questions open, such as a retired executive, is an error with the reason of the server.
+            server = new Server { Refuse = () => new HttpRequestException("Ava is retired.", null, HttpStatusCode.Conflict) };
+            await AssertThrowsAsync<HttpRequestException>(() => server.AskAsync(new Person(output, "1", "", "1", "", "1", "", "four", "send"), output)).ConfigureAwait(false);
+            AssertEqual(1, server.Sent.Count);
+        }
 
         private static async Task PromptAsync()
         {
