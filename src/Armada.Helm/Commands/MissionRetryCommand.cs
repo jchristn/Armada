@@ -9,6 +9,7 @@ namespace Armada.Helm.Commands
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Localization;
     using Armada.Helm.Rendering;
     using Armada.Helm.Infrastructure;
 
@@ -44,7 +45,7 @@ namespace Armada.Helm.Commands
 
             if (mission.Status != MissionStatusEnum.Failed && mission.Status != MissionStatusEnum.Cancelled)
             {
-                AnsiConsole.MarkupLine($"[gold1]Mission is {mission.Status}, not Failed or Cancelled.[/] Only failed/cancelled missions can be retried.");
+                AnsiConsole.MarkupLine($"[gold1]Mission is {StatusWords.Name(mission.Status.ToString())}, not Failed or Cancelled.[/] Only failed/cancelled missions can be retried.");
                 return 1;
             }
 
@@ -56,7 +57,7 @@ namespace Armada.Helm.Commands
                 return 1;
             }
 
-            AnsiConsole.MarkupLine($"[green]Mission restarted![/] {Markup.Escape(restarted.Title)} [dim]({Markup.Escape(restarted.Id)})[/] Status: [bold]{restarted.Status}[/]");
+            AnsiConsole.MarkupLine($"[green]Mission restarted![/] {Markup.Escape(restarted.Title)} [dim]({Markup.Escape(restarted.Id)})[/] Status: [bold]{StatusWords.Name(restarted.Status.ToString())}[/]");
             AnsiConsole.MarkupLine($"  Run [green]armada watch[/] to monitor progress.");
             return 0;
         }

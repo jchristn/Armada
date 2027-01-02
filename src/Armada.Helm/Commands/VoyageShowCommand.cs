@@ -7,6 +7,7 @@ namespace Armada.Helm.Commands
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Localization;
     using Armada.Helm.Rendering;
     using Armada.Helm.Infrastructure;
 
@@ -62,7 +63,7 @@ namespace Armada.Helm.Commands
                 new Rows(
                     new Markup($"[dodgerblue1]Id:[/]          [dim]{Markup.Escape(voyage.Id)}[/]"),
                     new Markup($"[dodgerblue1]Title:[/]       [bold]{Markup.Escape(voyage.Title)}[/]"),
-                    new Markup($"[dodgerblue1]Status:[/]      [{statusColor}]{voyage.Status}[/]"),
+                    new Markup($"[dodgerblue1]Status:[/]      [{statusColor}]{StatusWords.Name(voyage.Status.ToString())}[/]"),
                     new Markup($"[dodgerblue1]Created:[/]     {voyage.CreatedUtc:yyyy-MM-dd HH:mm}"),
                     new Markup($"[dodgerblue1]Description:[/] {Markup.Escape(voyage.Description ?? "-")}")));
             panel.Header = new PanelHeader("[bold dodgerblue1]Voyage Details[/]");
@@ -86,12 +87,10 @@ namespace Armada.Helm.Commands
 
                 foreach (Mission mission in missions)
                 {
-                    string missionColor = TableRenderer.MissionStatusColor(mission.Status.ToString());
-
                     table.AddRow(
                         $"[dim]{Markup.Escape(mission.Id)}[/]",
                         $"[bold]{Markup.Escape(mission.Title)}[/]",
-                        $"[{missionColor}]{mission.Status}[/]",
+                        TableRenderer.MissionStatusMarkup(mission.Status.ToString()),
                         Markup.Escape(mission.CaptainId ?? "-"));
                 }
 

@@ -20778,7 +20778,14 @@
     "No active captain matches this list, so conversations and disputes wait. Add a captain that matches, or change the list.": "لا يوجد قبطان نشط يطابق هذه القائمة، لذلك تنتظر المحادثات والخلافات. أضف قبطانا مطابقا أو غيّر القائمة.",
     "No captain is set here, so the server setting \"Captains for conversations and disputes\" applies to conversations.": "لم يُحدَّد قبطان هنا، لذلك ينطبق إعداد الخادم «قباطنة المحادثات والخلافات» على المحادثات.",
     "Open the server setting": "فتح إعداد الخادم",
-    "The server setting \"Captains for conversations and disputes\" lists no captain that may answer this person. Add a captain that it matches, or change the setting.": "لا يتضمن إعداد الخادم «قباطنة المحادثات والخلافات» أي قبطان يجوز له الرد على هذا الشخص. أضف قبطانا يطابقه أو غيّر الإعداد."
+    "The server setting \"Captains for conversations and disputes\" lists no captain that may answer this person. Add a captain that it matches, or change the setting.": "لا يتضمن إعداد الخادم «قباطنة المحادثات والخلافات» أي قبطان يجوز له الرد على هذا الشخص. أضف قبطانا يطابقه أو غيّر الإعداد.",
+    "The work is finished and saved on its branch. Next: a stage after it takes it over, or it lands. Open the mission to see what it waits for.": "انتهى العمل وحُفظ في فرعه. التالي: تتولاه مرحلة لاحقة، أو يُدمج نهائيًا. افتح المهمة لترى ما الذي تنتظره.",
+    "The work waits in an open pull request. Next: review and merge the pull request. The mission then completes by itself.": "ينتظر العمل في طلب سحب مفتوح. التالي: راجع طلب السحب وادمجه. ثم تكتمل المهمة من تلقاء نفسها.",
+    "Stopped because nobody answered a command prompt in time. The work is saved. Next: allow or deny the command in Needs You, and the mission goes on.": "توقفت لأن أحدًا لم يرد في الوقت المناسب على طلب تنفيذ أمر. العمل محفوظ. التالي: اسمح بالأمر أو ارفضه في \"بحاجة إليك\"، فتتابع المهمة.",
+    "Stopped because the employee asked a question. The work is saved. Next: answer it in Needs You, and the mission goes on.": "توقفت لأن الموظف طرح سؤالًا. العمل محفوظ. التالي: أجب عنه في \"بحاجة إليك\"، فتتابع المهمة.",
+    "Stopped because the plan has to change. The work is saved. Next: the mission goes on when the new plan is there or the change is refused.": "توقفت لأن الخطة يجب أن تتغير. العمل محفوظ. التالي: تتابع المهمة عند وصول الخطة الجديدة أو رفض التغيير.",
+    "Finished. Work that had to land has landed or went to the next stage. No action needed.": "اكتمل. العمل الذي كان يجب دمجه نهائيًا دُمج أو انتقل إلى المرحلة التالية. لا يلزم أي إجراء.",
+    "Ended without success. Next: read the reason and the log, fix the cause, then restart it if the work is still needed.": "انتهى دون نجاح. التالي: اقرأ السبب والسجل، وأصلح السبب، ثم أعد التشغيل إذا كان العمل لا يزال مطلوبًا."
   },
   "sections": {}
 }

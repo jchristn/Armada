@@ -64,6 +64,7 @@ import { askCaptainAccess, instructionsDocUrl } from '../lib/askCaptain';
 import { fallbackReasonText, isPendingRequest, parseCliPermissionEvent } from '../lib/cliPermissions';
 import { conversationCaptain } from '../lib/firstAnswer';
 import { isOpenSet, linkedQuestionSet, questionOutcome } from '../lib/conversationQuestions';
+import { statusName } from '../lib/statusDescriptions';
 
 const CAPTAIN_STORAGE_KEY = 'armada_ask_captain';
 const THINKING_STORAGE_KEY = 'armada_ask_show_thinking';
@@ -503,7 +504,7 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
       } else if (event.type === 'conversation.work' && event.snapshot) {
         const prior = before.trackedWork.find((w) => w.id === event.trackedWorkId);
         if (!prior || prior.status !== event.snapshot.status) {
-          setAnnouncement(t('{{title}} is now {{status}}', { title: prior?.title || event.snapshot.title || event.snapshot.entityId, status: t(event.snapshot.status) }));
+          setAnnouncement(t('{{title}} is now {{status}}', { title: prior?.title || event.snapshot.title || event.snapshot.entityId, status: t(statusName(event.snapshot.status)) }));
         }
         if (!prior) void refreshDetail(event.conversationId);
       }

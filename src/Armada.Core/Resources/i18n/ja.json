@@ -20804,7 +20804,14 @@
     "No active captain matches this list, so conversations and disputes wait. Add a captain that matches, or change the list.": "このリストに一致する有効なキャプテンがいないため、会話と争点は待機します。一致するキャプテンを追加するか、リストを変更してください。",
     "No captain is set here, so the server setting \"Captains for conversations and disputes\" applies to conversations.": "ここではキャプテンが設定されていないため、会話にはサーバー設定「会話と争点のキャプテン」が適用されます。",
     "Open the server setting": "サーバー設定を開く",
-    "The server setting \"Captains for conversations and disputes\" lists no captain that may answer this person. Add a captain that it matches, or change the setting.": "サーバー設定「会話と争点のキャプテン」に、この人に回答できるキャプテンがいません。一致するキャプテンを追加するか、設定を変更してください。"
+    "The server setting \"Captains for conversations and disputes\" lists no captain that may answer this person. Add a captain that it matches, or change the setting.": "サーバー設定「会話と争点のキャプテン」に、この人に回答できるキャプテンがいません。一致するキャプテンを追加するか、設定を変更してください。",
+    "The work is finished and saved on its branch. Next: a stage after it takes it over, or it lands. Open the mission to see what it waits for.": "作業は完了し、ブランチに保存されています。次: 後のステージが引き継ぐか、ランディングします。何を待っているかはミッションを開いて確認してください。",
+    "The work waits in an open pull request. Next: review and merge the pull request. The mission then completes by itself.": "作業は公開中のプルリクエストで待機しています。次: プルリクエストをレビューしてマージしてください。その後、ミッションは自動的に完了します。",
+    "Stopped because nobody answered a command prompt in time. The work is saved. Next: allow or deny the command in Needs You, and the mission goes on.": "コマンドの確認に時間内の回答がなかったため停止しました。作業は保存されています。次: 「要対応」でコマンドを許可または拒否すると、ミッションが続行します。",
+    "Stopped because the employee asked a question. The work is saved. Next: answer it in Needs You, and the mission goes on.": "従業員が質問したため停止しました。作業は保存されています。次: 「要対応」で回答すると、ミッションが続行します。",
+    "Stopped because the plan has to change. The work is saved. Next: the mission goes on when the new plan is there or the change is refused.": "プランの変更が必要なため停止しました。作業は保存されています。次: 新しいプランが届くか変更が却下されると、ミッションが続行します。",
+    "Finished. Work that had to land has landed or went to the next stage. No action needed.": "完了しました。ランディングが必要な作業はランディング済みか、次のステージに引き継がれました。対応は不要です。",
+    "Ended without success. Next: read the reason and the log, fix the cause, then restart it if the work is still needed.": "成功せずに終了しました。次: 理由とログを読んで原因を修正し、作業がまだ必要なら再起動してください。"
   },
   "sections": {}
 }

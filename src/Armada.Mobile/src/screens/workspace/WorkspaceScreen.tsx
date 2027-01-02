@@ -48,6 +48,7 @@ import { PathPromptSheet } from './PathPromptSheet';
 import { rememberWorkspaceVessel } from './recentVessels';
 import { WorkspaceContextSheet } from './WorkspaceContextSheet';
 import { ChangesPanel, DiffPanel, SearchPanel, TerminalPanel } from './WorkspacePanels';
+import { statusName } from '@dashboard/lib/statusDescriptions';
 
 export type WorkspacePanel = 'files' | 'search' | 'changes' | 'diff' | 'terminal';
 export const WORKSPACE_PANELS: WorkspacePanel[] = ['files', 'search', 'changes', 'diff', 'terminal'];
@@ -471,7 +472,7 @@ export function WorkspaceScreen({ vesselId, initialPanel = 'files' }: { vesselId
               <View>
                 <AppText variant="label" color="warning">{t('Active mission overlap')}</AppText>
                 {overlapping.map((m) => (
-                  <AppText key={m.missionId} variant="caption" color="primary" accessibilityRole="link" onPress={() => router.push(`/missions/${encodeURIComponent(m.missionId)}` as Href)}>{`${m.title} (${m.status})`}</AppText>
+                  <AppText key={m.missionId} variant="caption" color="primary" accessibilityRole="link" onPress={() => router.push(`/missions/${encodeURIComponent(m.missionId)}` as Href)}>{`${m.title} (${t(statusName(m.status))})`}</AppText>
                 ))}
               </View>
             ) : null}

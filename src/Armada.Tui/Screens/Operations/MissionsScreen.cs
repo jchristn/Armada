@@ -10,6 +10,7 @@ namespace Armada.Tui.Screens.Operations
     using Armada.Client.Models;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Localization;
     using Armada.Tui.Routing;
     using Armada.Tui.Screens.Kit;
     using Armada.Tui.Services;
@@ -70,14 +71,14 @@ namespace Armada.Tui.Screens.Operations
             Reference.Ensure("vessels", "captains", "voyages");
 
             List<SelectOption<string>> statuses = new List<SelectOption<string>> { new SelectOption<string>("", Tr("All Statuses")) };
-            statuses.AddRange(MissionOps.ListStatuses.Select(s => new SelectOption<string>(s, Tr(s))));
+            statuses.AddRange(MissionOps.ListStatuses.Select(s => new SelectOption<string>(s, Tr(StatusWords.Name(s)))));
             StatusFilter = SelectFilter("Status", statuses, 16, true);
             UserScope = UserScopeFilter();
             Search = TextFilter("Search", 24, "Title, branch or ID", true);
 
             Column("title", "Title", m => m.Title, 4, null, m => m.Title);
             Column("id", "ID", m => m.Id, 0, 24);
-            Column("status", "Status", m => StatusBadge.Label(m.Status, Context.Loc), 0, 16, m => m.Status.ToString(), (m, t) => StatusBadge.Style(m.Status, t));
+            Column("status", "Status", m => StatusBadge.Label(m.Status, Context.Loc), 0, 24, m => m.Status.ToString(), (m, t) => StatusBadge.Style(m.Status, t));
             Column("priority", "Priority", m => m.Priority.ToString(CultureInfo.InvariantCulture), 0, 8, m => m.Priority).Align = TUIKit.Widgets.CellAlignment.Right;
             Column("vessel", "Vessel", m => String.IsNullOrEmpty(m.VesselId) ? Tr("No repository") : Reference.VesselName(m.VesselId), 2);
             Column("captain", "Captain", m => Reference.CaptainName(m.CaptainId), 2);

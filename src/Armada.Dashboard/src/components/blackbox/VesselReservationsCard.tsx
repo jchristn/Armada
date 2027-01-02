@@ -4,6 +4,7 @@ import { pageAt } from 'armada-ai-client/paging';
 import type { VesselReservation, VesselReservationPage } from 'armada-ai-client/types/blackbox';
 import { useLocale } from '../../context/LocaleContext';
 import { usePagedInsight } from '../../lib/usePagedInsight';
+import { statusName } from '../../lib/statusDescriptions';
 import DataTable, { type DataTableColumn } from '../shared/DataTable';
 import { EmptyState, ErrorState, LoadingState } from '../shared/StateBlocks';
 import './BlackBox.css';
@@ -25,7 +26,7 @@ export default function VesselReservationsCard({ vesselId, serializeOverlappingM
   const columns: DataTableColumn<VesselReservation>[] = [
     { key: 'directory', label: t('Directory'), required: true, cellClassName: 'mono', render: (r) => r.directory },
     { key: 'mission', label: t('Mission'), required: true, interactive: true, render: (r) => <Link to={`/missions/${encodeURIComponent(r.missionId)}`} title={t('Open the reserving mission.')}>{r.missionTitle || r.missionId}</Link> },
-    { key: 'status', label: t('Status'), render: (r) => r.missionStatus ? t(r.missionStatus) : '-' },
+    { key: 'status', label: t('Status'), render: (r) => r.missionStatus ? t(statusName(r.missionStatus)) : '-' },
     { key: 'entries', label: t('Black box entries'), headerTitle: t('Black box entries that recorded a conflict in this directory.'), render: (r) => r.hotspotEntryCount },
     { key: 'files', label: t('Files'), render: (r) => r.fileCount },
     { key: 'since', label: t('Since'), cellClassName: 'cell-nowrap', render: (r) => formatDateTime(r.sinceUtc) },

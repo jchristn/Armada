@@ -52,6 +52,7 @@ import {
 } from '../lib/dashboardStatus';
 import { useIsMember } from '../context/MemberContext';
 import { useRuntimeLoginAttention } from '../lib/useRuntimeLoginAttention';
+import { statusName } from '../lib/statusDescriptions';
 
 export default function Dashboard() {
   const { subscribe } = useWebSocket();
@@ -538,7 +539,7 @@ export default function Dashboard() {
                   key: 'status',
                   label: t('All Statuses'),
                   type: 'select',
-                  options: missionStatuses.map((s) => ({ value: s, label: t(s) })),
+                  options: missionStatuses.map((s) => ({ value: s, label: t(statusName(s)) })),
                 },
                 {
                   key: 'vessel',

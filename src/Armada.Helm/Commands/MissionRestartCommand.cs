@@ -8,6 +8,7 @@ namespace Armada.Helm.Commands
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Localization;
     using Armada.Helm.Rendering;
     using Armada.Helm.Infrastructure;
 
@@ -31,7 +32,7 @@ namespace Armada.Helm.Commands
 
             if (!MissionRestartRules.CanRestart(mission))
             {
-                AnsiConsole.MarkupLine($"[gold1]Mission is {mission.Status}.[/] {Markup.Escape(MissionRestartRules.RestartableText)}.");
+                AnsiConsole.MarkupLine($"[gold1]Mission is {StatusWords.Name(mission.Status.ToString())}.[/] {Markup.Escape(MissionRestartRules.RestartableText)}.");
                 return 1;
             }
 
@@ -60,7 +61,7 @@ namespace Armada.Helm.Commands
 
             if (restarted != null)
             {
-                AnsiConsole.MarkupLine($"[green]Mission restarted![/] Status: [bold]{restarted.Status}[/]");
+                AnsiConsole.MarkupLine($"[green]Mission restarted![/] Status: [bold]{StatusWords.Name(restarted.Status.ToString())}[/]");
                 AnsiConsole.MarkupLine($"  Run [green]armada watch[/] to monitor progress.");
             }
 

@@ -4,6 +4,7 @@ import { getMissionWaits, listMissionSummaries } from 'armada-ai-client';
 import { fetchAllPages } from 'armada-ai-client/paging';
 import { baseTitle, branchLabel } from '@dashboard/lib/missionTree';
 import { formatWaitDuration, slotWaitSeconds, summarizeWaits, waitBreakdown, waitDetailText, waitGateLabel } from '@dashboard/lib/missionWaits';
+import { statusName } from '@dashboard/lib/statusDescriptions';
 import type { EnumerationResult, Mission, MissionSummary, MissionWaitInterval } from 'armada-ai-client/types/models';
 import { EntityStatusBadge } from '../../../components/app/EntityStatusBadge';
 import { AppText, Section } from '../../../components/ui';
@@ -56,7 +57,7 @@ export function MissionChildrenSection({ missionId }: { missionId: string }) {
       {children.map(child => {
         const branch = branchLabel(child);
         return (
-          <Pressable key={child.id} accessibilityRole="link" accessibilityLabel={[baseTitle(child.title), t(child.status), branch ? t(branch) : null].filter(Boolean).join(', ')}
+          <Pressable key={child.id} accessibilityRole="link" accessibilityLabel={[baseTitle(child.title), t(statusName(child.status)), branch ? t(branch) : null].filter(Boolean).join(', ')}
             accessibilityHint={t('Opens the mission')} onPress={() => router.push(`/missions/${child.id}` as Href)}
             style={({ pressed }) => [styles.row, { borderBottomColor: colors.border, opacity: pressed ? 0.6 : 1 }]} testID={`mission-child-${child.id}`}>
             <AppText variant="label" style={styles.flex} numberOfLines={2}>{baseTitle(child.title)}</AppText>

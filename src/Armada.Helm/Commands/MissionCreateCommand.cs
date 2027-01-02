@@ -9,6 +9,7 @@ namespace Armada.Helm.Commands
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Localization;
     using Armada.Helm.Rendering;
     using Armada.Helm.Infrastructure;
 
@@ -110,7 +111,7 @@ namespace Armada.Helm.Commands
             AnsiConsole.MarkupLine($"[green]Mission created![/]");
             AnsiConsole.MarkupLine($"  [dodgerblue1]Id:[/]     [dim]{Markup.Escape(created.Id)}[/]");
             AnsiConsole.MarkupLine($"  [dodgerblue1]Title:[/]  [bold]{Markup.Escape(created.Title)}[/]");
-            AnsiConsole.MarkupLine($"  [dodgerblue1]Status:[/] {created.Status}");
+            AnsiConsole.MarkupLine($"  [dodgerblue1]Status:[/] {StatusWords.Name(created.Status.ToString())}");
             if (!string.IsNullOrEmpty(created.EmployeeName))
                 AnsiConsole.MarkupLine($"  [dodgerblue1]Employee:[/] {Markup.Escape(created.EmployeeName)}{(created.Duty.HasValue ? " (" + created.Duty.Value + ")" : "")}");
             if (!string.IsNullOrEmpty(created.CaptainId))

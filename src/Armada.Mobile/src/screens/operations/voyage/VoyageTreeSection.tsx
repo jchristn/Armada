@@ -2,6 +2,7 @@ import { useRouter, type Href } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { getVoyageTree } from 'armada-ai-client';
 import { baseTitle, branchLabel, countRunning, hasPipeline, stageLabel, treeIsInformative, treeRows } from '@dashboard/lib/missionTree';
+import { statusName } from '@dashboard/lib/statusDescriptions';
 import type { VoyageTree } from 'armada-ai-client/types/models';
 import { EntityStatusBadge } from '../../../components/app/EntityStatusBadge';
 import { AppText, Section } from '../../../components/ui';
@@ -28,13 +29,13 @@ export function VoyageTreeList({ tree, missionLimit }: { tree: VoyageTree; missi
       </AppText>
       {treeRows(tree.roots).map(({ depth, node }) => {
         const branch = branchLabel(node.mission);
-        const detail = [hasPipeline(node) ? [node.mission, ...node.stages].map(st => `${t(stageLabel(st))}: ${t(st.status)}`).join(' > ') : null, branch ? t(branch) : null]
+        const detail = [hasPipeline(node) ? [node.mission, ...node.stages].map(st => `${t(stageLabel(st))}: ${t(statusName(st.status))}`).join(' > ') : null, branch ? t(branch) : null]
           .filter(Boolean).join('  ·  ');
         return (
           <Pressable
             key={node.mission.id}
             accessibilityRole="link"
-            accessibilityLabel={[baseTitle(node.mission.title), t(node.mission.status), detail || null].filter(Boolean).join(', ')}
+            accessibilityLabel={[baseTitle(node.mission.title), t(statusName(node.mission.status)), detail || null].filter(Boolean).join(', ')}
             accessibilityHint={t('Opens the mission')}
             onPress={() => router.push(`/missions/${node.mission.id}` as Href)}
             style={({ pressed }) => [styles.row, { paddingLeft: spacing.lg + depth * INDENT, borderBottomColor: colors.border, opacity: pressed ? 0.6 : 1 }]}

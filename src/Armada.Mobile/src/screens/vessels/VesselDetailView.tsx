@@ -22,6 +22,7 @@ import { spacing, typography } from '../../theme/typography';
 import { LandingPreviewCard, ReadinessCard } from './ReadinessCards';
 import { VesselConcurrencySection } from './VesselConcurrencySection';
 import { useVesselActions } from './VesselActions';
+import { statusName } from '@dashboard/lib/statusDescriptions';
 
 /** Missions listed on the vessel page (the dashboard loads up to 1000). */
 const MISSION_LIMIT = 1000;
@@ -248,8 +249,8 @@ export function VesselDetailView({ id, embedded, openEdit, onEditOpened, onDelet
                   key={m.id}
                   title={m.title}
                   subtitle={[m.id, m.captainId, m.branchName].filter(Boolean).join(' \u00B7 ')}
-                  accessory={<StatusBadge label={m.status} tone={statusTone(m.status)} />}
-                  accessibilityValue={m.status}
+                  accessory={<StatusBadge label={t(statusName(m.status))} tone={statusTone(m.status)} />}
+                  accessibilityValue={t(statusName(m.status))}
                   onPress={() => router.push(`/missions/${encodeURIComponent(m.id)}` as Href)}
                   testID={`vessel-mission-${m.id}`}
                 />

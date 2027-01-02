@@ -9,6 +9,7 @@ namespace Armada.Tui.Screens.Operations
     using Armada.Client.Models;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Localization;
     using Armada.Tui.Routing;
     using Armada.Tui.Screens.Build;
     using Armada.Tui.Screens.Kit;
@@ -61,7 +62,7 @@ namespace Armada.Tui.Screens.Operations
             Grid.EmptyText = "No voyages found.";
             UserScope = UserScopeFilter();
             List<SelectOption<string>> statuses = new List<SelectOption<string>> { new SelectOption<string>("", Tr("All Statuses")) };
-            statuses.AddRange(Enum.GetNames<VoyageStatusEnum>().Select(s => new SelectOption<string>(s, Tr(s))));
+            statuses.AddRange(Enum.GetNames<VoyageStatusEnum>().Select(s => new SelectOption<string>(s, Tr(StatusWords.Name(s)))));
             StatusFilter = SelectFilter("Status", statuses, 16, true);
             Search = TextFilter("Search", 24, "Title or ID", true);
 

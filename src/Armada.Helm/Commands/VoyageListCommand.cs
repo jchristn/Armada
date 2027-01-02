@@ -8,6 +8,7 @@ namespace Armada.Helm.Commands
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Localization;
     using Armada.Helm.Infrastructure;
     using Armada.Helm.Rendering;
 
@@ -59,7 +60,7 @@ namespace Armada.Helm.Commands
 
                 table.AddRow(
                     ListNotes.Named(voyage.Title, voyage.Id),
-                    $"[{statusColor}]{voyage.Status}[/]",
+                    $"[{statusColor}]{StatusWords.Name(voyage.Status.ToString())}[/]",
                     $"[dim]{voyage.CreatedUtc.ToString("yyyy-MM-dd HH:mm")}[/]");
             }
 

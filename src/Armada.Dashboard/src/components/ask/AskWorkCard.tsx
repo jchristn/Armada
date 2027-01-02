@@ -4,6 +4,7 @@ import { useLocale } from '../../context/LocaleContext';
 import StatusBadge from '../shared/StatusBadge';
 import { awaitsMerge, entityTypeLabel, isFailedChildStatus, isWorkActive, statusCounts, workProgress, workRoute } from '../../lib/askWork';
 import AskBlackBoxCard from './AskBlackBoxCard';
+import { statusName } from '../../lib/statusDescriptions';
 
 /** Localized label for a tracked entity type; unknown types render as-is. */
 export function useEntityTypeLabel(): (entityType: string | null | undefined) => string {
@@ -187,7 +188,7 @@ export default function AskWorkCard({ work, snapshot, highlighted }: AskWorkCard
       {counts.length > 1 && (
         <ul className="ask-work-counts" aria-label={t('Counts by status')} title={t('How many missions or vessels are in each status.')}>
           {counts.map((c) => (
-            <li key={c.status}><span className="text-dim">{t(c.status)}</span> <strong>{c.count}</strong></li>
+            <li key={c.status}><span className="text-dim">{t(statusName(c.status))}</span> <strong>{c.count}</strong></li>
           ))}
         </ul>
       )}

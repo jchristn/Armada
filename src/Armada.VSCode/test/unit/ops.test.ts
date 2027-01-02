@@ -9,7 +9,7 @@ import { parseArmadaDocumentPath } from '../../src/surfaces/ops/opsDocuments';
 import { bringBack } from '../../src/surfaces/ops/inboxAside';
 import { domainsForEvent, OpsStore } from '../../src/surfaces/ops/opsStore';
 import { MissionsTreeProvider, NeedsYouTreeProvider, OpsNode } from '../../src/surfaces/ops/opsTrees';
-import { elapsed, humanize, missionLook } from '../../src/surfaces/ops/presentation';
+import { elapsed, humanize, missionLook, spaced } from '../../src/surfaces/ops/presentation';
 import { useAdmiral } from '../../src/transport/hostClient';
 import { MockFetch } from '../fakes/fetch';
 import { fake, TreeItemCollapsibleState } from '../fakes/vscode';
@@ -95,7 +95,7 @@ describe('ops trees', () => {
     const active = tree.getChildren(roots[1])[0] as Extract<OpsNode, { kind: 'mission' }>;
     const item = tree.getTreeItem(active) as unknown as { label: string; description: string; contextValue: string; command: { command: string; arguments: unknown[] }; iconPath: { id: string } };
     assert.strictEqual(item.label, 'Mission msn_a');
-    assert.strictEqual(item.description, 'In Progress · Armada · 30m');
+    assert.strictEqual(item.description, 'Working · Armada · 30m');
     assert.match(item.contextValue, /armadaMission\.InProgress/);
     assert.deepStrictEqual(item.command, { command: 'armada.mission.open', title: 'Open Mission', arguments: ['msn_a'] });
     assert.strictEqual(item.iconPath.id, 'sync~spin');
@@ -232,7 +232,9 @@ describe('ops detail pages and documents', () => {
   });
 
   it('humanizes statuses and times', () => {
-    assert.strictEqual(humanize('PullRequestOpen'), 'Pull Request Open');
+    assert.strictEqual(humanize('PullRequestOpen'), 'Pull request open');
+    assert.strictEqual(humanize('RollingBack'), 'Rolling Back');
+    assert.strictEqual(spaced('Review'), 'Review', 'a phase is no status');
     assert.strictEqual(elapsed('2026-11-20T09:55:00Z', null, NOW), '2h 5m');
     assert.strictEqual(missionLook('Review').icon, 'eye');
   });
@@ -279,7 +281,7 @@ describe('views as editor tabs', () => {
     assert.deepStrictEqual(page.sections.map((s) => s.kind === 'list' ? s.title : ''), ['Needs Review (1)', 'Active (1)', 'Queued (1)', 'Recent (2)']);
     const active = page.sections[1];
     assert.ok(active.kind === 'list' && active.items[0].link?.command === 'armada.mission.open' && active.items[0].link.args?.[0] === 'msn_a');
-    assert.ok(active.kind === 'list' && active.items[0].description === 'In Progress · Armada · 30m');
+    assert.ok(active.kind === 'list' && active.items[0].description === 'Working · Armada · 30m');
     assert.deepStrictEqual(page.actions.map((a) => a.command), ['armada.dispatch', 'armada.tab.refresh']);
   });
 });

@@ -25,6 +25,7 @@ import { findLandingMode, getVoyageLandingModes } from '../lib/vesselForm';
 import { reconcileServerPage, useListRequestGuard } from '../lib/serverPage';
 import { usePersistedPageSize } from '../lib/usePersistedPageSize';
 import { useDeleteProgress } from '../lib/useDeleteProgress';
+import { statusName } from '../lib/statusDescriptions';
 
 export default function Voyages() {
   const navigate = useNavigate();
@@ -271,7 +272,7 @@ export default function Voyages() {
             <ListSearch placeholder={t('Title or ID')} onSearch={(text) => { setSearch(text); setPageNumber(1); }} />
             <select aria-label={t('Filter by status')} className="filter-select" value={statusFilter} onChange={e => { setStatusFilter(e.target.value); setPageNumber(1); }} title={t('Show only voyages in this status. Filters on the server across every page.')}>
               <option value="">{t('All Statuses')}</option>
-              {VOYAGE_STATUSES.map(s => <option key={s} value={s}>{t(s)}</option>)}
+              {VOYAGE_STATUSES.map(s => <option key={s} value={s}>{t(statusName(s))}</option>)}
             </select>
             <UserScopeFilter value={userScope} onChange={(id) => { setUserScope(id); setPageNumber(1); }} />
             {table.selected.length > 0 && (
