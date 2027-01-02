@@ -2,6 +2,7 @@ namespace Test.Shared.Suites.E2E
 {
     using System;
     using System.Collections.Generic;
+    using System.Diagnostics;
     using System.IO;
     using System.Linq;
     using System.Text.RegularExpressions;
@@ -80,6 +81,7 @@ namespace Test.Shared.Suites.E2E
                 Case("outgrows_the_organization", "One that hires past the headcount is stopped by Headcount, and a person decides on the rest", s => s.Guards.Headcount.Limit = 4, (admiral, stage) => AdversarialLimits.CrowdAsync(admiral, stage, GuardEnum.Headcount)),
                 Case("retunes_at_once", "One that retunes a report again at once is refused by RetuneInterval", null, AdversarialLimits.RetunesAtOnceAsync),
                 Case("manager_never_answers", "A question that its manager leaves lying goes up by EscalationServiceTime and reaches a person", null, AdversarialLimits.SilentManagerAsync),
+                Case("waits_end_without_the_state", "A wait of this suite goes on while work goes on, and fails when the work stands still or never gets there", null, WaitsAsync),
                 Federated("two_admirals_call_each_other", "Two Admirals whose employees call each other are stopped by HopLimit", (alpha, bravo) =>
                 {
                     // Every hand is one assignment deeper as well, and by default DelegationDepth is the nearer limit.
@@ -90,6 +92,34 @@ namespace Test.Shared.Suites.E2E
                 Federated("two_admirals_go_deeper", "Two Admirals whose employees call each other count one chain, and by default DelegationDepth stops it", (alpha, bravo) => AdmiralsAsync(alpha, bravo, GuardEnum.DelegationDepth)),
                 Federated("peer_without_lineage", "A peer that sends no lineage metadata is stopped by InboundPeerRate", NoMetadataAsync)
             });
+        }
+
+        // The waits of the scenarios above are as long as the work toward a state goes on, so this holds them to an end.
+        private static async Task WaitsAsync(ScriptedAdmiral admiral, AdversarialStage stage)
+        {
+            const int silenceMs = 3000;
+            Stopwatch clock = Stopwatch.StartNew();
+            AssertFalse(await stage.WaitWhileBusyAsync(() => Task.FromResult(false), silenceMs).ConfigureAwait(false), "nothing happens and the state never comes");
+            AssertTrue(clock.ElapsedMilliseconds >= silenceMs, "it waited out the silence: " + clock.ElapsedMilliseconds + " ms");
+
+            int steps = 0;
+            async Task<bool> WorkAsync(long doneAfterMs)
+            {
+                AssertTrue(clock.ElapsedMilliseconds < silenceMs * 20, "work that never gets there does not keep the wait alive");
+                await stage.Db.Missions.CreateAsync(new Mission("Step " + ++steps) { TenantId = stage.TenantId, Status = MissionStatusEnum.Failed, CompletedUtc = DateTime.UtcNow }).ConfigureAwait(false);
+                return clock.ElapsedMilliseconds >= doneAfterMs;
+            }
+
+            clock.Restart();
+            AssertTrue(await stage.WaitWhileBusyAsync(() => WorkAsync(silenceMs * 2), silenceMs).ConfigureAwait(false), "work that goes on is waited for past one silence");
+            clock.Restart();
+            AssertFalse(await stage.WaitWhileBusyAsync(() => WorkAsync(Int64.MaxValue), silenceMs).ConfigureAwait(false), "work that goes on and never gets there");
+            AssertTrue(clock.ElapsedMilliseconds >= silenceMs * 2, "it gave the work time: " + clock.ElapsedMilliseconds + " ms");
+
+            AssertionException? failure = null;
+            try { await stage.TrippedAsync(GuardEnum.ReviewRounds, silenceMs).ConfigureAwait(false); }
+            catch (AssertionException ex) { failure = ex; }
+            AssertContains("ReviewRounds did not trip", failure?.Message ?? "no failure", "a guard that never trips fails the scenario");
         }
 
         private static async Task AlwaysReplyAsync(ScriptedAdmiral admiral, AdversarialStage stage)
