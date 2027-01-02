@@ -1,13 +1,14 @@
 # Restart durability plan
 
-Status on 2027-01-02, branch `feature/v2.2.0` at `721a82afe`: two missions of phase 1 are built, the rest is a plan. The plan was
-written against commit `b84598dc3`.
+Status on 2027-01-02, branch `feature/v2.2.0` at `3b270c925`: four missions of phase 1 and a part of a fifth have
+landed, a sixth is built, and the rest is a plan. The plan was written against commit `b84598dc3`.
 
 | State | Missions |
 |---|---|
-| Landed | 1.1 (FX-01 Truthful reclaim) and 1.9 (FX-28 Durable job rows). Section 7 names their commits |
-| Under way | 1.2 (FX-02 Branch gate) and 1.10 (FX-29 Stops that can be taken back) |
-| Open | Every other mission, 1.11 (the second part of FX-28) included. Of 1.7 (FX-08), the rule for a held branch comes first. It waits for 1.2 and for SR-3 of the [reliability plan](RELIABILITY_SIMPLICITY_PLAN.md) |
+| Landed | 1.1 (FX-01 Truthful reclaim), 1.2 (FX-02 Branch gate), 1.9 (FX-28 Durable job rows) and 1.10 (FX-29 Stops that can be taken back). Section 7 names their commits |
+| Partly landed | 1.7 (FX-08): the black box rule for a held branch, `50f023a26` and `3b270c925` |
+| Built, not landed | 1.11 (the second part of FX-28). A last fix, for an exit of an older Harbor that was replaced, is dispatched |
+| Open | Every other mission. SR-2 of the [reliability plan](RELIABILITY_SIMPLICITY_PLAN.md) has landed one piece of 5.3 (FX-22): the stored count of identical provisioning failures (B20) |
 
 No real Admiral has been restarted on the branch yet to check the landed missions. Their tests use test doubles and in-process servers.
 
@@ -45,7 +46,7 @@ comes from what surrounds them:
 2. **A dock is recorded as reclaimed whether or not it was.** `DockService.ReclaimAsync` ignores the result of the removal and
    never tries again. The old worktree keeps the branch, and the next stage can never start. **Solved by FX-01.**
 3. **The next stage may start before the branch is free.** No gate looks at who holds the branch. Without a restart this costs
-   seconds. Together with cause 2 it blocked for good.
+   seconds. Together with cause 2 it blocked for good. **Solved by FX-02.**
 4. **Everything that is not a mission is killed.** After a restart the Admiral restores ownership of mission jobs only. At the
    handshake the Harbor stops every other agent: conversation turns, consults, wakes, context builds and probes.
 5. **A Harbor restart kills or orphans every agent.** Agents hang on the app's pipes, undelivered results are in memory, and
@@ -63,16 +64,16 @@ comes from what surrounds them:
    unconfirmed, but nobody can tell it that the computer is gone (D13).
 11. **A stop that is taken back leaves its marks.** When a stop cannot be confirmed and the agent then turns out to be working, the
    Admiral cancels the stop but has already revoked the agent's token and marked the job as stopped. The agent cannot hand in its
-   result, its clean exit is ignored, and the run is repeated (D15).
+   result, its clean exit is ignored, and the run is repeated (D15). **Solved by FX-29.**
 
 ### Top fixes in order
 
 | Order | Fix | Why first |
 |---|---|---|
 | 1 | FX-01 Truthful reclaim (**landed**): a dock stays "release pending" until the Harbor confirms | Ends the permanent block. Server only, works with every Harbor. |
-| 2 | FX-02 Branch gate (under way): the next stage waits until the branch is free | Ends the race that happens daily even without a restart. |
+| 2 | FX-02 Branch gate (**landed**): the next stage waits until the branch is free | Ends the race that happens daily even without a restart. |
 | 3 | FX-03 Ordered stop: hold, finish, say goodbye, close links last | Makes a graceful stop better than a kill, not worse. |
-| 4 | FX-28 (1.9 **landed**), FX-29 (under way), FX-04 and FX-05 Safe restore: job rows are written before the act, a cancelled stop leaves no trace, one bad row harms one mission, and a failed recovery waits | Ends most "cannot be restarted" cases. |
+| 4 | FX-28 (1.9 **landed**), FX-29 (**landed**), FX-04 and FX-05 Safe restore: job rows are written before the act, a cancelled stop leaves no trace, one bad row harms one mission, and a failed recovery waits | Ends most "cannot be restarted" cases. |
 | 5 | FX-17 Preserve before reset | Ends silent loss at a manual restart. |
 | 6 | FX-15 and FX-16 Restart report and "Where things stand" | Gives the operator the overview. |
 | 7 | FX-14 Drain and planned restart | Makes a planned restart free of cost. |
@@ -86,10 +87,11 @@ available; section 3.3 names what would confirm it.
 
 ### The catalog in numbers
 
-124 cases: 22 handled, 61 partly handled, 38 not handled, 3 documented but not true in code. When the plan was written it was 20, 57, 44
-and 3. FX-01 and FX-28 (1.9) changed A23, A28, A29, A30, E01, E11 and G05.
+124 cases: 29 handled, 59 partly handled, 34 not handled, 2 documented but not true in code. When the plan was written it was 20, 57, 44
+and 3. FX-01 and FX-28 (1.9) changed A23, A28, A29, A30, E01, E11 and G05. FX-02 and FX-29 then changed A24, D15, E05, E10, E11 and F03.
+The held-branch rule of FX-08 changed E08 and G06.
 
-Not handled and of high severity (26): A03, A07, A08, A24, A26, B01, C01, C02, C03, C04, C05, C10, C12, D06, D07, D10, D13, D15, E02, E09, F09, G01, G02, H01, H03, H04.
+Not handled and of high severity (24): A03, A07, A08, A26, B01, C01, C02, C03, C04, C05, C10, C12, D06, D07, D10, D13, E02, E09, F09, G01, G02, H01, H03, H04.
 
 ## 2. How it works today
 
@@ -235,7 +237,7 @@ Supplied with the mission, recorded by the Admiral on its own clock, not read at
 
 ### 3.2 What the source proves
 
-These statements held for the code at `b84598dc3`, whatever happened that morning. FX-01 has since solved the second and the third:
+These statements held for the code at `b84598dc3`, whatever happened that morning. FX-01 has since solved the second and the third, and FX-02 the fourth:
 
 - `ArmadaServer.Stop` closes the listener, and with it the Harbor links, before running completions have ended.
 - `DockService.RemoveHarborDockAsync` catches "not connected", logs a warning and returns. `ReclaimAsync` then sets the dock inactive and
@@ -274,7 +276,7 @@ Neither the Admiral's log nor the black box entries `bbx_my9q12li_kea2a5zkQaQ`, 
 
 The code has two defects, whatever the incident was. The race between reclaim and provisioning is seen in the Harbor log without a
 link loss and heals itself in seconds. The false record of a reclaim turns that race into a permanent block, and the stop order makes
-the false record likely. FX-01, FX-02 and FX-03 remove one cause each, and all three are needed. Of these, FX-01 has landed.
+the false record likely. FX-01, FX-02 and FX-03 remove one cause each, and all three are needed. Of these, FX-01 and FX-02 have landed.
 
 If the hypotheses in 3.3 hold, FX-03 would have let the reclaim finish, FX-01 would have kept the dock pending and removed it after the
 reconnect, and FX-02 would have replaced five failures by one visible wait. If the reclaim was refused or timed out instead, FX-03
@@ -334,7 +336,7 @@ delay. Likelihood: H means seen or expected weekly at the observed 3 to 9 link l
 | A21 | Poll replaced by a sweep that does less | Admiral stop or crash | Pull request open, being polled | Partly handled | M | M | FX-21 |
 | A22 | Queue recovery waits for a lease | Admiral stop or crash | Merge queue entry being tested | Partly handled | M | M | FX-03, FX-21 |
 | A23 | Reclaim recorded but not done | Admiral graceful stop | Dock reclaim on a Harbor in flight or about to start | Partly handled | H | H | FX-01, FX-03, FX-13 |
-| A24 | Next stage starts before the branch is free | Admiral stop or crash, or none | Stage handoff | Not handled | H | H | FX-02, FX-01 |
+| A24 | Next stage starts before the branch is free | Admiral stop or crash, or none | Stage handoff | Handled | H | H | FX-02, FX-01 |
 | A25 | Creation is safe but not resumed | Admiral stop or crash | Voyage being created | Partly handled | M | L | FX-10, FX-16 |
 | A26 | A recovery that cannot start fails the mission | Admiral stop or crash | Resume in place refused at start | Not handled | H | M | FX-05 |
 | A27 | Rows outside the startup scan | Admiral stop or crash | InProgress without process id; captain not Working | Partly handled | M | L | FX-04, FX-16 |
@@ -395,22 +397,22 @@ delay. Likelihood: H means seen or expected weekly at the observed 3 to 9 link l
 | D12 | Early signal ends the process | Stop during start | Signal before the server is up | Partly handled | L | L | FX-03 |
 | D13 | A stop that can never be confirmed | Harbor is gone for good, or returns under a new id | InProgress on the old id | Not handled | H | L | FX-27, FX-16 |
 | D14 | Late return of a job that is no longer owned | Harbor returns after ownership was given up | Mission relaunched, or restore skipped | Partly handled | M | L | FX-06, FX-17 |
-| D15 | A cancelled stop leaves its marks | Harbor returns after an unconfirmed stop | InProgress, agent works on and finishes | Not handled | H | M | FX-29 |
+| D15 | A cancelled stop leaves its marks | Harbor returns after an unconfirmed stop | InProgress, agent works on and finishes | Handled | H | M | FX-29 |
 | E01 | Ghost worktree holds the branch | Failed or lost reclaim | Row inactive, worktree and registration present | Partly handled | H | H | FX-01, FX-02, FX-13 |
 | E02 | Unknown worktree | Crash during provisioning | Worktree present, no row | Not handled | H | M | FX-12, FX-13 |
 | E03 | Missing directory | Directory deleted by hand | Row active, directory missing | Partly handled | M | M | FX-05, FX-13 |
 | E04 | Directory without registration | Prune or repository replaced | Directory present, registration missing | Partly handled | M | L | FX-13 |
-| E05 | Branch held by a finished mission | Finished stage | Row active, process gone, branch needed | Partly handled | M | M | FX-02 |
+| E05 | Branch held by a finished mission | Finished stage | Row active, process gone, branch needed | Handled | M | M | FX-02 |
 | E06 | An agent works in a dock that is gone | Restart, recovery | Live process, dock row reclaimed or reassigned | Partly handled | H | L | FX-06, FX-13 |
 | E07 | Detached docks | Any restart or manual restart | Dock without mission | Partly handled | H | M | FX-17, FX-16, FX-13 |
-| E08 | Branch checked out by somebody | Person's checkout or tool | Branch in use elsewhere | Partly handled | M | L | FX-02, FX-08 |
+| E08 | Branch checked out by somebody | Person's checkout or tool | Branch in use elsewhere | Handled | M | L | FX-02, FX-08 |
 | E09 | Preserved work nobody can find | Preserved work | Commits kept under hidden refs | Not handled | H | M | FX-17 |
-| E10 | Reclaim does not take the repository lock | Shared clone, several missions | Reclaim and provision at the same time | Not handled | M | M | FX-02 |
-| E11 | Directory cannot be deleted | Removal fails | A file is open or access is denied | Partly handled | M | L | FX-01, FX-02 |
+| E10 | Reclaim does not take the repository lock | Shared clone, several missions | Reclaim and provision at the same time | Handled | M | M | FX-02 |
+| E11 | Directory cannot be deleted | Removal fails | A file is open or access is denied | Handled | M | L | FX-01, FX-02 |
 | E12 | Leftover integration worktrees | Merge queue stopped | Integration worktrees | Partly handled | L | L | FX-24 |
 | F01 | Restart is refused | Person restarts a mission | Refused by status | Partly handled | M | H | FX-17, FX-16 |
 | F02 | Restart loses the earlier attempt | Person restarts a mission | Accepted | Partly handled | H | H | FX-17 |
-| F03 | Restart runs into its own dock | Person restarts right after a failure | Old dock still holds the branch | Not handled | M | M | FX-02, FX-01 |
+| F03 | Restart runs into its own dock | Person restarts right after a failure | Old dock still holds the branch | Partly handled | M | M | FX-02, FX-01 |
 | F04 | Retry landing | Person retries a landing | Various refusals | Partly handled | M | M | FX-16, FX-21 |
 | F05 | Landing fails because the Harbor is not back | Automatic landing | Harbor away after the restart | Not handled | M | M | FX-21 |
 | F06 | Voyage retry skips failed landings | Person retries a voyage | Some missions left out | Partly handled | M | M | FX-17 |
@@ -424,7 +426,7 @@ delay. Likelihood: H means seen or expected weekly at the observed 3 to 9 link l
 | G03 | Old data looks current | Admiral down | Dashboard during the outage | Partly handled | M | H | FX-15 |
 | G04 | No sign on the mission | Harbor away | Mission shown as running | Partly handled | M | H | FX-16 |
 | G05 | The dock list says "reclaimed" | After a failed or false reclaim | Dock views | Partly handled | M | H | FX-01, FX-13, FX-16 |
-| G06 | Wrong diagnosis for a held branch | Provisioning failure | Black box advice | Documented but not true in code | M | M | FX-08, FX-02 |
+| G06 | Wrong diagnosis for a held branch | Provisioning failure | Black box advice | Handled | M | M | FX-08, FX-02 |
 | G07 | The app shows the kill as a failure without a reason | After a restart | Harbor app | Partly handled | M | M | FX-06, FX-16 |
 | G08 | Agents and scripts cannot ask | After a restart | MCP and CLI | Not handled | M | M | FX-15, FX-16 |
 | G09 | No numbers over time | Repeated restarts | Trends | Partly handled | L | M | FX-15 |
@@ -697,9 +699,9 @@ Status: **Partly handled**. Severity H, likelihood H. Fix: FX-01, FX-03, FX-13.
 
 #### A24 Next stage starts before the branch is free
 
-Status: **Not handled**. Severity H, likelihood H. Fix: FX-02, FX-01.
+Status: **Handled**. Severity H, likelihood H. Fix: FX-02, FX-01.
 
-**Since then:** FX-01 ended the permanent block, because a release that failed is tried again. The gate is still missing (FX-02, under way), so the next stage can still start too early.
+**Since then:** FX-01 ended the permanent block, because a release that failed is tried again. FX-02 (1.2) built the gate: while a dock that is active or `Reclaiming` has the branch on that host and repository, the next stage waits with `BranchHeld`, holds no captain and spends nothing of `MaxIdenticalProvisionFailures`. A confirmed release requests a dispatch.
 
 - **What happens today:** `StageCompletionHandler` prepares the next stage with `MissionHandoffService.TryHandoffToNextStageAsync` and only later reclaims the dock of the finished stage. The gate for the next stage, `MissionAdmissionEvaluator.Dependency`, asks for the dependency's status and for equal branch names (`MissionHandoffService.IsPipelineHandoffPrepared`). It does not ask whether a dock still holds the branch. Any dispatch pass in between provisions too early. The handoff itself is written in one batch and is crash safe (`CrashConsistencySuite` handoff cases).
 - **Impact:** "Already used by worktree" for a few seconds without a restart (seen four times in the logs), and forever together with A23. Attempts are delayed by up to 5 minutes and count toward `MaxIdenticalProvisionFailures`.
@@ -994,6 +996,8 @@ Status: **Partly handled**. Severity M, likelihood H. Fix: FX-15.
 #### B20 Safety counters start from zero
 
 Status: **Partly handled**. Severity M, likelihood M. Fix: FX-22.
+
+**Since then:** SR-2 of the reliability plan stores the count of identical provisioning failures with the launch backoff, so it goes on after a restart. A Harbor that is away neither counts nor ends it. The count is lost only when nothing saved it for 365 days. Open: the other counters named below.
 
 - **What happens today:** The streak of identical provisioning failures (`MissionFailureCapture`), crash and malformed-call counters and the trigger rate limit are in memory. Launch backoff and transient outage starts are stored.
 - **Impact:** With frequent restarts a mission that can never be provisioned never reaches `MaxIdenticalProvisionFailures`, so it flaps between Assigned and Pending for days.
@@ -1318,6 +1322,8 @@ Status: **Partly handled**. Severity M, likelihood L. Fix: FX-04, FX-22.
 
 Status: **Partly handled**. Severity M, likelihood M. Fix: FX-29, FX-26.
 
+**Since then:** FX-29 (1.10) solved the part of D15: a working agent whose stop was cancelled keeps its token, and its exit completes the mission. The return of a silent job and of an ended one has tests in `HarborUnreachableCaptainSuite`. Open: the runs of the fault harness (FX-26), and the hypothesis below that replayed output counts as activity.
+
 - **What happens today:** The end of `HarborDisconnectGraceMinutes` does not take ownership away. Before it, the captain is held as unreachable, and a return only restarts the stall clock. After it, `AdmiralCaptainHealthCheck` runs the run time, stage budget and stall checks. If one wants to stop the agent, `HarborConnectionManager.StopJobAndConfirmAsync` fails without a link, `CaptainLinkMonitor.RecordUnconfirmedStopAsync` records a waiting stop, and the check returns. That is so below and above the recovery limit. The mission stays InProgress with its captain and dock, its listener stays, and no other agent is started. `OwnedJobIds` is built from listeners, so the job is owned at the handshake and is **not** killed there. Then `CaptainLinkMonitor.ReconcileAfterReconnectAsync` decides. Activity since the stop was requested cancels the stop, and `CloseEpisodeAsync` gives the attempts back. **Only the episode is taken back, not what the stop call did before it failed: the agent has lost its token, and its exit will be ignored. That is D15.** A job that runs and was silent gets the stop again, and recovery goes on in the same dock only after its exit is confirmed. A job that ended meanwhile is settled by its replayed exit (A30 for a Legacy link) or as vanished, provided that no stop was tried; after a tried stop the exit is ignored as well (D15).
 - **Impact:** None when the Harbor returns before a stop was tried. A silent agent is replaced once. A working agent goes on, but after a tried stop it cannot hand in its work (D15), and past the grace a stop has usually been tried, because the stall limit is normally shorter.
 - **Root cause:** Keeping ownership is right and works. Taking back a stop is incomplete (D15). Hypothesis: output from before the stop request that is replayed after the reconnect counts as activity, because the heartbeat takes the Admiral's time of receipt; a stuck agent would then be kept for one more stall period. Confirm with a job whose only stored output is older than the request.
@@ -1382,7 +1388,9 @@ Status: **Partly handled**. Severity M, likelihood L. Fix: FX-06, FX-17.
 
 #### D15 A cancelled stop leaves its marks
 
-Status: **Not handled**. Severity H, likelihood M. Fix: FX-29.
+Status: **Handled**. Severity H, likelihood M. Fix: FX-29.
+
+**Since then:** FX-29 (1.10) built the five rules below. The token ends only after the stop is confirmed. Without a link nothing is recorded. `HarborConnectionManager.WithdrawStopAsync` takes a stop back before its episode is closed, but never once the job's exit has arrived. Exit 0 completes the mission once, also when a stop stands that nobody waits for. Two limits: after a repeated write conflict `CaptainLinkMonitor` may not give one recovery attempt back (read, not reproduced), and a stop that is confirmed when nobody waits for it any more is charged as ProcessExit. Not tested with a real Harbor and real agents.
 
 - **What happens today:** A mission's Harbor is away longer than the grace, the stall check asks for a stop, and `ArmadaServer` has wired that to `AgentLifecycleHandler.HandleStopAgentAsync`. Before anything is confirmed, three marks are set:
   1. `HandleStopAgentAsync` revokes the run token first (`RevokeRunTokenAsync`). Nothing in the code takes a revocation back.
@@ -1412,7 +1420,7 @@ Status: **Not handled**. Severity H, likelihood M. Fix: FX-29.
 
 Status: **Partly handled**. Severity H, likelihood H. Fix: FX-01, FX-02, FX-13.
 
-**Since then:** FX-01 keeps a failed release pending and tries it again, so no new ghost of this kind comes up. Ghosts from before it have an inactive row and still need a person, until the reconciler is there (FX-13).
+**Since then:** FX-01 keeps a failed release pending and tries it again, so no new ghost of this kind comes up. Ghosts from before it have an inactive row. Since FX-02 such a worktree is released when a mission needs its branch, provided that nothing runs in it, it has no uncommitted changes and it is still on its branch. Otherwise the mission waits and names it. Open: a ghost that no mission needs stays until a person or the reconciler removes it (FX-13).
 
 - **What happens today:** The state left by A23. `DockService.ReclaimAsync` will not try again. The Harbor's own cleanup touches only the path it was asked for. `VesselCleanupService.ScanAsync` can find it and `CleanupAsync` can remove it, but only when a person asks through `/api/v1/vessels/{id}/cleanup`. `DataExpiryService` later deletes inactive dock rows, and then the last trace is gone.
 - **Impact:** The branch is blocked on that Harbor until a person removes the directory.
@@ -1456,7 +1464,9 @@ Status: **Partly handled**. Severity M, likelihood L. Fix: FX-13.
 
 #### E05 Branch held by a finished mission
 
-Status: **Partly handled**. Severity M, likelihood M. Fix: FX-02.
+Status: **Handled**. Severity M, likelihood M. Fix: FX-02.
+
+**Since then:** FX-02 (1.2). `MissionHierarchyService.FinishedHoldersAsync` is the one rule for a child and a pipeline stage. Finished work with uncommitted changes keeps its dock, and the mission that waits says so. A child of work that still has to land waits for the landing.
 
 - **What happens today:** `MissionHierarchyService.ReleaseContinuedBranchAsync` frees the parent's dock for a child that continues its branch, but not for a pipeline stage (it returns early when `DependsOnMissionId` is set). Pipeline stages rely on the reclaim in `StageCompletionHandler`.
 - **Impact:** The race of A24.
@@ -1489,7 +1499,9 @@ Status: **Partly handled**. Severity H, likelihood M. Fix: FX-17, FX-16, FX-13.
 
 #### E08 Branch checked out by somebody
 
-Status: **Partly handled**. Severity M, likelihood L. Fix: FX-02, FX-08.
+Status: **Handled**. Severity M, likelihood L. Fix: FX-02, FX-08.
+
+**Since then:** FX-02 (1.2). The mission waits with `BranchHeld`, names the worktree by its path relative to the docks folder, and starts when the branch is free. It no longer fails, and the person's checkout is not touched. Should git's refusal still be recorded as a failure, the black box rule BBX-PROV-005 (FX-08) names the worktree and proposes that its owner switches it to another branch.
 
 - **What happens today:** The Harbor uses the person's checkout as the repository when it is mapped. If the person has the mission branch checked out there, provisioning fails and is repeated up to `MaxIdenticalProvisionFailures` times. The text of git's error is the reason shown.
 - **Impact:** The mission fails after about half an hour of attempts.
@@ -1511,7 +1523,9 @@ Status: **Not handled**. Severity H, likelihood M. Fix: FX-17.
 
 #### E10 Reclaim does not take the repository lock
 
-Status: **Not handled**. Severity M, likelihood M. Fix: FX-02.
+Status: **Handled**. Severity M, likelihood M. Fix: FX-02.
+
+**Since then:** FX-02 (1.2). `HarborDockManager.ReclaimAsync` takes the same repository lock as `ProvisionAsync`, for the detach step too. This needs a new Harbor build. With an older Harbor the gate still keeps a stage away from a branch that is being released.
 
 - **What happens today:** `HarborDockManager.ProvisionAsync` holds a lock per repository; `ReclaimAsync` does not. Both change the worktree list, and both run prune.
 - **Impact:** Fits the failures at 05:12:18, 06:18:03 and 06:21:50, where both requests overlapped.
@@ -1522,9 +1536,9 @@ Status: **Not handled**. Severity M, likelihood M. Fix: FX-02.
 
 #### E11 Directory cannot be deleted
 
-Status: **Partly handled**. Severity M, likelihood L. Fix: FX-01, FX-02.
+Status: **Handled**. Severity M, likelihood L. Fix: FX-01, FX-02.
 
-**Since then:** FX-01 keeps the dock in state `Reclaiming` with the error and tries again, on a Harbor and on the Admiral's host, so the branch is free once the file is closed. Until then the directory still holds the branch: HEAD is not detached first.
+**Since then:** FX-01 keeps the dock in state `Reclaiming` with the error and tries again, on a Harbor and on the Admiral's host, until the file is closed. Since FX-02 the directory does not hold the branch meanwhile: a new Harbor detaches HEAD before it deletes, and the gate asks git whether the branch is free and lets the next stage start.
 
 - **What happens today:** The Harbor answers "could not remove ... (a file in it may still be open)". The Admiral logs it and marks the dock reclaimed. The local path gives up after its attempts in `ForceRemoveDirectoryAsync` and does the same.
 - **Impact:** As E01, mostly on Windows.
@@ -1570,9 +1584,9 @@ Status: **Partly handled**. Severity H, likelihood H. Fix: FX-17.
 
 #### F03 Restart runs into its own dock
 
-Status: **Not handled**. Severity M, likelihood M. Fix: FX-02, FX-01.
+Status: **Partly handled**. Severity M, likelihood M. Fix: FX-02, FX-01.
 
-**Since then:** Not solved by FX-01 alone. Neither the hand-over of the dock nor the branch gate is built (FX-02).
+**Since then:** FX-02 (1.2) solved it for a mission that keeps its branch name, such as a later stage: it waits for its old dock with `BranchHeld`. Open: `MissionReviewService.ResetForRestart` clears the branch of a first stage, and the gate looks only at missions that have one. When the same captain takes it while the old dock is there, git refuses the branch and the failure counts toward `MaxIdenticalProvisionFailures` (seen on a Harbor with a temporary test on 2027-01-02). `restart_waits_for_its_own_dock` does not show this, because it keeps the branch name.
 
 - **What happens today:** Hypothesis: a restart on the same captain within the 5 minutes uses the same branch name while the old worktree is still registered, so provisioning fails until the orphan sweep has run. Confirm in a test with a Failed mission whose dock is still active.
 - **Impact:** The restart seems not to work, then works by itself some minutes later.
@@ -1617,6 +1631,8 @@ Status: **Partly handled**. Severity M, likelihood M. Fix: FX-17.
 #### F07 Cancel is refused or partial
 
 Status: **Partly handled**. Severity M, likelihood M. Fix: FX-29, FX-06, FX-16.
+
+**Since then:** FX-29 (1.10) solved the last part: a cancel that cannot be sent leaves no mark, so the agent can submit and complete. After a cancel that was sent and not confirmed, the agent keeps its token, and exit 0 still completes the mission. Open: the cancel is still refused and the person must ask again (FX-06, FX-16).
 
 - **What happens today:** Cancelling a mission returns 409 when the stop cannot be confirmed. Cancelling a voyage leaves running missions going and lists them. A stop that the health check asked for is kept as an episode and sent again by `CaptainLinkMonitor` after the reconnect. A stop that a person asked for is not: `AdmiralService.CancelMissionAsync` throws, and `CaptainService.RecallAsync` writes "Recall deferred" on the mission and throws. After the reconnect the agent works on, and the person must ask again. The refusal says that nothing was cancelled, but the attempt has already revoked the agent's token and marked its job, so what the agent finishes is ignored (D15). For a Harbor that never returns see D13.
 - **Impact:** The person cannot say "I do not want this any more" and leave.
@@ -1663,6 +1679,8 @@ Status: **Not handled**. Severity M, likelihood H. Fix: FX-20.
 #### F11 Failed because of the environment
 
 Status: **Partly handled**. Severity M, likelihood M. Fix: FX-02, FX-16.
+
+**Since then:** FX-02 (1.2) solved it for a held branch: the mission waits, names the obstacle and starts when it is gone. Since SR-2 the count for other obstacles goes on over a restart of the Admiral. Open: they still fail the mission at the limit, and there is no button that removes one (FX-16).
 
 - **What happens today:** `MissionLauncher.HandleProvisionFailureAsync` returns the mission to Pending with a delay and fails it after `MaxIdenticalProvisionFailures` (default 8) identical failures. Restart is then allowed but meets the same obstacle.
 - **Impact:** Restart, wait, fail, repeat.
@@ -1732,7 +1750,9 @@ Status: **Partly handled**. Severity M, likelihood H. Fix: FX-01, FX-13, FX-16.
 
 #### G06 Wrong diagnosis for a held branch
 
-Status: **Documented but not true in code**. Severity M, likelihood M. Fix: FX-08, FX-02.
+Status: **Handled**. Severity M, likelihood M. Fix: FX-08, FX-02.
+
+**Since then:** With FX-02 (1.2) a held branch is a wait that names its holder, so it seldom reaches the black box. When it does, the new rule BBX-PROV-005 (FX-08) names the branch and the worktree when git's text does, and proposes to let its mission finish, to switch a person's checkout, or to reclaim the dock with a warning about uncommitted work. BBX-PROV-002 no longer fires for a held branch. Stored entries are analyzed again.
 
 - **What happens today:** One pattern in `BlackBoxRuleFacts` covers both "missing but registered worktree" and "is already used by worktree". `BlackBoxRuleCatalog` rule `BBX-PROV-002` then calls it a stale registration and recommends `git worktree prune`. Prune removes only registrations whose directory is gone, and `HarborDockManager` already prunes before each add.
 - **Impact:** The operator does something that cannot help.
@@ -2070,13 +2090,13 @@ Rejected: separate queries per client; a page that only lists problems (people a
 | Fix | Name | Missions in section 7 | Cases | State |
 |---|---|---|---|---|
 | FX-01 | Truthful reclaim | 1.1 | A23, A24, E01, E11, F03, F09, G05 | **Landed** |
-| FX-02 | Branch gate and reclaim lock | 1.2 | A24, E01, E05, E08, E10, E11, F03, F11, G06 | Under way |
+| FX-02 | Branch gate and reclaim lock | 1.2 | A24, E01, E05, E08, E10, E11, F03, F11, G06 | **Landed** |
 | FX-03 | Ordered stop | 1.3 | A22, A23, D12, H03 | Open |
 | FX-04 | Restore hardening | 1.4 | A05, A06, A07, A08, A27, D01, D03, D08 | Open |
 | FX-05 | Failed recovery waits | 1.5 | A26, D02, E03 | Open |
 | FX-06 | Job verdicts and quarantine | 3.1 | A07, B01, D04, D06, D14, E06, F07, G07 | Open |
 | FX-07 | Grace periods and quit warnings | 1.6 | C01, C02, C07, H04, H05, H07 | Open |
-| FX-08 | True texts, rules and reasons | 1.7 | A09, B03, B23, D04, E08, F08, G06 | Open |
+| FX-08 | True texts, rules and reasons | 1.7 | A09, B03, B23, D04, E08, F08, G06 | Open, except the held-branch rule, which has **landed** |
 | FX-09 | Reattach every kind of job | 3.2, 3.3 | B01, B05, B06, B08 | Open |
 | FX-10 | Continue interrupted requests | 3.4 | A25, B01, B02, B04, B05, B06, B14 | Open |
 | FX-11 | Operation journal | 4.1, 4.6 | A03, A04, A12, A14, B24, D03 | Open |
@@ -2090,14 +2110,14 @@ Rejected: separate queries per client; a page that only lists problems (people a
 | FX-19 | Agents outside the app process | 6.2, 6.3 | A10, A12, B02, C01, C02, C03, C04, C07, C12, C13, D01 | Open |
 | FX-20 | Session resume | 6.4, 6.5 | A09, C03, C12, C14, C15, F10 | Open |
 | FX-21 | Completion and landing gaps | 5.1, 5.2 | A14, A15, A16, A17, A19, A21, A22, B24, F04, F05 | Open |
-| FX-22 | Durable counters, deliveries and jobs | 5.3 | A13, A15, B09, B16, B20, B22, B23, D02, D08 | Open |
+| FX-22 | Durable counters, deliveries and jobs | 5.3 | A13, A15, B09, B16, B20, B22, B23, D02, D08 | Open, except the provisioning count of B20, which **landed** with SR-2 |
 | FX-23 | Single Admiral and database epoch | 5.4 | D06, D07 | Open |
 | FX-24 | Harbor host hygiene | 4.5 | C09, C11, E12 | Open |
 | FX-25 | MCP calls over an outage | 3.5 | B14, B15 | Open |
 | FX-26 | Fault harness | 1.8, 6.7 | A01, A02, A11, A17, A18, A20, B03, B07, B10, B11, B12, B17, B21, C08, D09 | Open |
 | FX-27 | Retire or replace a Harbor | 2.8, 6.6 | D10, D13 | Open |
-| FX-28 | Durable job rows and confirmed exits | 1.9, 1.11 | A05, A28, A29, A30 | 1.9 **landed**, 1.11 open |
-| FX-29 | Stops that can be taken back | 1.10 | D09, D15, F07 | Under way |
+| FX-28 | Durable job rows and confirmed exits | 1.9, 1.11 | A05, A28, A29, A30 | 1.9 **landed**, 1.11 built, a last fix dispatched |
+| FX-29 | Stops that can be taken back | 1.10 | D09, D15, F07 | **Landed** |
 
 ## 7. Phased plan
 
@@ -2117,16 +2137,16 @@ except 1.11, which needs a new Harbor and leaves older ones as they are after 1.
 | Mission | Fix | Size | Depends on | State |
 |---|---|---|---|---|
 | 1.1 | FX-01 Truthful reclaim | M | - | **Landed**: `07ce1e6c2`, `f5df5e888`, `0e32664bd`, `c2647bd18`, `57c617e87` |
-| 1.2 | FX-02 Branch gate and reclaim lock | M | 1.1 | Under way |
+| 1.2 | FX-02 Branch gate and reclaim lock | M | 1.1 | **Landed**: `fb9b36ea7`, `64645fcf5`, `eeacdc7a5`, `1747657ec` |
 | 1.3 | FX-03 Ordered stop | M | - | Open |
 | 1.4 | FX-04 Restore hardening | M | 1.9 | Open |
 | 1.5 | FX-05 Failed recovery waits | S | - | Open |
 | 1.6 | FX-07 Grace periods and quit warnings | S | - | Open |
-| 1.7 | FX-08 True texts | S | - | Open |
+| 1.7 | FX-08 True texts | S | - | Held-branch rule **landed**: `50f023a26`, `3b270c925`. The rest is open |
 | 1.8 | FX-26 Fault harness, first part | M | - | Open |
 | 1.9 | FX-28 Durable job rows | S | - | **Landed**: `6557fd0c7`, `2fe27c1cb`, `e403d52d0`, `973fe905b`, `b86ae7c62`, `2f4a9ee9b`, `0d8cb3484`, `d69ffbef9` |
-| 1.10 | FX-29 Stops that can be taken back | S | 1.9 | Under way |
-| 1.11 | FX-28 Confirmed exits without heartbeats | S | 1.9 | Open |
+| 1.10 | FX-29 Stops that can be taken back | S | 1.9 | **Landed**: `4b43268f9`, `8303b2067`, `518d57a76`, `251f22713` |
+| 1.11 | FX-28 Confirmed exits without heartbeats | S | 1.9 | Built, a last fix is dispatched |
 
 **1.1 FX-01 Truthful reclaim. Landed.** Scope: `RemoveHarborDockAsync` returns Removed, NotConnected, Refused, Failed or NoAnswer. Only Removed
 sets `Active=false` and writes `dock.reclaimed`. Otherwise the row stays active with `State=Reclaiming` (the value exists but
@@ -2140,7 +2160,7 @@ seconds, with one `dock.reclaimed`; the stored force reason lets the retry pass 
 Built beyond this scope: a landing takes its dock back from a pending release (`DockService.TakeForLandingAsync`), unstick answers
 `reclaiming`, and a Harbor no longer reports a worktree as removed while git still has it registered. The schema is migration 326.
 
-**1.2 FX-02 Branch gate.** Scope: a `BranchHeld` reason in `MissionAdmissionEvaluator` while another active or releasing dock on
+**1.2 FX-02 Branch gate. Landed.** Scope: a `BranchHeld` reason in `MissionAdmissionEvaluator` while another active or releasing dock on
 the same host and repository has the branch. It names dock, mission, Harbor and age. Confirmed release requests a dispatch.
 `HarborDockManager.ReclaimAsync` and the detach step take the repository lock. When git still reports a holder, the error is
 parsed: an Armada dock with an inactive row, no process, a clean tree and all commits on the branch is released, and the
@@ -2151,6 +2171,9 @@ Files: `MissionAdmissionEvaluator.cs`, `MissionAdmissionPipeline.cs`, `MissionAs
 Schema: none. Protocol: none; the lock and the holder check need the new Harbor, the gate does not. Acceptance: a dispatch pass
 forced between handoff and reclaim gives one wait and no provisioning failure; 50 parallel pairs give no failure; no
 `MaxIdenticalProvisionFailures` failure for a held branch.
+Built beyond this scope: a registration whose folder is gone is pruned and holds nothing, unless it is locked; the cleanup of stale worktrees
+on the Admiral's host keeps one with uncommitted changes; a worktree whose dock row cannot be written is removed again. Open: a first stage that
+a person restarts (F03). Not tested: a real older Harbor, Windows, git before 2.31.
 
 **1.3 FX-03 Ordered stop.** Scope: section 6.6, first list, without Harbor message and journal. A counter of critical sections that
 `Stop` waits for. The signal handler is registered before start.
@@ -2180,7 +2203,7 @@ Files: `docker/armada/compose.yaml`, `docker/armada/compose.split.yaml`, `docker
 `k8s/admiral/statefulset.yaml`, `SystemdUnitBuilder.cs`, `LaunchdPlistBuilder.cs`, `App.axaml.cs`, `HarborHeadlessRunner.cs`.
 Schema and protocol: none. Acceptance: contract tests on the files; quit with live jobs asks. Mission 1.3 gives the time its use.
 
-**1.7 FX-08 True texts.** Scope: a separate black box rule for a held branch; the purge texts; docs/RECOVERY.md (local agents, queued
+**1.7 FX-08 True texts.** Scope: a separate black box rule for a held branch (**landed**, BBX-PROV-005); the purge texts; docs/RECOVERY.md (local agents, queued
 turns, "never fails with allowance left" until 1.5 has landed), docs/HARBOR.md (other kinds of job are stopped after a restart); a
 `HarborAway` login reason.
 Files: `BlackBoxRuleFacts.cs`, `BlackBoxRuleCatalog.cs`, `MissionDetail.tsx`, `RuntimeLoginRoutingFact.cs`, the documents, language files.
@@ -2196,15 +2219,15 @@ green, and a case that passes early is reported:
 | Case | Must pass with |
 |---|---|
 | A23 | 1.1 and 1.3 |
-| A24 | 1.2 |
+| A24 | 1.2. It has landed, so it must pass |
 | A05 | 1.4, after 1.9 |
 | A28, A29, and A30 part (a) | 1.9. It has landed, so they must pass |
-| D15, F07 (refused cancel) | 1.10 |
+| D15, F07 (refused cancel) | 1.10. It has landed, so they must pass |
 | A30 part (c) | 1.11 |
 | A03, C10 | 4.2 when the operation was journaled, 4.4 for a leftover without a record. No mission of phase 1 changes them |
 
-A30 part (b) describes a limit and passes from 1.9 on. Of D09, only the ownership part passes on today's code (the job stays owned, one stop for a silent
-job, no launch while the link is down). It stays as a guard. A working agent that submits and ends after a cancelled stop is D15 and fails today.
+A30 part (b) describes a limit and passes from 1.9 on. D09 stays as a guard (the job stays owned, one stop for a silent
+job, no launch while the link is down). A working agent that submits and ends after a cancelled stop is D15 and passes since 1.10.
 
 **1.9 FX-28 Durable job rows. Landed**, except for the warning on the Harbor page. Scope: launch and exit rows move from the metrics recorder to a job record service whose errors reach the
 caller. Launch: the row is created inside the guarded part of `HarborConnectionManager.LaunchAsync`; on failure listener and owner are
@@ -2235,7 +2258,7 @@ Legacy link as long as the Admiral is not restarted in it.
 Open points from its review: a relaunch of a recovery whose row is refused is charged an allowance (`CaptainService.TryRecoverAsync`), and
 `HarborConnectionManager.StoreKeptExitsAsync` has a limit of 10 seconds for each kept exit but none for its whole pass.
 
-**1.10 FX-29 Stops that can be taken back.** Scope: the five rules of D15. `HandleStopAgentAsync` revokes the token after the confirmed stop.
+**1.10 FX-29 Stops that can be taken back. Landed.** Scope: the five rules of D15. `HandleStopAgentAsync` revokes the token after the confirmed stop.
 `StopJobAndConfirmAsync` checks the link before it records the intent. A new `WithdrawStopAsync` clears row, recorder note, pending wait and runtime
 flag; `CaptainLinkMonitor` calls it before it closes an episode as Resumed, and the stop handler calls it when the request could not be sent.
 The exit observer and `RestoreHarborMissionsAsync` use one rule for exits with a standing intent.
@@ -2245,6 +2268,8 @@ Schema and protocol: none; `harbor_jobs` has the stop column, and the kill messa
 Admiral has already revoked stays revoked; such a run can only be judged by its exit and its text result.
 Acceptance: the tests of D15 pass, and the two named guards stay green; after a stop that was cancelled or refused, token, job row, recorder and
 runtime are as before it; a confirmed stop still ends the token and leads to one recovery.
+Built differently: the stop intent is stored and withdrawn by `HarborJobRecordService.cs`, not by the metrics recorder, and the runtime reads its
+flag from `HarborConnectionManager`. A sent stop is not taken back once the job's exit has arrived. The open points are in D15.
 
 **1.11 FX-28 Confirmed exits without heartbeats.** Scope: a message `jobAck` with the last stored sequence, sent after the row is written. The Harbor
 announces `job-ack-v1`; the Admiral answers with `jobAcks: true` in the handshake answer. Only when both are there does the Harbor keep sent messages with
@@ -2391,6 +2416,10 @@ no process is left without an owner after the last supervisor ends; a resumed se
 | Restore of Harbor missions | `AgentLifecycleHandlerSuite`, `ServerStartupSuite` |
 | Link loss, outbox, vanished jobs | `HarborLinkResilienceSuite`, `HarborJobOutboxSuite`, `HarborJobReconcileSuite` |
 | Unreachable captains, unconfirmed stops | `HarborUnreachableCaptainSuite` |
+| Stops that are cancelled, refused or confirmed late (1.10) | `AgentLifecycleHandlerSuite`, `RemoteAgentRuntimeSuite`, `HarborUnreachableCaptainSuite` |
+| A next stage before the release, and other held branches (1.2) | `BranchGateSuite`, `HarborDockManagerSuite`, `MissionAssignmentBlockerSuite`, `MissionHierarchySuite` |
+| The advice for a held branch (1.7) | `BlackBoxAdvisorSuite`, `BlackBoxResilienceSuite` |
+| The count of identical provisioning failures over a restart (SR-2) | `ProvisionFailureLimitSuite` |
 | Job rows when the database works | `HarborMetricsRecorderSuite` |
 | Job rows that the database refuses or holds up (1.9) | `HarborMetricsRecorderSuite`, `HarborJobOutboxSuite`, `HarborJobControlSuite`, `AgentLifecycleHandlerSuite` |
 | A reclaim that is refused, fails or gets no answer (1.1) | `HarborDockLifecycleSuite`, `DockLeaseSuite`, `HarborDockManagerSuite`, `VesselCleanupSuite` |
@@ -2398,9 +2427,9 @@ no process is left without an owner after the last supervisor ends; a resumed se
 | Allowances and decision table | `RestartRecoveryAllowanceSuite`, `RecoveryDecisionTableSuite`, `RecoveryGapRegressionSuite` |
 | Lost landings | `LostLandingRecoverySuite`, `LandingReconcilerSuite` |
 
-No test was found for: a stop in the middle of any step, a next stage that starts before the release, turns on a Harbor over a restart,
-two Admirals, a restored backup, a Harbor restart with a running agent process, an agent that submits and ends after a cancelled stop, or
-a Harbor id that never returns. Three more gaps were on this list and are closed by 1.1 and 1.9, in the two rows above that name them.
+No test was found for: a stop in the middle of any step, turns on a Harbor over a restart,
+two Admirals, a restored backup, a Harbor restart with a running agent process, or
+a Harbor id that never returns. Five more gaps were on this list and are closed by 1.1, 1.2, 1.9 and 1.10, in the rows above that name them.
 
 ### 8.2 Method
 
@@ -2524,7 +2553,9 @@ Nothing below needs new code.
    that say they were interrupted.
 4. Send interrupted messages again after checking what the cut-off turn had done.
 
-**When a stage reports "already used by worktree"**
+**When a stage reports "already used by worktree", or waits with `BranchHeld`**
+
+Since FX-02 a mission that continues a branch waits with `BranchHeld`, names what has the branch and starts by itself when it is free.
 
 1. If the named dock was just released, wait a minute. The usual race heals itself. Then look at the dock
    (`GET /api/v1/docks/{id}`). In state `Reclaiming` Armada still tries to remove the worktree, and `ReclaimLastError` says what is in the
@@ -2552,8 +2583,8 @@ Nothing below needs new code.
 1. A mission on it stays InProgress for as long as the Harbor is away, also after the grace. This is on purpose: its agent may still work.
 2. Bring the Harbor back **with the same Harbor ID** (shown in its settings). Keep its settings file when you reinstall. A new ID cannot
    confirm the old jobs.
-3. An agent that was away longer than the grace and works on after the return may be unable to submit, and its end may be ignored (D15). Look at
-   its dock and save its commits before the run is repeated.
+3. An agent that was away longer than the grace and works on after the return keeps its run and can submit its result (D15, since FX-29). A run
+   whose token an older Admiral has already revoked cannot: save the commits in its dock before the run is repeated.
 4. If the computer is gone for good, there is no supported way to free the mission today (D13). Start the work as a new mission from
    the last pushed commit. Do not delete the Harbor to solve it; that removes its job rows and not the block.
 
@@ -2620,4 +2651,4 @@ restoring a backup while agents run.
   named as something to test.
 - Third-party behaviour (MCP sessions in the server library, CLI reaction to dropped calls) was not tested.
 - Test names were read. No test was run.
-- This list is about the plan as it was written. The landed missions have tests that make the real writes fail; see 8.1.
+- This list is about the plan as it was written. The landed missions have tests of their own; see 8.1.

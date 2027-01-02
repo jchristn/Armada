@@ -39,8 +39,10 @@ def sync(
     """Get a mission
 
      Returns a single mission by ID. A Pending mission carries AssignmentBlocker, the server's
-    explanation of why no captain has taken it yet. A mission whose captain is running carries Activity,
-    the captain's latest tool call, text, or reasoning when its runtime streams structured output.
+    explanation of why no captain has taken it yet. An unfinished mission carries Standing: why it
+    stands still, the next step and, where there is one the caller may run, the armada command. A
+    mission whose captain is running carries Activity, the captain's latest tool call, text, or
+    reasoning when its runtime streams structured output.
 
     Args:
         id (str): Mission ID (msn_ prefix)
@@ -63,8 +65,10 @@ async def asyncio(
     """Get a mission
 
      Returns a single mission by ID. A Pending mission carries AssignmentBlocker, the server's
-    explanation of why no captain has taken it yet. A mission whose captain is running carries Activity,
-    the captain's latest tool call, text, or reasoning when its runtime streams structured output.
+    explanation of why no captain has taken it yet. An unfinished mission carries Standing: why it
+    stands still, the next step and, where there is one the caller may run, the armada command. A
+    mission whose captain is running carries Activity, the captain's latest tool call, text, or
+    reasoning when its runtime streams structured output.
 
     Args:
         id (str): Mission ID (msn_ prefix)

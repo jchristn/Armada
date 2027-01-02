@@ -27,6 +27,7 @@ if TYPE_CHECKING:
     from ..models.mission_note import MissionNote
     from ..models.mission_overlap_warning import MissionOverlapWarning
     from ..models.mission_playbook_snapshot import MissionPlaybookSnapshot
+    from ..models.mission_standing import MissionStanding
     from ..models.mission_wait_interval import MissionWaitInterval
     from ..models.routing_advice import RoutingAdvice
     from ..models.runtime_activity import RuntimeActivity
@@ -140,6 +141,7 @@ _WIRE_NAMES = camel_names(
     "ReviewDeadlineUtc",
     "ReviewedUtc",
     "AssignmentBlocker",
+    "Standing",
     "Activity",
     "Waits",
     "RestoredMissionIds",
@@ -255,6 +257,7 @@ class Mission:
         review_deadline_utc (datetime.datetime | None | Unset):
         reviewed_utc (datetime.datetime | None | Unset):
         assignment_blocker (MissionAssignmentBlocker | None | Unset):
+        standing (MissionStanding | None | Unset):
         activity (None | RuntimeActivity | Unset):
         waits (list[MissionWaitInterval] | None | Unset):
         restored_mission_ids (list[str] | None | Unset):
@@ -365,6 +368,7 @@ class Mission:
     review_deadline_utc: datetime.datetime | None | Unset = UNSET
     reviewed_utc: datetime.datetime | None | Unset = UNSET
     assignment_blocker: MissionAssignmentBlocker | None | Unset = UNSET
+    standing: MissionStanding | None | Unset = UNSET
     activity: None | RuntimeActivity | Unset = UNSET
     waits: list[MissionWaitInterval] | None | Unset = UNSET
     restored_mission_ids: list[str] | None | Unset = UNSET
@@ -376,6 +380,7 @@ class Mission:
     def to_dict(self) -> dict[str, Any]:
         from ..models.captain_target import CaptainTarget  # noqa: PLC0415
         from ..models.mission_assignment_blocker import MissionAssignmentBlocker  # noqa: PLC0415
+        from ..models.mission_standing import MissionStanding  # noqa: PLC0415
         from ..models.routing_advice import RoutingAdvice  # noqa: PLC0415
         from ..models.runtime_activity import RuntimeActivity  # noqa: PLC0415
         from ..models.scratch_workspace_request import ScratchWorkspaceRequest  # noqa: PLC0415
@@ -918,6 +923,14 @@ class Mission:
         else:
             assignment_blocker = self.assignment_blocker
 
+        standing: dict[str, Any] | None | Unset
+        if isinstance(self.standing, Unset):
+            standing = UNSET
+        elif isinstance(self.standing, MissionStanding):
+            standing = self.standing.to_dict()
+        else:
+            standing = self.standing
+
         activity: dict[str, Any] | None | Unset
         if isinstance(self.activity, Unset):
             activity = UNSET
@@ -1144,6 +1157,8 @@ class Mission:
             field_dict["ReviewedUtc"] = reviewed_utc
         if assignment_blocker is not UNSET:
             field_dict["AssignmentBlocker"] = assignment_blocker
+        if standing is not UNSET:
+            field_dict["Standing"] = standing
         if activity is not UNSET:
             field_dict["Activity"] = activity
         if waits is not UNSET:
@@ -1167,6 +1182,7 @@ class Mission:
         from ..models.mission_note import MissionNote  # noqa: PLC0415
         from ..models.mission_overlap_warning import MissionOverlapWarning  # noqa: PLC0415
         from ..models.mission_playbook_snapshot import MissionPlaybookSnapshot  # noqa: PLC0415
+        from ..models.mission_standing import MissionStanding  # noqa: PLC0415
         from ..models.mission_wait_interval import MissionWaitInterval  # noqa: PLC0415
         from ..models.routing_advice import RoutingAdvice  # noqa: PLC0415
         from ..models.runtime_activity import RuntimeActivity  # noqa: PLC0415
@@ -2067,6 +2083,23 @@ class Mission:
 
         assignment_blocker = _parse_assignment_blocker(d.pop("AssignmentBlocker", UNSET))
 
+        def _parse_standing(data: object) -> MissionStanding | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                standing_type_0 = MissionStanding.from_dict(data)
+
+                return standing_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(MissionStanding | None | Unset, data)
+
+        standing = _parse_standing(d.pop("Standing", UNSET))
+
         def _parse_activity(data: object) -> None | RuntimeActivity | Unset:
             if data is None:
                 return data
@@ -2269,6 +2302,7 @@ class Mission:
             review_deadline_utc=review_deadline_utc,
             reviewed_utc=reviewed_utc,
             assignment_blocker=assignment_blocker,
+            standing=standing,
             activity=activity,
             waits=waits,
             restored_mission_ids=restored_mission_ids,

@@ -253,8 +253,8 @@ namespace Armada.Core.Services
             // The sweep may have spent minutes on an earlier mission; the stages were read just now.
             Mission? mission = stages.FirstOrDefault(m => m.Id == missionId);
             if (mission == null || mission.Status != MissionStatusEnum.WorkProduced) return;
-            List<Mission> dependents = stages.Where(m => m.DependsOnMissionId == missionId).OrderBy(m => m.Id, StringComparer.Ordinal).ToList();
-            if (dependents.Any(m => m.Status != MissionStatusEnum.Cancelled && m.Status != MissionStatusEnum.Blocked && m.Status != MissionStatusEnum.Failed)) return;
+            List<Mission> dependents = MissionStandingRules.StagesAfter(missionId, stages);
+            if (!MissionStandingRules.NoneCanRun(dependents)) return;
 
             string payload = JsonSerializer.Serialize(new { DependentMissionIds = dependents.Select(m => m.Id).ToList() });
             EnumerationResult<ArmadaEvent> recorded = await _Database.Events.EnumerateAsync(new EnumerationQuery

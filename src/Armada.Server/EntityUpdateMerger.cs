@@ -72,6 +72,7 @@ namespace Armada.Server
             mission.ReviewedUtc = null;
             mission.PlaybookSnapshots = new List<MissionPlaybookSnapshot>();
             mission.AssignmentBlocker = null;
+            mission.Standing = null;
             mission.Activity = null;
             mission.Waits = null;
             mission.RestoredMissionIds = null;

@@ -7863,6 +7863,13 @@ thead tr.column-filter-row td input.col-filter::placeholder {
     .dialog-shell-header, .dialog-shell-body, .dialog-shell-footer { padding-inline-start: 0.9rem; padding-inline-end: 0.9rem; }
 }
 
+/* Password prompt (ElevationPrompt): one field, so narrower than the shared sizes; full width on a phone like every dialog */
+.elevation-prompt { max-width: 460px; }
+.elevation-prompt .form-stack > .alert { margin-top: 0; }
+@media (max-width: 640px) {
+    .elevation-prompt { max-width: none; }
+}
+
 /* Generic form layout used by the new modals */
 .form-stack { display: flex; flex-direction: column; gap: 0.85rem; margin-bottom: 0.85rem; }
 .form-field { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }

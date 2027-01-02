@@ -456,13 +456,14 @@ namespace Armada.Server.Routes
                 mission.DiffSnapshot = null;
                 mission.PlaybookSnapshots = await _database.Playbooks.GetMissionSnapshotsAsync(id).ConfigureAwait(false);
                 mission.AssignmentBlocker = await ComputeAssignmentBlockerAsync(mission, ctx.IsAdmin).ConfigureAwait(false);
+                mission.Standing = await ComputeStandingAsync(ctx, authz, mission).ConfigureAwait(false);
                 mission.Activity = MissionActivityLookup?.Invoke(mission.Id);
                 return (object)mission;
             },
             api => api
                 .WithTag("Missions")
                 .WithSummary("Get a mission")
-                .WithDescription("Returns a single mission by ID. A Pending mission carries AssignmentBlocker, the server's explanation of why no captain has taken it yet. A mission whose captain is running carries Activity, the captain's latest tool call, text, or reasoning when its runtime streams structured output.")
+                .WithDescription("Returns a single mission by ID. A Pending mission carries AssignmentBlocker, the server's explanation of why no captain has taken it yet. An unfinished mission carries Standing: why it stands still, the next step and, where there is one the caller may run, the armada command. A mission whose captain is running carries Activity, the captain's latest tool call, text, or reasoning when its runtime streams structured output.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Mission ID (msn_ prefix)"))
                 .WithResponse(200, OpenApiJson.For<Mission>("Mission details"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound()));
@@ -1522,6 +1523,42 @@ namespace Armada.Server.Routes
                 _logging.Warn("[MissionRoutes] could not compute the assignment blocker for mission " + mission.Id + ": " + ex.Message);
                 return null;
             }
+        }
+
+        // The neighbors are read as the caller, so a stage the caller may not read changes nothing in the answer.
+        private async Task<MissionStanding?> ComputeStandingAsync(AuthContext ctx, IAuthorizationService authz, Mission mission)
+        {
+            try
+            {
+                string path = "/api/v1/missions/" + mission.Id;
+                List<Mission> stages = new List<Mission>();
+                if (mission.Status == MissionStatusEnum.WorkProduced && !String.IsNullOrEmpty(mission.VoyageId))
+                    stages = (await _database.Missions.EnumerateByVoyageAsync(mission.VoyageId).ConfigureAwait(false)).Where(m => MayRead(ctx, m)).ToList();
+                Mission? dependency = mission.Status == MissionStatusEnum.Blocked && !String.IsNullOrEmpty(mission.DependsOnMissionId)
+                    ? await _database.Missions.ReadAsync(mission.DependsOnMissionId).ConfigureAwait(false)
+                    : null;
+                return MissionStandingRules.Describe(mission, new MissionStandingView
+                {
+                    Stages = stages,
+                    CanRestart = authz.IsAuthorized(ctx, "POST", path + "/restart"),
+                    CanRetryLanding = authz.IsAuthorized(ctx, "POST", path + "/retry-landing"),
+                    CanReview = authz.IsAuthorized(ctx, "POST", path + "/review/approve"),
+                    CanReadDependency = dependency != null && MayRead(ctx, dependency)
+                });
+            }
+            catch (Exception ex)
+            {
+                _logging.Warn("[MissionRoutes] could not compute the standing of mission " + mission.Id + ": " + ex.Message);
+                return null;
+            }
+        }
+
+        // The scope of GET /api/v1/missions/{id}.
+        private static bool MayRead(AuthContext ctx, Mission mission)
+        {
+            if (ctx.IsAdmin) return true;
+            return String.Equals(mission.TenantId, ctx.TenantId, StringComparison.Ordinal)
+                && (ctx.IsTenantAdmin || String.Equals(mission.UserId, ctx.UserId, StringComparison.Ordinal));
         }
 
         /// <summary>

@@ -27,6 +27,7 @@ if TYPE_CHECKING:
     from ..models.mission_note_input import MissionNoteInput
     from ..models.mission_overlap_warning_input import MissionOverlapWarningInput
     from ..models.mission_playbook_snapshot_input import MissionPlaybookSnapshotInput
+    from ..models.mission_standing_input import MissionStandingInput
     from ..models.mission_wait_interval_input import MissionWaitIntervalInput
     from ..models.routing_advice_input import RoutingAdviceInput
     from ..models.runtime_activity_input import RuntimeActivityInput
@@ -138,6 +139,7 @@ _WIRE_NAMES = camel_names(
     "SelectedPlaybooks",
     "PlaybookSnapshots",
     "AssignmentBlocker",
+    "Standing",
     "Activity",
     "Waits",
     "RestoredMissionIds",
@@ -253,6 +255,7 @@ class MissionInput:
         selected_playbooks (list[SelectedPlaybookInput] | Unset):
         playbook_snapshots (list[MissionPlaybookSnapshotInput] | Unset):
         assignment_blocker (MissionAssignmentBlockerInput | None | Unset):
+        standing (MissionStandingInput | None | Unset):
         activity (None | RuntimeActivityInput | Unset):
         waits (list[MissionWaitIntervalInput] | None | Unset):
         restored_mission_ids (list[str] | None | Unset):
@@ -363,6 +366,7 @@ class MissionInput:
     selected_playbooks: list[SelectedPlaybookInput] | Unset = UNSET
     playbook_snapshots: list[MissionPlaybookSnapshotInput] | Unset = UNSET
     assignment_blocker: MissionAssignmentBlockerInput | None | Unset = UNSET
+    standing: MissionStandingInput | None | Unset = UNSET
     activity: None | RuntimeActivityInput | Unset = UNSET
     waits: list[MissionWaitIntervalInput] | None | Unset = UNSET
     restored_mission_ids: list[str] | None | Unset = UNSET
@@ -376,6 +380,7 @@ class MissionInput:
     def to_dict(self) -> dict[str, Any]:
         from ..models.captain_target_input import CaptainTargetInput  # noqa: PLC0415
         from ..models.mission_assignment_blocker_input import MissionAssignmentBlockerInput  # noqa: PLC0415
+        from ..models.mission_standing_input import MissionStandingInput  # noqa: PLC0415
         from ..models.routing_advice_input import RoutingAdviceInput  # noqa: PLC0415
         from ..models.runtime_activity_input import RuntimeActivityInput  # noqa: PLC0415
         from ..models.scratch_workspace_request_input import ScratchWorkspaceRequestInput  # noqa: PLC0415
@@ -930,6 +935,14 @@ class MissionInput:
         else:
             assignment_blocker = self.assignment_blocker
 
+        standing: dict[str, Any] | None | Unset
+        if isinstance(self.standing, Unset):
+            standing = UNSET
+        elif isinstance(self.standing, MissionStandingInput):
+            standing = self.standing.to_dict()
+        else:
+            standing = self.standing
+
         activity: dict[str, Any] | None | Unset
         if isinstance(self.activity, Unset):
             activity = UNSET
@@ -1192,6 +1205,8 @@ class MissionInput:
             field_dict["PlaybookSnapshots"] = playbook_snapshots
         if assignment_blocker is not UNSET:
             field_dict["AssignmentBlocker"] = assignment_blocker
+        if standing is not UNSET:
+            field_dict["Standing"] = standing
         if activity is not UNSET:
             field_dict["Activity"] = activity
         if waits is not UNSET:
@@ -1219,6 +1234,7 @@ class MissionInput:
         from ..models.mission_note_input import MissionNoteInput  # noqa: PLC0415
         from ..models.mission_overlap_warning_input import MissionOverlapWarningInput  # noqa: PLC0415
         from ..models.mission_playbook_snapshot_input import MissionPlaybookSnapshotInput  # noqa: PLC0415
+        from ..models.mission_standing_input import MissionStandingInput  # noqa: PLC0415
         from ..models.mission_wait_interval_input import MissionWaitIntervalInput  # noqa: PLC0415
         from ..models.routing_advice_input import RoutingAdviceInput  # noqa: PLC0415
         from ..models.runtime_activity_input import RuntimeActivityInput  # noqa: PLC0415
@@ -2150,6 +2166,23 @@ class MissionInput:
 
         assignment_blocker = _parse_assignment_blocker(d.pop("AssignmentBlocker", UNSET))
 
+        def _parse_standing(data: object) -> MissionStandingInput | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                standing_type_0 = MissionStandingInput.from_dict(data)
+
+                return standing_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(MissionStandingInput | None | Unset, data)
+
+        standing = _parse_standing(d.pop("Standing", UNSET))
+
         def _parse_activity(data: object) -> None | RuntimeActivityInput | Unset:
             if data is None:
                 return data
@@ -2364,6 +2397,7 @@ class MissionInput:
             selected_playbooks=selected_playbooks,
             playbook_snapshots=playbook_snapshots,
             assignment_blocker=assignment_blocker,
+            standing=standing,
             activity=activity,
             waits=waits,
             restored_mission_ids=restored_mission_ids,
