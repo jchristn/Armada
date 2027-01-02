@@ -131,6 +131,26 @@ namespace Test.Shared.Suites.Services
                 return Task.CompletedTask;
             }));
 
+            cases.Add(Case("one_stall_keeps_the_text_two_lose_it", "A rule that runs out of time once, as on a busy machine, is tried once more over the whole text; after a second time nothing is kept and nothing more is tried", TestTags.Negative, () =>
+            {
+                const string text = "using key sk-ant-abcdefghijklmnopqrstuv\nSTALL one STALL\nerror CS0103: the name 'Foo' does not exist";
+                StallingRegex once = new StallingRegex("STALL", 1);
+                BlackBoxRedaction report = new BlackBoxRedaction();
+                AssertEqual("using key [REDACTED]\n[REDACTED] one [REDACTED]\nerror CS0103: the name 'Foo' does not exist", new BlackBoxRedactor(new[] { new BlackBoxRedactionRule("Stall", once) }).Redact(text, report), "the rule is applied, and the rest is kept");
+                AssertEqual(2, once.Tries);
+                AssertEqual(2, report.RulesApplied.Single(r => r.Rule == "Stall").Count, "a match found before the stall is not counted twice");
+                AssertFalse(report.RulesApplied.Exists(r => r.Rule == "StallTimeout"), "no timeout is reported");
+
+                StallingRegex always = new StallingRegex("STALL", Int32.MaxValue);
+                report = new BlackBoxRedaction();
+                AssertEqual(BlackBoxRedactor.Marker, new BlackBoxRedactor(new[] { new BlackBoxRedactionRule("Stall", always) }).Redact(text, report), "nothing is kept");
+                AssertEqual(2, always.Tries, "the time is bounded: two tries");
+                AssertEqual(1, report.RulesApplied.Single(r => r.Rule == "StallTimeout").Count);
+
+                foreach (BlackBoxRedactionRule rule in new BlackBoxRedactor().Rules) AssertEqual(TimeSpan.FromMilliseconds(250), rule.Pattern.MatchTimeout, rule.Name + " has a limit for each try");
+                return Task.CompletedTask;
+            }));
+
             cases.Add(Case("key_body_cut_from_its_begin_line_is_redacted", "A private key whose BEGIN line fell before the kept tail of a log leaves none of its body after redaction", TestTags.Negative, () =>
             {
                 string body = String.Join("\n", Enumerable.Range(0, 12).Select(i => "MIIEowIBAAKCAQEA" + i.ToString("D2") + "q9fZbLx0T7mWw3rKc2Yp8nUe5HhJsVdA1oGtRiXyBzNcQaPu"));

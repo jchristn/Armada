@@ -110,6 +110,20 @@ namespace Test.Shared.Suites.Services
             AssertNotNull(Armada.Core.Errors.ErrorCodeRegistry.Find(StandingOrderRefusedException.WakeOutcomeRefused), "registered");
         }
 
+        // The prompt leaves the rules of reporting to the tool it names, so the tool has to say every one of them.
+        private static void AssertToolExplainsOutcomes(WakeRig rig)
+        {
+            string tool = "";
+            Armada.Server.Mcp.Tools.McpStandingOrderTools.Register((name, description, schema, handler) => { if (name == "armada_submit_wake_outcome") tool = description + System.Text.Json.JsonSerializer.Serialize(schema); }, rig.Orders, rig.Outcomes);
+            foreach (string rule in new[]
+            {
+                "Quiet: all is healthy and you did nothing, so the next wake comes later", "Acted: you found something and dealt with it", "Attention: a person needs to look",
+                "Escalated: you raised it with your manager", "Failed: you could not check", "What is wrong, for Attention or Escalated",
+                "nextWakeMinutes asks for the next wake within the order's interval; after Quiet or Failed only for a sooner one"
+            }) AssertContains(rule, tool.Replace("\\u0027", "'", StringComparison.Ordinal));
+            foreach (IReadOnlyList<string> offer in new[] { ToolOffers.Executive, ToolOffers.Manager }) AssertTrue(offer.Contains("armada_submit_wake_outcome"), "every wake is sent the tool");
+        }
+
         private static async Task ScheduledWakeAsync(WakeRig rig)
         {
             rig.Desk.Digest = "Build 41 of main failed.";
@@ -159,6 +173,8 @@ namespace Test.Shared.Suites.Services
             AssertFalse(note.Body!.Contains("acme/off") || note.Body.Contains("acme/pipes"), "only what is on and wakes the employee");
             AssertContains("armada_submit_wake_outcome", note.Body);
             AssertContains(wake.Id, note.Body);
+            AssertContains("Act only within what you may do, and escalate the rest", note.Body);
+            AssertToolExplainsOutcomes(rig);
 
             WakePass again = await rig.Scheduler.TickAsync();
             AssertEqual(0, again.Claimed, "one wake at a time per order");

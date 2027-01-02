@@ -49,7 +49,9 @@ namespace Armada.Core.Services
             ArgumentNullException.ThrowIfNull(recent);
             StandingOrderDefinition d = order.Definition;
             StringBuilder text = new StringBuilder();
-            text.Append("Wake ").Append(wake.Id).Append(" of your standing order ").Append(order.Id).Append(" (").Append(d.Title).Append("), ")
+            text.Append("Wake ").Append(wake.Id).Append(" of your standing order ").Append(order.Id)
+                // An order that was given no title has its objective as one, and the objective follows.
+                .Append(String.Equals(d.Title, d.Objective, StringComparison.Ordinal) ? "" : " (" + d.Title + ")").Append(", ")
                 .Append(SourceText(wake)).Append(", due ").Append(Stamp(wake.DueUtc)).Append(".\n\n");
             text.Append("Objective: ").Append(d.Objective).Append('\n');
             if (!String.IsNullOrWhiteSpace(d.Healthy)) text.Append("Healthy looks like: ").Append(d.Healthy).Append('\n');
@@ -82,8 +84,7 @@ namespace Armada.Core.Services
             if (String.IsNullOrWhiteSpace(digest)) text.Append("Nothing arrived for you.\n");
             else text.Append(UntrustedContent.Wrap(UntrustedSourceEnum.CommandOutput, Cut(digest, MaxDigest), "what arrived")).Append('\n');
 
-            text.Append("\nYour last wakes of this order:\n");
-            if (recent.Count == 0) text.Append("None: this is the first.\n");
+            if (recent.Count > 0) text.Append("\nYour last wakes of this order:\n");
             foreach (Wake past in recent)
                 text.Append("- ").Append(Stamp(past.EndedUtc ?? past.CreatedUtc)).Append(' ').Append(past.Outcome?.ToString() ?? "?").Append(": ").Append(Cut(past.Summary ?? "", 300)).Append('\n');
 
@@ -94,14 +95,9 @@ namespace Armada.Core.Services
                     .Append(inChat ? " and is posted in the chat thread it came from, so do not post it again with post_to_chat" : "")
                     .Append(". Keep it short: a line when all is healthy.\n");
 
-            text.Append("\nCheck what the objective names. Act only within what you may do, and escalate the rest. Then call armada_submit_wake_outcome once, with wakeId \"")
-                .Append(wake.Id).Append("\", an outcome and a short summary:\n")
-                .Append("- Quiet: all is healthy and you did nothing. The next wake comes later.\n")
-                .Append("- Acted: you found something and dealt with it.\n")
-                .Append("- Attention: a person needs to look. Give the condition.\n")
-                .Append("- Escalated: you raised it with your manager. Give the condition.\n")
-                .Append("- Failed: you could not check.\n")
-                .Append("You may add nextWakeMinutes to look again at another time, within the order's shortest and longest interval. After Quiet or Failed it can only bring the next wake forward.");
+            // What each outcome means, when it needs a condition and how nextWakeMinutes works are in the description of the tool, which
+            // every wake is sent (ToolOffers). Said here as well, they took a wake over its budget.
+            text.Append("\nCheck what the objective names. Act only within what you may do, and escalate the rest. Then call armada_submit_wake_outcome once, with this wake's id. It says which outcome fits, when to give a condition and how to move the next wake.");
             return text.ToString();
         }
 
