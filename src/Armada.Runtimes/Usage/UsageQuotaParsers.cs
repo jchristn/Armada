@@ -107,7 +107,7 @@ namespace Armada.Runtimes.Usage
                 }
             }
             catch (JsonException) { return AntigravityResult(UsageProbeResult.Failed("MalformedOutput"), observed); }
-            if (result.Windows.Count == 0) return AntigravityResult(UsageProbeResult.Unsupported("NoQuotaWindows", "the account's plan reports no five-hour or weekly limit that this version of Armada knows"), observed);
+            if (result.Windows.Count == 0) return AntigravityResult(UsageProbeResult.Unsupported(AntigravityUsageProbe.NoQuotaWindows, AntigravityUsageProbe.UnsupportedReason(AntigravityUsageProbe.NoQuotaWindows)!), observed);
             result.Status = UsageSnapshotStatusEnum.Ok;
             return result;
         }

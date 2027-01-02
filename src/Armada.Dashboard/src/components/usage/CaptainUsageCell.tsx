@@ -25,8 +25,9 @@ export default function CaptainUsageCell({ captain, views, status }: CaptainUsag
   if (!headline) return <UsageState kind="empty" compact />;
   const kind = viewKind(headline.view);
   const host = headline.view.harborId ?? headline.view.hostId;
+  const reason = kind === 'unsupported' ? headline.view.capabilityReason : null;
   const age = headline.view.observedUtc ? formatRelativeTime(headline.view.observedUtc) : null;
-  if (!headline.window) return <UsageState kind={kind === 'ok' ? 'empty' : kind} compact host={host} age={age} />;
+  if (!headline.window) return <UsageState kind={kind === 'ok' ? 'empty' : kind} compact host={host} reason={reason} age={age} />;
   const percent = headline.window.usedPercent as number;
   const level = usageLevel(percent);
   const percentText = `${new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(percent)}%`;
@@ -38,7 +39,7 @@ export default function CaptainUsageCell({ captain, views, status }: CaptainUsag
       <span className="usage-cell-value">{t('{{percent}} left', { percent: leftText })}</span>
       {' · '}
       <span className="usage-cell-window">{label}</span>
-      {kind !== 'ok' && <UsageState kind={kind} compact host={host} age={age} />}
+      {kind !== 'ok' && <UsageState kind={kind} compact host={host} reason={reason} age={age} />}
     </Link>
   );
 }

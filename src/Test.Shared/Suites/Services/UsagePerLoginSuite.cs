@@ -18,6 +18,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Runtimes;
     using Armada.Runtimes.Logins;
     using Armada.Runtimes.Usage;
+    using Armada.Server;
     using SyslogLogging;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
@@ -429,6 +430,46 @@ namespace Test.Shared.Suites.Services
                 AssertEqual("Unsupported/RuntimeNotInstalled", absent.Status + "/" + absent.ErrorCode);
             });
 
+            Add(cases, "antigravity_old_version_reaches_the_latest_view", "The first capture with an agy that is too old gives a latest view that names the version to install; a good capture clears it", async token =>
+            {
+                if (OperatingSystem.IsWindows()) return;
+                using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                await SeedTenantAsync(db).ConfigureAwait(false);
+                using LoginTestDirectory root = new LoginTestDirectory();
+                string directory = SignedInAntigravity(root, "antigravity");
+                RuntimeLogin login = await db.Driver.RuntimeLogins.CreateAsync(new RuntimeLogin { TenantId = TenantId, Name = "agy", Runtime = AgentRuntimeEnum.Antigravity, Mode = RuntimeLoginModeEnum.ConfigDirectory, ConfigDirectory = directory }, token).ConfigureAwait(false);
+                FakeRuntimeLoginReader reader = new FakeRuntimeLoginReader();
+                reader.Add(login);
+                Captain captain = AntigravityCaptain(null);
+                captain.LoginId = login.Id;
+                captain = await db.Driver.Captains.CreateAsync(captain, token).ConfigureAwait(false);
+                UsageAccessService access = new UsageAccessService(db.Driver, null!, null!);
+                AuthContext admin = AuthContext.Authenticated(TenantId, "usr_admin", true, true, "Test");
+
+                // The fixture's reset times are near this date; each capture is a minute after the one before.
+                DateTime captured = new DateTime(2026, 10, 31, 17, 0, 0, DateTimeKind.Utc);
+                foreach (string mode in new[] { "old", "nocommand", "ok", "old" })
+                {
+                    captured = captured.AddMinutes(1);
+                    using FakeAgyUsage agy = new FakeAgyUsage(mode);
+                    await CaptureAntigravityAsync(db, reader, agy, login, captain.Id, captured, token).ConfigureAwait(false);
+                    UsageSnapshotView view = (await access.LatestAsync(admin, new UsageQuery { TenantId = TenantId, CaptainId = captain.Id }).ConfigureAwait(false)).Objects.Single();
+                    AssertEqual(login.Id, view.LoginId, mode);
+                    AssertEqual("google", view.Provider, mode);
+                    if (mode == "ok")
+                    {
+                        AssertEqual(UsageSnapshotStatusEnum.Ok, view.Status);
+                        AssertNull(view.CapabilityReason, "nothing is missing after a good capture");
+                        AssertTrue(view.Windows.Count > 0, "and its limits are shown");
+                        continue;
+                    }
+
+                    AssertEqual("Unsupported/RuntimeVersionUnsupported", view.Status + "/" + view.ErrorCode, mode);
+                    AssertContains("install agy 1.5.22 or later", view.CapabilityReason ?? String.Empty, mode);
+                    AssertFalse(view.CapabilityReason!.Contains("someone", StringComparison.Ordinal), "the command's output is not shown");
+                }
+            });
+
             Add(cases, "antigravity_timeout_ends_the_process_tree", "An agy that hangs is stopped at the host deadline with its child process", async token =>
             {
                 if (OperatingSystem.IsWindows()) return;
@@ -566,6 +607,29 @@ namespace Test.Shared.Suites.Services
             return new Captain("agy-" + Guid.NewGuid().ToString("N").Substring(0, 8)) { TenantId = TenantId, Runtime = AgentRuntimeEnum.Antigravity, Model = model, UsageCaptureEnabled = true };
         }
 
+        private static async Task CaptureAntigravityAsync(TestDatabase db, FakeRuntimeLoginReader reader, FakeAgyUsage agy, RuntimeLogin login, string captainId, DateTime captured, CancellationToken token)
+        {
+            LoggingModule logging = Logging();
+            ArmadaSettings settings = new ArmadaSettings();
+            settings.UsageCapture = new UsageCaptureSettings { Enabled = true, MinimumIntervalSeconds = 60 };
+            UsageAccountResolver accounts = Accounts();
+            accounts.RuntimeLogins = reader;
+            AntigravityUsageProbe probe = agy.Probe(accounts, () => captured);
+            LocalHostCommandExecutor executor = new LocalHostCommandExecutor { UsageProbe = new UsageProbeHostRunner(logging, accounts, runtime => probe) };
+            UsageCaptureService service = new UsageCaptureService(db.Driver, settings, accounts, executor, null, logging, null, () => 1.0);
+            string fingerprint = UsageAccountResolver.CaptureFingerprint(UsageCaptureModeEnum.Auto, null, login.Id)!;
+            UsageCaptureGroup group = new UsageCaptureGroup
+            {
+                GroupKey = UsageAccountResolver.GroupKey(TenantId, HostId, AgentRuntimeEnum.Antigravity, fingerprint),
+                ConfigurationRevision = UsageAccountResolver.ConfigurationRevision(HostId, AgentRuntimeEnum.Antigravity, fingerprint),
+                TenantId = TenantId, HostId = HostId, Runtime = AgentRuntimeEnum.Antigravity, Mode = UsageCaptureModeEnum.Auto, EffectiveIntervalSeconds = 300,
+                LoginId = login.Id, LoginMode = login.Mode, ConfigDirectory = login.ConfigDirectory, MemberCaptainIds = new List<string> { captainId }
+            };
+            UsageCaptureAttempt attempt = await service.TryStartAsync(group, null, token).ConfigureAwait(false);
+            AssertTrue(attempt.Started, "the capture starts: " + attempt.SkippedReason);
+            await attempt.Completion!.WaitAsync(TimeSpan.FromSeconds(60), token).ConfigureAwait(false);
+        }
+
         private static List<UsageWindow> GroupWindows(DateTime now, double geminiUsed, double claudeAndGptUsed)
         {
             return new List<UsageWindow>
@@ -669,9 +733,9 @@ namespace Test.Shared.Suites.Services
                 if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(_Executable, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
             }
 
-            public AntigravityUsageProbe Probe(UsageAccountResolver accounts)
+            public AntigravityUsageProbe Probe(UsageAccountResolver accounts, Func<DateTime>? clock = null)
             {
-                return new AntigravityUsageProbe(accounts, _Executable, new AntigravityCompatibilityProbe(), () => new DateTime(2026, 10, 31, 17, 0, 0, DateTimeKind.Utc));
+                return new AntigravityUsageProbe(accounts, _Executable, new AntigravityCompatibilityProbe(), clock ?? (() => new DateTime(2026, 10, 31, 17, 0, 0, DateTimeKind.Utc)));
             }
 
             public List<string> UsageCalls()

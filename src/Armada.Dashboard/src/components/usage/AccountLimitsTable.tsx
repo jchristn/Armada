@@ -144,6 +144,7 @@ export default function AccountLimitsTable({ provider, accountKey, captainId, ho
               <UsageWindowBar key={`${window.name}-${window.model ?? ''}`} window={window} stale={kind === 'stale' || kind === 'failed'}
                 estimate={reservationEstimateFor(view, window)} />
             ))}
+            {kind === 'unsupported' && view.capabilityReason && <p className="text-dim">{view.capabilityReason}</p>}
             {view.reservationUncertain && <p className="text-dim usage-window-estimate">{t('usageSelection.reservations.uncertain')}</p>}
           </div>
         );

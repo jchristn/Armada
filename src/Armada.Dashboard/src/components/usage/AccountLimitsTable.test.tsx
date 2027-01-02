@@ -103,6 +103,15 @@ describe('AccountLimitsTable', () => {
     expect(screen.queryByText('Fresh')).not.toBeInTheDocument();
   });
 
+  it('names the agy version to install, also beside limits read before', async () => {
+    const reason = 'agy on this host has no usable usage command; install agy 1.5.22 or later (agy update), then capture again';
+    const old = { runtime: 'Antigravity' as const, status: 'Unsupported' as const, errorCode: 'RuntimeVersionUnsupported', capabilityReason: reason };
+    vi.mocked(getUsageLatest).mockResolvedValue(page([view({ id: 'usn_never', accountId: 'a1', windows: [], ...old }), view({ id: 'usn_before', accountId: 'a2', ...old })]));
+    renderTable();
+    expect(await screen.findAllByText(reason)).toHaveLength(2);
+    expect(screen.queryByText('Not available for this runtime')).not.toBeInTheDocument();
+  });
+
   it('explains how to enable capture when empty and never shows zero usage', async () => {
     vi.mocked(getUsageLatest).mockResolvedValue(page([]));
     const { container } = renderTable();

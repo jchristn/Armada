@@ -46,6 +46,11 @@ namespace Armada.Runtimes.Usage
 
         #region Private-Members
 
+        internal const string NoQuotaWindows = "NoQuotaWindows";
+        private const string _ApiKeyMode = "ApiKeyMode";
+        private const string _NotInstalled = "RuntimeNotInstalled";
+        private const string _VersionUnsupported = "RuntimeVersionUnsupported";
+
         private readonly UsageAccountResolver _Accounts;
         private readonly string _Executable;
         private readonly Func<DateTime> _Clock;
@@ -76,6 +81,24 @@ namespace Armada.Runtimes.Usage
 
         #region Public-Methods
 
+        /// <summary>
+        /// The text a user is shown for an Unsupported result of this probe. It is fixed Armada text, so a view can show it
+        /// without the stored diagnostic excerpt.
+        /// </summary>
+        /// <param name="errorCode">Error code of the result.</param>
+        /// <returns>The reason with the next action, or null for a code this probe does not use.</returns>
+        public static string? UnsupportedReason(string? errorCode)
+        {
+            switch (errorCode)
+            {
+                case _ApiKeyMode: return "An API-key login has no subscription windows; its usage is reported as token and cost totals";
+                case _NotInstalled: return "The agy CLI is not installed or not on PATH on this host";
+                case _VersionUnsupported: return "agy on this host has no usable usage command; install agy " + MinimumVersion + " or later (agy update), then capture again";
+                case NoQuotaWindows: return "The account's plan reports no five-hour or weekly limit that this version of Armada knows";
+                default: return null;
+            }
+        }
+
         /// <inheritdoc />
         public async Task<UsageProbeResult> CaptureAsync(UsageProbeHost host, CancellationToken token = default)
         {
@@ -91,7 +114,7 @@ namespace Armada.Runtimes.Usage
         private async Task<UsageProbeResult> ReadAsync(UsageProbeHost host, CancellationToken token)
         {
             if (host.LoginId != null && host.LoginMode == RuntimeLoginModeEnum.ApiKey)
-                return UsageProbeResult.Unsupported("ApiKeyMode", "an API-key login has no subscription windows; its usage is reported as token and cost totals");
+                return Unsupported(_ApiKeyMode);
 
             // A captain without a login, or on the host default login, runs with the host's own profile: nothing is planned.
             bool ownDirectory = host.LoginId != null && host.LoginMode != RuntimeLoginModeEnum.HostDefault;
@@ -111,10 +134,10 @@ namespace Armada.Runtimes.Usage
             HarnessLaunchGuard.Check(_Executable);
             TimeSpan timeout = TimeSpan.FromSeconds(host.TimeoutSeconds);
             RuntimeLoginCommandOutcome versionRun = await _Runner.RunAsync(_Executable, new[] { "--version" }, environment, null, timeout, token).ConfigureAwait(false);
-            if (versionRun.NotStarted) return UsageProbeResult.Unsupported("RuntimeNotInstalled", "the agy CLI is not installed or not on PATH on this host");
+            if (versionRun.NotStarted) return Unsupported(_NotInstalled);
             if (versionRun.TimedOut) return TimedOut();
             Version? version = versionRun.ExitCode == 0 ? AntigravityCompatibilityProbe.TryParseVersion(versionRun.Stdout) : null;
-            if (version != null && version < MinimumVersion) return TooOld(version);
+            if (version != null && version < MinimumVersion) return TooOld(host);
 
             if (ownDirectory && plan.RequiresAccountIsolation)
             {
@@ -130,16 +153,20 @@ namespace Armada.Runtimes.Usage
             arguments.Add("usage");
             arguments.Add("--json");
             RuntimeLoginCommandOutcome outcome = await _Runner.RunAsync(_Executable, arguments, environment, null, timeout, token).ConfigureAwait(false);
-            if (outcome.NotStarted) return UsageProbeResult.Unsupported("RuntimeNotInstalled", "the agy CLI is not installed or not on PATH on this host");
+            if (outcome.NotStarted) return Unsupported(_NotInstalled);
             if (outcome.TimedOut) return TimedOut();
-            if (outcome.ExitCode != 0) return Classify(outcome, version);
+            if (outcome.ExitCode != 0) return Classify(outcome, host);
             if (outcome.Stdout.Length > MaximumOutputCharacters) return UsageProbeResult.Failed("OversizeOutput", "agy usage wrote more than the accepted output");
 
             UsageProbeResult result = UsageQuotaParsers.Antigravity(outcome.Stdout, _Clock());
-            // agy names no account, so the login (or this host's own profile) is the identity; the key is an HMAC made here.
-            if (result.Status == UsageSnapshotStatusEnum.Ok)
-                result.AccountKey = _Accounts.DeriveAccountKey(host.TenantId, host.Runtime, host.LoginId == null ? "host-profile" : "login:" + host.LoginId, host.LoginId);
+            if (result.Status == UsageSnapshotStatusEnum.Ok) result.AccountKey = AccountKey(host);
             return result;
+        }
+
+        // agy names no account, so the login (or this host's own profile) is the identity; the key is an HMAC made here.
+        private string? AccountKey(UsageProbeHost host)
+        {
+            return _Accounts.DeriveAccountKey(host.TenantId, host.Runtime, host.LoginId == null ? "host-profile" : "login:" + host.LoginId, host.LoginId);
         }
 
         // Null when the login can be read. Runs nothing and writes nothing.
@@ -164,20 +191,28 @@ namespace Armada.Runtimes.Usage
             }
         }
 
-        private static UsageProbeResult Classify(RuntimeLoginCommandOutcome outcome, Version? version)
+        private UsageProbeResult Classify(RuntimeLoginCommandOutcome outcome, UsageProbeHost host)
         {
             string text = outcome.Stderr + "\n" + outcome.Stdout;
             if (Mentions(text, "sign in") || Mentions(text, "authentication required"))
                 return UsageProbeResult.AuthMissing("CredentialUnavailable", "agy is not signed in for this login; sign in again");
             // What agy answers to a subcommand or a flag it does not have.
-            if (Mentions(text, "unexpected argument") || Mentions(text, "unknown command") || Mentions(text, "provided but not defined")) return TooOld(version);
+            if (Mentions(text, "unexpected argument") || Mentions(text, "unknown command") || Mentions(text, "provided but not defined")) return TooOld(host);
             return UsageProbeResult.Failed("CommandFailed", "agy usage exited with code " + outcome.ExitCode);
         }
 
-        private static UsageProbeResult TooOld(Version? version)
+        private static UsageProbeResult Unsupported(string errorCode)
         {
-            return UsageProbeResult.Unsupported("RuntimeVersionUnsupported", "agy" + (version == null ? String.Empty : " " + version)
-                + " on this host has no usable usage command; install agy " + MinimumVersion + " or later (agy update)");
+            return UsageProbeResult.Unsupported(errorCode, UnsupportedReason(errorCode)!);
+        }
+
+        // Carries the account key: a capture without one has no latest view until an earlier one succeeded, so a host whose agy
+        // was always too old would never be told to update it.
+        private UsageProbeResult TooOld(UsageProbeHost host)
+        {
+            UsageProbeResult result = Unsupported(_VersionUnsupported);
+            result.AccountKey = AccountKey(host);
+            return result;
         }
 
         private static UsageProbeResult TimedOut()
