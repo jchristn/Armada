@@ -62,6 +62,7 @@ namespace Test.Shared.Suites.E2E
             ScriptedCaptainRun turn = world.Organization.RunsOf(world.Captain.Name).Single();
             AssertContains("Keep the main branch green", turn.Prompt, "the wake prompt");
             AssertContains("check now", turn.Prompt);
+            await world.SpokenAsync(turn).ConfigureAwait(false);
             AssertFalse(turn.Calls[0].IsError, turn.Calls[0].Text);
 
             StandingOrderDetail detail = (await world.Client.StandingOrders.GetAsync(order.Id).ConfigureAwait(false))!;
@@ -91,6 +92,7 @@ namespace Test.Shared.Suites.E2E
             Wake quiet = await world.EndedAsync(second.Id).ConfigureAwait(false);
             AssertEqual(WakeOutcomeEnum.Quiet, quiet.Outcome);
             ScriptedCaptainRun run = world.Organization.RunsOf(world.Captain.Name).Last();
+            await world.SpokenAsync(run).ConfigureAwait(false);
             AssertTrue(run.Calls[1].IsError, "a second outcome: " + run.Calls[1].Text);
             AssertContains("WakeOutcomeRefused", run.Calls[1].Text);
             AssertEqual(0, (await world.Client.StandingOrders.GetAsync(order.Id).ConfigureAwait(false))!.Order.ConsecutiveFailures, "a report resets the count");
@@ -196,6 +198,14 @@ namespace Test.Shared.Suites.E2E
                 }, TimeoutMs).ConfigureAwait(false);
                 AssertTrue(ended, "wake " + wakeId + " ended: " + (wake == null ? "missing" : wake.State + " " + wake.Summary) + " " + String.Join("; ", Organization.Errors));
                 return wake!;
+            }
+
+            // The Admiral stores an outcome before the captain has its answer, so a wake can end before the run has recorded the
+            // call. Every script here speaks after its last call: once it spoke, its calls are recorded.
+            internal async Task SpokenAsync(ScriptedCaptainRun run)
+            {
+                bool spoke = await LiveServerSetup.WaitUntilAsync(() => Task.FromResult(run.Lines.Count > 0), TimeoutMs).ConfigureAwait(false);
+                AssertTrue(spoke, "the scripted run spoke after its calls; it recorded " + run.Calls.Count + " " + String.Join("; ", Organization.Errors));
             }
 
             internal async Task<HelmCliRun> CliAsync(params string[] args)

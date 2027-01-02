@@ -137,8 +137,12 @@ namespace Armada.Proxy
             _Logging = syslogServers.Count > 0
                 ? new LoggingModule(syslogServers, true)
                 : new LoggingModule();
+            // Without this the library leaves the console off when standard output is not a terminal, and Docker, systemd and
+            // a pipe would get no log lines. It must be set before EnableConsole.
+            _Logging.Settings.DetectConsole = false;
             _Logging.Settings.EnableConsole = true;
-            _Logging.Settings.EnableColors = true;
+            // Where the output is collected instead of shown, ANSI colors are noise.
+            _Logging.Settings.EnableColors = !Console.IsOutputRedirected;
             _Logging.Settings.MinimumSeverity = Severity.Debug;
             _Logging.Settings.FileLogging = FileLoggingMode.FileWithDate;
             _Logging.Settings.LogFilename = Path.Combine(_Settings.LogDirectory, "proxy.log");
