@@ -19,13 +19,16 @@ namespace Armada.Core.Services
         private const string _Header = "[DecidedReviewResumption] ";
         private readonly MissionService _Service;
         private readonly MissionServiceContext _Context;
+        // Decided finding to the mission whose completion still runs.
         private readonly ConcurrentDictionary<string, string> _DecidedEarly = new ConcurrentDictionary<string, string>(StringComparer.Ordinal);
         private readonly SemaphoreSlim _Gate = new SemaphoreSlim(1, 1);
+        private readonly RecoveryStateStore _Unfinished;
 
         internal DecidedReviewResumption(MissionService service, MissionServiceContext context)
         {
             _Service = service ?? throw new ArgumentNullException(nameof(service));
             _Context = context ?? throw new ArgumentNullException(nameof(context));
+            _Unfinished = new RecoveryStateStore(context.Database, context.Logging);
         }
 
         /// <summary>
@@ -67,14 +70,24 @@ namespace Armada.Core.Services
         public async Task<bool> ResumeAsync(string findingId, CancellationToken token = default)
         {
             await _Gate.WaitAsync(token).ConfigureAwait(false);
+            bool? resumed = false;
             try
             {
-                return await ResumeCoreAsync(findingId, token).ConfigureAwait(false);
+                resumed = await ResumeCoreAsync(findingId, token).ConfigureAwait(false);
+                return resumed == true;
             }
             finally
             {
+                // Only now: until the work went on, the decision is still to be carried out.
+                if (resumed != null) _DecidedEarly.TryRemove(findingId, out string? _);
                 _Gate.Release();
             }
+        }
+
+        /// <inheritdoc />
+        public bool IsDeferred(string findingId)
+        {
+            return _DecidedEarly.ContainsKey(findingId);
         }
 
         /// <summary>
@@ -85,10 +98,16 @@ namespace Armada.Core.Services
         /// <returns>Task.</returns>
         internal async Task OnCompletionEndedAsync(string missionId, CancellationToken token)
         {
-            if (_DecidedEarly.TryRemove(missionId, out string? findingId)) await ResumeAsync(findingId, token).ConfigureAwait(false);
+            foreach (string findingId in _DecidedEarly.Where(d => d.Value == missionId).Select(d => d.Key).ToList())
+            {
+                await ResumeAsync(findingId, token).ConfigureAwait(false);
+                // A mark left behind would start a later attempt of the review again over this old decision.
+                if (!IsDeferred(findingId)) await _Unfinished.DeleteAsync(RecoveryStateKinds.DecidedReview, findingId, CancellationToken.None).ConfigureAwait(false);
+            }
         }
 
-        private async Task<bool> ResumeCoreAsync(string findingId, CancellationToken token)
+        // Null when it has to wait for the end of a completion.
+        private async Task<bool?> ResumeCoreAsync(string findingId, CancellationToken token)
         {
             Finding? finding = await _Context.Database.Findings.ReadAsync(findingId, token).ConfigureAwait(false);
             if (finding == null || finding.SubjectKind != FindingSubjectKindEnum.Change || String.IsNullOrEmpty(finding.VoyageId) || String.IsNullOrEmpty(finding.AuthorMissionId)) return false;
@@ -102,8 +121,8 @@ namespace Armada.Core.Services
                 && (m.Id == finding.AuthorMissionId || FindingContract.UpstreamIds(m, missions).Contains(finding.AuthorMissionId)));
             if (completing != null)
             {
-                _DecidedEarly[completing.Id] = findingId;
-                if (_Context.CompletionRuns.IsInFlight(completing.Id) || !_DecidedEarly.TryRemove(completing.Id, out string? _)) return false;
+                _DecidedEarly[findingId] = completing.Id;
+                if (_Context.CompletionRuns.IsInFlight(completing.Id)) return null;
                 missions = await _Context.Database.Missions.EnumerateByVoyageAsync(finding.VoyageId, token).ConfigureAwait(false);
             }
 

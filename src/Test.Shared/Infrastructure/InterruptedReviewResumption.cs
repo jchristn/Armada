@@ -15,5 +15,11 @@ namespace Test.Shared.Infrastructure
         {
             throw new IOException("cut off");
         }
+
+        /// <inheritdoc />
+        public bool IsDeferred(string findingId)
+        {
+            return false;
+        }
     }
 }

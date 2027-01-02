@@ -518,6 +518,8 @@ namespace Armada.Core.Services
         private async Task<bool> ResumeAsync(string missionId, CancellationToken token)
         {
             if (_Waiting == null) return false;
+            // A review that waits for the decision of a dispute asked nothing. DecidedReviewResumption starts it when that is decided.
+            if (DisputeWaits.IsDispute(await _Database.MissionWaits.ReadAsync(missionId, token).ConfigureAwait(false))) return false;
             List<Escalation> raised = await _Database.Escalations.EnumerateByMissionAsync(missionId, token).ConfigureAwait(false);
             if (raised.Any(e => e.State == EscalationStateEnum.Open && e.Blocking)) return false;
             string note = "Your previous run ended while it waited for an answer. Its committed work is on this branch; continue from it rather than starting over.";

@@ -172,8 +172,7 @@ namespace Armada.Core.Services
                 {
                     Finding? finding = await _Database.Findings.ReadAsync(decided, token).ConfigureAwait(false);
                     if (finding?.State == FindingStateEnum.Disputed) continue;
-                    await GoOnAsync(decided, token).ConfigureAwait(false);
-                    finished++;
+                    if (await GoOnAsync(decided, token).ConfigureAwait(false)) finished++;
                 }
                 catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
                 {
@@ -203,12 +202,14 @@ namespace Armada.Core.Services
 
         #region Private-Methods
 
-        private async Task GoOnAsync(string findingId, CancellationToken token)
+        // Returns false when the decision has yet to be carried out.
+        private async Task<bool> GoOnAsync(string findingId, CancellationToken token)
         {
-            if (Reviews == null) return;
+            if (Reviews == null) return false;
             try
             {
-                await Reviews.ResumeAsync(findingId, token).ConfigureAwait(false);
+                // The mark stays while the review still completes: after a stop of the Admiral nothing else knows of the decision.
+                if (!await Reviews.ResumeAsync(findingId, token).ConfigureAwait(false) && Reviews.IsDeferred(findingId)) return false;
             }
             catch (InvalidOperationException)
             {
@@ -218,6 +219,7 @@ namespace Armada.Core.Services
             }
 
             await _Unfinished.DeleteAsync(RecoveryStateKinds.DecidedReview, findingId, CancellationToken.None).ConfigureAwait(false);
+            return true;
         }
 
         #endregion
