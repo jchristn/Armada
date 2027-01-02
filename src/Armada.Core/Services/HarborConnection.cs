@@ -46,6 +46,13 @@ namespace Armada.Core.Services
         public int? HeartbeatIntervalMs { get; set; } = null;
 
         /// <summary>
+        /// Whether the Admiral confirms the job messages of this link with <see cref="HarborJobAck"/>: the Harbor advertised
+        /// <see cref="HarborCapabilityFlags.JobAck"/>, numbers its job messages, and did not say that it sends heartbeats, whose
+        /// answers would confirm them. Never true for a Harbor that may not know the message.
+        /// </summary>
+        public bool SendsJobAcks { get; set; } = false;
+
+        /// <summary>
         /// When the last heartbeat arrived on this link (UTC), or null before the first.
         /// </summary>
         public DateTime? LastHeartbeatUtc { get; private set; } = null;
@@ -168,8 +175,8 @@ namespace Armada.Core.Services
         public Task SendAsync(HarborMessage message, CancellationToken token = default)
         {
             if (message == null) throw new ArgumentNullException(nameof(message));
-            // Heartbeats and handshakes belong to the link, not to any work.
-            if (message is not HarborHeartbeatAck && message is not HarborHandshakeAck) message.TraceParent ??= LineageTrace.Current();
+            // Heartbeats, handshakes and confirmations belong to the link, not to any work.
+            if (message is not HarborHeartbeatAck && message is not HarborHandshakeAck && message is not HarborJobAck) message.TraceParent ??= LineageTrace.Current();
             return _Send(message, token);
         }
 

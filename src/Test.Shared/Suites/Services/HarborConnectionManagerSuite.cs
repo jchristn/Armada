@@ -2,6 +2,7 @@ namespace Test.Shared.Suites.Services
 {
     using System;
     using System.Collections.Generic;
+    using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core;
@@ -155,6 +156,34 @@ namespace Test.Shared.Suites.Services
                 AssertFalse(HarborCapabilityFlags.Supports(null, HarborCapabilityFlags.SubmitTool), "null list");
                 foreach (string flag in HarborCapabilityFlags.Advertised)
                     AssertTrue(((IList<string>)HarborCapabilityFlags.All).Contains(flag), "every advertised flag is declared: " + flag);
+            }));
+
+            cases.Add(CaseAsync("job_ack_only_where_it_was_announced", "The Admiral promises and sends jobAck only to a Harbor that announced it and numbers its job messages, and sends it only where no heartbeat answer confirms them", TestTags.Positive, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                HarborConnectionManager manager = new HarborConnectionManager(new HarborService(testDb.Driver, CreateLogging()), CreateLogging(), null) { SweepInterval = TimeSpan.Zero };
+                foreach (bool? announced in new bool?[] { null, false, true })
+                {
+                    foreach (string? epoch in new[] { null, "epoch-1" })
+                    {
+                        foreach (int? heartbeatMs in new int?[] { null, 0, 15000 })
+                        {
+                            string harborId = "hbr_ja_" + announced + "_" + epoch + "_" + heartbeatMs;
+                            List<HarborMessage> sent = new List<HarborMessage>();
+                            HarborHandshake handshake = new HarborHandshake { HarborId = harborId, Name = "Rig", ProtocolVersion = HarborProtocol.Version, JobOutboxEpoch = epoch, HeartbeatIntervalMs = heartbeatMs };
+                            if (announced.HasValue) handshake.Capabilities.Add(new HarborCapability { Name = HarborCapabilityFlags.JobAck.ToUpperInvariant(), Available = announced.Value });
+                            HarborHandshakeAck ack = await manager.OnHandshakeAsync(handshake, null, null, (message, _) => { sent.Add(message); return Task.CompletedTask; }).ConfigureAwait(false);
+                            bool promised = announced == true && epoch != null;
+                            AssertEqual(promised ? (bool?)true : null, ack.JobAcks, harborId);
+                            await manager.OnMessageAsync(harborId, new HarborOutput { JobId = "unknown", Data = "x", OutboxSequence = 1 }).ConfigureAwait(false);
+                            AssertEqual(promised && heartbeatMs != 15000 ? 1 : 0, sent.Count(message => message is HarborJobAck), harborId);
+                            await manager.OnMessageAsync(harborId, new HarborHeartbeat { Sequence = 1 }).ConfigureAwait(false);
+                            AssertEqual(epoch != null ? (long?)1 : null, sent.OfType<HarborHeartbeatAck>().Single().LastJobSequence, harborId + ": the heartbeat answer goes on carrying the sequence");
+                        }
+                    }
+                }
+
+                AssertFalse(HarborCapabilityFlags.Missing(new List<HarborCapability>()).Contains(HarborCapabilityFlags.JobAck), "an older Harbor is not told to update because of it");
             }));
 
             cases.Add(CaseAsync("link_client_advertises_capability_flags", "A Harbor link client with a job runner advertises the expected flags; one without is told it is missing them", TestTags.Positive, async () =>
