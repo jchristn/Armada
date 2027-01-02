@@ -1649,7 +1649,7 @@ with a missing placeholder skips the rule; a recommendation, improvement or reco
 left out (both logged at debug). Stable ids: a recovery path is `rule id lower case + "." + key` (for example
 `bbx-land-001.stash-retry`), a recommendation the same (for example `bbx-land-001.landing-mode`).
 
-`BlackBoxRuleCatalog.CurrentRulesVersion` (3; 2 before BBX-RECOV-006, 1 before the resilience bias) is stored on every analyzed entry and record. Bump it when a rule's match,
+`BlackBoxRuleCatalog.CurrentRulesVersion` (4; 3 before BBX-PROV-005, 2 before BBX-RECOV-006, 1 before the resilience bias) is stored on every analyzed entry and record. Bump it when a rule's match,
 text, vote or recovery changes: `BlackBoxReanalyzer` (run after each sweep) re-analyzes Analyzed entries with an older
 version through `BlackBoxPipeline.ReanalyzeAsync` (advisor and summary only, no enrichers).
 
@@ -1714,9 +1714,10 @@ content; `Services.BlackBoxResilience/every_scope_rule_heals` enforces it.
 | BBX-DISP-001 | Dispatch | no eligible captain, assignment failed | UserConfig 2 |
 | BBX-DISP-002 | Dispatch | any other dispatch failure | Transient 1 |
 | BBX-PROV-001 | Provision | any other provisioning failure | Transient 1 |
-| BBX-PROV-002 | Provision | git reports a stale or unregistered worktree (provision or landing) | ArmadaDefect 3 |
+| BBX-PROV-002 | Provision | git reports a stale or unregistered worktree (provision or landing); not a held branch, which is BBX-PROV-005 | ArmadaDefect 3 |
 | BBX-PROV-003 | Provision | step BranchCreate | ArmadaDefect 2 |
 | BBX-PROV-004 | Provision | step StartCommitRecord | ArmadaDefect 2 |
+| BBX-PROV-005 | Provision | git refuses a branch because another worktree has it, "is already used by worktree at" or, before git 2.42, "is already checked out at" (provision or landing; read from the reason, the exception and git's stderr only). Names the branch and the worktree when the text does. Paths: finish the mission that has the branch, switch a person's checkout, or reclaim the dock (data loss risk), then restart, or retry the landing in the Landing phase | ArmadaDefect 3, because a held branch is a wait (`BranchHeld`) and this attempt got past that gate |
 | BBX-DOCK-001 | Provision | the dock worktree of a mission vanished outside landing, review and provisioning | ArmadaDefect 3 |
 | BBX-REV-001 | Review | review denied | External 2 |
 | BBX-REV-002 | Review | judge rejected | MissionBrief 2 |
