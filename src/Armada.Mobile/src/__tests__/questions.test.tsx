@@ -619,6 +619,42 @@ describe('one question at a time', () => {
       scroll.mockRestore();
     }
   });
+
+  it('a person who types straight after Next keeps the text field in view, also when the height of the card settles then', async () => {
+    const nativeMethods = jest.requireActual('@react-native/jest-preset/jest/MockNativeMethods').default as { measureInWindow: jest.Mock };
+    const scroll = jest.spyOn(FlatList.prototype, 'scrollToOffset').mockImplementation(() => undefined);
+    // The pane is 100 to 700. The card starts above it, and the text field ends below it.
+    nativeMethods.measureInWindow.mockImplementation(function measure(this: { props: { testID?: string } }, callback: (x: number, y: number, w: number, h: number) => void) {
+      if (this.props.testID === `questions-${id}`) callback(0, 40, 400, 900);
+      else if (this.props.testID === `question-${id}-2-text`) callback(0, 680, 400, 60);
+      else callback(0, 100, 400, 600);
+    });
+    try {
+      const set = setOf([NAME, DATABASE]);
+      serve([messageOf(set)], set);
+      await show();
+      const shownCard = await card();
+      const transcript = screen.getByTestId('ask-transcript');
+      await act(async () => { await fireEvent.scroll(transcript, { nativeEvent: { contentOffset: { x: 0, y: 1000 }, contentSize: { width: 400, height: 5000 }, layoutMeasurement: { width: 400, height: 600 } } }); });
+      await write(1, 'Harbor');
+      await next();
+      const toCard = { offset: 928, animated: false };
+      const toField = { offset: 1052, animated: false };
+      expect(scroll).toHaveBeenLastCalledWith(toCard);
+
+      await act(async () => { await fireEvent(screen.getByTestId(`question-${id}-2-text`), 'focus'); });
+      expect(scroll).toHaveBeenLastCalledWith(toField);
+      scroll.mockClear();
+      await act(async () => { await fireEvent(shownCard, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 900 } } }); });
+      expect(scroll).not.toHaveBeenCalled();
+      // The list still holds the text field: it comes back into view when the content grows.
+      await act(async () => { await fireEvent(transcript, 'contentSizeChange', 400, 5200); });
+      expect(scroll).toHaveBeenLastCalledWith(toField);
+    } finally {
+      nativeMethods.measureInWindow.mockReset();
+      scroll.mockRestore();
+    }
+  });
 });
 
 describe('the way to the card', () => {
