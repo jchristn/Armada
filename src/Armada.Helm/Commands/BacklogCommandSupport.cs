@@ -5,15 +5,15 @@ namespace Armada.Helm.Commands
     using System.Linq;
     using Spectre.Console;
     using Spectre.Console.Cli;
+    using Armada.Client;
     using Armada.Core;
-    using Armada.Core.Client;
     using Armada.Core.Enums;
     using Armada.Core.Models;
 
     internal static class BacklogCommandSupport
     {
         public static async Task<Objective?> ResolveBacklogItemAsync(
-            ArmadaApiClient client,
+            ArmadaClient client,
             string idOrTitle,
             CancellationToken token = default)
         {
@@ -22,9 +22,9 @@ namespace Armada.Helm.Commands
 
             string search = idOrTitle.Trim();
             if (search.StartsWith(Constants.ObjectiveIdPrefix, StringComparison.OrdinalIgnoreCase))
-                return await client.GetObjectiveAsync(search, token).ConfigureAwait(false);
+                return await client.Objectives.GetAsync(search, token).ConfigureAwait(false);
 
-            EnumerationResult<Objective>? result = await client.ListObjectivesAsync(new ObjectiveQuery
+            EnumerationResult<Objective>? result = await client.Objectives.EnumerateAsync(new ObjectiveQuery
             {
                 Search = search,
                 MaxResults = 1000

@@ -31,7 +31,7 @@ namespace Armada.Helm.Commands
         public override async Task<int> ExecuteAsync(CommandContext context, Settings settings, CancellationToken cancellationToken)
         {
             await EnsureServerAsync().ConfigureAwait(false);
-            Objective? existing = await BacklogCommandSupport.ResolveBacklogItemAsync(GetApiClient(), settings.Backlog, cancellationToken).ConfigureAwait(false);
+            Objective? existing = await CallAsync(client => BacklogCommandSupport.ResolveBacklogItemAsync(client, settings.Backlog, cancellationToken)).ConfigureAwait(false);
             if (existing == null)
             {
                 HelmConsole.Error.MarkupLine("[red]Backlog item not found:[/] " + Markup.Escape(settings.Backlog));
@@ -39,7 +39,7 @@ namespace Armada.Helm.Commands
             }
 
             ObjectiveUpsertRequest request = BacklogCommandSupport.BuildUpsertRequest(settings);
-            Objective? updated = await GetApiClient().UpdateObjectiveAsync(existing.Id, request, cancellationToken).ConfigureAwait(false);
+            Objective? updated = await CallAsync(client => client.Objectives.UpdateAsync(existing.Id, request, cancellationToken)).ConfigureAwait(false);
             if (updated == null)
             {
                 HelmConsole.Error.MarkupLine("[red]Backlog item update failed.[/]");

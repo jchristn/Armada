@@ -44,14 +44,14 @@ namespace Armada.Helm.Commands
             }
 
             await EnsureServerAsync().ConfigureAwait(false);
-            Objective? objective = await BacklogCommandSupport.ResolveBacklogItemAsync(GetApiClient(), settings.Backlog, cancellationToken).ConfigureAwait(false);
+            Objective? objective = await CallAsync(client => BacklogCommandSupport.ResolveBacklogItemAsync(client, settings.Backlog, cancellationToken)).ConfigureAwait(false);
             if (objective == null)
             {
                 HelmConsole.Error.MarkupLine("[red]Backlog item not found:[/] " + Markup.Escape(settings.Backlog));
                 return 1;
             }
 
-            ObjectiveReorderResult? updated = await GetApiClient().ReorderObjectivesAsync(new ObjectiveReorderRequest
+            ObjectiveReorderResult? updated = await CallAsync(client => client.Objectives.ReorderAsync(new ObjectiveReorderRequest
             {
                 Items = new List<ObjectiveReorderItem>
                 {
@@ -61,10 +61,10 @@ namespace Armada.Helm.Commands
                         Rank = settings.Rank.Value
                     }
                 }
-            }, cancellationToken).ConfigureAwait(false);
+            }, cancellationToken)).ConfigureAwait(false);
 
             Objective? refreshed = updated != null && updated.Updated > 0
-                ? await GetApiClient().GetObjectiveAsync(objective.Id, cancellationToken).ConfigureAwait(false)
+                ? await CallAsync(client => client.Objectives.GetAsync(objective.Id, cancellationToken)).ConfigureAwait(false)
                 : null;
             if (refreshed == null)
             {
