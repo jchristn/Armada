@@ -3,6 +3,7 @@ namespace Test.Shared.Suites.Services
     using System;
     using System.Collections.Generic;
     using System.IO;
+    using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core;
@@ -320,6 +321,43 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(lines.Contains("Work: git -C /app/data/docks/x rev-parse --git-dir (in the Harbor's current directory) [req req-probe]"), "the work line names where it runs");
             }));
 
+            cases.Add(CaseAsync("outbox_mode_needs_both_sides", "Without heartbeats the client keeps sent job messages only when it advertised job-ack-v1, the Admiral promised jobAcks and named a sequence; jobAck then removes them", TestTags.Reliability, async () =>
+            {
+                string answer = "{\"type\":\"handshakeAck\",\"accepted\":true,\"protocolVersion\":\"" + HarborProtocol.Version + "\"";
+                HarborLinkRow[] rows = new[]
+                {
+                    new HarborLinkRow("both sides", true, 0, answer + ",\"lastJobSequence\":1,\"jobAcks\":true}", HarborJobOutboxModeEnum.Acknowledged),
+                    new HarborLinkRow("older Admiral", true, 0, answer + ",\"lastJobSequence\":1}", HarborJobOutboxModeEnum.Legacy),
+                    new HarborLinkRow("declined", true, 0, answer + ",\"lastJobSequence\":1,\"jobAcks\":false}", HarborJobOutboxModeEnum.Legacy),
+                    new HarborLinkRow("no sequence", true, 0, answer + ",\"jobAcks\":true}", HarborJobOutboxModeEnum.Legacy),
+                    new HarborLinkRow("not advertised", false, 0, answer + ",\"lastJobSequence\":1,\"jobAcks\":true}", HarborJobOutboxModeEnum.Legacy),
+                    new HarborLinkRow("heartbeats on, older Admiral", true, 60000, answer + ",\"lastJobSequence\":1}", HarborJobOutboxModeEnum.Acknowledged),
+                    new HarborLinkRow("heartbeats on", true, 60000, answer + ",\"lastJobSequence\":1,\"jobAcks\":true}", HarborJobOutboxModeEnum.Acknowledged),
+                    new HarborLinkRow("heartbeats on, no sequence", true, 60000, answer + ",\"jobAcks\":true}", HarborJobOutboxModeEnum.Legacy)
+                };
+                foreach (HarborLinkRow row in rows)
+                {
+                    HarborJobState jobs = new HarborJobState();
+                    for (int i = 1; i <= 4; i++) jobs.Outbox.Add(new HarborOutput { JobId = "j", Data = "line " + i });
+                    FakeTransport transport = new FakeTransport { HoldUntilSent = "line 4" };
+                    transport.Enqueue(row.Answer);
+                    HarborLinkClient client = new HarborLinkClient("hbr_mode", "Rig", new List<HarborCapability>(), 4, new StubExecutor(new HostCommandResult { ExitCode = 0 }), CreateLogging(), row.HeartbeatMs, null, row.RunsJobs ? new ControlledHarborJobRunner() : null);
+                    client.JobState = jobs;
+                    await client.RunSessionAsync(transport, CancellationToken.None).ConfigureAwait(false);
+                    AssertEqual(row.Mode, jobs.Outbox.Mode, row.Name);
+                    AssertEqual(row.RunsJobs, HarborCapabilityFlags.Supports(client.AdvertisedCapabilities, HarborCapabilityFlags.JobAck), row.Name + ": advertised by a Harbor that runs jobs");
+                    AssertEqual(row.Mode == HarborJobOutboxModeEnum.Acknowledged ? 3 : 0, jobs.Outbox.Count, row.Name + ": held after everything was sent");
+                    if (row.Mode != HarborJobOutboxModeEnum.Acknowledged || row.HeartbeatMs > 0) continue;
+
+                    FakeTransport next = new FakeTransport();
+                    next.Enqueue(row.Answer);
+                    next.Enqueue("{\"type\":\"jobAck\",\"lastJobSequence\":3}");
+                    next.Enqueue("{\"type\":\"jobAck\",\"lastJobSequence\":2}");
+                    await client.RunSessionAsync(next, CancellationToken.None).ConfigureAwait(false);
+                    AssertEqual("line 4", String.Join(",", jobs.Outbox.Snapshot().Cast<HarborOutput>().Select(o => o.Data)), "a jobAck removes what it confirms; an older one brings nothing back");
+                }
+            }));
+
             return new TestSuiteDescriptor(
                 suiteId: "Services.HarborLinkClient",
                 displayName: "Harbor Link Client",
@@ -368,6 +406,28 @@ namespace Test.Shared.Suites.Services
                 tags: new List<string> { tag });
         }
 
+        private sealed class HarborLinkRow
+        {
+            public string Name { get; }
+
+            public bool RunsJobs { get; }
+
+            public int HeartbeatMs { get; }
+
+            public string Answer { get; }
+
+            public HarborJobOutboxModeEnum Mode { get; }
+
+            public HarborLinkRow(string name, bool runsJobs, int heartbeatMs, string answer, HarborJobOutboxModeEnum mode)
+            {
+                Name = name;
+                RunsJobs = runsJobs;
+                HeartbeatMs = heartbeatMs;
+                Answer = answer;
+                Mode = mode;
+            }
+        }
+
         private sealed class FakeTransport : IHarborTransport
         {
             private readonly Queue<string> _Inbound = new Queue<string>();
@@ -377,6 +437,9 @@ namespace Test.Shared.Suites.Services
 
             /// <summary>When true, the inbound stream stays open until a git result is sent (or 30 seconds pass).</summary>
             public bool HoldUntilGitResult { get; set; } = false;
+
+            /// <summary>When above zero, the inbound stream stays open until a message with this text was sent (or 10 seconds pass).</summary>
+            public string? HoldUntilSent { get; set; } = null;
 
             public void Enqueue(string message) => _Inbound.Enqueue(message);
 
@@ -392,9 +455,15 @@ namespace Test.Shared.Suites.Services
                 return Task.CompletedTask;
             }
 
+            private bool IsHeld()
+            {
+                lock (Sent) return HoldUntilSent != null && !Sent.Exists(text => text.Contains(HoldUntilSent, StringComparison.Ordinal));
+            }
+
             public async Task<string?> ReceiveAsync(CancellationToken token)
             {
                 if (_Inbound.Count > 0) return _Inbound.Dequeue();
+                for (int i = 0; i < 1000 && IsHeld(); i++) await Task.Delay(10, token).ConfigureAwait(false);
                 if (HoldUntilGitResult) await Task.WhenAny(_GitResultSent.Task, Task.Delay(30000, token)).ConfigureAwait(false);
                 return null;
             }

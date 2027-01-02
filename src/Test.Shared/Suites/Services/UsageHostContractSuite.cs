@@ -440,6 +440,7 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(UsageCaptureKindEnum.Active, AgentRuntimeCapabilities.UsageCapture(AgentRuntimeEnum.Custom).Kind, "a Custom executable captures actively");
                 AssertEqual(UsageCaptureKindEnum.Passive, AgentRuntimeCapabilities.UsageCapture(AgentRuntimeEnum.ApiEndpoint).Kind, "an API endpoint captures passively");
                 AssertEqual(UsageCaptureKindEnum.Active, AgentRuntimeCapabilities.UsageCapture(AgentRuntimeEnum.Gemini).Kind, "Gemini has an active quota read");
+                AssertEqual(UsageCaptureKindEnum.Active, AgentRuntimeCapabilities.UsageCapture(AgentRuntimeEnum.Antigravity).Kind, "Antigravity captures actively through agy usage");
 
                 AgentRuntimeEnum[] unsupported = new AgentRuntimeEnum[]
                 {

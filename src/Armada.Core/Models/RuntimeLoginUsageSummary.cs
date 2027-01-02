@@ -1,6 +1,7 @@
 namespace Armada.Core.Models
 {
     using System;
+    using System.Collections.Generic;
     using Armada.Core.Enums;
 
     /// <summary>
@@ -71,6 +72,12 @@ namespace Armada.Core.Models
             get => _SnapshotCount;
             set => _SnapshotCount = Math.Max(0, value);
         }
+
+        /// <summary>
+        /// The windows of each model group for a vendor whose account has separate limits per group (Antigravity), or null.
+        /// The other values of this summary are then those of the fullest window of any group.
+        /// </summary>
+        public List<RuntimeLoginUsageGroup>? Groups { get; set; } = null;
 
         #endregion
 

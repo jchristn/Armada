@@ -6,6 +6,7 @@ import { GUARD_ACTION_TEXT } from './guards';
 import { ATTENTION_KIND_TEXT } from './insights';
 import { formatMissionDuration } from './missionActions';
 import { formatUsd } from './usageCost';
+import { STATUS_WORDS } from './statusDescriptions';
 
 /*
  * What one piece of work took, and what happened in it, in the words the phone and VS Code share. English catalog keys. No
@@ -56,7 +57,7 @@ const ACT_TEXT: Record<string, string> = {
 };
 const ENTRY_TEXT: Record<LineageTimelineKind, { label: Record<string, string>; state: Record<string, string> }> = {
   Turn: { label: TURN_KIND_TEXT, state: {} },
-  Mission: { label: {}, state: {} },
+  Mission: { label: {}, state: STATUS_WORDS },
   Finding: { label: FINDING_SEVERITY_TEXT, state: FINDING_STATE_TEXT },
   Escalation: { label: ESCALATION_LEVEL_TEXT, state: ESCALATION_STATE_TEXT },
   Guard: { label: GUARD_TEXT, state: GUARD_ACTION_TEXT },

@@ -50,6 +50,14 @@ namespace Armada.Core.Harbor
         public long? LastJobSequence { get; set; } = null;
 
         /// <summary>
+        /// True when the Admiral confirms job messages with <see cref="HarborJobAck"/> while the Harbor's heartbeats are off; with
+        /// heartbeats on, the heartbeat answers go on carrying the sequence. Null from an Admiral that predates the message,
+        /// and to a Harbor that did not advertise <see cref="HarborCapabilityFlags.JobAck"/> or does not number its job messages.
+        /// A Harbor without heartbeats keeps what it sent only when this is true.
+        /// </summary>
+        public bool? JobAcks { get; set; } = null;
+
+        /// <summary>
         /// Capability flags the Admiral expects that this Harbor did not advertise (see
         /// <see cref="HarborCapabilityFlags.Advertised"/>), or null when none are missing or the Admiral predates the field.
         /// The Admiral falls back to the earlier behavior for each one; the Harbor shows "Harbor update recommended".

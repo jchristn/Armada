@@ -20308,6 +20308,9 @@
     "Bring All to Front": "إحضار الكل إلى الأمام",
     "Open Armada Harbor": "فتح Armada Harbor",
     "Quit Armada Harbor": "إنهاء Armada Harbor",
+    "Quit Armada Harbor?": "إنهاء Armada Harbor؟",
+    "{count, plural, one {One job is running on this computer and would stop.} other {# jobs are running on this computer and would stop.}} Work that is not finished may be lost or repeated.": "{count, plural, zero {# عمل يجري على هذا الحاسوب وسيتوقف.} one {عمل واحد يجري على هذا الحاسوب وسيتوقف.} two {عملان يجريان على هذا الحاسوب وسيتوقفان.} few {# أعمال تجري على هذا الحاسوب وستتوقف.} many {# عملا يجري على هذا الحاسوب وستتوقف.} other {# عمل يجري على هذا الحاسوب وستتوقف.}} قد يضيع العمل غير المكتمل أو يتكرر.",
+    "Quit Anyway": "إنهاء على أي حال",
     "Armada Documentation": "توثيق Armada",
     "Report an Issue...": "الإبلاغ عن مشكلة...",
     "last hour": "آخر ساعة",
@@ -20775,7 +20778,14 @@
     "No active captain matches this list, so conversations and disputes wait. Add a captain that matches, or change the list.": "لا يوجد قبطان نشط يطابق هذه القائمة، لذلك تنتظر المحادثات والخلافات. أضف قبطانا مطابقا أو غيّر القائمة.",
     "No captain is set here, so the server setting \"Captains for conversations and disputes\" applies to conversations.": "لم يُحدَّد قبطان هنا، لذلك ينطبق إعداد الخادم «قباطنة المحادثات والخلافات» على المحادثات.",
     "Open the server setting": "فتح إعداد الخادم",
-    "The server setting \"Captains for conversations and disputes\" lists no captain that may answer this person. Add a captain that it matches, or change the setting.": "لا يتضمن إعداد الخادم «قباطنة المحادثات والخلافات» أي قبطان يجوز له الرد على هذا الشخص. أضف قبطانا يطابقه أو غيّر الإعداد."
+    "The server setting \"Captains for conversations and disputes\" lists no captain that may answer this person. Add a captain that it matches, or change the setting.": "لا يتضمن إعداد الخادم «قباطنة المحادثات والخلافات» أي قبطان يجوز له الرد على هذا الشخص. أضف قبطانا يطابقه أو غيّر الإعداد.",
+    "The work is finished and saved on its branch. Next: a stage after it takes it over, or it lands. Open the mission to see what it waits for.": "انتهى العمل وحُفظ في فرعه. التالي: تتولاه مرحلة لاحقة، أو يُدمج نهائيًا. افتح المهمة لترى ما الذي تنتظره.",
+    "The work waits in an open pull request. Next: review and merge the pull request. The mission then completes by itself.": "ينتظر العمل في طلب سحب مفتوح. التالي: راجع طلب السحب وادمجه. ثم تكتمل المهمة من تلقاء نفسها.",
+    "Stopped until a request to run a command or take another action is decided. The work is saved. Next: approve or deny the request in Needs You, and the mission goes on.": "توقفت إلى أن يُبتّ في طلب تنفيذ أمر أو اتخاذ إجراء آخر. العمل محفوظ. التالي: وافق على الطلب أو ارفضه في \"بحاجة إليك\"، فتتابع المهمة.",
+    "Stopped until a question is answered or a dispute over a finding is decided. The work is saved. Next: a manager or a person decides. Open the mission to see what it waits for.": "توقفت إلى أن يُجاب عن سؤال أو يُبتّ في خلاف حول ملاحظة. العمل محفوظ. التالي: يقرر ذلك مدير أو شخص. افتح المهمة لترى ما تنتظره.",
+    "Stopped because the plan has to change. The work is saved. Next: the mission goes on when the new plan is there or the change is refused.": "توقفت لأن الخطة يجب أن تتغير. العمل محفوظ. التالي: تتابع المهمة عند وصول الخطة الجديدة أو رفض التغيير.",
+    "Finished. Work that had to land has landed or went to the next stage. No action needed.": "اكتمل. العمل الذي كان يجب دمجه نهائيًا دُمج أو انتقل إلى المرحلة التالية. لا يلزم أي إجراء.",
+    "Ended without success. Next: read the reason and the log, fix the cause, then restart it if the work is still needed.": "انتهى دون نجاح. التالي: اقرأ السبب والسجل، وأصلح السبب، ثم أعد التشغيل إذا كان العمل لا يزال مطلوبًا."
   },
   "sections": {}
 }

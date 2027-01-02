@@ -20326,6 +20326,9 @@
     "Bring All to Front": "Alle nach vorne bringen",
     "Open Armada Harbor": "Armada Harbor öffnen",
     "Quit Armada Harbor": "Armada Harbor beenden",
+    "Quit Armada Harbor?": "Armada Harbor beenden?",
+    "{count, plural, one {One job is running on this computer and would stop.} other {# jobs are running on this computer and would stop.}} Work that is not finished may be lost or repeated.": "{count, plural, one {Ein Job läuft auf diesem Computer und würde abgebrochen.} other {# Jobs laufen auf diesem Computer und würden abgebrochen.}} Nicht abgeschlossene Arbeit kann verloren gehen oder wiederholt werden.",
+    "Quit Anyway": "Trotzdem beenden",
     "Armada Documentation": "Armada-Dokumentation",
     "Report an Issue...": "Problem melden...",
     "last hour": "letzte Stunde",
@@ -20796,7 +20799,14 @@
     "No active captain matches this list, so conversations and disputes wait. Add a captain that matches, or change the list.": "Kein aktiver Captain passt zu dieser Liste, daher warten Unterhaltungen und Streitfälle. Füge einen passenden Captain hinzu oder ändere die Liste.",
     "No captain is set here, so the server setting \"Captains for conversations and disputes\" applies to conversations.": "Hier ist kein Captain festgelegt, daher gilt für Unterhaltungen die Servereinstellung „Captains für Unterhaltungen und Streitfälle“.",
     "Open the server setting": "Servereinstellung öffnen",
-    "The server setting \"Captains for conversations and disputes\" lists no captain that may answer this person. Add a captain that it matches, or change the setting.": "Die Servereinstellung „Captains für Unterhaltungen und Streitfälle“ enthält keinen Captain, der dieser Person antworten darf. Füge einen passenden Captain hinzu oder ändere die Einstellung."
+    "The server setting \"Captains for conversations and disputes\" lists no captain that may answer this person. Add a captain that it matches, or change the setting.": "Die Servereinstellung „Captains für Unterhaltungen und Streitfälle“ enthält keinen Captain, der dieser Person antworten darf. Füge einen passenden Captain hinzu oder ändere die Einstellung.",
+    "The work is finished and saved on its branch. Next: a stage after it takes it over, or it lands. Open the mission to see what it waits for.": "Die Arbeit ist fertig und auf ihrem Branch gespeichert. Als Nächstes: Eine spätere Stage übernimmt sie, oder sie wird gelandet. Öffnen Sie die Mission, um zu sehen, worauf sie wartet.",
+    "The work waits in an open pull request. Next: review and merge the pull request. The mission then completes by itself.": "Die Arbeit wartet in einem offenen Pull Request. Als Nächstes: Prüfen und mergen Sie den Pull Request. Die Mission schließt danach von selbst ab.",
+    "Stopped until a request to run a command or take another action is decided. The work is saved. Next: approve or deny the request in Needs You, and the mission goes on.": "Angehalten, bis über eine Anfrage entschieden ist, einen Befehl auszuführen oder etwas anderes zu tun. Die Arbeit ist gespeichert. Als Nächstes: Geben Sie die Anfrage unter „Braucht Sie“ frei oder lehnen Sie sie ab, dann geht die Mission weiter.",
+    "Stopped until a question is answered or a dispute over a finding is decided. The work is saved. Next: a manager or a person decides. Open the mission to see what it waits for.": "Angehalten, bis eine Frage beantwortet oder ein Streitfall über einen Befund entschieden ist. Die Arbeit ist gespeichert. Als Nächstes: Ein Vorgesetzter oder eine Person entscheidet. Öffnen Sie die Mission, um zu sehen, worauf sie wartet.",
+    "Stopped because the plan has to change. The work is saved. Next: the mission goes on when the new plan is there or the change is refused.": "Angehalten, weil der Plan geändert werden muss. Die Arbeit ist gespeichert. Als Nächstes: Die Mission geht weiter, sobald der neue Plan da ist oder die Änderung abgelehnt wird.",
+    "Finished. Work that had to land has landed or went to the next stage. No action needed.": "Abgeschlossen. Arbeit, die gelandet werden musste, ist gelandet oder ging an die nächste Stage. Keine Aktion nötig.",
+    "Ended without success. Next: read the reason and the log, fix the cause, then restart it if the work is still needed.": "Ohne Erfolg beendet. Als Nächstes: Lesen Sie den Grund und das Log, beheben Sie die Ursache und starten Sie neu, falls die Arbeit noch gebraucht wird."
   },
   "sections": {}
 }

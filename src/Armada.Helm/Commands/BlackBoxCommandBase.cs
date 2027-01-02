@@ -70,14 +70,7 @@ namespace Armada.Helm.Commands
                 if (quiet) AnsiConsole.Console = previous;
             }
 
-            AdmiralTarget target = GetTarget();
-            ArmadaClientOptions options = new ArmadaClientOptions(target.BaseUrl);
-            if (CredentialTokens.IsSession(target.Token)) options.Token = target.Token;
-            else options.BearerToken = target.Token;
-
-            options.UserAgent = "Armada.Helm";
-            options.TimeoutMs = 120000;
-            using (ArmadaClient client = new ArmadaClient(options))
+            using (ArmadaClient client = CreateApiClient(120000))
             {
                 try
                 {

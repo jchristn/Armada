@@ -522,8 +522,9 @@ namespace Armada.Tui.Screens.Operations
             string meta = LandingPreview?.SourceBranch != null
                 ? LandingPreview.SourceBranch + " -> " + LandingPreview.TargetBranch
                 : (m.BranchName ?? Tr("No branch selected"));
-            if ((m.Status == MissionStatusEnum.Pending || m.Status == MissionStatusEnum.AwaitingAmendment) && m.AssignmentBlocker != null) RenderBlocker(doc, m.AssignmentBlocker);
-            // First, because it is what a person who opens a failed mission came for.
+            if ((m.Status == MissionStatusEnum.Pending || m.Status == MissionStatusEnum.AwaitingAmendment) && m.AssignmentBlocker != null) RenderBlocker(doc, m, m.AssignmentBlocker);
+            else MissionStandingText.Render(doc, m, null);
+            // Near the top, because it is what a person who opens a failed mission came for.
             if (!String.IsNullOrEmpty(m.FailureReason))
             {
                 doc.Section("Failure Reason");
@@ -635,7 +636,7 @@ namespace Armada.Tui.Screens.Operations
             return doc;
         }
 
-        private void RenderBlocker(OpsDocument doc, MissionAssignmentBlocker blocker)
+        private void RenderBlocker(OpsDocument doc, Mission mission, MissionAssignmentBlocker blocker)
         {
             doc.Section("Why This Mission Is Waiting");
             doc.Field("Reason", Tr(MissionBlockerText.ReasonLabel(blocker.Reason)));
@@ -644,6 +645,8 @@ namespace Armada.Tui.Screens.Operations
             {
                 doc.Field("Next steps", String.Join(Environment.NewLine, blocker.Advice.Select(advice => advice.Text)));
             }
+
+            MissionStandingText.Render(doc, mission, blocker);
             if (blocker.UntilUtc.HasValue) doc.Field("Expected to clear", Context.Loc.FormatDateTime(blocker.UntilUtc.Value));
             if (!String.IsNullOrEmpty(blocker.DependsOnMissionId)) doc.Field("Depends On", blocker.DependsOnMissionId);
             if (blocker.BlockingMissionIds.Count > 0) doc.Field("Held by", String.Join(", ", blocker.BlockingMissionIds));

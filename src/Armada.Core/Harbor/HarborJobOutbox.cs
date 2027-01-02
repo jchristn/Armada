@@ -157,11 +157,12 @@ namespace Armada.Core.Harbor
         }
 
         /// <summary>
-        /// Apply the Admiral's handshake acknowledgement. With a sequence the Admiral acknowledges job messages: drop what
-        /// it already received and keep sent messages until acknowledged. With null it predates acknowledgements: drop the
-        /// messages already written to this link and drop each later one once written.
+        /// Apply the Admiral's handshake acknowledgement. With a sequence the Admiral acknowledges job messages on this link (in
+        /// its heartbeat answers, or with <see cref="HarborJobAck"/> without heartbeats): drop what it already received and keep
+        /// sent messages until acknowledged. With null nothing acknowledges them on this link: drop the messages
+        /// already written to this link and drop each later one once written.
         /// </summary>
-        /// <param name="lastAcknowledged">The highest sequence the Admiral received, or null.</param>
+        /// <param name="lastAcknowledged">The highest sequence the Admiral received, or null when this link has no acknowledgements.</param>
         public void SetAcknowledgementMode(long? lastAcknowledged)
         {
             lock (_Lock)
@@ -202,8 +203,8 @@ namespace Armada.Core.Harbor
         }
 
         /// <summary>
-        /// Record that the message returned by <see cref="TryPeekNext"/> was written to the link: it is dropped (legacy
-        /// Admiral) or kept until acknowledged. A message the outbox dropped meanwhile is ignored.
+        /// Record that the message returned by <see cref="TryPeekNext"/> was written to the link: it is dropped (a
+        /// link without acknowledgements) or kept until acknowledged. A message the outbox dropped meanwhile is ignored.
         /// </summary>
         /// <param name="message">The message written.</param>
         public void MarkSent(HarborMessage message)

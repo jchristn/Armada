@@ -144,12 +144,9 @@ namespace Test.Shared.Suites.E2E
                     AssertContains("Revoke after validation", revoked);
                     UsageSelectionRecovery latest = (await database.CaptainSelections.ReadRecoveryAsync(admin.TenantId, mission.Id, token).ConfigureAwait(false))!;
                     AssertEqual(2, latest.Revision); AssertFalse(latest.AllowFallback); AssertFalse(latest.ReserveException);
-                    using (Armada.Core.Client.ArmadaApiClient native = new Armada.Core.Client.ArmadaApiClient(authorized, server.BaseUrl))
-                    {
-                        UsageSelectionRecovery nativeAuthorization = (await native.AuthorizeCaptainSelectionRecoveryAsync(mission.Id,
-                            new UsageSelectionRecoveryRequest { ExpectedRevision = 2, AllowFallback = true, Reason = "Native client authorized qualified fallback" }, token).ConfigureAwait(false))!;
-                        AssertEqual(3, nativeAuthorization.Revision); AssertTrue(nativeAuthorization.AllowFallback);
-                    }
+                    UsageSelectionRecovery allowed = (await sdk.CaptainSelection.AuthorizeRecoveryAsync(mission.Id,
+                        new UsageSelectionRecoveryRequest { ExpectedRevision = 2, AllowFallback = true, Reason = "Native client authorized qualified fallback" }, token).ConfigureAwait(false))!;
+                    AssertEqual(3, allowed.Revision); AssertTrue(allowed.AllowFallback);
                     mission.Status = MissionStatusEnum.InProgress; await database.Missions.UpdateAsync(mission, token).ConfigureAwait(false);
                     request.ExpectedRevision = 3;
                     using (HttpResponseMessage running = await authorized.PostAsync(path, JsonHelper.ToJsonContent(request), token).ConfigureAwait(false)) AssertStatusCode(HttpStatusCode.Conflict, running);
@@ -332,14 +329,6 @@ namespace Test.Shared.Suites.E2E
                     }
                     AssertNotNull(await sdk.CaptainSelection.GetDecisionAsync(records.Decision.Id, token: token).ConfigureAwait(false));
                     AssertEqual("VesselMissing", (await sdk.CaptainSelection.PreviewAsync(mission.Id, token: token).ConfigureAwait(false))!.ReasonCode);
-                    using (Armada.Core.Client.ArmadaApiClient native = new Armada.Core.Client.ArmadaApiClient(caller, server.BaseUrl))
-                    {
-                        AssertTrue((await native.GetCaptainSelectionAsync(mission.Id, token).ConfigureAwait(false))!.HistoryAvailable);
-                        AssertEqual(1L, (await native.GetCaptainSelectionHistoryAsync(mission.Id, token: token).ConfigureAwait(false))!.TotalRecords);
-                        AssertEqual(1L, (await native.GetCaptainSelectionCandidatesAsync(records.Decision.Id, token: token).ConfigureAwait(false))!.TotalRecords);
-                        AssertNotNull(await native.GetCaptainSelectionDecisionAsync(records.Decision.Id, token: token).ConfigureAwait(false));
-                        AssertEqual("VesselMissing", (await native.PreviewCaptainSelectionAsync(mission.Id, token: token).ConfigureAwait(false))!.ReasonCode);
-                    }
                     string detailPath = "/api/v1/captain-selection-decisions/" + records.Decision.Id;
                     using (HttpResponseMessage response = await caller.GetAsync(detailPath, token).ConfigureAwait(false))
                     {

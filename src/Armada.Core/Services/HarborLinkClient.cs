@@ -276,6 +276,8 @@ namespace Armada.Core.Services
                 _Capabilities.Add(new HarborCapability { Name = HarborProtocol.CliPermissionPromptCapability, Available = true, Detail = runtimes });
             }
             if (jobRunner != null) HarborCapabilityFlags.AddAdvertised(_Capabilities);
+            if (jobRunner != null && !_Capabilities.Exists(c => String.Equals(c.Name, HarborCapabilityFlags.JobAck, StringComparison.OrdinalIgnoreCase)))
+                _Capabilities.Add(new HarborCapability { Name = HarborCapabilityFlags.JobAck, Available = true });
             if (usageProbe != null && !_Capabilities.Exists(c => String.Equals(c.Name, HarborProtocol.UsageProbeCapability, StringComparison.OrdinalIgnoreCase)))
                 _Capabilities.Add(new HarborCapability { Name = HarborProtocol.UsageProbeCapability, Available = true });
 
@@ -511,10 +513,12 @@ namespace Armada.Core.Services
                     _Logging.Info(_Header + "handshake accepted; mcp=" + (ack.McpBaseUrl ?? "(none)"));
                     LogEntry(_LogClassifier.Link(HarborLogDirection.In, "Handshake accepted by Admiral. MCP=" + (ack.McpBaseUrl ?? "(none)"), HarborLogOutcomeEnum.Ok));
                     _LinkStatistics.RecordAccepted(_Time.GetUtcNow().UtcDateTime);
-                    // Job messages are acknowledged in heartbeat acknowledgements; without heartbeats nothing would ever be
-                    // acknowledged, so drop what the Admiral already has and then drop each message once written.
-                    if (_HeartbeatIntervalMs <= 0 && ack.LastJobSequence.HasValue) _JobState.Outbox.Acknowledge(ack.LastJobSequence.Value);
-                    _JobState.Outbox.SetAcknowledgementMode(_HeartbeatIntervalMs > 0 ? ack.LastJobSequence : null);
+                    // Job messages are acknowledged in heartbeat acknowledgements, and without heartbeats by jobAck when both
+                    // sides know it. Otherwise nothing would ever be acknowledged, so drop what the Admiral already has and
+                    // then drop each message once written.
+                    bool confirmed = _HeartbeatIntervalMs > 0 || (ack.JobAcks == true && HarborCapabilityFlags.Supports(_Capabilities, HarborCapabilityFlags.JobAck));
+                    if (!confirmed && ack.LastJobSequence.HasValue) _JobState.Outbox.Acknowledge(ack.LastJobSequence.Value);
+                    _JobState.Outbox.SetAcknowledgementMode(confirmed ? ack.LastJobSequence : null);
                     if (ack.OwnedJobIds != null) StopUnownedJobs(ack.OwnedJobIds);
                     Wake(_Wake);
                     _OnConnected?.Invoke();
@@ -528,6 +532,12 @@ namespace Armada.Core.Services
                 if (heartbeatAck.LastJobSequence.HasValue) _JobState.Outbox.Acknowledge(heartbeatAck.LastJobSequence.Value);
                 if (heartbeatAck.HeldJobIds != null) _JobState.SetHeld(heartbeatAck.HeldJobIds);
                 _JobState.AllWorkHeld = heartbeatAck.AllWorkHeld ?? false;
+                return;
+            }
+
+            if (message is HarborJobAck jobAck)
+            {
+                _JobState.Outbox.Acknowledge(jobAck.LastJobSequence);
                 return;
             }
 

@@ -4,6 +4,7 @@ import { getVoyageBlackBoxCascade } from 'armada-ai-client';
 import type { BlackBoxCascadeEdgeKind, BlackBoxCascadeGraph } from 'armada-ai-client/types/blackbox';
 import { useLocale } from '../../context/LocaleContext';
 import { CASCADE_NODE_HEIGHT, CASCADE_NODE_WIDTH, cascadeStatusClass, layoutCascade } from '../../lib/cascadeLayout';
+import { statusName } from '../../lib/statusDescriptions';
 import { EmptyState, ErrorState, LoadingState } from '../shared/StateBlocks';
 import './BlackBox.css';
 
@@ -91,7 +92,7 @@ export default function VoyageCascadeGraph({ voyageId }: { voyageId: string }) {
             </path>
           ))}
           {layout.nodes.map(({ node, x, y }) => {
-            const label = `${node.title || node.missionId}, ${t(node.status)}${node.failureKind ? `, ${t(node.failureKind)}` : ''}${node.isRoot ? `, ${t('cascade root')}` : ''}`;
+            const label = `${node.title || node.missionId}, ${t(statusName(node.status))}${node.failureKind ? `, ${t(node.failureKind)}` : ''}${node.isRoot ? `, ${t('cascade root')}` : ''}`;
             const href = nodeHref(node.entryId, node.missionId);
             return (
               <g key={node.missionId} className={`cascade-node cascade-node-${cascadeStatusClass(node.status)}${node.isRoot ? ' cascade-node-root' : ''}`} data-mission-id={node.missionId}>
@@ -99,7 +100,7 @@ export default function VoyageCascadeGraph({ voyageId }: { voyageId: string }) {
                   <title>{label}</title>
                   <rect x={x} y={y} width={CASCADE_NODE_WIDTH} height={CASCADE_NODE_HEIGHT} rx={8} />
                   <text x={x + 10} y={y + 22}>{truncate(node.title || node.missionId, 28)}</text>
-                  <text x={x + 10} y={y + 42} className="cascade-node-sub">{truncate(`${t(node.status)}${node.failureKind ? ` · ${t(node.failureKind)}` : ''}`, 32)}</text>
+                  <text x={x + 10} y={y + 42} className="cascade-node-sub">{truncate(`${t(statusName(node.status))}${node.failureKind ? ` · ${t(node.failureKind)}` : ''}`, 32)}</text>
                 </a>
               </g>
             );
@@ -112,7 +113,7 @@ export default function VoyageCascadeGraph({ voyageId }: { voyageId: string }) {
         <ul className="blackbox-list" aria-label={t('Cascade missions')}>
           {graph.nodes.map((n) => (
             <li key={n.missionId}>
-              <Link to={`/missions/${encodeURIComponent(n.missionId)}`}>{n.title || n.missionId}</Link> <span className="text-dim">· {t(n.status)}{n.failureKind ? ` · ${t(n.failureKind)}` : ''}</span>
+              <Link to={`/missions/${encodeURIComponent(n.missionId)}`}>{n.title || n.missionId}</Link> <span className="text-dim">· {t(statusName(n.status))}{n.failureKind ? ` · ${t(n.failureKind)}` : ''}</span>
               {n.isRoot && <> <span className="blackbox-chip blackbox-chip-danger">{t('Cascade root')}</span></>}
               {n.entryId && <> · <Link to={`/blackbox/${encodeURIComponent(n.entryId)}`} className="mono">{n.entryId}</Link></>}
               {graph.edges.filter((e) => e.toMissionId === n.missionId).map((e) => (

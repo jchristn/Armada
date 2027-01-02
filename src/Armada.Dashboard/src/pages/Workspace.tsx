@@ -59,6 +59,7 @@ import {
 } from '../lib/workspace';
 import { openPlanningConversation } from '../lib/planningConversation';
 import { useDeleteProgress } from '../lib/useDeleteProgress';
+import { statusName } from '../lib/statusDescriptions';
 import LoadingValue from '../components/shared/LoadingValue';
 import ModalHeader from '../components/shared/ModalHeader';
 
@@ -1011,7 +1012,7 @@ export default function Workspace() {
                 {overlappingMissions.map((mission) => (
                   <div key={mission.missionId} className="workspace-mission-warning-item">
                     <span>{mission.title}</span>
-                    <span className="text-dim" title={t('Current status of the overlapping mission.')}>{mission.status}</span>
+                    <span className="text-dim" title={t('Current status of the overlapping mission.')}>{t(statusName(mission.status))}</span>
                   </div>
                 ))}
               </div>

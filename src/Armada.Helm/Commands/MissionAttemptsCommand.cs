@@ -8,6 +8,7 @@ namespace Armada.Helm.Commands
     using Spectre.Console;
     using Spectre.Console.Cli;
     using Armada.Core.Models;
+    using Armada.Core.Services.Localization;
     using Armada.Helm.Rendering;
 
     /// <summary>
@@ -32,7 +33,7 @@ namespace Armada.Helm.Commands
                 return 1;
             }
 
-            AnsiConsole.MarkupLine($"[bold]{Markup.Escape(history.MissionId)}[/] {Markup.Escape(history.Status.ToString())}, employee {Markup.Escape(history.EmployeeName ?? "-")}, mode {Markup.Escape(history.Mode.ToString())}, tier {Markup.Escape(history.Tier?.ToString() ?? "-")}");
+            AnsiConsole.MarkupLine($"[bold]{Markup.Escape(history.MissionId)}[/] {StatusWords.Name(history.Status.ToString())}, employee {Markup.Escape(history.EmployeeName ?? "-")}, mode {Markup.Escape(history.Mode.ToString())}, tier {Markup.Escape(history.Tier?.ToString() ?? "-")}");
             AnsiConsole.MarkupLine($"TierUps {history.TierUpCount}" + (String.IsNullOrEmpty(history.TieredUpFromModel) ? "" : " (from " + Markup.Escape(history.TieredUpFromModel!) + ")")
                 + $", redispatches {history.RedispatchAttempts}, output repairs {history.OutputRepairAttempts}, no-op redispatches {history.NoOpRedispatchAttempts}, stall recoveries {history.StallRecoveryAttempts}");
             AnsiConsole.MarkupLine($"Recoveries by cause: model timeouts {history.ModelTimeoutRecoveries}, process exits {history.ProcessExitRecoveries}, Admiral restarts {history.AdmiralRestartRecoveries}, host losses {history.HostLostRecoveries}, no-op {history.NoOpRedispatchAttempts}");

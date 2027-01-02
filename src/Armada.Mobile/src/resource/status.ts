@@ -1,6 +1,7 @@
 import { statusTone } from '../components/ask/statusTone';
 import type { StatusTone } from '../components/ui/StatusBadge';
 import type { Translate } from '../i18n/LocaleContext';
+import { statusName } from '@dashboard/lib/statusDescriptions';
 
 const EXTRA: Record<string, StatusTone> = {
   rolledback: 'warning',
@@ -32,5 +33,5 @@ export function toneFor(status: string | null | undefined): StatusTone {
 
 /** A status badge: the translated status and its tone. */
 export function statusBadge(t: Translate, status: string | null | undefined): { label: string; tone: StatusTone } {
-  return { label: status ? t(status) : '-', tone: toneFor(status) };
+  return { label: status ? t(statusName(status)) : '-', tone: toneFor(status) };
 }

@@ -9,10 +9,39 @@ export const USAGE_WINDOW_LABELS = [
   '{{count}}-hour limit', '{{count}}-day limit', '{{count}}-minute limit',
 ];
 
+/**
+ * Antigravity has one pair of limits per model group. The window ids name the group ("gemini-weekly", "3p-5h"), so the
+ * label is right also where only the name is known (a chart series). The group names are the vendor's own.
+ */
+const GROUP_WINDOW = /^(gemini|3p)-(weekly|5h)$/;
+const GROUP_NAMES: Record<string, string> = { gemini: 'Gemini Models', '3p': 'Claude and GPT models' };
+
+/** The model group a window belongs to, or null for a window of the whole account. */
+export function usageWindowGroup(quotaWindow: Pick<UsageWindow, 'name'>): { key: string; name: string } | null {
+  const key = GROUP_WINDOW.exec(quotaWindow.name.trim().toLowerCase())?.[1];
+  return key ? { key, name: GROUP_NAMES[key] } : null;
+}
+
+/**
+ * The windows that limit a captain on this model: those of its own group and those of no group. With no model, or one of
+ * no known group, every window counts, so the tightest group decides (as in the server's AntigravityModelGroups).
+ */
+export function windowsForModel(windows: UsageWindow[] | null | undefined, model: string | null | undefined): UsageWindow[] {
+  const family = /^[a-z]*/.exec((model ?? '').trim().toLowerCase().replace(/^.*\/(?=.)/, ''))?.[0] ?? '';
+  const wanted = family === 'gemini' ? 'gemini'
+    : /^(claude|anthropic|opus|sonnet|haiku|gpt|chatgpt|openai|codex|o)$/.test(family) ? '3p' : null;
+  return (windows ?? []).filter((w) => {
+    const group = usageWindowGroup(w);
+    return !group || !wanted || group.key === wanted;
+  });
+}
+
 /** Human-readable window name; duration comes from provider metadata, never an assumed Codex reset. */
 export function usageWindowLabel(quotaWindow: WindowLabel, t: Translate): string {
   const name = quotaWindow.name.trim();
   const normalized = name.toLowerCase();
+  const group = usageWindowGroup(quotaWindow);
+  if (group) return `${normalized.endsWith('weekly') ? t('Weekly') : t('{{count}}-hour limit', { count: 5 })} (${group.name})`;
   let label: string;
   if (/^(seven_day|weekly|7d)(?:_(opus|sonnet))?$/.test(normalized)) label = t('Weekly');
   else if (/^(five_hour|5h)$/.test(normalized)) label = t('{{count}}-hour limit', { count: 5 });

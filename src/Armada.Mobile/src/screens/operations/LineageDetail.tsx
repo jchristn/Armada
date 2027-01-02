@@ -21,6 +21,7 @@ import { usePeople } from '../../resource/people';
 import { errorText, useLoad } from '../../resource/useLoad';
 import { LineageCounters, LineageFeedback, LineageTook } from './LineageFeedback';
 import type { OperationsDetailProps } from './listTypes';
+import { statusName } from '@dashboard/lib/statusDescriptions';
 
 /** One piece of work from its start to its last mission, oldest step first (/lineages/:id). */
 export function LineageDetail({ id, embedded }: OperationsDetailProps) {
@@ -62,7 +63,7 @@ export function LineageDetail({ id, embedded }: OperationsDetailProps) {
     const meta = formatRelativeTime(step.utc);
     if (step.kind === 'mission') {
       const { mission } = step;
-      return <ResourceRow key={step.key} title={mission.title || mission.id} subtitle={[t('Mission'), names[mission.employeeId ?? '']].filter(Boolean).join(', ')} badge={{ label: t(mission.status), tone: statusTone(mission.status) }} meta={meta} onPress={() => go(`/missions/${encodeURIComponent(mission.id)}`)} testID={`lineage-mission-${mission.id}`} />;
+      return <ResourceRow key={step.key} title={mission.title || mission.id} subtitle={[t('Mission'), names[mission.employeeId ?? '']].filter(Boolean).join(', ')} badge={{ label: t(statusName(mission.status)), tone: statusTone(mission.status) }} meta={meta} onPress={() => go(`/missions/${encodeURIComponent(mission.id)}`)} testID={`lineage-mission-${mission.id}`} />;
     }
     if (step.kind === 'guard') return <ResourceRow key={step.key} title={t(step.event.action === 'Refuse' ? 'Refused by a limit' : 'Frozen by a limit')} subtitle={`${t(GUARD_TEXT[step.event.guard] ?? step.event.guard)} (${step.event.used} / ${step.event.limit})`} meta={meta} />;
     if (step.kind === 'caused') return <ResourceRow key={step.key} title={t('Started more work')} subtitle={lineageTitle(step.lineage, t)} badge={{ label: t(step.lineage.state), tone: statusTone(step.lineage.state) }} meta={meta} onPress={() => go(lineageHref(step.lineage.id))} />;

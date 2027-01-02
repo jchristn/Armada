@@ -3,7 +3,7 @@ namespace Armada.Core.Services
     /// <summary>
     /// What the Admiral has received from one Harbor's job outbox: the outbox epoch the Harbor announced in its handshake
     /// and the highest job-message sequence received in it. Used to drop job messages the Harbor replays after a reconnect
-    /// and to acknowledge what arrived. Callers lock the instance while reading or changing it.
+    /// and to acknowledge what arrived. A new epoch gets a new instance. Callers lock the instance while reading or changing it.
     /// </summary>
     public class HarborJobSequenceState
     {

@@ -1,5 +1,6 @@
 import type { Mission, MissionFlow, MissionFlowLink, MissionFlowRun, MissionFlowStage, UsageCost } from 'armada-ai-client/types/models';
 import { baseTitle } from './missionTree';
+import { statusName } from './statusDescriptions';
 
 /**
  * The journey of a mission (GET /api/v1/missions/{id}/flow) as a picture: nodes for who asked, every run of every stage
@@ -119,12 +120,6 @@ const RUNNING = new Set(['InProgress', 'Verifying', 'Testing']);
 const WAITING = new Set(['Pending', 'Assigned', 'Review', 'Blocked', 'WaitingForApproval', 'AwaitingAnswer', 'AwaitingAmendment']);
 const ENDED = new Set(['Complete', 'WorkProduced', 'PullRequestOpen', 'Failed', 'LandingFailed', 'Cancelled']);
 
-/** Catalog keys of the mission statuses, where the status itself is not the word. */
-export const STATUS_WORDS: Record<string, string> = {
-  InProgress: 'Working', WorkProduced: 'Work produced', PullRequestOpen: 'Pull request open', Complete: 'Complete', LandingFailed: 'Landing failed',
-  Assigned: 'Starting', WaitingForApproval: 'Waiting for approval', AwaitingAnswer: 'Waiting for an answer', AwaitingAmendment: 'Waiting for a new plan', Review: 'Waiting for review',
-};
-
 /** Catalog keys of how a run ended. */
 export const DISPOSITION_WORDS: Record<string, string> = {
   TieredUp: 'Handed to a stronger captain', Relaunched: 'Started again', OutputRepair: 'Output sent back', Interrupted: 'Interrupted', Failed: 'Failed', Cancelled: 'Cancelled', Completed: 'Complete', Pending: 'Ended',
@@ -170,7 +165,7 @@ function stageLook(stage: MissionFlowStage, upstream: MissionFlowStage | undefin
   if (sentBack) return { tone: 'returned', status: 'Sent back' };
   if (stage.status === 'Pending' && !stageEnded(upstream)) return { tone: 'pending', status: 'Not started' };
   if (stage.status === 'Pending') return { tone: 'waiting', status: 'Waiting for a captain' };
-  const status = STATUS_WORDS[stage.status] ?? stage.status;
+  const status = statusName(stage.status);
   if (RUNNING.has(stage.status)) return { tone: 'running', status };
   if (WAITING.has(stage.status)) return { tone: 'waiting', status };
   if (stage.status === 'Failed' || stage.status === 'LandingFailed') return { tone: 'failed', status };
@@ -317,7 +312,7 @@ export function buildFlowGraph(flow: MissionFlow): FlowGraph {
 }
 
 function linkLook(link: MissionFlowLink): { tone: FlowTone; status: string } {
-  const status = STATUS_WORDS[link.status] ?? link.status;
+  const status = statusName(link.status);
   if (RUNNING.has(link.status)) return { tone: 'running', status };
   if (WAITING.has(link.status)) return { tone: 'waiting', status };
   if (link.status === 'Failed' || link.status === 'LandingFailed') return { tone: 'failed', status };

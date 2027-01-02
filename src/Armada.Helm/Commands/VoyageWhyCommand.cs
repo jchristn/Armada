@@ -11,6 +11,7 @@ namespace Armada.Helm.Commands
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Localization;
     using Armada.Helm.Infrastructure;
     using Armada.Helm.Rendering;
 
@@ -39,7 +40,7 @@ namespace Armada.Helm.Commands
                 return 1;
             }
 
-            AnsiConsole.MarkupLine($"[bold]{Markup.Escape(report.VoyageId)}[/] [dim]({report.VoyageStatus})[/]");
+            AnsiConsole.MarkupLine($"[bold]{Markup.Escape(report.VoyageId)}[/] [dim]({StatusWords.Name(report.VoyageStatus.ToString())})[/]");
             AnsiConsole.MarkupLine((report.MainReason.HasValue ? "[gold1]" : "[green]") + Markup.Escape(report.Summary) + "[/]");
             if (report.Blockers.Count == 0) return 0;
 

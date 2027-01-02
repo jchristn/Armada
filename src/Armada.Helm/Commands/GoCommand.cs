@@ -10,6 +10,7 @@ namespace Armada.Helm.Commands
     using Armada.Core.Hosting;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Localization;
     using Armada.Helm.Infrastructure;
 
     /// <summary>
@@ -336,7 +337,7 @@ namespace Armada.Helm.Commands
                     }
 
                     string statusColor = detail.Voyage.Status == VoyageStatusEnum.Complete ? "green" : "red";
-                    AnsiConsole.MarkupLine($"\n[{statusColor}]Voyage {detail.Voyage.Status}.[/]");
+                    AnsiConsole.MarkupLine($"\n[{statusColor}]Voyage {StatusWords.Name(detail.Voyage.Status.ToString())}.[/]");
                     AnsiConsole.MarkupLine($"[dim]Log saved to: {Markup.Escape(logFile)}[/]");
 
                     return detail.Voyage.Status == VoyageStatusEnum.Complete ? 0 : 1;

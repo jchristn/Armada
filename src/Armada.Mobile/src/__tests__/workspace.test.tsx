@@ -105,7 +105,7 @@ describe('workspace', () => {
     await act(async () => { await fireEvent(screen.getByTestId('workspace-open-README.md'), 'longPress'); });
     expect(screen.getByTestId('workspace-selection')).toBeTruthy();
     expect(screen.getByText('Active mission overlap')).toBeTruthy();
-    expect(screen.getByText('Fix docs (InProgress)')).toBeTruthy();
+    expect(screen.getByText('Fix docs (Working)')).toBeTruthy();
     api.createConversation.mockResolvedValue({ id: 'cnv_ws' } as never);
     await act(async () => { await fireEvent.press(screen.getByText('Plan')); });
     await waitFor(() => expect(screen.getByText('Conversation screen')).toBeTruthy());

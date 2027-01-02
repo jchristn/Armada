@@ -27,6 +27,7 @@ import { CaptainStageSpeedSection } from './StageSpeed';
 import { TierBadge } from './TierBadge';
 import { useCaptainActions } from './useCaptainActions';
 import { loginRoute } from './logins/loginsModel';
+import { statusName } from '@dashboard/lib/statusDescriptions';
 
 interface CaptainDetailData {
   captain: Captain;
@@ -222,8 +223,8 @@ export function CaptainDetailScreen({ id, embedded, onRemoved }: CaptainDetailSc
               <ListRow
                 title={currentMission.title}
                 subtitle={[currentMission.description, `${t('Branch')}: ${currentMission.branchName || '-'}`, `${t('Priority')}: ${currentMission.priority}`].filter(Boolean).join('\n')}
-                accessory={<StatusBadge label={currentMission.status} tone={statusTone(currentMission.status)} />}
-                accessibilityValue={currentMission.status}
+                accessory={<StatusBadge label={t(statusName(currentMission.status))} tone={statusTone(currentMission.status)} />}
+                accessibilityValue={t(statusName(currentMission.status))}
                 onPress={() => router.push(`/missions/${currentMission.id}` as Href)}
               />
             </Section>
@@ -244,8 +245,8 @@ export function CaptainDetailScreen({ id, embedded, onRemoved }: CaptainDetailSc
                 key={m.id}
                 title={m.title}
                 subtitle={[m.branchName, formatRelativeTime(m.completedUtc || m.createdUtc)].filter(Boolean).join(' \u00b7 ')}
-                accessory={<StatusBadge label={m.status} tone={statusTone(m.status)} />}
-                accessibilityValue={m.status}
+                accessory={<StatusBadge label={t(statusName(m.status))} tone={statusTone(m.status)} />}
+                accessibilityValue={t(statusName(m.status))}
                 onPress={() => router.push(`/missions/${m.id}` as Href)}
               />
             ))}

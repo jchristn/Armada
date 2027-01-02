@@ -4,6 +4,7 @@ import { EntityStatusBadge } from '../../../components/app/EntityStatusBadge';
 import { AppText, BottomSheet, Button, SelectField } from '../../../components/ui';
 import { useLocale } from '../../../i18n/LocaleContext';
 import { spacing } from '../../../theme/typography';
+import { statusName } from '@dashboard/lib/statusDescriptions';
 
 /**
  * The dashboard's Transition Mission Status modal. `statuses` is the list to offer (the list page omits the current
@@ -39,7 +40,7 @@ function TransitionForm({ currentStatus, statuses, onClose, onSubmit }: { curren
         onChange={setTarget}
         placeholder={t('Select status...')}
         closeLabel={t('Close')}
-        options={statuses.map((s) => ({ value: s, label: t(s) }))}
+        options={statuses.map((s) => ({ value: s, label: t(statusName(s)) }))}
         testID="mission-transition-status"
       />
       <View style={styles.actions}>

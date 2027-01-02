@@ -259,6 +259,61 @@ describe('MissionDetail waiting and landing', () => {
   });
 });
 
+describe('MissionDetail standing (SU-3)', () => {
+  beforeEach(() => {
+    for (const list of [listVessels, listCaptains, listCheckRuns, listDeployments]) vi.mocked(list).mockResolvedValue(emptyPage as never);
+    vi.mocked(getMissionLandingPreview).mockResolvedValue(preview({}));
+  });
+
+  it('says why finished work rests when the stage after it was cancelled, and how to go on', async () => {
+    vi.mocked(getMission).mockResolvedValue(mission({
+      status: 'WorkProduced',
+      standing: {
+        reason: 'The stage after it was cancelled.', reasonKey: 'The stage after it was cancelled.',
+        nextStep: 'Restart that stage, or cancel this one', nextStepKey: 'Restart that stage, or cancel this one',
+        command: 'armada mission restart msn_2',
+      },
+    }));
+    renderPage();
+    const card = await screen.findByTestId('mission-standing');
+    expect(card).toHaveTextContent('Reason: The stage after it was cancelled.');
+    expect(card).toHaveTextContent('Next step: Restart that stage, or cancel this one');
+    expect(within(card).getByText('armada mission restart msn_2', { selector: 'code' })).toBeInTheDocument();
+  });
+
+  it('leaves the reason to the assignment blocker card and adds the next step', async () => {
+    const summary = 'Waiting for a captain: every captain is busy.';
+    vi.mocked(getMission).mockResolvedValue(mission({
+      status: 'Pending',
+      assignmentBlocker: { reason: 'NoIdleCaptain', summary, blockingMissionIds: [], captains: [], advice: [], computedUtc: '2026-10-05T00:00:00Z' } as never,
+      standing: { reason: summary, nextStep: 'Starts when a captain takes it', nextStepKey: 'Starts when a captain takes it' },
+    }));
+    renderPage();
+    expect(await screen.findByTestId('mission-standing')).toHaveTextContent(/^Next step: Starts when a captain takes it$/);
+    expect(screen.getAllByText(summary)).toHaveLength(1);
+  });
+
+  it('shows the reason itself when the status hides the blocker card', async () => {
+    const summary = 'Waiting for a captain: every captain is busy.';
+    vi.mocked(getMission).mockResolvedValue(mission({
+      status: 'Assigned',
+      assignmentBlocker: { reason: 'NoIdleCaptain', summary, blockingMissionIds: [], captains: [], advice: [], computedUtc: '2026-10-05T00:00:00Z' } as never,
+      standing: { reason: summary, nextStep: 'The captain starts it' },
+    }));
+    renderPage();
+    expect(await screen.findByTestId('mission-standing')).toHaveTextContent(`Reason: ${summary}`);
+    expect(screen.queryByText('Why This Mission Is Waiting')).toBeNull();
+  });
+
+  it.each([null, undefined])('looks as before when standing is %s', async (standing) => {
+    vi.mocked(getMission).mockResolvedValue(mission({ status: 'WorkProduced', standing }));
+    renderPage();
+    await screen.findByRole('heading', { name: 'Add request logging' });
+    expect(screen.queryByTestId('mission-standing')).toBeNull();
+    expect(screen.queryByText('Next step')).toBeNull();
+  });
+});
+
 describe('MissionDetail cancellation wording', () => {
   beforeEach(() => {
     vi.mocked(getMission).mockResolvedValue(mission({ status: 'InProgress' }));
