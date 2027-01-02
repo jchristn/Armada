@@ -15,7 +15,7 @@ namespace Test.Shared.Suites.E2E
     using static Test.Shared.Infrastructure.Asserts;
 
     /// <summary>
-    /// Holds every surface to "Names on every surface" in AGENTS_PLAN.md (AG-1.35). Each iteration adds its rows here when
+    /// Holds every surface to "Names on every surface" in archive/AGENTS_PLAN.md (AG-1.35). Each iteration adds its rows here when
     /// its surface lands, and a name that has to change is changed in the plan first.
     /// </summary>
     public sealed class NameTableSuite : IArmadaTestSuite
@@ -941,7 +941,7 @@ namespace Test.Shared.Suites.E2E
                 extra.AddRange(live.Cli.Select(c => c.Command).Where(c => c.StartsWith(group + " ", StringComparison.Ordinal) && !_Rows.Any(r => r.Commands.Contains(c))).Select(c => "armada " + c));
             }
 
-            AssertTrue(extra.Count == 0, "not in the name table; add the name to AGENTS_PLAN.md first:\n" + String.Join("\n", extra));
+            AssertTrue(extra.Count == 0, "not in the name table; add the name to archive/AGENTS_PLAN.md first:\n" + String.Join("\n", extra));
         }
 
         private static void Shapes(ApiSurfaceDocument live)

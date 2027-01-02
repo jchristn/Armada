@@ -22,7 +22,7 @@ MOBILE = os.path.join(ROOT, "src", "Armada.Mobile")
 APP_DIR = os.path.join(MOBILE, "src", "app")
 TABS_DIR = os.path.join(APP_DIR, "(app)")
 
-# Workstream (archive/MOBILE_APP_PLAN.md, or the item of AGENTS_PLAN.md) per first path segment of a dashboard route.
+# Workstream (archive/MOBILE_APP_PLAN.md, or the item of archive/AGENTS_PLAN.md) per first path segment of a dashboard route.
 WORKSTREAMS = {
     "": "W2.1",
     "ask": "AG-2.40", "inbox": "W1.3",
