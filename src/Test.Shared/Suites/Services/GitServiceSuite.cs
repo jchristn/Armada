@@ -853,6 +853,136 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(CaseAsync("diff_async_base_only_on_origin_uses_remote", "DiffAsync and GetBranchChangesAsync compare with origin's branch when the checkout has no local copy of the base", TestTags.Positive, async () =>
+            {
+                GitService service = CreateService();
+                string rootDir = TestGitRepoHelper.CreateWorkingRepoCopy();
+
+                try
+                {
+                    await CommitOnNewBranchAsync(rootDir, "armada/remote-base", "main", "landed.txt", "landed\n").ConfigureAwait(false);
+                    await RunGitAsync(rootDir, "update-ref", "refs/remotes/origin/feature/v2", "HEAD").ConfigureAwait(false);
+                    await CommitOnNewBranchAsync(rootDir, "armada/mission", "HEAD", "mine.txt", "mine\n").ConfigureAwait(false);
+
+                    // Origin's branch moves on after the mission left it: the range must start at the merge base.
+                    await CommitOnNewBranchAsync(rootDir, "armada/remote-later", "armada/remote-base", "later.txt", "later\n").ConfigureAwait(false);
+                    await RunGitAsync(rootDir, "update-ref", "refs/remotes/origin/feature/v2", "HEAD").ConfigureAwait(false);
+                    await RunGitAsync(rootDir, "checkout", "-q", "armada/mission").ConfigureAwait(false);
+                    string refsBefore = await RunGitAsync(rootDir, "for-each-ref").ConfigureAwait(false);
+
+                    string diff = await service.DiffAsync(rootDir, "feature/v2").ConfigureAwait(false);
+                    AssertTrue(diff.Contains("mine.txt", StringComparison.Ordinal), "the committed change");
+                    AssertFalse(diff.Contains("landed.txt", StringComparison.Ordinal), "not what landed before it");
+                    AssertFalse(diff.Contains("later.txt", StringComparison.Ordinal), "not what landed after it");
+
+                    IReadOnlyList<GitChangedFile> changes = await service.GetBranchChangesAsync(rootDir, "feature/v2").ConfigureAwait(false);
+                    AssertEqual(1, changes.Count, "changed files");
+                    AssertEqual("mine.txt", changes[0].Path, "changed file");
+                    AssertEqual(refsBefore, await RunGitAsync(rootDir, "for-each-ref").ConfigureAwait(false), "no ref is created or moved");
+                }
+                finally
+                {
+                    if (Directory.Exists(rootDir))
+                    {
+                        try { Directory.Delete(rootDir, true); }
+                        catch { }
+                    }
+                }
+            }));
+
+            cases.Add(CaseAsync("diff_async_unrelated_base_only_on_origin_uses_two_dot_diff", "DiffAsync compares the trees when only origin has the base and the histories are unrelated", TestTags.Positive, async () =>
+            {
+                GitService service = CreateService();
+                string rootDir = TestGitRepoHelper.CreateWorkingRepoCopy();
+
+                try
+                {
+                    await RunGitAsync(rootDir, "update-ref", "refs/remotes/origin/feature/v2", "main").ConfigureAwait(false);
+                    await RunGitAsync(rootDir, "checkout", "-q", "--orphan", "armada/orphan").ConfigureAwait(false);
+                    await RunGitAsync(rootDir, "rm", "-rfq", ".").ConfigureAwait(false);
+                    await File.WriteAllTextAsync(Path.Combine(rootDir, "README.md"), "hello\norphan change\n").ConfigureAwait(false);
+                    await RunGitAsync(rootDir, "add", "README.md").ConfigureAwait(false);
+                    await RunGitAsync(rootDir, "commit", "-q", "-m", "Orphan commit").ConfigureAwait(false);
+
+                    string diff = await service.DiffAsync(rootDir, "feature/v2").ConfigureAwait(false);
+                    AssertTrue(diff.Contains("+orphan change", StringComparison.Ordinal), "the orphan branch's change");
+                    IReadOnlyList<GitChangedFile> changes = await service.GetBranchChangesAsync(rootDir, "feature/v2").ConfigureAwait(false);
+                    AssertTrue(changes.Any(change => change.Path == "README.md"), "the changed file is listed");
+                }
+                finally
+                {
+                    if (Directory.Exists(rootDir))
+                    {
+                        try { Directory.Delete(rootDir, true); }
+                        catch { }
+                    }
+                }
+            }));
+
+            cases.Add(CaseAsync("diff_async_unresolved_base_keeps_working_tree_fallback", "DiffAsync falls back to the working tree and GetBranchChangesAsync throws when neither the checkout nor origin has the base", TestTags.Negative, async () =>
+            {
+                GitService service = CreateService();
+                string rootDir = TestGitRepoHelper.CreateWorkingRepoCopy();
+
+                try
+                {
+                    await CommitOnNewBranchAsync(rootDir, "armada/mission", "main", "mine.txt", "mine\n").ConfigureAwait(false);
+                    AssertEqual("", await service.DiffAsync(rootDir, "feature/v2").ConfigureAwait(false), "a clean working tree has no diff");
+
+                    await File.WriteAllTextAsync(Path.Combine(rootDir, "README.md"), "hello\nuncommitted change\n").ConfigureAwait(false);
+                    string diff = await service.DiffAsync(rootDir, "feature/v2").ConfigureAwait(false);
+                    AssertTrue(diff.Contains("+uncommitted change", StringComparison.Ordinal), "the uncommitted change");
+                    AssertFalse(diff.Contains("mine.txt", StringComparison.Ordinal), "not the committed change");
+                    await AssertThrowsAsync<InvalidOperationException>(async () =>
+                        await service.GetBranchChangesAsync(rootDir, "feature/v2").ConfigureAwait(false)).ConfigureAwait(false);
+                }
+                finally
+                {
+                    if (Directory.Exists(rootDir))
+                    {
+                        try { Directory.Delete(rootDir, true); }
+                        catch { }
+                    }
+                }
+            }));
+
+            cases.Add(CaseAsync("diff_async_commit_id_or_full_ref_base_is_not_an_origin_branch", "A base given as a commit id, a full ref name or a revision expression is never looked up as a branch of origin", TestTags.Negative, async () =>
+            {
+                GitService service = CreateService();
+                string rootDir = TestGitRepoHelper.CreateWorkingRepoCopy();
+
+                try
+                {
+                    string baseCommit = (await RunGitAsync(rootDir, "rev-parse", "main").ConfigureAwait(false)).Trim();
+                    string first = await CommitOnNewBranchAsync(rootDir, "armada/mission", "main", "first.txt", "first\n").ConfigureAwait(false);
+                    await CommitOnNewBranchAsync(rootDir, "armada/mission-2", "HEAD", "second.txt", "second\n").ConfigureAwait(false);
+
+                    // Branches of origin whose names look like the given bases.
+                    string missingCommit = new string('a', 40);
+                    string[] unresolved = new string[] { missingCommit, "refs/heads/feature/v2", "HEAD~50" };
+                    await RunGitAsync(rootDir, "update-ref", "refs/remotes/origin/" + missingCommit, first).ConfigureAwait(false);
+                    await RunGitAsync(rootDir, "update-ref", "refs/remotes/origin/refs/heads/feature/v2", first).ConfigureAwait(false);
+                    foreach (string unresolvedBase in unresolved)
+                    {
+                        AssertEqual("", await service.DiffAsync(rootDir, unresolvedBase).ConfigureAwait(false), "no diff against " + unresolvedBase);
+                        await AssertThrowsAsync<InvalidOperationException>(async () =>
+                            await service.GetBranchChangesAsync(rootDir, unresolvedBase).ConfigureAwait(false)).ConfigureAwait(false);
+                    }
+
+                    // A commit that does resolve stays the base, even when origin has a later branch of that name.
+                    await RunGitAsync(rootDir, "update-ref", "refs/remotes/origin/" + baseCommit, first).ConfigureAwait(false);
+                    AssertEqual(2, (await service.GetBranchChangesAsync(rootDir, baseCommit).ConfigureAwait(false)).Count, "both commits since the given one");
+                }
+                finally
+                {
+                    if (Directory.Exists(rootDir))
+                    {
+                        try { Directory.Delete(rootDir, true); }
+                        catch { }
+                    }
+                }
+            }));
+
             cases.Add(CaseAsync("diff_async_no_merge_base_falls_back_to_two_dot_diff", "DiffAsync NoMergeBase FallsBackToTwoDotDiff", TestTags.Positive, async () =>
             {
                 GitService service = CreateService();

@@ -1170,17 +1170,26 @@ namespace Armada.Core.Services
 
         /// <summary>
         /// Choose the diff range for HEAD against a base branch from git merge-base's exit code:
-        /// 0 = base...HEAD, 1 (no common ancestor) = base..HEAD, anything else = null (a ref does not resolve).
+        /// 0 = base...HEAD, 1 (no common ancestor) = base..HEAD, anything else = the base does not resolve here, and
+        /// origin's branch of that name is asked the same way. Null when neither resolves.
         /// </summary>
         private async Task<string?> ResolveDiffRangeAsync(string worktreePath, string baseBranch, CancellationToken token)
         {
+            // Only a branch name has a counterpart on origin: a commit id, a full ref or an expression (HEAD~1) means itself.
+            bool isBranchName = GitRevisionNames.IsSafeBranchName(baseBranch)
+                && !GitRevisionNames.IsFullCommitId(baseBranch)
+                && !baseBranch.StartsWith("refs/", StringComparison.Ordinal);
+            string? remote = isBranchName ? "refs/remotes/origin/" + baseBranch : null;
+
             GitProcessResult mergeBase = await Processes.ExecuteProcessAsync(worktreePath, "git", _NoMatch, token, "merge-base", baseBranch, "HEAD").ConfigureAwait(false);
+            if (mergeBase.ExitCode == 1) return baseBranch + "..HEAD";
+            if (remote == null) return mergeBase.ExitCode == 0 ? baseBranch + "...HEAD" : null;
+
+            GitProcessResult remoteBase = await Processes.ExecuteProcessAsync(worktreePath, "git", _NoMatch, token, "merge-base", remote, "HEAD").ConfigureAwait(false);
             if (mergeBase.ExitCode == 0)
             {
                 // A local base branch that nobody pulled lags its remote, and the diff would then show everything that landed
                 // since. The remote's branch is the base when HEAD left it later than it left the local one.
-                string remote = "refs/remotes/origin/" + baseBranch;
-                GitProcessResult remoteBase = await Processes.ExecuteProcessAsync(worktreePath, "git", _NoMatch, token, "merge-base", remote, "HEAD").ConfigureAwait(false);
                 if (remoteBase.ExitCode == 0 && remoteBase.StandardOutput.Trim() != mergeBase.StandardOutput.Trim())
                 {
                     GitProcessResult later = await Processes.ExecuteProcessAsync(worktreePath, "git", _NoMatch, token,
@@ -1189,7 +1198,10 @@ namespace Armada.Core.Services
                 }
                 return baseBranch + "...HEAD";
             }
-            if (mergeBase.ExitCode == 1) return baseBranch + "..HEAD";
+
+            // A checkout can hold the base only as origin's branch, when nobody made a local copy of it.
+            if (remoteBase.ExitCode == 0) return remote + "...HEAD";
+            if (remoteBase.ExitCode == 1) return remote + "..HEAD";
             return null;
         }
 
