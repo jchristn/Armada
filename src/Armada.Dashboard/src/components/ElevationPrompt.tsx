@@ -48,22 +48,29 @@ export default function ElevationPrompt() {
   }
 
   return (
-    <DialogShell open={question !== null} title={t('Enter your password again')} onClose={() => finish(null)} dismissible={false} zIndex={12000}>
-      <form onSubmit={submit}>
+    <DialogShell
+      open={question !== null}
+      title={t('Enter your password again')}
+      onClose={() => finish(null)}
+      dismissible={false}
+      zIndex={12000}
+      className="elevation-prompt"
+      footer={<>
+        <button type="button" className="btn" onClick={() => finish(null)}>{t('Cancel')}</button>
+        <button type="submit" form="elevation-prompt-form" className="btn btn-primary">{t('Continue')}</button>
+      </>}
+    >
+      <form id="elevation-prompt-form" className="form-stack" onSubmit={submit}>
         <p>{t('This act needs proof that you are present. You are asked again after a while without such an act.')}</p>
         {question?.failure && (
           <div className="alert alert-warning" role="alert">
             {question.failure === 'locked' ? t('Too many failed sign-in attempts. Wait a few minutes and try again.') : t('The password is not right.')}
           </div>
         )}
-        <label>
-          {t('Password')}
+        <label className="form-field">
+          <span className="form-label">{t('Password')}</span>
           <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} title={t('The password you sign in with. It is sent to the Admiral once and not kept.')} required autoFocus />
         </label>
-        <div className="modal-actions">
-          <button type="submit" className="btn btn-primary">{t('Continue')}</button>
-          <button type="button" className="btn" onClick={() => finish(null)}>{t('Cancel')}</button>
-        </div>
       </form>
     </DialogShell>
   );

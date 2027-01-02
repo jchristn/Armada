@@ -21,7 +21,7 @@ namespace Test.Shared.Suites.Docs
         private const string SuiteId = "Docs.Links";
 
         // Pages of the release under construction, which refer to work that is not there yet.
-        private static readonly string[] _Skipped = { "AGENTS_PLAN.md", "CHANGELOG.md" };
+        private static readonly string[] _Skipped = { "CHANGELOG.md" };
 
         #endregion
 

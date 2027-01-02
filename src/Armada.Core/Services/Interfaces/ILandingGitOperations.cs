@@ -70,12 +70,24 @@ namespace Armada.Core.Services.Interfaces
 
         /// <summary>
         /// Get the list of files with unresolved merge conflicts (unmerged paths) in a worktree.
-        /// Returns an empty list when the working tree is clean.
+        /// Returns an empty list when the working tree is clean, and also when git cannot list the files; use
+        /// <see cref="ListConflictedFilesAsync"/> to tell the two apart.
         /// </summary>
         /// <param name="worktreePath">Path to the worktree.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>Repository-relative paths of conflicted files.</returns>
         Task<IReadOnlyList<string>> GetConflictedFilesAsync(string worktreePath, CancellationToken token = default);
+
+        /// <summary>
+        /// List the files with unresolved merge conflicts (unmerged paths) in a worktree, and throw when git cannot
+        /// list them.
+        /// </summary>
+        /// <param name="worktreePath">Path to the worktree.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Repository-relative paths of conflicted files; empty when there are none.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when worktreePath is null or empty.</exception>
+        /// <exception cref="GitCommandException">Thrown when git fails.</exception>
+        Task<IReadOnlyList<string>> ListConflictedFilesAsync(string worktreePath, CancellationToken token = default);
 
         /// <summary>
         /// Read the state of a pull request using the gh CLI. Any failure to read it is Unknown.
