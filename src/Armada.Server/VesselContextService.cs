@@ -150,7 +150,7 @@ namespace Armada.Server
 
             if (String.IsNullOrWhiteSpace(dock.WorktreePath) || (!DockHostResolver.IsHarborDock(dock) && !Directory.Exists(dock.WorktreePath)))
             {
-                try { await _Docks.ReclaimAsync(dock.Id, vessel.TenantId, CancellationToken.None).ConfigureAwait(false); } catch { }
+                try { await _Docks.ReclaimAsync(dock.Id, vessel.TenantId, CancellationToken.None).ConfigureAwait(false); } catch (Exception ex) { _Logging.Warn(_Header + "failed to reclaim broken context dock " + dock.Id + " of vessel " + vessel.Id + ": " + ex.ToString()); }
                 throw new InvalidOperationException("The provisioned worktree is missing on disk.");
             }
 

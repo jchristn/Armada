@@ -521,6 +521,8 @@ namespace Armada.Core.Services
             catch (Exception ex)
             {
                 _Logging.Warn(_Header + "unhandled error in TryRecoverAsync for captain " + captain.Id + ": " + ex.ToString());
+                // Read first: giving up the recovery clears the assignment.
+                string? missionId = captain.Assignment?.Id;
                 try
                 {
                     Mission? mission = !String.IsNullOrEmpty(captain.Assignment?.Id)
@@ -529,7 +531,10 @@ namespace Armada.Core.Services
                     string unexpectedReason = "Auto-recovery failed unexpectedly: " + ex.Message;
                     await FinalizeRecoveryFailureAsync(captain, mission, unexpectedReason, MissionFailureKindEnum.StallRecoveryExhausted, token, ex).ConfigureAwait(false);
                 }
-                catch { }
+                catch (Exception failure)
+                {
+                    _Logging.Warn(_Header + "could not finish the failed recovery of captain " + captain.Id + " and mission " + (missionId ?? "(none)") + ": " + failure.ToString());
+                }
             }
         }
 
