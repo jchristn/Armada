@@ -15,13 +15,30 @@ namespace Test.Shared.Suites.Database
     using static Test.Shared.Infrastructure.Asserts;
 
     /// <summary>
-    /// Verifies that invalid stored JSON remains a read failure and is not replaced by a default value.
+    /// Verifies that invalid stored JSON, and a safety setting that cannot be read, remain read failures and are not
+    /// replaced by a default value.
     /// </summary>
     public sealed class StoredJsonDatabaseSuite : IArmadaTestSuite
     {
         #region Private-Members
 
         private const string SuiteId = "Database.StoredJson";
+        private const string _UnreadableFlag = "not-a-flag";
+
+        private static readonly string[] _VesselFlagColumns = new string[]
+        {
+            "secret_scan_enabled",
+            "require_passing_checks_to_land",
+            "require_pull_request_for_protected_branches",
+            "require_merge_queue_for_release_branches"
+        };
+
+        private static readonly string[] _VesselPatternColumns = new string[]
+        {
+            "protected_branch_patterns_json",
+            "protected_path_patterns_json",
+            "private_identifier_denylist_json"
+        };
 
         #endregion
 
@@ -147,6 +164,101 @@ namespace Test.Shared.Suites.Database
                 }
             }));
 
+            foreach (string column in _VesselFlagColumns)
+            {
+                cases.Add(CaseAsync("vessel_unreadable_" + column + "_fails", "A vessel whose " + column + " cannot be converted fails to load", TestTags.Negative, () =>
+                    WithVesselAsync((testDb, vessel) => AssertUnreadableFlagFailsAsync(testDb, "vessels", column, vessel.Id, () => testDb.Driver.Vessels.ReadAsync(vessel.Id)))));
+                cases.Add(CaseAsync("vessel_null_" + column + "_is_refused", "The schema refuses NULL in " + column, TestTags.Negative, () =>
+                    WithVesselAsync((testDb, vessel) => AssertWriteRefusedAsync(testDb, "vessels", column, "NULL", column, vessel.Id))));
+            }
+
+            foreach (string column in _VesselPatternColumns)
+            {
+                cases.Add(CaseAsync("vessel_invalid_" + column + "_fails", "A vessel whose " + column + " is not valid JSON fails to load", TestTags.Negative, () =>
+                    WithVesselAsync(async (testDb, vessel) =>
+                    {
+                        await SetInvalidJsonAsync(testDb, "vessels", column, vessel.Id);
+                        await AssertReadFailsAsync(() => testDb.Driver.Vessels.ReadAsync(vessel.Id), column, vessel.Id);
+                        await AssertStoredJsonAsync(testDb, "vessels", column, vessel.Id);
+                    })));
+            }
+
+            List<string> vesselColumns = new List<string>(_VesselFlagColumns);
+            vesselColumns.AddRange(_VesselPatternColumns);
+            foreach (string column in vesselColumns)
+            {
+                cases.Add(CaseAsync("vessel_missing_" + column + "_fails", "A vessel row without " + column + " fails to load", TestTags.Negative, () =>
+                    WithVesselAsync((testDb, vessel) => WithColumnAsideAsync(testDb, "vessels", column, null, () =>
+                        AssertReadFailsAsync(() => testDb.Driver.Vessels.ReadAsync(vessel.Id), column, vessel.Id)))));
+            }
+
+            cases.Add(CaseAsync("vessel_safety_settings_load_unchanged", "Readable vessel safety settings load unchanged", TestTags.Positive, () =>
+                WithVesselAsync(async (testDb, vessel) =>
+                {
+                    Vessel off = (await testDb.Driver.Vessels.ReadAsync(vessel.Id))!;
+                    AssertFalse(off.SecretScanEnabled || off.RequirePassingChecksToLand || off.RequirePullRequestForProtectedBranches || off.RequireMergeQueueForReleaseBranches, "a new vessel keeps every flag off");
+                    AssertEqual(0, off.ProtectedBranchPatterns.Count + off.ProtectedPathPatterns.Count + off.PrivateIdentifierDenylist.Count, "a new vessel has no patterns");
+
+                    // One flag at a time, so that a column read into another property is seen.
+                    foreach (string column in _VesselFlagColumns)
+                    {
+                        off.SecretScanEnabled = column == "secret_scan_enabled";
+                        off.RequirePassingChecksToLand = column == "require_passing_checks_to_land";
+                        off.RequirePullRequestForProtectedBranches = column == "require_pull_request_for_protected_branches";
+                        off.RequireMergeQueueForReleaseBranches = column == "require_merge_queue_for_release_branches";
+                        await testDb.Driver.Vessels.UpdateAsync(off);
+                        Vessel one = (await testDb.Driver.Vessels.ReadAsync(vessel.Id))!;
+                        AssertEqual(off.SecretScanEnabled, one.SecretScanEnabled, "secret scan with " + column);
+                        AssertEqual(off.RequirePassingChecksToLand, one.RequirePassingChecksToLand, "passing checks with " + column);
+                        AssertEqual(off.RequirePullRequestForProtectedBranches, one.RequirePullRequestForProtectedBranches, "pull request with " + column);
+                        AssertEqual(off.RequireMergeQueueForReleaseBranches, one.RequireMergeQueueForReleaseBranches, "merge queue with " + column);
+                    }
+
+                    off.ProtectedBranchPatterns = new List<string> { "main", "release/*" };
+                    off.ProtectedPathPatterns = new List<string> { ".github/**" };
+                    off.PrivateIdentifierDenylist = new List<string> { "example.invalid" };
+                    await testDb.Driver.Vessels.UpdateAsync(off);
+                    Vessel read = (await testDb.Driver.Vessels.ReadAsync(vessel.Id))!;
+                    AssertEqual("main,release/*", String.Join(",", read.ProtectedBranchPatterns), "protected branches");
+                    AssertEqual(".github/**", String.Join(",", read.ProtectedPathPatterns), "protected paths");
+                    AssertEqual("example.invalid", String.Join(",", read.PrivateIdentifierDenylist), "private identifiers");
+                })));
+
+            cases.Add(CaseAsync("vessel_null_or_empty_patterns_keep_default", "NULL and empty vessel patterns keep the empty list", TestTags.Positive, () =>
+                WithVesselAsync(async (testDb, vessel) =>
+                {
+                    foreach (string stored in new string[] { "NULL", "''", "'null'" })
+                    {
+                        foreach (string column in _VesselPatternColumns)
+                            AssertEqual(1, await ExecuteAsync(testDb, "UPDATE vessels SET " + column + " = " + stored + " WHERE id = '" + vessel.Id + "'"), "one row was changed");
+                        Vessel read = (await testDb.Driver.Vessels.ReadAsync(vessel.Id))!;
+                        AssertEqual(0, read.ProtectedBranchPatterns.Count, "protected branches for " + stored);
+                        AssertEqual(0, read.ProtectedPathPatterns.Count, "protected paths for " + stored);
+                        AssertEqual(0, read.PrivateIdentifierDenylist.Count, "private identifiers for " + stored);
+                    }
+                })));
+
+            cases.Add(CaseAsync("mission_unreadable_requires_review_fails", "A mission whose requires_review cannot be converted fails to load", TestTags.Negative, () =>
+                WithMissionAsync((testDb, mission) => AssertUnreadableFlagFailsAsync(testDb, "missions", "requires_review", mission.Id, () => testDb.Driver.Missions.ReadAsync(mission.Id)))));
+
+            cases.Add(CaseAsync("mission_missing_requires_review_fails", "A mission row without requires_review fails to load", TestTags.Negative, () =>
+                WithMissionAsync((testDb, mission) => WithColumnAsideAsync(testDb, "missions", "requires_review", null, () =>
+                    AssertReadFailsAsync(() => testDb.Driver.Missions.ReadAsync(mission.Id), "requires_review", mission.Id)))));
+
+            cases.Add(CaseAsync("mission_null_requires_review_is_refused", "The schema refuses NULL in requires_review", TestTags.Negative, () =>
+                WithMissionAsync((testDb, mission) => AssertWriteRefusedAsync(testDb, "missions", "requires_review", "NULL", "requires_review", mission.Id))));
+
+            cases.Add(CaseAsync("mission_requires_review_loads_unchanged", "Readable requires_review loads unchanged", TestTags.Positive, () =>
+                WithMissionAsync(async (testDb, mission) =>
+                {
+                    foreach (bool value in new bool[] { true, false })
+                    {
+                        mission.RequiresReview = value;
+                        await testDb.Driver.Missions.UpdateAsync(mission);
+                        AssertEqual(value, (await testDb.Driver.Missions.ReadAsync(mission.Id))!.RequiresReview, "requires_review round trip");
+                    }
+                })));
+
             return new TestSuiteDescriptor(SuiteId, "Stored JSON persistence", cases);
         }
 
@@ -157,6 +269,96 @@ namespace Test.Shared.Suites.Database
         private static string UniqueName(string label)
         {
             return label + "-" + Guid.NewGuid().ToString("N");
+        }
+
+        private static async Task WithVesselAsync(Func<TestDatabase, Vessel, Task> body)
+        {
+            using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
+            {
+                string name = UniqueName("stored-safety-vessel");
+                Vessel vessel = new Vessel { Name = name, RepoUrl = "https://example.invalid/" + name };
+                await testDb.Driver.Vessels.CreateAsync(vessel);
+                await body(testDb, vessel);
+            }
+        }
+
+        private static async Task WithMissionAsync(Func<TestDatabase, Mission, Task> body)
+        {
+            using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
+            {
+                Mission mission = new Mission { Title = UniqueName("stored-safety-mission") };
+                await testDb.Driver.Missions.CreateAsync(mission);
+                await body(testDb, mission);
+            }
+        }
+
+        /// <summary>
+        /// SQLite stores text in an INTEGER column. A PostgreSQL BOOLEAN column refuses it, so there the case proves the
+        /// refusal and then reads the value from a TEXT column of the same name.
+        /// </summary>
+        private static async Task AssertUnreadableFlagFailsAsync<T>(TestDatabase testDb, string table, string column, string id, Func<Task<T?>> read)
+        {
+            if (TestDatabaseConfig.Type == DatabaseTypeEnum.Postgresql)
+            {
+                await AssertWriteRefusedAsync(testDb, table, column, "'" + _UnreadableFlag + "'", _UnreadableFlag, id);
+                await WithColumnAsideAsync(testDb, table, column, "TEXT DEFAULT '" + _UnreadableFlag + "'", () => AssertReadFailsAsync(read, column, id));
+                return;
+            }
+
+            // 2 is an integer but neither on nor off.
+            foreach (string stored in new string[] { "'" + _UnreadableFlag + "'", "2" })
+            {
+                AssertEqual(1, await ExecuteAsync(testDb, "UPDATE " + table + " SET " + column + " = " + stored + " WHERE id = '" + id + "'"), "one row was corrupted for the test");
+                await AssertReadFailsAsync(read, column, id);
+            }
+        }
+
+        private static async Task AssertWriteRefusedAsync(TestDatabase testDb, string table, string column, string value, string expected, string id)
+        {
+            try
+            {
+                await ExecuteAsync(testDb, "UPDATE " + table + " SET " + column + " = " + value + " WHERE id = '" + id + "'");
+            }
+            catch (DbException exception)
+            {
+                AssertContains(expected, exception.Message, "the write is refused because of this value");
+                return;
+            }
+
+            throw new InvalidOperationException("Expected the schema to refuse " + value + " in " + column + ".");
+        }
+
+        /// <summary>
+        /// Run the body while the column is renamed, with an optional replacement of the same name. The column is always put
+        /// back, because every PostgreSQL case shares one database.
+        /// </summary>
+        private static async Task WithColumnAsideAsync(TestDatabase testDb, string table, string column, string? replacement, Func<Task> body)
+        {
+            string aside = column + "_aside";
+            await ExecuteAsync(testDb, "ALTER TABLE " + table + " RENAME COLUMN " + column + " TO " + aside);
+            try
+            {
+                if (replacement != null) await ExecuteAsync(testDb, "ALTER TABLE " + table + " ADD COLUMN " + column + " " + replacement);
+                await body();
+            }
+            finally
+            {
+                if (replacement != null) await ExecuteAsync(testDb, "ALTER TABLE " + table + " DROP COLUMN IF EXISTS " + column);
+                await ExecuteAsync(testDb, "ALTER TABLE " + table + " RENAME COLUMN " + aside + " TO " + column);
+            }
+        }
+
+        private static async Task<int> ExecuteAsync(TestDatabase testDb, string sql)
+        {
+            using (DbConnection connection = CreateConnection(testDb))
+            {
+                await connection.OpenAsync();
+                using (DbCommand command = connection.CreateCommand())
+                {
+                    command.CommandText = sql;
+                    return await command.ExecuteNonQueryAsync();
+                }
+            }
         }
 
         private static async Task SetInvalidJsonAsync(TestDatabase testDb, string table, string column, string id)
@@ -220,10 +422,11 @@ namespace Test.Shared.Suites.Database
             {
                 AssertContains(column, exception.Message, "exception names the column");
                 AssertContains(id, exception.Message, "exception names the row id");
+                AssertNotNull(exception.InnerException, "exception keeps its cause");
                 return;
             }
 
-            throw new InvalidOperationException("Expected invalid stored JSON to fail for " + column + " on " + id + ".");
+            throw new InvalidOperationException("Expected the read to fail for " + column + " on " + id + ".");
         }
 
         private static TestCaseDescriptor CaseAsync(
