@@ -325,6 +325,8 @@ namespace Armada.Tui.Ask
 
         #region Private-Members
 
+        private const string _QuestionsClosed = "This question is already closed. Close the picker to read its current state.";
+        private const string _QuestionUnanswered = "Answer every question with a choice or text (up to 4000 characters).";
         private string? _UnknownCaptainId = null;
         private const string ArmadaSocketEventsCaptain = "captain.changed";
         private readonly Dictionary<string, CaptainToolAccessResult> _ToolsCache = new Dictionary<string, CaptainToolAccessResult>(StringComparer.Ordinal);
@@ -346,6 +348,7 @@ namespace Armada.Tui.Ask
         private DateTime _WaitingNextUtc = DateTime.MinValue;
         private bool _Started = false;
         private readonly Dictionary<string, string> _Drafts = new Dictionary<string, string>(StringComparer.Ordinal);
+        private readonly Dictionary<string, AskQuestionDraft> _QuestionDrafts = new Dictionary<string, AskQuestionDraft>(StringComparer.Ordinal);
         private string? _NewDraftSeed = null;
         private string? _DraftFolderId = null;
 
@@ -452,6 +455,7 @@ namespace Armada.Tui.Ask
             _ToolsRequestedFor = null;
             ConvError = null;
             _Drafts.Clear();
+            _QuestionDrafts.Clear();
             _NewDraftSeed = null;
             _Stopping = false;
         }
@@ -1226,6 +1230,7 @@ namespace Armada.Tui.Ask
             }
 
             _Drafts.Remove(conversationId);
+            foreach (string setId in _QuestionDrafts.Where(d => d.Value.ConversationId == conversationId).Select(d => d.Key).ToList()) _QuestionDrafts.Remove(setId);
         }
 
         /// <summary>
@@ -1490,17 +1495,84 @@ namespace Armada.Tui.Ask
             return String.IsNullOrEmpty(captainId) ? ActiveCaptain?.Name : CaptainName(captainId);
         }
 
-        /// <summary>Submit an entire question card and reconcile its authoritative state, including conflicts.</summary>
-        public async Task<string?> AnswerQuestionsAsync(ConversationQuestionSet set, List<ConversationQuestionAnswer> answers)
+        /// <summary>
+        /// The question a person is at in an open set, with the answers filled in so far. Call on the UI loop.
+        /// </summary>
+        /// <param name="set">Open set.</param>
+        /// <returns>The kept draft, or one at question 1.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the set is null.</exception>
+        public AskQuestionDraft QuestionDraft(ConversationQuestionSet set)
         {
-            bool closed = false;
-            await OnUiAsync(() => closed = Conversation.IsQuestionSetClosed(set.Id)).ConfigureAwait(false);
-            if (closed) return "This question is already closed. Close the picker to read its current state.";
+            ArgumentNullException.ThrowIfNull(set);
+            if (!_QuestionDrafts.TryGetValue(set.Id, out AskQuestionDraft? draft)) return new AskQuestionDraft { ConversationId = set.ConversationId };
+            draft.Step = ConversationQuestionSteps.Restore(set, draft.Answers, draft.Step);
+            return draft;
+        }
+
+        /// <summary>
+        /// Keep what is filled in for one question, complete or not. Nothing is kept for a closed set. Call on the UI loop.
+        /// </summary>
+        /// <param name="set">Set.</param>
+        /// <param name="answer">Answer with the number of its question.</param>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public void KeepQuestionAnswer(ConversationQuestionSet set, ConversationQuestionAnswer answer)
+        {
+            ArgumentNullException.ThrowIfNull(set);
+            ArgumentNullException.ThrowIfNull(answer);
+            if (Conversation.IsQuestionSetClosed(set.Id)) return;
+            AskQuestionDraft draft = QuestionDraft(set);
+            draft.Answers.RemoveAll(a => a.Question == answer.Question);
+            draft.Answers.Add(answer);
+            _QuestionDrafts[set.Id] = draft;
+        }
+
+        /// <summary>
+        /// Keep the answer of the current question and go to the next or the previous one. Call on the UI loop.
+        /// </summary>
+        /// <param name="set">Set.</param>
+        /// <param name="answer">Answer of the current question.</param>
+        /// <param name="forward">True for the next question, false for the one before.</param>
+        /// <returns>An English error when the person stays at the question, or null.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public string? StepQuestions(ConversationQuestionSet set, ConversationQuestionAnswer answer, bool forward)
+        {
+            KeepQuestionAnswer(set, answer);
+            if (Conversation.IsQuestionSetClosed(set.Id)) return _QuestionsClosed;
+            AskQuestionDraft draft = QuestionDraft(set);
+            if (forward && !ConversationQuestionSteps.CanGoOn(set, draft.Answers, draft.Step)) return _QuestionUnanswered;
+            draft.Step = forward ? ConversationQuestionSteps.Next(set, draft.Answers, draft.Step) : ConversationQuestionSteps.Back(set, draft.Step);
+            return null;
+        }
+
+        /// <summary>
+        /// Keep the answer of the last question, send all answers of the set and reconcile its authoritative state, including
+        /// conflicts.
+        /// </summary>
+        /// <param name="set">Set.</param>
+        /// <param name="last">Answer of the last question.</param>
+        /// <returns>An English error, or null when the answers were taken.</returns>
+        public async Task<string?> AnswerQuestionsAsync(ConversationQuestionSet set, ConversationQuestionAnswer last)
+        {
+            string? refusal = null;
+            List<ConversationQuestionAnswer> answers = new List<ConversationQuestionAnswer>();
+            await OnUiAsync(() =>
+            {
+                KeepQuestionAnswer(set, last);
+                if (Conversation.IsQuestionSetClosed(set.Id))
+                {
+                    refusal = _QuestionsClosed;
+                    return;
+                }
+
+                try { answers = ConversationQuestionRules.Normalize(set.Questions, QuestionDraft(set).Answers); }
+                catch (ArgumentException) { refusal = _QuestionUnanswered; }
+            }).ConfigureAwait(false);
+            if (refusal != null) return refusal;
             try
             {
                 ConversationQuestionAnswerResponse? response = await Context.Client.Conversations.AnswerQuestionsAsync(set.ConversationId, set.Id, answers).ConfigureAwait(false);
                 if (response == null) return "No answer was returned. Try again.";
-                await OnUiAsync(() => Conversation.ApplyQuestionSet(response.QuestionSet)).ConfigureAwait(false);
+                await OnUiAsync(() => ApplyQuestions(response.QuestionSet)).ConfigureAwait(false);
                 await RefreshLatestAsync(set.ConversationId).ConfigureAwait(false);
                 return null;
             }
@@ -1510,7 +1582,7 @@ namespace Armada.Tui.Ask
                 // Any other conflict, such as a retired executive, leaves the questions open: the server says why.
                 if (!IsQuestionClosed(ex)) return ex.Message;
                 await ReadClosedQuestionsAsync(set).ConfigureAwait(false);
-                return "This question is already closed. Close the picker to read its current state.";
+                return _QuestionsClosed;
             }
         }
 
@@ -1525,7 +1597,7 @@ namespace Armada.Tui.Ask
                 {
                     ConversationQuestionSet? response = await Context.Client.Conversations.DismissQuestionsAsync(set.ConversationId, set.Id).ConfigureAwait(false);
                     if (response == null) throw new InvalidOperationException("No answer was returned. Try again.");
-                    await OnUiAsync(() => Conversation.ApplyQuestionSet(response)).ConfigureAwait(false);
+                    await OnUiAsync(() => ApplyQuestions(response)).ConfigureAwait(false);
                 }
                 catch (Exception ex) when (ex is ArmadaApiException || ex is InvalidOperationException)
                 {
@@ -1632,8 +1704,15 @@ namespace Armada.Tui.Ask
         {
             ConversationQuestionEvent? data = message.GetData<ConversationQuestionEvent>();
             if (data?.ConversationId != Conversation.ConversationId) return;
-            if (data?.QuestionSet != null) Conversation.ApplyQuestionSet(data.QuestionSet);
+            if (data?.QuestionSet != null) ApplyQuestions(data.QuestionSet);
             if (data?.ConversationId != null) _ = RefreshLatestAsync(data.ConversationId);
+        }
+
+        // A closed set shows its own answers, so what was filled in here is forgotten.
+        private void ApplyQuestions(ConversationQuestionSet set)
+        {
+            Conversation.ApplyQuestionSet(set);
+            if (Conversation.IsQuestionSetClosed(set.Id)) _QuestionDrafts.Remove(set.Id);
         }
 
         private static bool IsQuestionClosed(ArmadaApiException ex)
@@ -1659,7 +1738,7 @@ namespace Armada.Tui.Ask
                 q.MaxResults = 1;
                 ConversationMessagePage? page = await Context.Client.Conversations.EnumerateMessagesAsync(set.ConversationId, q).ConfigureAwait(false);
                 ConversationQuestionSet? current = page?.Messages?.FirstOrDefault(m => m.QuestionSet?.Id == set.Id)?.QuestionSet;
-                if (current != null) await OnUiAsync(() => Conversation.ApplyQuestionSet(current)).ConfigureAwait(false);
+                if (current != null) await OnUiAsync(() => ApplyQuestions(current)).ConfigureAwait(false);
             }
             catch (ArmadaApiException)
             {

@@ -3,6 +3,7 @@ namespace Armada.Helm.Commands
     using System;
     using System.Collections.Generic;
     using System.Linq;
+    using System.Net.Http;
     using System.Threading;
     using System.Threading.Tasks;
     using Spectre.Console;
@@ -110,27 +111,40 @@ namespace Armada.Helm.Commands
                     followed.Add(message);
                     if (message.QuestionSet is ConversationQuestionSet set)
                     {
-                        if (printFor != null) QuestionPrompt.Write(set, AnsiConsole.Console.Profile.Out.Writer);
-                        if (printFor == null || Console.IsInputRedirected || !AnsiConsole.Profile.Capabilities.Interactive || set.State != ConversationQuestionStateEnum.Open) continue;
-                        List<ConversationQuestionAnswer>? answers = await QuestionPrompt.ReadAsync(set, Console.In, AnsiConsole.Console.Profile.Out.Writer, async () =>
+                        // Nobody is asked with redirected input or --json: a script gets the whole set.
+                        if (printFor == null || Console.IsInputRedirected || !AnsiConsole.Profile.Capabilities.Interactive || set.State != ConversationQuestionStateEnum.Open)
                         {
-                            ConversationQuestionSet? dismissed = await PostAsync<ConversationQuestionSet>(PathOf(conversationId) + "/questions/" + Uri.EscapeDataString(set.Id) + "/dismiss", new object()).ConfigureAwait(false);
-                            if (dismissed == null) throw new InvalidOperationException("No dismissal was returned.");
-                            message.QuestionSet = dismissed;
-                        }, token).ConfigureAwait(false);
-                        if (answers != null)
-                        {
-                            ConversationQuestionAnswerResponse? answered = await PostAsync<ConversationQuestionAnswerResponse>(PathOf(conversationId) + "/questions/" + Uri.EscapeDataString(set.Id) + "/answer", new ConversationQuestionAnswerRequest { Answers = answers }).ConfigureAwait(false);
-                            if (answered == null) throw new InvalidOperationException("No answer was returned.");
-                            message.QuestionSet = answered.QuestionSet;
-                            quiet = 0;
+                            if (printFor != null) QuestionPrompt.Write(set, AnsiConsole.Console.Profile.Out.Writer);
+                            continue;
                         }
+
+                        string path = PathOf(conversationId) + "/questions/" + Uri.EscapeDataString(set.Id);
+                        message.QuestionSet = await QuestionPrompt.AskAsync(set, Console.In, AnsiConsole.Console.Profile.Out.Writer,
+                            () => ReadQuestionsAsync(conversationId, messageId, message.Id),
+                            async answers => (await PostAsync<ConversationQuestionAnswerResponse>(path + "/answer", new ConversationQuestionAnswerRequest { Answers = answers }).ConfigureAwait(false))?.QuestionSet ?? throw new InvalidOperationException("No answer was returned."),
+                            async () => await PostAsync<ConversationQuestionSet>(path + "/dismiss", new object()).ConfigureAwait(false) ?? throw new InvalidOperationException("No dismissal was returned."),
+                            token).ConfigureAwait(false);
+                        // An answer starts the next turn, whoever gave it.
+                        if (message.QuestionSet.State == ConversationQuestionStateEnum.Answered || message.QuestionSet.State == ConversationQuestionStateEnum.Superseded) quiet = 0;
                     }
                     else if (printFor != null) Write(message, printFor);
                 }
             }
 
             return followed;
+        }
+
+        // Null when it cannot be read now: the person goes on, and the server refuses an answer that comes too late.
+        private async Task<ConversationQuestionSet?> ReadQuestionsAsync(string conversationId, string messageId, string questionMessageId)
+        {
+            try
+            {
+                return (await ReadAfterAsync(conversationId, messageId).ConfigureAwait(false)).FirstOrDefault(m => m.Id == questionMessageId)?.QuestionSet;
+            }
+            catch (HttpRequestException)
+            {
+                return null;
+            }
         }
 
         private async Task<List<ConversationMessage>> ReadAfterAsync(string conversationId, string messageId)
