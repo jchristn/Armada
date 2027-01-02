@@ -774,6 +774,65 @@ namespace Test.Shared.Suites.Services
                 AssertContains("Landing was not attempted", stored.FailureReason ?? "", "the outcome is the one of an absent branch");
             }));
 
+            cases.Add(CaseAsync("unreadable_dock_still_reads_the_checkout", "When the conflicted files of the dock cannot be listed, one warning names the dock folder and the files are still read from the target checkout", TestTags.Negative, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync();
+                LoggingModule logging = VaultFixtures.Logging(out string log);
+                string worktree = TestTemp.NewDirectory("landing_dock");
+                UnreadableGitService git = new UnreadableGitService { UnreadableWorktree = worktree, ConflictedFilesResult = new List<string> { "src/conflict.cs" } };
+                git.ExistingBranches.Add("feature/retry");
+                Mission mission = await CreateRetryMissionAsync(testDb.Driver, TestTemp.NewDirectory("landing"), null, null);
+                Vessel vessel = (await testDb.Driver.Vessels.ReadAsync(mission.VesselId!))!;
+                vessel.WorkingDirectory = TestTemp.NewDirectory("landing_work");
+                await testDb.Driver.Vessels.UpdateAsync(vessel);
+                Dock dock = await testDb.Driver.Docks.CreateAsync(new Dock(vessel.Id) { Active = true, BranchName = "feature/retry", WorktreePath = worktree });
+                mission.DockId = dock.Id;
+                await testDb.Driver.Missions.UpdateAsync(mission);
+                LandingService landing = new LandingService(logging, testDb.Driver, CreateSettings(), git);
+                landing.OnPerformLanding = (m, d) => throw new InvalidOperationException("merge failed");
+
+                AssertFalse(await landing.RetryLandingAsync(mission.Id), "the retry fails");
+
+                string text = await File.ReadAllTextAsync(log);
+                string[] warnings = Array.FindAll(text.Split('\n'), l => l.Contains("unable to list conflicted files", StringComparison.Ordinal));
+                AssertEqual(1, warnings.Length, "one warning, for the folder that could not be read");
+                AssertContains("of mission " + mission.Id + " in " + worktree + ": ", warnings[0]);
+                Mission stored = (await testDb.Driver.Missions.ReadAsync(mission.Id))!;
+                AssertEqual("Landing retry failed with merge conflicts in: src/conflict.cs", stored.FailureReason, "the files come from the checkout");
+                AssertEqual(MissionFailureKindEnum.LandingConflict, stored.FailureKind);
+            }));
+
+            cases.Add(CaseAsync("absent_branch_logs_no_failed_check", "When the branch check of a landing answers that the branch is absent, no warning claims that the check failed", TestTags.Negative, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync();
+                DatabaseDriver db = testDb.Driver;
+                LoggingModule logging = VaultFixtures.Logging(out string log);
+                ArmadaSettings settings = CreateSettings();
+                UnreadableGitService git = new UnreadableGitService { HeadCommitResult = "abc123" };
+                MissionLandingHandler handler = new MissionLandingHandler(logging, db, settings, git, new RecordingMergeQueueService(),
+                    new MessageTemplateService(logging), null, new DockService(logging, db, settings, git), null);
+                Vessel vessel = await db.Vessels.CreateAsync(new Vessel("Absent Branch", "https://github.com/test/absent")
+                {
+                    LocalPath = TestTemp.NewDirectory("absent_bare"),
+                    WorkingDirectory = TestTemp.NewDirectory("absent_work"),
+                    LandingMode = LandingModeEnum.LocalMerge
+                });
+                Dock dock = await db.Docks.CreateAsync(new Dock(vessel.Id) { Active = true, BranchName = "armada/absent", WorktreePath = TestTemp.NewDirectory("absent_dock") });
+                Mission mission = await db.Missions.CreateAsync(new Mission("Absent")
+                {
+                    Status = MissionStatusEnum.WorkProduced, VesselId = vessel.Id, DockId = dock.Id, BranchName = dock.BranchName
+                });
+
+                await handler.HandleMissionCompleteAsync(mission, dock);
+
+                string text = await File.ReadAllTextAsync(log);
+                AssertContains("mission " + mission.Id + " remains WorkProduced", text, "the landing reached the branch check, and the log file records warnings");
+                AssertFalse(text.Contains("could not check whether branch", StringComparison.Ordinal), "no warning about a check that answered");
+                Mission stored = (await db.Missions.ReadAsync(mission.Id))!;
+                AssertEqual(MissionStatusEnum.WorkProduced, stored.Status, stored.FailureReason);
+                AssertContains("the source branch could not be confirmed", stored.FailureReason ?? "", "the same outcome as a check that failed");
+            }));
+
             return new TestSuiteDescriptor(
                 suiteId: SuiteId,
                 displayName: "Landing Conflict",
@@ -809,9 +868,11 @@ namespace Test.Shared.Suites.Services
 
             public string? UnreadableRepository { get; set; } = null;
 
+            public string? UnreadableWorktree { get; set; } = null;
+
             public new Task<IReadOnlyList<string>> GetConflictedFilesAsync(string worktreePath, CancellationToken token = default)
             {
-                if (ConflictsUnreadable) throw new InvalidOperationException("synthetic conflict listing failure");
+                if (ConflictsUnreadable || worktreePath == UnreadableWorktree) throw new InvalidOperationException("synthetic conflict listing failure");
                 return base.GetConflictedFilesAsync(worktreePath, token);
             }
 

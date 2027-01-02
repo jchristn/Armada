@@ -557,6 +557,35 @@ namespace Test.Shared.Suites.Services
                 }));
             }
 
+            foreach (bool stopped in new[] { true, false })
+            {
+                string end = stopped ? "stopped" : "failed";
+                cases.Add(CaseAsync("stored_end_of_" + end + "_turn_logs_no_failure", "When the last message of a " + end + " turn is stored, no warning claims that it was not", async () =>
+                {
+                    using AskTestHarness h = await AskTestHarness.CreateAsync().ConfigureAwait(false);
+                    string log = Path.Combine(TestTemp.NewDirectory("ask-log"), "log.txt");
+                    h.Logging.Settings.LogFilename = log;
+                    h.Logging.Settings.FileLogging = SyslogLogging.FileLoggingMode.SingleLogFile;
+                    h.Logging.Warn("capture probe");
+                    AuthContext owner = AskTestHarness.User("usr_stored");
+                    Captain captain = await NewCaptainAsync(h, "usr_stored").ConfigureAwait(false);
+                    Conversation thread = await h.Threads.CreateConversationAsync(owner, new ConversationCreateRequest { CaptainId = captain.Id }).ConfigureAwait(false);
+                    h.Runner.Gate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                    await h.Turns.SendMessageAsync(owner, thread.Id, new ConversationMessageSendRequest { Content = "Status?" }).ConfigureAwait(false);
+                    AssertTrue(await AskTestHarness.WaitUntilAsync(() => Task.FromResult(h.EventsFor("usr_stored", "conversation.tool").Count >= 1), 10000).ConfigureAwait(false), "the tool call streamed");
+
+                    if (stopped) h.Runner.Gate.TrySetCanceled();
+                    else h.Runner.Gate.TrySetException(new InvalidOperationException("runtime crashed"));
+                    await WaitForTurnEndAsync(h, thread.Id).ConfigureAwait(false);
+
+                    ConversationMessage last = (await h.Threads.EnumerateMessagesAsync(owner, thread.Id, null).ConfigureAwait(false))!.Messages.Last();
+                    AssertContains(stopped ? "Stopped before" : "runtime crashed", last.ContentText, "the last message is stored");
+                    string text = await File.ReadAllTextAsync(log).ConfigureAwait(false);
+                    AssertContains("capture probe", text, "the log file records warnings");
+                    AssertFalse(text.Contains("could not store the last message", StringComparison.Ordinal), "no warning about a message that was stored");
+                }));
+            }
+
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Ask Turn Coordinator", cases: cases);
         }
 
