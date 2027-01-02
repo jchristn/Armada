@@ -799,7 +799,10 @@ namespace Armada.Server.Ask
                         messageId = (await FinishTurnReplyAsync(conversation, handle, placeholder, stopped, finishing ? null : handle.Live.ToolCalls()).ConfigureAwait(false)).Id;
                     }
                 }
-                catch { }
+                catch (Exception storing)
+                {
+                    _Logging.Warn(_Header + "could not store the last message of stopped turn " + handle.TurnId + " in conversation " + conversation.Id + ": " + storing.ToString());
+                }
             }
             catch (Exception ex)
             {
@@ -815,7 +818,10 @@ namespace Armada.Server.Ask
                     failure = await FinishTurnReplyAsync(conversation, handle, placeholder, failure, finishing ? null : handle.Live.ToolCalls()).ConfigureAwait(false);
                     messageId = failure.Id;
                 }
-                catch { }
+                catch (Exception storing)
+                {
+                    _Logging.Warn(_Header + "could not store the last message of failed turn " + handle.TurnId + " in conversation " + conversation.Id + ": " + storing.ToString());
+                }
             }
             finally
             {

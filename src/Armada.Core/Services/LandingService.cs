@@ -335,7 +335,7 @@ namespace Armada.Core.Services
                 MissionFailureKindEnum failureKind = FailureKindMapper.FromLandingException(ex);
                 IReadOnlyList<string> conflicts = ConflictedFilesFrom(ex);
                 if (conflicts.Count == 0)
-                    conflicts = await ReadMergeWorktreeConflictsAsync(git, dock, vessel).ConfigureAwait(false);
+                    conflicts = await ReadMergeWorktreeConflictsAsync(git, missionId, dock, vessel).ConfigureAwait(false);
                 if (conflicts.Count > 0)
                 {
                     failureReason = "Landing retry failed with merge conflicts in: " + String.Join(", ", conflicts);
@@ -390,7 +390,7 @@ namespace Armada.Core.Services
             return new List<string>();
         }
 
-        private async Task<IReadOnlyList<string>> ReadMergeWorktreeConflictsAsync(IGitService git, Dock? dock, Vessel vessel)
+        private async Task<IReadOnlyList<string>> ReadMergeWorktreeConflictsAsync(IGitService git, string missionId, Dock? dock, Vessel vessel)
         {
             // Landing merges in the dock worktree (target integration) and, for a local merge, in the target checkout.
             List<string> candidates = new List<string>();
@@ -409,7 +409,7 @@ namespace Armada.Core.Services
                 }
                 catch (Exception ex)
                 {
-                    _Logging.Debug(_Header + "unable to list conflicted files in " + candidate + ": " + ex.Message);
+                    _Logging.Warn(_Header + "unable to list conflicted files of mission " + missionId + " in " + candidate + ": " + ex.Message);
                 }
             }
             return new List<string>();
