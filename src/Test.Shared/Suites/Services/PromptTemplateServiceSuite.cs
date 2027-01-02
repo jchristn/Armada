@@ -540,6 +540,34 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(CaseAsync("one_question_guidance_and_upgrade", "executive.system tells an executive without ask_user to ask one question and wait; the default of before is upgraded, and operator edits are kept", TestTags.Positive, async () =>
+            {
+                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
+                {
+                    const string before = "Without ask_user in this session, write a numbered list.";
+                    const string rule = "Without ask_user in this session, ask one question as text, with its options as a numbered list, then end your turn. Ask the next one after the answer.";
+                    PromptTemplateService templates = new PromptTemplateService(testDb.Driver, LocalLogging.Create(true));
+                    await templates.SeedDefaultsAsync().ConfigureAwait(false);
+                    PromptTemplate row = (await testDb.Driver.PromptTemplates.ReadByNameAsync("executive.system").ConfigureAwait(false))!;
+                    AssertEqual(1, CountOf(row.Content, rule), "new installs get the rule once");
+                    AssertFalse(row.Content.Contains(before, StringComparison.Ordinal), "the old wording is gone");
+                    AssertTrue(row.Content.All(c => c < 128), "plain ASCII");
+
+                    string old = PromptTemplateService.ExecutiveSystemBeforeOneQuestion;
+                    AssertEqual(1, CountOf(old, before));
+                    // The text that shipped before the rule. An untouched template is known by it, so it never changes.
+                    AssertEqual("88CED46E21BA7AAFA7AAD252F29EE44F3945048E046B0CD1E6A572581B58C611", Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(old))));
+                    foreach (string stored in new[] { old, old + "- Operator note\n", old.Replace(before, "Without ask_user, ask in a table.", StringComparison.Ordinal) })
+                    {
+                        row.Content = stored;
+                        await testDb.Driver.PromptTemplates.UpdateAsync(row).ConfigureAwait(false);
+                        await templates.SeedDefaultsAsync().ConfigureAwait(false);
+                        row = (await testDb.Driver.PromptTemplates.ReadByNameAsync("executive.system").ConfigureAwait(false))!;
+                        AssertEqual(stored == old ? PromptTemplateService.ExecutiveSystemDefault : stored, row.Content, "the untouched default is upgraded, an operator edit is kept");
+                    }
+                }
+            }));
+
             cases.Add(CaseAsync("dispatch_conflict_guidance_and_upgrade", "executive.system tells the executive to review active work and declare files before it dispatches; every earlier shipped default is upgraded, and operator edits are kept", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))

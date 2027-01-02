@@ -155,6 +155,9 @@ namespace Armada.Core.Services
         // The default before the section on who does the work.
         internal static readonly string ExecutiveSystemBeforeWorkers = ExecutiveSystemBeforeConflicts + "\n" + Armada.Core.Services.Ask.DispatchConflictGuidance.Section;
 
+        // The default before a session without ask_user was told to ask one question and wait.
+        internal static readonly string ExecutiveSystemBeforeOneQuestion = ExecutiveSystemBeforeWorkers + "\n" + Armada.Core.Services.Ask.ChooseWorkerGuidance.Section;
+
         /// <summary>
         /// Current default content for the Ask Armada system prompt. Instructs the model to use only the
         /// tools actually provided, and to say so honestly (and point to the right surface) when it has no
@@ -163,7 +166,7 @@ namespace Armada.Core.Services
         /// clear of work already under way (<see cref="Armada.Core.Services.Ask.DispatchConflictGuidance.Section"/>), and how to choose
         /// who does it (<see cref="Armada.Core.Services.Ask.ChooseWorkerGuidance.Section"/>).
         /// </summary>
-        internal static readonly string ExecutiveSystemDefault = ExecutiveSystemBeforeWorkers + "\n" + Armada.Core.Services.Ask.ChooseWorkerGuidance.Section;
+        internal static readonly string ExecutiveSystemDefault = ExecutiveSystemBeforeOneQuestion.Replace(_AskWithTool, _AskOneAtATime, StringComparison.Ordinal);
 
         // The default before ask_user. The older texts below keep their wording too: seeding knows an untouched template by it.
         internal static readonly string ExecutiveSystemBeforeQuestions = AskSystemLastDefault.Replace(_AskSystemOpening, _ExecutiveSystemOpening, StringComparison.Ordinal);
@@ -172,6 +175,10 @@ namespace Armada.Core.Services
         private const string _AskWithTool =
             "\n- Whenever you offer the person choices, need a yes or no or a decision before you go on, or they ask for multiple choice, call ask_user: do not write the options as text. " +
             "Decide first which one you would take, mark it as recommended, then end your turn. Without ask_user in this session, write a numbered list.\n";
+        private const string _AskOneAtATime =
+            "\n- Whenever you offer the person choices, need a yes or no or a decision before you go on, or they ask for multiple choice, call ask_user: do not write the options as text. " +
+            "Put all the questions you need into one call: the person sees them one at a time. Decide first which option you would take, mark it as recommended, then end your turn. " +
+            "Without ask_user in this session, ask one question as text, with its options as a numbered list, then end your turn. Ask the next one after the answer.\n";
 
         private const string _AskSystemOpening = "You are an AI captain in Armada's \"Ask Armada\" chat.\n";
         private const string _ExecutiveSystemOpening =
@@ -796,7 +803,8 @@ namespace Armada.Core.Services
                 && !String.Equals(existing.Content, AskSystemLastDefault, StringComparison.Ordinal)
                 && !String.Equals(existing.Content, ExecutiveSystemBeforeQuestions, StringComparison.Ordinal)
                 && !String.Equals(existing.Content, ExecutiveSystemBeforeConflicts, StringComparison.Ordinal)
-                && !String.Equals(existing.Content, ExecutiveSystemBeforeWorkers, StringComparison.Ordinal)) return;
+                && !String.Equals(existing.Content, ExecutiveSystemBeforeWorkers, StringComparison.Ordinal)
+                && !String.Equals(existing.Content, ExecutiveSystemBeforeOneQuestion, StringComparison.Ordinal)) return;
 
             existing.Content = ExecutiveSystemDefault;
             existing.LastUpdateUtc = DateTime.UtcNow;

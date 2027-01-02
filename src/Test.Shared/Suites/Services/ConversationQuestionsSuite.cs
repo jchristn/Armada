@@ -4,6 +4,7 @@ namespace Test.Shared.Suites.Services
     using System.Collections.Generic;
     using System.IO;
     using System.Linq;
+    using System.Text.Json;
     using System.Threading.Tasks;
     using Armada.Core;
     using Armada.Core.Authorization;
@@ -17,6 +18,7 @@ namespace Test.Shared.Suites.Services
     using Test.Shared.Infrastructure;
     using Test.Shared.Infrastructure.CrashPoints;
     using Touchstone.Core;
+    using Voltaic.Core;
     using static Test.Shared.Infrastructure.Asserts;
 
     /// <summary>
@@ -71,6 +73,7 @@ namespace Test.Shared.Suites.Services
                 Rule("question_limits", "What cannot be asked is refused, and the limits themselves are allowed", TestTags.Negative, QuestionLimits),
                 Rule("answer_limits", "Option numbers, one choice, a missing answer and free text are checked for every kind", TestTags.Negative, AnswerLimits),
                 Rule("instructions", "The built-in prompt, the text of every turn and the tool lists name ask_user", TestTags.Positive, Instructions),
+                Case("result_of_the_tool", "The result of ask_user says that the person sees the questions one at a time", TestTags.Positive, ToolResultAsync),
                 Case("asked_and_answered", "A turn asks, ends, and the answer is a readable message that starts the next turn", TestTags.Positive, AnsweredAsync),
                 Case("one_open_set", "A second set is refused while one is open, and allowed after it closed", TestTags.Negative, OneOpenAsync),
                 Case("outside_a_conversation", "A mission run, a consultation and a person cannot ask, and escalate is named", TestTags.Negative, OutsideAsync),
@@ -303,12 +306,40 @@ namespace Test.Shared.Suites.Services
             foreach (string text in new[] { PromptTemplateService.ExecutiveSystemDefault, ExecutiveTurnBuilder.ConversationInstructions })
             {
                 AssertContains("ask_user", text);
-                AssertContains("numbered list", text, "without the tool");
                 AssertContains("do not write the options as text", text);
-                AssertContains("end your turn", text);
+
+                int without = text.IndexOf("Without ask_user", StringComparison.Ordinal);
+                AssertTrue(without > 0, "both kinds of session are told");
+                string withTool = text.Substring(0, without);
+                AssertContains("Put all the questions you need into one call: the person sees them one at a time.", withTool, "with the tool");
+                AssertContains("then end your turn", withTool, "with the tool");
+                AssertFalse(withTool.Contains("numbered list", StringComparison.Ordinal), "a card needs no list");
+                string withoutTool = text.Substring(without).Split('\n')[0];
+                AssertContains("ask one question as text, with its options as a numbered list, then end your turn. Ask the next one after the answer.", withoutTool, "without the tool");
             }
 
             AssertFalse(PromptTemplateService.ExecutiveSystemDefault.Contains("Then ask one short question", StringComparison.Ordinal), "the old wording is gone");
+        }
+
+        private static async Task ToolResultAsync(AskTestHarness h)
+        {
+            AuthContext owner = Person(Constants.DefaultUserId);
+            Conversation thread = await ThreadAsync(h, owner).ConfigureAwait(false);
+            McpQuestionTools.Register((name, description, schema, handler) => h.Gated[name] = handler, h.Threads.Questions);
+            Dictionary<string, string> claims = new Dictionary<string, string>
+            {
+                ["tenantId"] = owner.TenantId!, ["userId"] = owner.UserId!, ["isAdmin"] = "false", ["isTenantAdmin"] = "false", ["conversationId"] = thread.Id, ["turnId"] = "trn_x"
+            };
+            using JsonDocument arguments = JsonDocument.Parse("{\"questions\":[{\"question\":\"Ship today?\",\"kind\":\"YesNo\"},{\"question\":\"What is it called?\",\"kind\":\"OpenText\"}]}");
+            object result;
+            using (RpcCallContext.Push(new RpcCallContext(owner.UserId, claims)))
+                result = await h.Gated[McpQuestionTools.AskTool](arguments.RootElement.Clone()).ConfigureAwait(false);
+
+            AssertTrue(result is AskUserResult, JsonHelper.Serialize(result));
+            AskUserResult asked = (AskUserResult)result;
+            AssertEqual(2, (await h.Threads.Questions.ReadOpenAsync(thread).ConfigureAwait(false))!.Questions.Count, "one call asks both");
+            AssertContains("The person sees your questions one at a time", asked.Next);
+            AssertContains("End your turn now", asked.Next);
         }
 
         private static async Task AnsweredAsync(AskTestHarness h)
