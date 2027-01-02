@@ -45,6 +45,15 @@ const until = async (done: () => boolean, what: string): Promise<void> => {
   assert.ok(done(), what);
 };
 
+/** Whether an element is in the accessibility tree and, when it can have the focus, in the Tab order: no display: none on it or above it. */
+const perceivable = (el: Element): boolean => {
+  for (let at: Element | null = el; at; at = at.parentElement) {
+    const style = at.ownerDocument.defaultView?.getComputedStyle(at);
+    if (style?.display === 'none' || style?.visibility === 'hidden') return false;
+  }
+  return true;
+};
+
 interface Chat {
   document: Document;
   chat: AskViewProvider;
@@ -58,12 +67,17 @@ interface Chat {
   poll: () => void;
   card: () => HTMLElement;
   button: (name: string) => HTMLButtonElement;
+  /** Picks an option of the question that shows. */
   pick: (label: string) => void;
-  write: (index: number, text: string) => void;
+  write: (text: string) => void;
+  /** The question the person is at: the only one that can be seen, read aloud or reached with Tab. */
+  shown: () => HTMLFieldSetElement;
+  /** What the person is told about where they are; empty without a position. */
+  position: () => string;
 }
 
 /** Opens the conversation in the chat, with the given messages (newest last) and the detail's open questions. */
-async function open(messages: Body[], answers: { answer?: MockResponse; dismiss?: MockResponse; older?: Body[]; pageState?: unknown; reveal?: string; ownerId?: string } = {}): Promise<Chat> {
+async function open(messages: Body[], answers: { answer?: MockResponse; dismiss?: MockResponse; older?: Body[]; pageState?: unknown; reveal?: string; ownerId?: string; slow?: boolean } = {}): Promise<Chat> {
   const mock = new MockFetch()
     .on('POST', '/api/v1/conversations/ath_1/questions/cqs_1/answer', () => answers.answer)
     .on('POST', '/api/v1/conversations/ath_1/questions/cqs_1/dismiss', () => answers.dismiss)
@@ -108,7 +122,7 @@ async function open(messages: Body[], answers: { answer?: MockResponse; dismiss?
       window = w;
       w.addEventListener('error', (event) => errors.push(event.message));
       (w as unknown as { Element: { prototype: Element } }).Element.prototype.scrollIntoView = function reached(this: Element) { this.setAttribute('data-reached', 'yes'); };
-      w.acquireVsCodeApi = () => ({ postMessage: (message: unknown) => host(structuredClone(message)), getState: () => state, setState: (next: unknown) => { state = structuredClone(next); } });
+      w.acquireVsCodeApi = () => ({ postMessage: (message: unknown) => { const sent = structuredClone(message); if (answers.slow) setTimeout(() => host(sent), 20); else host(sent); }, getState: () => state, setState: (next: unknown) => { state = structuredClone(next); } });
     },
   });
   const { document } = dom.window;
@@ -116,23 +130,31 @@ async function open(messages: Body[], answers: { answer?: MockResponse; dismiss?
   await chat.openConversation('ath_1', answers.reveal);
   await until(() => !!document.querySelector('.msg'), 'the conversation shows');
   const card = (): HTMLElement => document.querySelector('[data-questions="cqs_1"]') as HTMLElement;
+  const shown = (): HTMLFieldSetElement => {
+    const fields = Array.from(card().querySelectorAll('fieldset')).filter(perceivable);
+    assert.strictEqual(fields.length, 1, 'one question shows');
+    // Nothing of another question is left for Tab or a screen reader, whatever its field set says.
+    for (const el of Array.from(card().querySelectorAll('legend, label, input, textarea, button')).filter(perceivable)) assert.ok(!el.closest('fieldset') || el.closest('fieldset') === fields[0], el.outerHTML);
+    return fields[0];
+  };
   return {
-    document, chat, mock, card, errors,
+    document, chat, mock, card, errors, shown,
+    position: () => shown().querySelector('legend .position')?.textContent ?? '',
     state: () => state,
     emit: (type, data) => emit({ type, data }),
     poll: () => poll(),
     button: (name) => {
-      const found = Array.from(card().querySelectorAll('button')).find((b) => b.textContent === name && !b.hidden);
+      const found = Array.from(card().querySelectorAll('button')).find((b) => b.textContent === name && perceivable(b));
       assert.ok(found, `no button ${name}`);
       return found;
     },
     pick: (label) => {
-      const choice = Array.from(card().querySelectorAll('.choice')).find((l) => l.textContent?.includes(label)) as HTMLElement | undefined;
+      const choice = Array.from(shown().querySelectorAll('.choice')).find((l) => l.textContent?.includes(label)) as HTMLElement | undefined;
       assert.ok(choice, `no option ${label}`);
       (choice.querySelector('input') as HTMLInputElement).click();
     },
-    write: (index, text) => {
-      const field = card().querySelectorAll('textarea')[index];
+    write: (text) => {
+      const field = shown().querySelector('textarea') as HTMLTextAreaElement;
       field.focus();
       field.value = text;
       field.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
@@ -140,7 +162,9 @@ async function open(messages: Body[], answers: { answer?: MockResponse; dismiss?
   };
 }
 
-const sentBody = (chat: Chat): unknown => chat.mock.calls('POST', '/api/v1/conversations/ath_1/questions/cqs_1/answer')[0]?.body;
+const ANSWER = '/api/v1/conversations/ath_1/questions/cqs_1/answer';
+const DISMISS = '/api/v1/conversations/ath_1/questions/cqs_1/dismiss';
+const sentBody = (chat: Chat): unknown => chat.mock.calls('POST', ANSWER)[0]?.body;
 const answered = (questions: Body[], given: Body[], by = 'usr_1'): MockResponse => ({ json: { QuestionSet: setOf(questions, { State: 'Answered', ClosedByUserId: by, Answers: given }), MessageId: 'amg_10', TurnId: 'trn_2', QueuePosition: null } });
 
 describe('the questions of an executive in the chat', () => {
@@ -178,22 +202,216 @@ describe('the questions of an executive in the chat', () => {
     assert.ok(chat.document.activeElement?.classList.contains('outcome'), 'the focus goes on at what became of it');
   });
 
-  it('several questions on one card: every kind, the Other text, and Send only when each has an answer', async () => {
-    const questions = [DATABASE, PLATFORMS, SHIP, NAME];
-    const chat = await open([messageOf(setOf(questions))], { answer: answered(questions, []) });
-    assert.deepStrictEqual(Array.from(chat.card().querySelectorAll('fieldset')).map((f) => f.querySelectorAll('input[type="radio"]').length + 10 * f.querySelectorAll('input[type="checkbox"]').length), [2, 30, 2, 0]);
-    chat.write(0, '  Whatever you run already ');
+  const FOUR = [DATABASE, PLATFORMS, SHIP, NAME];
+  const has = (chat: Chat, name: string): boolean => Array.from(chat.card().querySelectorAll('button')).some((b) => b.textContent === name && perceivable(b));
+  const asks = (chat: Chat): string => chat.shown().querySelector('legend .qt')?.textContent ?? '';
+  /** The focus is on the question that shows, and its name, which a screen reader says, has the position and the question. */
+  const saysWhere = (chat: Chat, position: string, question: string): void => {
+    assert.strictEqual(chat.document.activeElement, chat.shown());
+    assert.strictEqual(chat.shown().firstElementChild?.tagName, 'LEGEND', 'the legend names the field set');
+    assert.ok((chat.shown().querySelector('legend')?.textContent ?? '').startsWith(position), 'the position comes first');
+    assert.deepStrictEqual([chat.position(), asks(chat)], [position, question]);
+  };
+  /** How often the person's side wrote something: an answer, a dismissal or a message. */
+  const requests = (chat: Chat): number => chat.mock.requests.filter((r) => r.method === 'POST' && /\/(answer|dismiss|messages)$/.test(r.path)).length;
+
+  it('Q1: one question is shown without a position, and one answer sends it', async () => {
+    const chat = await open([messageOf(setOf([NAME]))], { answer: answered([NAME], [{ Question: 1, Choices: [], Text: 'Harbor' }]) });
+    assert.strictEqual(asks(chat), 'What is it called?');
+    assert.strictEqual(chat.position(), '');
+    assert.ok(!/Question 1 of 1/.test(chat.card().textContent ?? ''));
+    assert.deepStrictEqual([has(chat, 'Next'), has(chat, 'Back'), has(chat, 'Dismiss')], [false, false, true]);
+    chat.write('Harbor');
+    chat.button('Send the answer').click();
+    await until(() => chat.card().classList.contains('closed'), 'the card closes');
+    assert.deepStrictEqual(chat.mock.calls('POST', ANSWER).map((call) => call.body), [{ Answers: [{ Question: 1, Choices: [], Text: 'Harbor' }] }]);
+  });
+
+  it('Q2: four questions, one of each kind, come one at a time and go out in one request', async () => {
+    const chat = await open([messageOf(setOf(FOUR))], { answer: answered(FOUR, []) });
+    const before = requests(chat);
+    assert.deepStrictEqual([chat.position(), asks(chat), has(chat, 'Back')], ['Question 1 of 4', 'Which database?', false]);
+    const next = (): HTMLButtonElement => chat.button('Next');
+    assert.strictEqual(next().disabled, true, 'Next waits for an answer');
+    chat.write('  Whatever you run already ');
+    next().click();
+    saysWhere(chat, 'Question 2 of 4', 'Which platforms?');
+    assert.strictEqual(next().disabled, true);
     chat.pick('Windows');
     chat.pick('Linux');
+    next().click();
+    saysWhere(chat, 'Question 3 of 4', 'Ship today?');
+    assert.strictEqual(next().disabled, true);
     chat.pick('No');
-    assert.strictEqual(chat.card().querySelector('[role="status"]')?.textContent, '3 of 4 questions answered');
+    assert.strictEqual(has(chat, 'Send the answer'), false, 'nothing can be sent before the last question');
+    next().click();
+    saysWhere(chat, 'Question 4 of 4', 'What is it called?');
+    assert.strictEqual(has(chat, 'Next'), false, 'on the last question Next is Send');
     assert.strictEqual(chat.button('Send the answer').disabled, true);
-    chat.write(3, 'Harbor');
+    assert.ok(has(chat, 'Dismiss'));
+    chat.write('Harbor');
+    assert.strictEqual(requests(chat), before, 'nothing is sent on the way');
+    chat.button('Send the answer').click();
+    await until(() => chat.card().classList.contains('closed'), 'the card closes');
+    assert.deepStrictEqual(chat.mock.calls('POST', ANSWER).map((call) => call.body), [{ Answers: [
+      { Question: 1, Choices: [], Text: 'Whatever you run already' }, { Question: 2, Choices: [1, 3] }, { Question: 3, Choices: [2] }, { Question: 4, Choices: [], Text: 'Harbor' },
+    ] }]);
+    assert.strictEqual(requests(chat), before + 1, 'and the count above sees a request');
+    assert.strictEqual(chat.card().querySelectorAll('dt').length, 4, 'a closed card shows every question');
+  });
+
+  /** Fills in the first two of the four questions and goes on to the third. */
+  const toThird = (chat: Chat): void => {
+    chat.pick('SQLite');
+    chat.write('for now');
+    chat.button('Next').click();
+    chat.pick('Linux');
+    chat.button('Next').click();
+  };
+
+  it('Q3: back from question 3, answer 2 is changed, and every other answer is still there', async () => {
+    const chat = await open([messageOf(setOf(FOUR))], { answer: answered(FOUR, []) });
+    toThird(chat);
+    chat.pick('Yes');
+    chat.button('Back').click();
+    saysWhere(chat, 'Question 2 of 4', 'Which platforms?');
+    const checked = (): boolean[] => Array.from(chat.shown().querySelectorAll('input')).map((i) => i.checked);
+    assert.deepStrictEqual(checked(), [true, false, false]);
+    chat.button('Back').click();
+    saysWhere(chat, 'Question 1 of 4', 'Which database?');
+    assert.deepStrictEqual([checked(), chat.shown().querySelector('textarea')?.value, has(chat, 'Back')], [[true, false], 'for now', false]);
+    chat.button('Next').click();
+    chat.pick('Linux');
+    assert.strictEqual(chat.button('Next').disabled, true, 'an answer that was taken back is none');
+    chat.pick('macOS');
+    chat.button('Next').click();
+    assert.deepStrictEqual(checked(), [true, false], 'the answer that was not sent on is there too');
+    chat.button('Next').click();
+    chat.write('Harbor');
     chat.button('Send the answer').click();
     await until(() => !!sentBody(chat), 'the answer is sent');
     assert.deepStrictEqual(sentBody(chat), { Answers: [
-      { Question: 1, Choices: [], Text: 'Whatever you run already' }, { Question: 2, Choices: [1, 3] }, { Question: 3, Choices: [2] }, { Question: 4, Choices: [], Text: 'Harbor' },
+      { Question: 1, Choices: [1], Text: 'for now' }, { Question: 2, Choices: [2] }, { Question: 3, Choices: [1] }, { Question: 4, Choices: [], Text: 'Harbor' },
     ] });
+  });
+
+  it('Q4: Dismiss on question 2 closes the set, sends no answer and starts no turn', async () => {
+    const chat = await open([messageOf(setOf(FOUR))], { dismiss: { json: setOf(FOUR, { State: 'Dismissed', ClosedByUserId: 'usr_1' }) } });
+    const before = requests(chat);
+    chat.pick('SQLite');
+    chat.button('Next').click();
+    chat.pick('Linux');
+    chat.button('Dismiss').click();
+    await until(() => chat.card().classList.contains('closed'), 'the card closes');
+    assert.match(chat.card().textContent ?? '', /These questions were dismissed without an answer\./);
+    assert.strictEqual(chat.mock.calls('POST', DISMISS).length, 1);
+    assert.strictEqual(requests(chat), before + 1, 'the dismissal is all that was sent');
+    assert.strictEqual((chat.document.getElementById('stop') as HTMLElement).hidden, true, 'no turn runs');
+    assert.ok(!JSON.stringify(chat.state()).includes('cqs_1'), 'the draft is gone');
+  });
+
+  for (const [state, said] of [['Answered', 'Somebody else answered these questions.'], ['Superseded', 'A message was written instead, so these questions are closed.']]) {
+    it(`Q5: the set is closed elsewhere (${state}) on question 2, and nothing of the person is sent`, async () => {
+      const messages = [messageOf(setOf(FOUR))];
+      const chat = await open(messages);
+      const before = requests(chat);
+      chat.pick('SQLite');
+      chat.button('Next').click();
+      chat.pick('Linux');
+      messages[0] = messageOf(setOf(FOUR, { State: state, ClosedByUserId: 'usr_2', Answers: state === 'Answered' ? [{ Question: 1, Choices: [2] }, { Question: 2, Choices: [3] }, { Question: 3, Choices: [1] }, { Question: 4, Choices: [], Text: 'Dock' }] : [] }));
+      chat.poll();
+      await until(() => chat.card().classList.contains('closed'), 'the card closes');
+      assert.strictEqual(chat.card().querySelector('.outcome')?.textContent, said);
+      if (state === 'Answered') assert.match(chat.card().textContent ?? '', /PostgreSQL.*Windows.*Yes.*Dock/);
+      assert.strictEqual(requests(chat), before);
+      assert.ok(!JSON.stringify(chat.state()).includes('cqs_1'), 'the draft is gone');
+    });
+  }
+
+  it('Q5: a dismissal on question 2 that comes after an answer from elsewhere says so and shows that answer', async () => {
+    const messages = [messageOf(setOf([DATABASE, NAME]))];
+    const chat = await open(messages, { dismiss: CLOSED });
+    chat.pick('SQLite');
+    chat.button('Next').click();
+    messages[0] = messageOf(setOf([DATABASE, NAME], { State: 'Answered', ClosedByUserId: 'usr_2', Answers: [{ Question: 1, Choices: [2] }, { Question: 2, Choices: [], Text: 'Dock' }] }));
+    chat.button('Dismiss').click();
+    await until(() => chat.card().classList.contains('closed'), 'the card closes');
+    assert.match(chat.card().textContent ?? '', /Nothing was sent, because the questions were already closed\. Somebody else answered these questions\..*PostgreSQL.*Dock/);
+  });
+
+  it('Q6: a new page over the kept state is at question 3, with the answers', async () => {
+    const first = await open([messageOf(setOf(FOUR))]);
+    toThird(first);
+    const pageState = first.state();
+    cleanups.splice(0).forEach((clean) => clean());
+    const chat = await open([messageOf(setOf(FOUR))], { pageState, answer: answered(FOUR, []) });
+    assert.deepStrictEqual([chat.position(), asks(chat)], ['Question 3 of 4', 'Ship today?']);
+    assert.notStrictEqual(chat.document.activeElement, chat.shown(), 'a page that opens does not take the focus');
+    chat.pick('No');
+    chat.button('Next').click();
+    chat.write('Harbor');
+    chat.button('Send the answer').click();
+    await until(() => !!sentBody(chat), 'the answer is sent');
+    assert.deepStrictEqual(sentBody(chat), { Answers: [
+      { Question: 1, Choices: [1], Text: 'for now' }, { Question: 2, Choices: [1] }, { Question: 3, Choices: [2] }, { Question: 4, Choices: [], Text: 'Harbor' },
+    ] });
+  });
+
+  for (const [what, kept, position] of [
+    ['no step', { drafts: [{ choices: [1], text: '' }, { choices: [], text: 'Harbor' }] }, 'Question 1 of 2'],
+    ['a step past a question without an answer', { drafts: [{ choices: [], text: ' ' }, { choices: [], text: 'Harbor' }], step: 2 }, 'Question 1 of 2'],
+    ['a step outside the set', { drafts: [{ choices: [1], text: '' }, { choices: [], text: 'Harbor' }], step: 9 }, 'Question 2 of 2'],
+    ['answers that are broken', { drafts: [null, { choices: 'x' }], step: 2 }, 'Question 1 of 2'],
+  ] as Array<[string, unknown, string]>) {
+    it(`kept state with ${what} loads at ${position}`, async () => {
+      const chat = await open([messageOf(setOf([DATABASE, NAME]))], { pageState: { draft: '', questions: { cqs_1: kept } } });
+      assert.strictEqual(chat.position(), position);
+      assert.deepStrictEqual(chat.errors, []);
+    });
+  }
+
+  it('goes one question on for two quick clicks, and a double click on Next does not send what is there already', async () => {
+    const questions = [DATABASE, PLATFORMS, NAME];
+    const chat = await open([messageOf(setOf(questions))], { slow: true, answer: answered(questions, []), pageState: { draft: '', questions: { cqs_1: { drafts: [{ choices: [1], text: '' }, { choices: [1], text: '' }, { choices: [], text: 'Harbor' }], step: 1 } } } });
+    await until(() => has(chat, 'Next'), 'the question shows');
+    const next = chat.button('Next');
+    next.click();
+    next.click();
+    await until(() => chat.position() === 'Question 2 of 3', 'the next question shows');
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    saysWhere(chat, 'Question 2 of 3', 'Which platforms?');
+    chat.button('Next').click();
+    await until(() => chat.position() === 'Question 3 of 3', 'the last question shows');
+    const click = (detail: number): void => { chat.button('Send the answer').dispatchEvent(new (chat.document.defaultView as unknown as { MouseEvent: typeof MouseEvent }).MouseEvent('click', { bubbles: true, detail })); };
+    click(2);
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    assert.strictEqual(chat.mock.calls('POST', ANSWER).length, 0);
+    click(1);
+    await until(() => chat.mock.calls('POST', ANSWER).length === 1, 'a click of its own sends');
+  });
+
+  it('keeps the question and the answers when the request on the last question fails', async () => {
+    const chat = await open([messageOf(setOf([DATABASE, NAME]))], { answer: { status: 500, json: { Error: 'InternalError', Message: 'The database is locked.' } } });
+    chat.pick('SQLite');
+    chat.button('Next').click();
+    chat.write('Harbor');
+    chat.button('Send the answer').click();
+    await until(() => !(chat.card().querySelector('.error') as HTMLElement).hidden, 'the failure is said');
+    assert.deepStrictEqual([chat.position(), chat.shown().querySelector('textarea')?.value, chat.button('Send the answer').disabled], ['Question 2 of 2', 'Harbor', false]);
+    chat.button('Back').click();
+    assert.strictEqual(chat.shown().querySelector('input')?.checked, true);
+  });
+
+  it('stays at its question when the card is made anew', async () => {
+    const chat = await open([messageOf(setOf([DATABASE, NAME]))]);
+    chat.pick('SQLite');
+    chat.button('Next').click();
+    chat.write('Harbor');
+    const before = chat.card();
+    useCatalog(sharedCatalog(path.resolve(ROOT, '..', 'Armada.Core', 'Resources')), 'de');
+    chat.chat.relabel();
+    await until(() => chat.card() !== before && chat.position() === 'Frage 2 von 2', 'the card is there in the new language');
+    assert.strictEqual(chat.shown().querySelector('textarea')?.value, 'Harbor');
   });
 
   it('dismisses, also after a dismissal that failed', async () => {
@@ -224,7 +442,7 @@ describe('the questions of an executive in the chat', () => {
 
   it('another conflict leaves the card open with what was filled in', async () => {
     const chat = await open([messageOf(setOf([NAME]))], { answer: { status: 409, json: { Error: 'Conflict', Message: 'The executive is retired.', Data: null } } });
-    chat.write(0, 'Harbor');
+    chat.write('Harbor');
     chat.button('Send the answer').click();
     await until(() => !(chat.card().querySelector('.error') as HTMLElement).hidden, 'the reason is said');
     assert.match(chat.card().querySelector('.error')?.textContent ?? '', /retired/);
@@ -240,7 +458,7 @@ describe('the questions of an executive in the chat', () => {
     chat.emit('conversation.message', { conversationId: 'ath_1', message: camel(messageOf(set)) });
     chat.emit('question.asked', { conversationId: 'ath_1', questionSet: camel(set) });
     await until(() => !!chat.card(), 'the card appears');
-    chat.write(0, 'half an ans');
+    chat.write('half an ans');
     const field = chat.card().querySelector('textarea');
     chat.emit('conversation.message', { conversationId: 'ath_1', message: { id: 'amg_10', conversationId: 'ath_1', sequence: 10, role: 'Assistant', kind: 'WorkUpdate', contentText: 'A mission landed' } });
     await until(() => /A mission landed/.test(chat.document.body.textContent ?? ''), 'the other message shows');
@@ -259,6 +477,10 @@ describe('the questions of an executive in the chat', () => {
     const chat = await open([messageOf(setOf([DATABASE, NAME]))], { pageState: { draft: 'a message', questions: { cqs_1: [{ choices: [2], text: 'x' }, { choices: [], text: 'Harbor' }] } } });
     assert.deepStrictEqual(Array.from(chat.card().querySelectorAll<HTMLInputElement>('input')).map((i) => i.checked), [false, true]);
     assert.deepStrictEqual(Array.from(chat.card().querySelectorAll('textarea')).map((f) => f.value), ['x', 'Harbor']);
+    // The list alone is what a page kept before there were steps.
+    assert.strictEqual(chat.position(), 'Question 1 of 2');
+    chat.button('Next').click();
+    assert.strictEqual(chat.position(), 'Question 2 of 2');
     assert.strictEqual((chat.document.getElementById('input') as HTMLTextAreaElement).value, 'a message');
     assert.strictEqual(chat.button('Send the answer').disabled, false);
     const later = await open([messageOf(setOf([DATABASE], { State: 'Dismissed', ClosedByUserId: 'usr_2' }))]);
@@ -269,7 +491,7 @@ describe('the questions of an executive in the chat', () => {
   it('a person the conversation is shared with can answer too', async () => {
     const chat = await open([messageOf(setOf([NAME]))], { ownerId: 'usr_9' });
     assert.strictEqual((chat.document.getElementById('guest') as HTMLElement).hidden, false);
-    chat.write(0, 'Harbor');
+    chat.write('Harbor');
     assert.strictEqual(chat.button('Send the answer').disabled, false);
   });
 
@@ -317,7 +539,7 @@ describe('the questions of an executive in the chat', () => {
   it('holds the transcript while a card is filled in, and follows again after a dismissal', async () => {
     const chat = await open([messageOf(setOf([NAME]))], { dismiss: { json: setOf([NAME], { State: 'Dismissed', ClosedByUserId: 'usr_1' }) } });
     const { box, grow } = measured(chat, 500);
-    chat.write(0, 'half an ans');
+    chat.write('half an ans');
     grow(700);
     await says(chat, 10, 'A mission landed');
     assert.strictEqual(box.scrollTop, 400, 'held');
@@ -332,7 +554,7 @@ describe('the questions of an executive in the chat', () => {
   it('leaves a reader who scrolled up where they are when a card closes and no turn runs', async () => {
     const chat = await open([messageOf(setOf([NAME]))], { dismiss: { json: setOf([NAME], { State: 'Dismissed', ClosedByUserId: 'usr_1' }) } });
     const { box, grow, scroll } = measured(chat, 500);
-    chat.write(0, 'x');
+    chat.write('x');
     scroll(50);
     chat.button('Dismiss').click();
     await until(() => chat.card().classList.contains('closed'), 'the card closes');
@@ -456,8 +678,6 @@ describe('the questions of an executive in the chat when things go wrong', () =>
     fake.reset();
     useMock(new MockFetch());
   });
-  const ANSWER = '/api/v1/conversations/ath_1/questions/cqs_1/answer';
-  const DISMISS = '/api/v1/conversations/ath_1/questions/cqs_1/dismiss';
   const outcome = (chat: Chat): string => chat.card().querySelector('.outcome')?.textContent ?? '';
   const failed = (chat: Chat): Promise<void> => until(() => !!chat.card().querySelector('.error') && !(chat.card().querySelector('.error') as HTMLElement).hidden, 'the reason is said');
   const later = (sequence: number): Body => ({ Id: `amg_${sequence}`, ConversationId: 'ath_1', Sequence: sequence, Role: 'Assistant', Kind: 'Text', ContentText: `later ${sequence}` });
@@ -477,7 +697,7 @@ describe('the questions of an executive in the chat when things go wrong', () =>
     const messages = [messageOf(setOf([DATABASE]))];
     const chat = await open(messages, answers);
     chat.pick('SQLite');
-    chat.write(0, 'for now');
+    chat.write('for now');
     const read = globalThis.fetch;
     globalThis.fetch = (async (input: string, init?: RequestInit) => { if (/\/messages(\/|\?|$)/.test(input)) throw new Error('offline'); return read(input, init); }) as typeof fetch;
     chat.button('Send the answer').click();
@@ -532,14 +752,15 @@ describe('the questions of an executive in the chat when things go wrong', () =>
   it('blanks are no answer, nor are several choices that were all taken back', async () => {
     const chat = await open([messageOf(setOf([PLATFORMS, NAME]))]);
     chat.pick('Linux');
-    chat.write(1, 'Harbor');
-    assert.strictEqual(chat.button('Send the answer').disabled, false);
-    chat.write(1, ' \n ');
-    assert.strictEqual(chat.button('Send the answer').disabled, true);
-    chat.write(1, 'Harbor');
+    assert.strictEqual(chat.button('Next').disabled, false);
     chat.pick('Linux');
+    assert.strictEqual(chat.button('Next').disabled, true);
+    chat.pick('Linux');
+    chat.button('Next').click();
+    chat.write('Harbor');
+    assert.strictEqual(chat.button('Send the answer').disabled, false);
+    chat.write(' \n ');
     assert.strictEqual(chat.button('Send the answer').disabled, true);
-    assert.strictEqual(chat.card().querySelector('[role="status"]')?.textContent, '1 of 2 questions answered');
   });
 
   it('an answered card reads each kind of answer back, and only what was chosen', async () => {
@@ -554,7 +775,7 @@ describe('the questions of an executive in the chat when things go wrong', () =>
   it('questions closed while the connection was down are closed when it is back', async () => {
     const messages = [messageOf(setOf([NAME]))];
     const chat = await open(messages);
-    chat.write(0, 'half an ans');
+    chat.write('half an ans');
     messages[0] = messageOf(setOf([NAME], { State: 'Superseded', ClosedByUserId: 'usr_2' }));
     chat.poll();
     await until(() => chat.card().classList.contains('closed'), 'the card closes');
@@ -565,8 +786,8 @@ describe('the questions of an executive in the chat when things go wrong', () =>
   it('keeps the message a page of the version before had saved', async () => {
     const chat = await open([messageOf(setOf([NAME]))], { pageState: { draft: 'a message' } });
     assert.strictEqual((chat.document.getElementById('input') as HTMLTextAreaElement).value, 'a message');
-    chat.write(0, 'Harbor');
-    assert.deepStrictEqual(chat.state(), { draft: 'a message', questions: { cqs_1: [{ choices: [], text: 'Harbor' }] } });
+    chat.write('Harbor');
+    assert.deepStrictEqual(chat.state(), { draft: 'a message', questions: { cqs_1: { drafts: [{ choices: [], text: 'Harbor' }], step: 1 } } });
     assert.deepStrictEqual(chat.errors, []);
   });
 
