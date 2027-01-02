@@ -28,6 +28,22 @@ describe('status words', () => {
     expect(statusDescription('WorkProduced')).not.toMatch(/retry landing|merge the branch/i);
   });
 
+  it('covers a proposal as well as a command prompt while a mission waits for approval', () => {
+    // A proposal (create_memory, for example) parks the mission at once: there was no command and no time limit.
+    const text = statusDescription('WaitingForApproval');
+    expect(text).toMatch(/run a command or take another action/);
+    expect(text).toMatch(/approve or deny the request in Needs You/);
+    expect(text).not.toMatch(/nobody|in time|prompt|the command/i);
+  });
+
+  it('covers a dispute that a manager decides as well as a question while a mission waits for an answer', () => {
+    // A review with a disputed blocking finding waits here for a manager: nobody asked a question, and it is not the reader's turn.
+    const text = statusDescription('AwaitingAnswer');
+    expect(text).toMatch(/question is answered or a dispute over a finding is decided/);
+    expect(text).toMatch(/a manager or a person decides/);
+    expect(text).not.toMatch(/the employee asked|answer it|Needs You/i);
+  });
+
   it('names a status, and returns one without a name as it is', () => {
     expect(statusName('InProgress')).toBe('Working');
     expect(statusName('AwaitingAmendment')).toBe('Waiting for a new plan');

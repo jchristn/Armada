@@ -15,7 +15,6 @@ import { useLocale } from '../context/LocaleContext';
 import { CAPTAIN_TIERS } from '../lib/tierMix';
 import { usePersistedPageSize } from '../lib/usePersistedPageSize';
 import { formatDurationMs, formatRate, summarizeKinds, windowStartUtc } from '../lib/reliability';
-import { statusName } from '../lib/statusDescriptions';
 
 /** Days the summary covers; the server allows at most 90. */
 export const RELIABILITY_WINDOWS = [7, 14, 30, 90];
@@ -167,7 +166,7 @@ export default function Reliability() {
                       <td>{m.name}</td>
                       <td className="cell-nowrap">{m.value}</td>
                       <td className="cell-nowrap text-dim">{m.threshold}</td>
-                      <td className="cell-nowrap"><span className={`tag ${m.status.toLowerCase()}`}>{t(statusName(m.status))}</span></td>
+                      <td className="cell-nowrap"><span className={`tag ${m.status.toLowerCase()}`}>{t(m.status)}</span></td>
                     </tr>
                   ))}
                 </tbody>

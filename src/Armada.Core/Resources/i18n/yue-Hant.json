@@ -20800,8 +20800,8 @@
     "The server setting \"Captains for conversations and disputes\" lists no captain that may answer this person. Add a captain that it matches, or change the setting.": "伺服器設定「對話同爭議嘅隊長」冇列出可以覆呢個人嘅隊長。請加一個符合嘅隊長，或者改設定。",
     "The work is finished and saved on its branch. Next: a stage after it takes it over, or it lands. Open the mission to see what it waits for.": "工作已經做好，並儲存咗喺佢嘅分支。下一步：由之後嘅階段接手，或者落地。打開任務可以睇到佢等緊乜。",
     "The work waits in an open pull request. Next: review and merge the pull request. The mission then completes by itself.": "工作喺一個開咗嘅 pull request 度等緊。下一步：審核並合併個 pull request。之後任務會自動完成。",
-    "Stopped because nobody answered a command prompt in time. The work is saved. Next: allow or deny the command in Needs You, and the mission goes on.": "因為冇人及時答覆指令請求，所以停咗。工作已經儲存。下一步：喺「等你處理」允許或者拒絕個指令，任務就會繼續。",
-    "Stopped because the employee asked a question. The work is saved. Next: answer it in Needs You, and the mission goes on.": "因為員工問咗問題，所以停咗。工作已經儲存。下一步：喺「等你處理」回答，任務就會繼續。",
+    "Stopped until a request to run a command or take another action is decided. The work is saved. Next: approve or deny the request in Needs You, and the mission goes on.": "停咗，等緊有人決定一個執行指令或者做其他動作嘅請求。工作已經儲存。下一步：喺「等你處理」批准或者拒絕個請求，任務就會繼續。",
+    "Stopped until a question is answered or a dispute over a finding is decided. The work is saved. Next: a manager or a person decides. Open the mission to see what it waits for.": "停咗，等緊問題有答覆，或者等緊審查發現嘅爭議有決定。工作已經儲存。下一步：由主管或者相關人員決定。打開任務睇下佢等緊乜。",
     "Stopped because the plan has to change. The work is saved. Next: the mission goes on when the new plan is there or the change is refused.": "因為計劃要改，所以停咗。工作已經儲存。下一步：新計劃到咗或者更改被拒絕之後，任務就會繼續。",
     "Finished. Work that had to land has landed or went to the next stage. No action needed.": "已經完成。需要落地嘅工作已經落地，或者交咗俾下一個階段。唔使做嘢。",
     "Ended without success. Next: read the reason and the log, fix the cause, then restart it if the work is still needed.": "未成功就結束咗。下一步：睇原因同日誌，修正問題；如果仲需要呢項工作，就重新啟動。"
