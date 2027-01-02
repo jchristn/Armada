@@ -880,6 +880,56 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(1, await s.CountReclaimedAsync(dock.Id).ConfigureAwait(false));
             }));
 
+            cases.Add(CaseAsync("landing_takes_back_a_dock_of_an_offline_harbor", "A landing that cannot tell whether the worktree exists still withdraws the release, so the returning link leaves the dock alone", TestTags.Reliability, async () =>
+            {
+                using HarborDockGitFixture git = await HarborDockGitFixture.CreateAsync().ConfigureAwait(false);
+                using Scenario s = await Scenario.CreateAsync(git).ConfigureAwait(false);
+                InProcessHarbor harbor = await s.ConnectMappedAsync("hbr_take").ConfigureAwait(false);
+                Dock dock = await s.ProvisionForAsync("hbr_take", MissionStatusEnum.WorkProduced).ConfigureAwait(false);
+                await harbor.DisconnectAsync().ConfigureAwait(false);
+                harbor.Dispose();
+                await s.Docks.ReclaimAsync(dock.Id, forceReason: "pipeline handoff").ConfigureAwait(false);
+                AssertEqual(DockStateEnum.Reclaiming, (await s.ReadDockAsync(dock.Id).ConfigureAwait(false)).State);
+
+                AssertNull(await s.Docks.TakeForLandingAsync(dock).ConfigureAwait(false), "nobody can tell");
+                Dock taken = await s.ReadDockAsync(dock.Id).ConfigureAwait(false);
+                AssertTrue(taken.Active);
+                AssertEqual(DockStateEnum.Available, taken.State);
+                AssertNull(taken.ReclaimReason);
+
+                using InProcessHarbor back = await s.ConnectMappedAsync("hbr_take").ConfigureAwait(false);
+                s.Docks.UtcNow = () => DateTime.UtcNow.AddHours(1);
+                AssertEqual(0, await s.Docks.RetryPendingReclaimsAsync("hbr_take").ConfigureAwait(false));
+                AssertTrue(Directory.Exists(dock.WorktreePath!), "the landing keeps its worktree");
+                AssertEqual<bool?>(true, await s.Docks.TakeForLandingAsync(dock).ConfigureAwait(false));
+                AssertEqual(0, await s.CountReclaimedAsync(dock.Id).ConfigureAwait(false));
+            }));
+
+            cases.Add(CaseAsync("unstick_of_a_locked_harbor_worktree_stays_pending", "Unsticking a dock whose worktree git has locked on its Harbor fails with the Harbor's reason and stays pending until it is unlocked, and is then recorded once", TestTags.Reliability, async () =>
+            {
+                using HarborDockGitFixture git = await HarborDockGitFixture.CreateAsync().ConfigureAwait(false);
+                using Scenario s = await Scenario.CreateAsync(git).ConfigureAwait(false);
+                using InProcessHarbor harbor = await s.ConnectMappedAsync("hbr_locked").ConfigureAwait(false);
+                Dock dock = await s.ProvisionForAsync("hbr_locked", MissionStatusEnum.Complete).ConfigureAwait(false);
+                await HarborDockGitFixture.GitAsync(git.Checkout, "worktree", "lock", dock.WorktreePath!).ConfigureAwait(false);
+
+                DockRemovalResult held = await s.Docks.UnstickAsync(dock.Id).ConfigureAwait(false);
+                AssertEqual(DockRemovalOutcomeEnum.Failed, held.Outcome);
+                AssertContains("still has the worktree registered", held.Message ?? "");
+                Dock pending = await s.ReadDockAsync(dock.Id).ConfigureAwait(false);
+                AssertTrue(pending.Active, "its branch is still held");
+                AssertEqual(DockStateEnum.Reclaiming, pending.State);
+                AssertEqual(held.Message, pending.ReclaimLastError);
+                AssertEqual(0, await s.CountReclaimedAsync(dock.Id).ConfigureAwait(false));
+
+                await HarborDockGitFixture.GitAsync(git.Checkout, "worktree", "unlock", dock.WorktreePath!).ConfigureAwait(false);
+                s.Docks.UtcNow = () => DateTime.UtcNow.AddSeconds(11);
+                AssertEqual(1, await s.Docks.RetryPendingReclaimsAsync().ConfigureAwait(false));
+                AssertFalse((await s.ReadDockAsync(dock.Id).ConfigureAwait(false)).Active);
+                AssertEqual(DockRemovalOutcomeEnum.Removed, (await s.Docks.UnstickAsync(dock.Id).ConfigureAwait(false)).Outcome);
+                AssertEqual(1, await s.CountReclaimedAsync(dock.Id).ConfigureAwait(false));
+            }));
+
             cases.Add(CaseAsync("provision_failure_names_harbor_and_setting", "A Harbor that cannot create the dock fails provisioning with a reason naming the Harbor, the vessel, and the setting", TestTags.Negative, async () =>
             {
                 using HarborDockGitFixture git = await HarborDockGitFixture.CreateAsync().ConfigureAwait(false);
