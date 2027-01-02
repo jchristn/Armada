@@ -152,7 +152,7 @@ All notable changes to Armada are documented in this file.
 ### Fixed
 
 - **A mission's diff is no longer empty when the checkout has its base branch only as origin's branch.** Armada then compares with
-  `origin/<branch>`. A local base branch still comes first, and nothing is fetched.
+  `origin/<branch>`. A local base branch is still used when there is one, unless it is behind origin's. Nothing is fetched.
 - **An employee can use a granted secret in a conversation.** Secrets reached missions only. When a signed-in person asks for it,
   the employee now reads the value with the new MCP tool `get_secret`, which needs no approval beyond the grant and works in
   missions too. The grant must cover every vessel (`*`), because a conversation has none. Turns that an outside party, a wake or
