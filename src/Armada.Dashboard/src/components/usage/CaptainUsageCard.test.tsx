@@ -112,12 +112,22 @@ describe('CaptainUsageCard', () => {
   it('explains Unsupported and Estimated', async () => {
     vi.mocked(getUsageLatest).mockResolvedValue(page([
       view('Unsupported', { id: 'u1', windows: [], capabilityReason: 'No non-prompt interface.' }),
+      view('Unsupported', { id: 'u3', windows: [], accountKey: 'acct_noreason9999' }),
       view('Estimated', { id: 'u2' }),
     ]) as never);
     renderCard();
-    expect(await screen.findByText('This runtime has no verified non-prompt interface for account limits, so Armada cannot read them.')).toBeInTheDocument();
-    expect(screen.getByText('No non-prompt interface.')).toBeInTheDocument();
+    expect(await screen.findByText('No non-prompt interface.')).toBeInTheDocument();
+    expect(screen.getByText('This runtime has no verified non-prompt interface for account limits, so Armada cannot read them.')).toBeInTheDocument();
     expect(screen.getByText('Estimated from the configured budget and Armada-recorded tokens, not read from the provider.')).toBeInTheDocument();
+  });
+
+  it('tells the user which agy to install instead of the general Unsupported text', async () => {
+    const reason = 'agy on this host has no usable usage command; install agy 1.5.22 or later (agy update), then capture again';
+    vi.mocked(getUsageLatest).mockResolvedValue(page([view('Unsupported', { runtime: 'Antigravity', provider: 'google', windows: [], errorCode: 'RuntimeVersionUnsupported', capabilityReason: reason })]) as never);
+    renderCard();
+    expect(await screen.findByText(reason)).toBeInTheDocument();
+    expect(screen.getAllByTitle(reason)).toHaveLength(1);
+    expect(document.body.innerHTML).not.toContain('no verified non-prompt interface');
   });
 
   it('keeps last-good windows visible with their age when the latest capture failed, and marks stale separately', async () => {
@@ -284,5 +294,13 @@ describe('CaptainUsageCard', () => {
     unmount();
     renderCard(baseCaptain, false);
     expect(await screen.findByText('Runs as the host default login.')).toBeInTheDocument();
+  });
+
+  it('shows both model groups of an Antigravity account by name', async () => {
+    const limit = (name: string, usedPercent: number | null) => ({ name, usedPercent, used: null, limit: null, unit: 'percent', windowMinutes: 10080, resetsUtc: null, model: null, scope: null, coverageNote: null });
+    vi.mocked(getUsageLatest).mockResolvedValue(page([view('Ok', { runtime: 'Antigravity', windows: [limit('gemini-weekly', 30), limit('3p-weekly', 100)] })]) as never);
+    renderCard({ ...baseCaptain, runtime: 'Antigravity' } as Captain);
+    expect(await screen.findByRole('progressbar', { name: 'Weekly (Gemini Models) usage' })).toHaveAttribute('aria-valuenow', '30');
+    expect(screen.getByRole('progressbar', { name: 'Weekly (Claude and GPT models) usage' })).toHaveAttribute('aria-valuenow', '100');
   });
 });

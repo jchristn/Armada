@@ -7,7 +7,7 @@ namespace Armada.Runtimes.Usage
 
     /// <summary>
     /// The production read-only runtime registry on Admiral and Harbor credential hosts. Claude Code reads
-    /// OAuth usage, Codex reads app-server limits, and Gemini reads Code Assist quota. Claude and Gemini may
+    /// OAuth usage, Codex reads app-server limits, Gemini reads Code Assist quota, and Antigravity runs <c>agy usage</c>. Claude and Gemini may
     /// use the bounded interactive fallback when permitted. ApiEndpoint harvests only existing responses;
     /// other runtimes without a verified source remain Unsupported. No built-in probe sends a model prompt.
     /// </summary>
@@ -38,6 +38,7 @@ namespace Armada.Runtimes.Usage
         private readonly LoggingModule _Logging;
         private readonly UsageAccountResolver _Accounts;
         private readonly string? _CodexExecutable;
+        private readonly string? _AntigravityExecutable;
 
         #endregion
 
@@ -49,12 +50,14 @@ namespace Armada.Runtimes.Usage
         /// <param name="logging">Logging module.</param>
         /// <param name="accounts">Host-local account resolver.</param>
         /// <param name="codexExecutable">Optional Codex executable override; defaults to <c>codex</c> on PATH.</param>
+        /// <param name="antigravityExecutable">Optional Antigravity executable override; defaults to <c>agy</c> on PATH.</param>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="logging"/> or <paramref name="accounts"/> is null.</exception>
-        public UsageProbeRegistry(LoggingModule logging, UsageAccountResolver accounts, string? codexExecutable = null)
+        public UsageProbeRegistry(LoggingModule logging, UsageAccountResolver accounts, string? codexExecutable = null, string? antigravityExecutable = null)
         {
             _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
             _Accounts = accounts ?? throw new ArgumentNullException(nameof(accounts));
             _CodexExecutable = codexExecutable;
+            _AntigravityExecutable = antigravityExecutable;
         }
 
         #endregion
@@ -79,7 +82,7 @@ namespace Armada.Runtimes.Usage
                 case AgentRuntimeEnum.OpenCode:
                     return new OpenCodeUsageProbe();
                 case AgentRuntimeEnum.Antigravity:
-                    return new UnsupportedUsageProbe("UnsupportedAntigravity", AgentRuntimeCapabilities.UsageCapture(runtime).Reason ?? "Antigravity has no verified account usage source");
+                    return new AntigravityUsageProbe(_Accounts, _AntigravityExecutable);
                 case AgentRuntimeEnum.ApiEndpoint:
                     return new UnsupportedUsageProbe("PassiveOnly", "ApiEndpoint limits are harvested passively from rate-limit headers on existing inference calls; no active request is ever scheduled");
                 case AgentRuntimeEnum.Custom:

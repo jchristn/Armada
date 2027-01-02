@@ -10,6 +10,7 @@ every place that used to decide.
 - **Every interruption has a cause, and every cause has its own allowance.** An Admiral restart, a model that times
   out, an agent process that exits, and a Harbor that drops away are counted separately. Using up one never spends
   another, so restarting the Admiral cannot by itself fail a stage that still has restart allowance left.
+  Model timeouts and lost Harbors also share the cap `MaxRecoveryAttempts`: see [Which limit is which](#which-limit-is-which).
 - **When an allowance runs out, a work stage tries a stronger captain first.** Stages that build or test
   move up one tier when another captain can take them. Review and planning stages (the duties Judge, Plan,
   Specify, Record) fail instead, because a different reviewer or planner would change what is being judged. The
@@ -34,8 +35,8 @@ every place that used to decide.
 | Cause | What it covers | Setting | Default | Range | When it runs out |
 |---|---|---|---|---|---|
 | Admiral restart | The Admiral stopped while the stage ran or while its work was landing | `MaxAdmiralRestartRecoveries` | 5 | 1 to 20 | Running stage: fails. Landing: held as LandingFailed (kind Infra), branch kept |
-| Model timeout | No first response in time, a stall with no output, a transient provider timeout | `MaxModelTimeoutRecoveries` | 3 | 0 to 10 | Work stage: tiers up; review or planning stage: fails |
-| Process exit | The agent process exited without a result (crash, interruption, signed-out login) | `MaxProcessExitRecoveries` | 3 | 0 to 10 | Work stage: tiers up; review or planning stage: fails |
+| Model timeout | A stall: the agent went silent, or gave no first output in time | `MaxModelTimeoutRecoveries` | 3 | 0 to 10 | Work stage: tiers up; review or planning stage: fails |
+| Process exit | The agent process was interrupted or vanished, or its login was signed out | `MaxProcessExitRecoveries` | 3 | 0 to 10 | Work stage: tiers up; review or planning stage: fails |
 | Host lost | The Harbor running the stage went away and did not return in time | `MaxHostLostRecoveries` | 3 | 0 to 10 | Fails |
 | No-op | The stage finished without changing anything it was asked to change | `MaxNoOpRedispatchAttempts` | 1 | 0 to 5 | Work stage: tiers up; otherwise no action |
 | Remote unavailable | The agent of a remote employee could not be reached, or did not finish in its time budget | `RemoteEmployees.MaxRecoveries` | 3 | 0 to 10 | Fails |
@@ -45,8 +46,9 @@ each remote employee apart, so the count survives a restart and giving the stage
 
 Set them in `settings.json`. The four `Max*Recoveries` settings can also be changed with `PUT /api/v1/settings`, which
 refuses a value outside its range (400) before anything changes. `MaxNoOpRedispatchAttempts` is set in `settings.json`
-only, and a value outside its range is clamped. Tier-up itself is limited by `MaxTierUps` (default 2, 0 to 5, clamped). Model-timeout and host-lost recoveries also stay within the captain's own relaunch allowance (3), and a strict
-captain assignment is never tiered up to another captain.
+only, and a value outside its range is clamped. Tier-up itself is limited by `MaxTierUps` (default 2, 0 to 5, clamped). Model-timeout and host-lost
+recoveries also stay within `MaxRecoveryAttempts` (default 3). A strict captain assignment is never tiered up to another
+captain. An exit with an error code and a provider timeout have no row here: see [Which limit is which](#which-limit-is-which).
 
 A stage that the new Admiral itself launches while it is still starting was not interrupted: startup recovery leaves it alone.
 
@@ -63,6 +65,44 @@ code are lost, because they went to the old process, so it is judged by what sti
   earliest, not after `StallThresholdMinutes` (10). Stage budgets and the maximum runtime apply as always.
 - When its process ends after it handed in its result with a submit tool, the stage goes on with that result. Without a result
   it is a process exit, with that allowance.
+
+## Which limit is which
+
+Each recovery limit answers one question. Find what went wrong in the first column, then the question.
+
+| What went wrong | Question | Setting | Default | Range | Cap and notes |
+|---|---|---|---|---|---|
+| The agent stopped | How often is a captain started again on one mission, Admiral restarts not counted? | `MaxRecoveryAttempts` | 3 | 0 or more | Is the cap of three limits below |
+| The agent stopped | How often is a stage started again after its agent went silent? | `MaxModelTimeoutRecoveries` | 3 | 0 to 10 | Cap: `MaxRecoveryAttempts` |
+| The agent stopped | How often does a stage wait for a Harbor that is away when its agent has to be started again? | `MaxHostLostRecoveries` | 3 | 0 to 10 | Cap: `MaxRecoveryAttempts`. Each wait spends one of both |
+| The agent stopped | How often is a captain resumed after an exit that Armada cannot explain? | `UnclassifiedResumeLimit` | 1 | 0 to 3 | Cap: `MaxRecoveryAttempts`, or `MaxResumes` of the model profile |
+| The agent stopped | How many minutes may resumes go on past `MaxRecoveryAttempts` while the model provider fails? | `TransientOutageGraceMinutes` | 10 | 0 to 120 | Lets resumes go past `MaxRecoveryAttempts`. 0 does not |
+| The agent stopped | How often is a stage started again after its agent was interrupted, vanished or was signed out? | `MaxProcessExitRecoveries` | 3 | 0 to 10 | No cap |
+| The agent stopped | How often is a stage started again, or its landing resumed, after the Admiral restarted? | `MaxAdmiralRestartRecoveries` | 5 | 1 to 20 | No cap. Spends no other allowance |
+| The agent stopped | How often in a row may preparing the worktree fail for the same cause before the mission fails? | `MaxIdenticalProvisionFailures` | 8 | 0 to 100 | No cap. 0 retries forever |
+| The agent stopped | How often is a stage sent again to a remote employee that was not reached or did not finish? | `RemoteEmployees.MaxRecoveries` | 3 | 0 to 10 | No cap |
+| The agent stopped | How often may one mission move to a stronger captain? | `MaxTierUps` | 2 | 0 to 5 | No cap. Tier-ups after a rejected review spend the same hops |
+| The work is wrong | How often is a stage run again that finished without doing its work? | `MaxNoOpRedispatchAttempts` | 1 | 0 to 5 | No cap |
+| The work is wrong | How often is a stage run again because its report broke the required format? | `MaxOutputRepairAttempts` | 1 | 0 to 3 | No cap |
+| The work is wrong | How often does rejected work go back for correction before another captain takes it? | `JudgeReworkRounds` | 2 | 1 to 5 | No cap. A model profile can raise it |
+| The work is wrong | How many rescue missions does one incident get? | `MaxMissionRecoveryAttempts` | 2 | 0 to 5 | No cap. 0 turns rescues off |
+| The landing did not happen | How often is a landing retried that waited because the target checkout had uncommitted changes? | `MaxLandingRetries` | 3 | 0 to 10 | Ends early after `LandingDeferralDeadlineHours` |
+| The landing did not happen | How many hours does a landing wait for the target checkout to become clean? | `LandingDeferralDeadlineHours` | 24 | 0 to 720 | 0 turns these retries off |
+| The landing did not happen | How often is a landing run again after the target branch moved, or after the landing was lost? | `MergeQueueRequeueLimit` | 3 | 0 to 10 | A lost landing also spends `MaxAdmiralRestartRecoveries` |
+
+Three names say more than the setting does:
+
+- **`MaxRecoveryAttempts` is not a limit on all recovery.** It counts how often a captain is started again on one mission: after
+  a stall, after a provider or task failure, after a failed stage check, and for a Harbor that is away. A model profile can
+  replace it for resumes after a failed run with `MaxResumes`.
+- **`MaxMissionRecoveryAttempts` does not start the failed mission again.** It counts the rescue missions of one incident.
+- **`MaxLandingRetries` is not a limit on all landing retries.** It counts retries of a `LocalMerge` landing that waited because
+  the target checkout had changes in tracked files.
+
+`MaxRecoveryAttempts` is the cap of `MaxModelTimeoutRecoveries`, `MaxHostLostRecoveries` and `UnclassifiedResumeLimit`: Armada
+uses the smaller number, so a value above the cap does nothing. `PUT /api/v1/settings` accepts such a value without a remark.
+`armada doctor`, run on the Admiral's host, warns about it. To get more, raise `MaxRecoveryAttempts` too. It is set in
+`settings.json` only.
 
 ## Stage time budgets
 

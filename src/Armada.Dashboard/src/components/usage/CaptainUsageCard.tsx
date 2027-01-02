@@ -69,6 +69,7 @@ const CaptainUsageCard = forwardRef<HTMLElement, CaptainUsageCardProps>(function
         const kind = viewKind(view);
         const host = view.harborId ?? view.hostId;
         const others = (view.captainIds ?? []).filter((id) => id !== captain.id);
+        const reason = kind === 'unsupported' ? view.capabilityReason : null;
         const degraded = kind === 'stale' || kind === 'failed';
         return (
           <div key={view.id ?? `${view.hostId}-${view.accountKey}-${view.runtime}`} className={`usage-account usage-account-${kind}`}>
@@ -79,7 +80,7 @@ const CaptainUsageCard = forwardRef<HTMLElement, CaptainUsageCardProps>(function
                 <span className="text-dim">{t('host {{host}}', { host: host ?? '-' })}</span>
                 <span className="text-dim">{view.runtime}</span>
               </span>
-              <UsageState kind={kind} compact host={host} age={view.observedUtc ? formatRelativeTime(view.observedUtc) : null} />
+              <UsageState kind={kind} compact host={host} reason={reason} age={view.observedUtc ? formatRelativeTime(view.observedUtc) : null} />
             </div>
             <div className="usage-account-meta text-dim">
               {view.observedUtc
@@ -88,8 +89,7 @@ const CaptainUsageCard = forwardRef<HTMLElement, CaptainUsageCardProps>(function
               {' - '}
               {t('Requested every {{requested}}s, effective every {{effective}}s', { requested: view.requestedIntervalSeconds, effective: view.effectiveIntervalSeconds })}
             </div>
-            {kind !== 'ok' && <UsageState kind={kind} host={host} age={view.observedUtc ? formatRelativeTime(view.observedUtc) : null} />}
-            {kind === 'unsupported' && view.capabilityReason && <p className="text-dim">{view.capabilityReason}</p>}
+            {kind !== 'ok' && <UsageState kind={kind} host={host} reason={reason} age={view.observedUtc ? formatRelativeTime(view.observedUtc) : null} />}
             {view.windows.length > 0
               ? view.windows.map((window) => <UsageWindowBar key={`${window.name}-${window.model ?? ''}`} window={window} stale={degraded} />)
               : (kind === 'ok' || kind === 'stale' || kind === 'estimated') && <p className="text-dim">{t('The provider reported no limit windows for this account.')}</p>}
