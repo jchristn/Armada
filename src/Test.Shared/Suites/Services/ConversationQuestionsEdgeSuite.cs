@@ -7,6 +7,7 @@ namespace Test.Shared.Suites.Services
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core;
+    using Armada.Core.Database.Interfaces;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -49,7 +50,10 @@ namespace Test.Shared.Suites.Services
                 Case("client_gone_while_typing", "A client that hangs up while its message is stored leaves no set open beyond that message, and no words are lost", TestTags.Reliability, ClientGoneAsync),
                 Case("message_of_a_run", "A message that an employee sends into the conversation is no reply of the person, and the set still waits", TestTags.Negative, RunMessageAsync),
                 Case("lost_message_then_dismissed", "A dismissal after a typed message that never arrived names no message, and a closed set takes no reply", TestTags.Negative, LostThenDismissedAsync),
-                Case("member_stopped_while_typing", "The typed reply of a member that a stop cut off closes the set under the member's name, for everyone in the office", TestTags.Reliability, MemberStoppedAsync)
+                Case("member_stopped_while_typing", "The typed reply of a member that a stop cut off closes the set under the member's name, for everyone in the office", TestTags.Reliability, MemberStoppedAsync),
+                Case("kept_answers", "Answers kept on an open set are read back in order and shown by no other read, and a closed set takes none", TestTags.Positive, KeptAsync),
+                Case("kept_answers_dropped", "A set that is dismissed or replied to drops the kept answers, and an answer replaces them", TestTags.Negative, KeptDroppedAsync),
+                Case("kept_answers_in_the_note", "A message typed in Armada tells its turn the answers given before, and the note still fits when they are long", TestTags.Positive, KeptNoteAsync)
             });
         }
 
@@ -389,6 +393,104 @@ namespace Test.Shared.Suites.Services
             AssertEqual(next.Id, (await h.Db.Driver.ConversationQuestions.EnumerateRepliedAsync(thread.Id, 100).ConfigureAwait(false)).Single().Id);
             AssertEqual(0, (await h.Db.Driver.ConversationQuestions.EnumerateRepliedAsync((await ThreadAsync(h, owner).ConfigureAwait(false)).Id, 100).ConfigureAwait(false)).Count);
             AssertEqual(0, h.Runner.Calls.Count, "no turn for lost words or a dismissal");
+        }
+
+        private static async Task KeptAsync(AskTestHarness h)
+        {
+            AuthContext owner = Person(Constants.DefaultUserId);
+            Conversation thread = await ThreadAsync(h, owner).ConfigureAwait(false);
+            ConversationQuestionSet set = await AskTwoAsync(h, thread).ConfigureAwait(false);
+            IConversationQuestionMethods db = h.Db.Driver.ConversationQuestions;
+            AssertEqual(0, (await db.ReadKeptAnswersAsync(set.TenantId, set.Id).ConfigureAwait(false)).Count, "none at first");
+            ConversationQuestionAnswer first = new ConversationQuestionAnswer { Question = 1, Choices = new List<int> { 2 } };
+            ConversationQuestionAnswer second = new ConversationQuestionAnswer { Question = 2, Text = "It's \"quoted\"\nand \u00e9" };
+            AssertTrue(await db.TryKeepAnswersAsync(set.TenantId, set.Id, new List<ConversationQuestionAnswer> { first, second }).ConfigureAwait(false));
+            List<ConversationQuestionAnswer> kept = await db.ReadKeptAnswersAsync(set.TenantId, set.Id).ConfigureAwait(false);
+            AssertEqual("1:2:,2::" + second.Text, String.Join(",", kept.Select(a => a.Question + ":" + String.Join("+", a.Choices) + ":" + a.Text)));
+            AssertEqual(0, (await db.ReadKeptAnswersAsync("ten_other", set.Id).ConfigureAwait(false)).Count, "another tenant reads none");
+            AssertFalse(await db.TryKeepAnswersAsync("ten_other", set.Id, new List<ConversationQuestionAnswer>()).ConfigureAwait(false), "and changes none");
+
+            AssertEqual(0, (await StoredAsync(h, set).ConfigureAwait(false)).Answers.Count, "by id");
+            AssertEqual(0, (await db.ReadOpenAsync(set.TenantId, thread.Id).ConfigureAwait(false))!.Answers.Count, "open");
+            AssertEqual(0, (await db.ReadLatestAsync(set.TenantId, thread.Id).ConfigureAwait(false))!.Answers.Count, "latest");
+            AssertEqual(0, (await db.EnumerateOpenAsync(set.TenantId, null, 10).ConfigureAwait(false)).Single().Answers.Count, "list");
+            AssertEqual(0, (await db.EnumerateByTurnAsync(set.TenantId, set.TurnId!).ConfigureAwait(false)).Single().Answers.Count, "by turn");
+            AssertEqual(0, (await MessagesAsync(h, thread).ConfigureAwait(false)).Single(m => m.QuestionSet != null).QuestionSet!.Answers.Count, "what the API shows");
+
+            AssertTrue(await db.TryKeepAnswersAsync(set.TenantId, set.Id, new List<ConversationQuestionAnswer> { first }).ConfigureAwait(false));
+            AssertEqual(1, (await db.ReadKeptAnswersAsync(set.TenantId, set.Id).ConfigureAwait(false)).Count, "replaced");
+            AssertTrue(await db.TryKeepAnswersAsync(set.TenantId, set.Id, new List<ConversationQuestionAnswer>()).ConfigureAwait(false));
+            AssertEqual(0, (await db.ReadKeptAnswersAsync(set.TenantId, set.Id).ConfigureAwait(false)).Count, "taken back");
+
+            await Answers(h).DismissAsync(owner, thread.Id, set.Id).ConfigureAwait(false);
+            AssertFalse(await db.TryKeepAnswersAsync(set.TenantId, set.Id, new List<ConversationQuestionAnswer> { first }).ConfigureAwait(false), "a closed set");
+            AssertEqual(0, (await StoredAsync(h, set).ConfigureAwait(false)).Answers.Count);
+            ConversationQuestionSet next = await AskTwoAsync(h, thread).ConfigureAwait(false);
+            AssertEqual(next.Id, (await db.ReadLatestAsync(set.TenantId, thread.Id).ConfigureAwait(false))!.Id, "the newest set");
+            AssertNull(await db.ReadLatestAsync("ten_other", thread.Id).ConfigureAwait(false));
+        }
+
+        private static async Task KeptDroppedAsync(AskTestHarness h)
+        {
+            AuthContext owner = Person(Constants.DefaultUserId);
+            IConversationQuestionMethods db = h.Db.Driver.ConversationQuestions;
+            List<ConversationQuestionAnswer> first = new List<ConversationQuestionAnswer> { new ConversationQuestionAnswer { Question = 1, Choices = new List<int> { 2 } } };
+            foreach (string way in new[] { "dismissed", "typed", "typed and cut off", "answered" })
+            {
+                Conversation thread = await ThreadAsync(h, owner).ConfigureAwait(false);
+                ConversationQuestionSet set = await AskTwoAsync(h, thread).ConfigureAwait(false);
+                AssertTrue(await db.TryKeepAnswersAsync(set.TenantId, set.Id, first).ConfigureAwait(false));
+                if (way == "dismissed") await Answers(h).DismissAsync(owner, thread.Id, set.Id).ConfigureAwait(false);
+                else if (way == "typed") await SendAsync(h, owner, thread, "never mind").ConfigureAwait(false);
+                else if (way == "typed and cut off")
+                {
+                    AssertEqual(CrashRunOutcomeEnum.Crashed, await CrashRun.RunAsync(CrashPointNames.InboxMessageStored, () => SendAsync(h, owner, thread, "never mind")).ConfigureAwait(false));
+                    AssertEqual(0, (await db.EnumerateRepliedAsync(thread.Id, 1).ConfigureAwait(false)).Single().Answers.Count, "the close that is made up for takes none");
+                    await h.Threads.Questions.FinishSupersededAsync(thread).ConfigureAwait(false);
+                }
+                else
+                {
+                    await Answers(h).AnswerAsync(owner, thread.Id, set.Id, new ConversationQuestionAnswerRequest
+                    {
+                        Answers = new List<ConversationQuestionAnswer> { new ConversationQuestionAnswer { Question = 1, Choices = new List<int> { 1 } }, new ConversationQuestionAnswer { Question = 2, Text = "other" } }
+                    }).ConfigureAwait(false);
+                }
+
+                ConversationQuestionSet stored = await StoredAsync(h, set).ConfigureAwait(false);
+                AssertNotEqual(ConversationQuestionStateEnum.Open, stored.State, way);
+                AssertEqual(way == "answered" ? "1:,:other" : "", String.Join(",", stored.Answers.Select(a => String.Join("+", a.Choices) + ":" + a.Text)), way);
+                AssertEqual(0, (await db.ReadKeptAnswersAsync(set.TenantId, set.Id).ConfigureAwait(false)).Count, way);
+            }
+        }
+
+        private static async Task KeptNoteAsync(AskTestHarness h)
+        {
+            AuthContext owner = Person(Constants.DefaultUserId);
+            Conversation thread = await ThreadAsync(h, owner).ConfigureAwait(false);
+            ConversationQuestionSet set = await AskTwoAsync(h, thread).ConfigureAwait(false);
+            await h.Db.Driver.ConversationQuestions.TryKeepAnswersAsync(set.TenantId, set.Id, new List<ConversationQuestionAnswer> { new ConversationQuestionAnswer { Question = 1, Choices = new List<int> { 2 } } }).ConfigureAwait(false);
+            await SendAsync(h, owner, thread, "Ask me tomorrow").ConfigureAwait(false);
+            await UntilCallsAsync(h, 1).ConfigureAwait(false);
+            string prompt = h.Runner.Calls[0].Prompt;
+            AssertContains("Question 1: Which database?\nAnswer: PostgreSQL", prompt);
+            AssertContains("These had no answer yet:\n\nQuestion 2 of 2: Why?", prompt);
+
+            ConversationQuestionSet longest = new ConversationQuestionSet();
+            for (int i = 0; i < ConversationQuestionSet.MaxQuestions; i++) longest.Questions.Add(new ConversationQuestion { Kind = ConversationQuestionKindEnum.OpenText, Question = new string('q', ConversationQuestion.MaxQuestionLength) });
+            for (int given = 0; given <= ConversationQuestionSet.MaxQuestions; given++)
+            {
+                string note = ConversationQuestionText.SupersededNote(longest, Enumerable.Range(1, given).Select(n => new ConversationQuestionAnswer { Question = n, Text = "start" + n + new string('a', ConversationQuestionAnswer.MaxTextLength - 6) }).ToList());
+                AssertTrue(note.Length <= InboxSection.MaxBodyLength, given + " answers make " + note.Length);
+                for (int n = 1; n <= given; n++) AssertContains("start" + n, note);
+                if (given < ConversationQuestionSet.MaxQuestions) AssertContains("Question " + (given + 1) + " of 4", note);
+            }
+        }
+
+        private static Task<ConversationQuestionSet> AskTwoAsync(AskTestHarness h, Conversation thread)
+        {
+            List<ConversationQuestion?> questions = Database();
+            questions.Add(new ConversationQuestion { Kind = ConversationQuestionKindEnum.OpenText, Question = "Why?" });
+            return h.Threads.Questions.AskAsync(Run(thread), questions);
         }
 
         private static async Task MemberStoppedAsync(AskTestHarness h)

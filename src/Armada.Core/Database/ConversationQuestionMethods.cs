@@ -72,6 +72,43 @@ namespace Armada.Core.Database
         }
 
         /// <inheritdoc />
+        public async Task<ConversationQuestionSet?> ReadLatestAsync(string tenantId, string conversationId, CancellationToken token = default)
+        {
+            return (await QueryAsync("tenant_id = @tenant AND conversation_id = @conversation", cmd =>
+            {
+                _Sql.Add(cmd, "@tenant", tenantId);
+                _Sql.Add(cmd, "@conversation", conversationId);
+            }, " ORDER BY created_utc DESC, id DESC", 1, token).ConfigureAwait(false)).FirstOrDefault();
+        }
+
+        /// <inheritdoc />
+        public async Task<List<ConversationQuestionAnswer>> ReadKeptAnswersAsync(string tenantId, string id, CancellationToken token = default)
+        {
+            return (await _Sql.QueryAsync("SELECT answers_json FROM conversation_question_sets WHERE tenant_id = @tenant AND id = @id AND state = 'Open';", cmd =>
+            {
+                _Sql.Add(cmd, "@tenant", tenantId);
+                _Sql.Add(cmd, "@id", id);
+            }, reader => ReadList<ConversationQuestionAnswer>(reader["answers_json"]), token).ConfigureAwait(false)).FirstOrDefault() ?? new List<ConversationQuestionAnswer>();
+        }
+
+        /// <inheritdoc />
+        public async Task<bool> TryKeepAnswersAsync(string tenantId, string id, IReadOnlyList<ConversationQuestionAnswer> answers, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(answers);
+            int changed = 0;
+            await _Sql.WriteAsync(async (DbConnection conn, DbTransaction tx) =>
+            {
+                changed = await _Sql.ExecuteAsync(conn, tx, "UPDATE conversation_question_sets SET answers_json = @answers WHERE tenant_id = @tenant AND id = @id AND state = 'Open';", cmd =>
+                {
+                    _Sql.Add(cmd, "@answers", StoredAnswers(answers));
+                    _Sql.Add(cmd, "@tenant", tenantId);
+                    _Sql.Add(cmd, "@id", id);
+                }, token).ConfigureAwait(false);
+            }, token).ConfigureAwait(false);
+            return changed == 1;
+        }
+
+        /// <inheritdoc />
         public async Task<Dictionary<string, ConversationQuestionSet>> ReadByMessagesAsync(string tenantId, IReadOnlyList<string> messageIds, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(messageIds);
@@ -124,7 +161,7 @@ namespace Armada.Core.Database
                     + " WHERE tenant_id = @tenant AND id = @id AND state = 'Open';", cmd =>
                     {
                         _Sql.Add(cmd, "@state", set.State.ToString());
-                        _Sql.Add(cmd, "@answers", set.Answers.Count == 0 ? null : DeliveredSecrets.Redact(JsonSerializer.Serialize(set.Answers), RedactionStreamEnum.Message));
+                        _Sql.Add(cmd, "@answers", StoredAnswers(set.Answers));
                         _Sql.Add(cmd, "@answer_message", set.AnswerMessageId);
                         _Sql.Add(cmd, "@closed_by", set.ClosedByUserId);
                         _Sql.AddDate(cmd, "@closed", set.ClosedUtc);
@@ -196,6 +233,11 @@ namespace Armada.Core.Database
             return _Sql.QueryAsync("SELECT " + _Columns + " FROM conversation_question_sets WHERE " + where + orderBy + " " + _Sql.Page(0, limit) + ";", bind, Map, token);
         }
 
+        private static string? StoredAnswers(IReadOnlyList<ConversationQuestionAnswer> answers)
+        {
+            return answers.Count == 0 ? null : DeliveredSecrets.Redact(JsonSerializer.Serialize(answers), RedactionStreamEnum.Message);
+        }
+
         private static List<T> ReadList<T>(object? json)
         {
             string? text = BlackBoxSqlDialect.ReadString(json);
@@ -212,9 +254,10 @@ namespace Armada.Core.Database
             return set;
         }
 
+        // The answers kept on an open set are only in ReadKeptAnswersAsync, so that no close takes them for its own.
         private ConversationQuestionSet MapStored(DbDataReader reader)
         {
-            return new ConversationQuestionSet
+            ConversationQuestionSet set = new ConversationQuestionSet
             {
                 Id = BlackBoxSqlDialect.ReadString(reader["id"]) ?? String.Empty,
                 TenantId = BlackBoxSqlDialect.ReadString(reader["tenant_id"]) ?? String.Empty,
@@ -231,6 +274,8 @@ namespace Armada.Core.Database
                 CreatedUtc = _Sql.ReadDate(reader["created_utc"]) ?? DateTime.MinValue,
                 ClosedUtc = _Sql.ReadDate(reader["closed_utc"])
             };
+            if (set.State == ConversationQuestionStateEnum.Open) set.Answers = new List<ConversationQuestionAnswer>();
+            return set;
         }
     }
 }

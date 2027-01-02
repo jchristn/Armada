@@ -37,7 +37,6 @@ namespace Test.Shared.Suites.Services
                 Case("direct_messages_are_private", "Direct messages are one private conversation, which another person of the same chat never gets", TestTags.Positive, DirectAsync),
                 Case("somebody_elses_thread", "Who may not read the conversation of a thread is told so, and the conversation stays with the thread", TestTags.Negative, OthersThreadAsync),
                 Case("deleted_conversation", "A thread whose conversation was deleted begins a new one", TestTags.Positive, DeletedAsync),
-                Case("questions_in_a_thread", "Questions are posted with numbered options in the thread they belong to, and a plain reply is the answer", TestTags.Positive, QuestionsAsync),
                 Case("answers_stay_where_asked", "A message written in Armada is answered in Armada only, and a failed turn says so in the thread without its reason", TestTags.Negative, AnswersAsync),
                 Case("answered_once", "An answer that nobody saw is posted later, and only once", TestTags.Positive, CatchUpAsync),
                 Case("files_and_empty_messages", "A message with files says that they were not read, and one without text starts no turn", TestTags.Negative, FilesAsync),
@@ -46,6 +45,22 @@ namespace Test.Shared.Suites.Services
                 Case("a_quiet_wake_is_silent_in_its_thread", "A wake the executive set for itself from a chat thread and ended Quiet posts nothing in the thread", TestTags.Negative, QuietWakeInThreadAsync),
                 Case("an_order_answers_in_its_thread", "A standing order the executive sets from a chat thread remembers its conversation, its wakes run there, and each answer comes back to that thread", TestTags.Positive, OrderInThreadAsync)
             };
+            foreach (ChatProviderEnum provider in new[] { ChatProviderEnum.Slack, ChatProviderEnum.Teams })
+            {
+                cases.Add(Case("Q1", "One question is posted without a position, and one reply sends it", TestTags.Positive, provider, OneQuestionAsync));
+                cases.Add(Case("Q2", "Four questions, one of each kind, come one at a time with their position, and four answers go together and start one turn", TestTags.Positive, provider, FourQuestionsAsync));
+                cases.Add(Case("Q3", "Back from question 3 changes answer 2, and answer 1 is still there", TestTags.Positive, provider, BackAsync));
+                cases.Add(Case("Q4", "Dismiss on question 2 closes the set without an answer and starts no turn", TestTags.Positive, provider, DismissAsync));
+                cases.Add(Case("Q5", "A set that is answered, dismissed or replaced by a message in Armada on question 2 is said so once in the thread, and a late reply is not sent", TestTags.Negative, provider, ClosedElsewhereAsync));
+                cases.Add(Case("Q6", "After a restart on question 3 the thread gets the current question again, whether the cut-off reply was kept or not", TestTags.Reliability, provider, RestartAsync));
+                cases.Add(Case("quick_replies", "Two quick replies answer two questions", TestTags.Positive, provider, QuickRepliesAsync));
+            }
+
+            cases.Add(Case("replies_read", "A reply is a choice only where it is nothing but valid option numbers", TestTags.Positive, ReadRepliesAsync));
+            cases.Add(Case("stopped_on_the_last_answer", "A last reply that the stop cut off after it was sent is not asked again, and its answer comes to the thread", TestTags.Reliability, StoppedOnLastAsync));
+            cases.Add(Case("replies_not_taken", "A reply that is too long or that no turn can take is refused with the reason, and its question still waits", TestTags.Negative, NotTakenAsync));
+            cases.Add(Case("questions_in_direct_messages", "In direct messages the next message answers the question, and an edit of a reply says how to change it", TestTags.Positive, DirectQuestionsAsync));
+            cases.Add(Case("replies_of_others", "Who may not write in the conversation answers none of its questions", TestTags.Negative, OthersReplyAsync));
             return new TestSuiteDescriptor(SuiteId, "Offices in a chat", cases);
         }
 
@@ -308,28 +323,347 @@ namespace Test.Shared.Suites.Services
             AssertNull((await wakes.ReadAsync(byPerson)).ConversationId, "a person's order keeps the employee's own thread");
         }
 
-        private static async Task QuestionsAsync(Office office)
+        private static async Task OneQuestionAsync(Office office, ChatProviderEnum provider)
         {
-            ChatConnection connection = await office.OpenAsync();
-            string? setId = null;
-            office.Runner.BeforeGate = _ =>
-            {
-                if (setId != null) return;
-                setId = office.AskAsync().GetAwaiter().GetResult().Id;
-            };
-            await office.SayAsync(connection, ChatRig.Says("1", "Set up the database"));
-            await office.AnswersAsync(connection, 1);
-            List<ChatPost> posts = await office.Rig.Db.ChatPosts.EnumerateByStateAsync(connection.Id, ChatPostStateEnum.Waiting, 100);
-            ChatPost card = posts.Single(p => p.SourceKey!.StartsWith("question:" + setId, StringComparison.Ordinal));
+            ChatConnection connection = await AskedAsync(office, provider, Database());
+            ChatPost card = (await office.QuestionsAsync(connection)).Single();
             AssertEqual("1", card.ThreadId);
-            AssertContains("Which database?\n\n1. SQLite\n2. PostgreSQL (recommended)", card.Text);
-            AssertContains(ChatAnswers.QuestionWaits, card.Text);
+            AssertEqual(office.Rig.Fx.Vp.Name, card.AuthorName);
+            AssertEqual("Which database?\n\n1. SQLite\n2. PostgreSQL (recommended)\n\n" + ChatQuestions.Below(Database()), card.Text, "no position");
+            AssertContains("back", ChatQuestions.Below(Database()));
+            AssertContains("dismiss", ChatQuestions.Below(Database()));
 
-            await office.SayAsync(connection, ChatRig.Says("2", "2", thread: "1"));
+            ChatEvent reply = await ReplyAsync(office, connection, "2", "2");
             await office.AnswersAsync(connection, 2);
-            AssertContains("Your questions (" + setId + ") were open", office.Runner.Calls[1].Prompt, "the reply is read as the answer");
-            posts = await office.Rig.Db.ChatPosts.EnumerateByStateAsync(connection.Id, ChatPostStateEnum.Waiting, 100);
-            AssertEqual(1, posts.Count(p => p.SourceKey!.StartsWith("question:", StringComparison.Ordinal)), "posted once");
+            ConversationQuestionSet set = await office.SetAsync();
+            AssertEqual(ConversationQuestionStateEnum.Answered, set.State);
+            AssertEqual("2:", Said(set.Answers));
+            AssertEqual(set.AnswerMessageId, reply.ConversationMessageId);
+            AssertEqual(2, office.Runner.Calls.Count, "one turn");
+            AssertContains("> Which database?\n\nPostgreSQL", office.Runner.Calls[1].Prompt);
+            AssertEqual(1, (await office.QuestionsAsync(connection)).Count, "posted once");
+            AssertEqual(0, (await office.NoticesAsync(connection)).Count, "it was closed here");
+            await ReplyAsync(office, connection, "3", "Thanks");
+            await office.AnswersAsync(connection, 3);
+            AssertContains("Thanks", office.Runner.Calls[2].Prompt, "what follows is an ordinary message");
+        }
+
+        private static async Task FourQuestionsAsync(Office office, ChatProviderEnum provider)
+        {
+            ChatConnection connection = await AskedAsync(office, provider, Four());
+            string[] replies = { "2", "3, 1", "1", "why do you ask?" };
+            for (int i = 0; i < replies.Length; i++)
+            {
+                List<ChatPost> posts = await office.QuestionsAsync(connection);
+                AssertEqual(i + 1, posts.Count, "one at a time");
+                AssertContains("Question " + (i + 1) + " of 4: " + Four()[i].Question, posts[i].Text);
+                AssertEqual("1", posts[i].ThreadId);
+                AssertFalse(Enumerable.Range(1, 4).Any(n => n != i + 1 && posts[i].Text.Contains("Question " + n + " of", StringComparison.Ordinal)), "no other question");
+                AssertContains(ChatQuestions.Below(Four()[i]), posts[i].Text);
+                ConversationQuestionSet open = await office.SetAsync();
+                AssertEqual(ConversationQuestionStateEnum.Open, open.State);
+                AssertEqual(0, open.Answers.Count, "an open set shows no answer");
+                AssertEqual(1, office.Runner.Calls.Count, "nothing is sent before the last");
+                ChatEvent reply = await ReplyAsync(office, connection, "r" + i, replies[i]);
+                AssertEqual(ChatEventStateEnum.Handled, reply.State);
+            }
+
+            await office.AnswersAsync(connection, 2);
+            ConversationQuestionSet set = await office.SetAsync();
+            AssertEqual(ConversationQuestionStateEnum.Answered, set.State);
+            AssertEqual("2:|1,3:|1:|:why do you ask?", Said(set.Answers));
+            AssertEqual(2, office.Runner.Calls.Count, "exactly one turn");
+            AssertEqual(4, (await office.QuestionsAsync(connection)).Count);
+            AssertEqual(1, (await office.MessagesAsync((await office.Rig.Db.Conversations.ReadByIdAsync(set.ConversationId))!)).Count(m => m.Role == ConversationMessageRoleEnum.User && m.ContentText.Contains("Which database?", StringComparison.Ordinal)), "one message with all answers");
+        }
+
+        private static async Task BackAsync(Office office, ChatProviderEnum provider)
+        {
+            ChatConnection connection = await AskedAsync(office, provider, Four());
+            await ReplyAsync(office, connection, "r1", "back");
+            AssertContains("Question 1 of 4", (await office.QuestionsAsync(connection))[1].Text, "nothing is before the first");
+            await ReplyAsync(office, connection, "r2", "2");
+            await ReplyAsync(office, connection, "r3", "1");
+            AssertContains("Question 3 of 4", (await office.QuestionsAsync(connection)).Last().Text);
+            await ReplyAsync(office, connection, "r4", " Back ");
+            AssertContains("Question 2 of 4", (await office.QuestionsAsync(connection)).Last().Text);
+            AssertEqual("2:", Said(await office.KeptAsync()), "answer 1 is still there");
+            await ReplyAsync(office, connection, "r5", "2,3");
+            AssertContains("Question 3 of 4", (await office.QuestionsAsync(connection)).Last().Text);
+            await ReplyAsync(office, connection, "r6", "go back to the old one");
+            await ReplyAsync(office, connection, "r7", "Friday");
+            await office.AnswersAsync(connection, 2);
+            AssertEqual("2:|2,3:|:go back to the old one|:Friday", Said((await office.SetAsync()).Answers));
+            AssertEqual(2, office.Runner.Calls.Count);
+        }
+
+        private static async Task DismissAsync(Office office, ChatProviderEnum provider)
+        {
+            ChatConnection connection = await AskedAsync(office, provider, Four());
+            await ReplyAsync(office, connection, "r1", "2");
+            ChatEvent reply = await ReplyAsync(office, connection, "r2", "Dismiss");
+            AssertEqual(ChatEventStateEnum.Handled, reply.State);
+            AssertNull(reply.ConversationMessageId, "nothing is said to the executive");
+            ConversationQuestionSet set = await office.SetAsync();
+            AssertEqual(ConversationQuestionStateEnum.Dismissed, set.State);
+            AssertEqual(0, set.Answers.Count);
+            AssertNull(set.AnswerMessageId);
+            AssertEqual(ChatQuestions.DismissedHere, (await office.NoticesAsync(connection)).Single().Text);
+            AssertEqual(2, (await office.QuestionsAsync(connection)).Count, "no other question follows");
+            AssertEqual(1, office.Runner.Calls.Count, "no turn");
+            await ReplyAsync(office, connection, "r3", "Do it your way");
+            await office.AnswersAsync(connection, 2);
+            AssertContains("Do it your way", office.Runner.Calls[1].Prompt, "the thread goes on");
+        }
+
+        private static async Task ClosedElsewhereAsync(Office office, ChatProviderEnum provider)
+        {
+            ChatRig rig = office.Rig;
+            ChatConnection connection = await office.OpenOnAsync(provider);
+            QuestionAnswerService inArmada = new QuestionAnswerService(rig.Db, office.Conversations, office.Turns);
+            AuthContext person = AuthorityFixture.AsPerson(rig.Fx.Admin);
+            foreach (string way in new[] { "answered", "dismissed", "message" })
+            {
+                await office.AskInThreadAsync(connection, way, Four());
+                ConversationQuestionSet set = await office.SetAsync();
+                await ReplyAsync(office, connection, way + "1", "2", way);
+                int calls = office.Runner.Calls.Count;
+                int ended = office.Ended;
+                if (way == "answered")
+                {
+                    await inArmada.AnswerAsync(person, set.ConversationId, set.Id, new ConversationQuestionAnswerRequest { Answers = Enumerable.Range(1, 4).Select(n => new ConversationQuestionAnswer { Question = n, Text = "in Armada" }).ToList() });
+                }
+                else if (way == "dismissed") await inArmada.DismissAsync(person, set.ConversationId, set.Id);
+                else AssertEqual(202, (await office.Turns.SendMessageAsync(person, set.ConversationId, new ConversationMessageSendRequest { Content = "Wait until Monday" })).StatusCode);
+
+                int turns = way == "dismissed" ? 0 : 1;
+                AssertTrue(await AskTestHarness.WaitUntilAsync(() => Task.FromResult(office.Ended == ended + turns)), way);
+                AssertTrue(await AskTestHarness.WaitUntilAsync(async () => (await office.NoticesAsync(connection, way)).Count == 1), way + " is said in the thread");
+                string line = (await office.NoticesAsync(connection, way)).Single().Text;
+                AssertContains(way == "message" ? "closed by a message written in Armada" : way + " in Armada", line);
+                if (way == "message")
+                {
+                    string prompt = office.Runner.Calls.Last().Prompt;
+                    AssertContains("Question 1: Which database?\nAnswer: PostgreSQL", prompt, "the note holds the answer given so far");
+                    AssertContains("Question 2 of 4", prompt);
+                }
+
+                ChatEvent late = await ReplyAsync(office, connection, way + "2", "2", way);
+                AssertEqual(ChatEventStateEnum.Refused, late.State, way);
+                AssertNull(late.ConversationMessageId, way);
+                AssertEqual(1, (await office.NoticesAsync(connection, way)).Count, "one line");
+                AssertEqual(calls + turns, office.Runner.Calls.Count, "a late reply is not sent: " + way);
+                AssertEqual(way == "answered" ? ":in Armada|:in Armada|:in Armada|:in Armada" : "", Said((await rig.Db.ConversationQuestions.ReadAsync(set.TenantId, set.Id))!.Answers), "nothing of the thread's: " + way);
+                AssertEqual(2, (await office.QuestionsAsync(connection)).Count(p => p.SourceKey!.Contains(set.Id, StringComparison.Ordinal)), "no other question follows");
+
+                // Once the line stands in the thread, what is written below it is a message of its own.
+                await office.DeliverAsync(connection);
+                rig.Time.Advance(TimeSpan.FromSeconds(1));
+                ChatEvent after = await ReplyAsync(office, connection, way + "3", "Something new", way);
+                AssertEqual(ChatEventStateEnum.Handled, after.State);
+                AssertNotNull(after.ConversationMessageId, way);
+                AssertTrue(await AskTestHarness.WaitUntilAsync(() => Task.FromResult(office.Ended == ended + turns + 1)), "its turn ends");
+            }
+        }
+
+        private static async Task RestartAsync(Office office, ChatProviderEnum provider)
+        {
+            ChatRig rig = office.Rig;
+            ChatConnection connection = await office.OpenOnAsync(provider);
+            foreach (string cut in new[] { "before", "kept", "posted" })
+            {
+                await office.AskInThreadAsync(connection, cut, Four());
+                ConversationQuestionSet set = await office.SetAsync();
+                await ReplyAsync(office, connection, cut + "1", "2", cut);
+                if (cut == "before") await ReplyAsync(office, connection, cut + "2", "1", cut);
+
+                // The Admiral stops while it handles the reply: before the answer is kept, after it, or after the next question too.
+                string last = cut == "before" ? "3" : "2";
+                ChatEvent stopped = (await rig.Intake.AcceptAsync(connection, ChatRig.Says(cut + last, "1", channel: office.Channel, thread: cut)))!;
+                AssertTrue(await rig.Db.ChatEvents.ClaimAsync(stopped.Id));
+                if (cut != "before") AssertTrue(await rig.Db.ConversationQuestions.TryKeepAnswersAsync(set.TenantId, set.Id, (await office.KeptAsync()).Append(new ConversationQuestionAnswer { Question = 2, Choices = new List<int> { 1 } }).ToList()));
+                if (cut == "posted") await office.Answers.Questions.PostAsync(set, (await rig.Db.ChatThreads.EnumerateByConversationAsync(set.ConversationId)).Single(), 3, stopped.Id);
+
+                int calls = office.Runner.Calls.Count;
+                Office restarted = new Office(new ChatRig(rig.Fx), office);
+                AssertEqual(1, await restarted.Rig.Intake.RecoverAsync(connection));
+                List<ChatPost> posts = (await office.QuestionsAsync(connection)).Where(p => p.SourceKey!.Contains(set.Id, StringComparison.Ordinal)).ToList();
+                AssertEqual(cut == "before" ? 4 : 3, posts.Count, cut);
+                AssertContains("Question 3 of 4", posts.Last().Text, cut);
+                AssertEqual("2:|1:", Said(await office.KeptAsync()), "nothing that was kept is lost");
+                AssertFalse((await rig.PostsAsync(connection)).Contains("Armada stopped", StringComparison.Ordinal), "in place of the general note");
+                AssertEqual(ConversationQuestionStateEnum.Open, (await office.SetAsync()).State);
+                AssertEqual(0, await restarted.Rig.Intake.RecoverAsync(connection), "once");
+
+                await ReplyAsync(restarted, connection, cut + "8", "2", cut);
+                await ReplyAsync(restarted, connection, cut + "9", "Friday", cut);
+                AssertTrue(await AskTestHarness.WaitUntilAsync(() => Task.FromResult(restarted.Ended == 1)), "the turn ends");
+                AssertEqual("2:|1:|2:|:Friday", Said((await office.SetAsync()).Answers), cut);
+                AssertEqual(calls, office.Runner.Calls.Count);
+                AssertEqual(1, restarted.Runner.Calls.Count, "one turn");
+            }
+        }
+
+        private static async Task QuickRepliesAsync(Office office, ChatProviderEnum provider)
+        {
+            ChatConnection connection = await AskedAsync(office, provider, Four());
+            await office.Rig.Intake.AcceptAsync(connection, ChatRig.Says("r1", "1", channel: office.Channel, thread: "1"));
+            office.Rig.Time.Advance(TimeSpan.FromSeconds(1));
+            await office.Rig.Intake.AcceptAsync(connection, ChatRig.Says("r2", "2", channel: office.Channel, thread: "1"));
+            AssertEqual(2, await office.Rig.Intake.ProcessAsync(connection));
+            AssertEqual("1:|2:", Said(await office.KeptAsync()));
+            List<ChatPost> posts = await office.QuestionsAsync(connection);
+            AssertEqual(3, posts.Count);
+            AssertContains("Question 3 of 4", posts.Last().Text);
+            AssertEqual(1, office.Runner.Calls.Count);
+        }
+
+        private static Task ReadRepliesAsync(Office office)
+        {
+            ConversationQuestion multi = Four()[1];
+            foreach (string[] line in new[]
+            {
+                new[] { "0", "1", "1:" }, new[] { "0", "3", ":3" }, new[] { "0", "0", ":0" }, new[] { "0", "1,2", ":1,2" }, new[] { "0", "-1", ":-1" }, new[] { "0", "+1", ":+1" }, new[] { "0", "1.", ":1." }, new[] { "0", "99999999999", ":99999999999" }, new[] { "0", "PostgreSQL", ":PostgreSQL" },
+                new[] { "1", "2", "2:" }, new[] { "1", "3,1", "1,3:" }, new[] { "1", "1 , 2", "1,2:" }, new[] { "1", "2,2", "2:" }, new[] { "1", "1,9", ":1,9" }, new[] { "1", "1,", ":1," }, new[] { "1", "1 2", ":1 2" }, new[] { "1", "1, maybe", ":1, maybe" },
+                new[] { "2", "2", "2:" }, new[] { "2", "yes", ":yes" }, new[] { "3", "1", ":1" }
+            })
+            {
+                int at = Int32.Parse(line[0], System.Globalization.CultureInfo.InvariantCulture);
+                ConversationQuestionAnswer read = ChatQuestions.Read(Four()[at], at + 1, line[1], line[1]);
+                AssertEqual(line[2], Said(new List<ConversationQuestionAnswer> { read }), Four()[at].Kind + " " + line[1]);
+                AssertEqual(at + 1, read.Question);
+            }
+
+            AssertContains("commas", ChatQuestions.Below(multi));
+            AssertFalse(ChatQuestions.Below(Four()[3]).Contains("number", StringComparison.Ordinal), "an open question has no option");
+            return Task.CompletedTask;
+        }
+
+        private static async Task StoppedOnLastAsync(Office office)
+        {
+            ChatRig rig = office.Rig;
+            ChatConnection connection = await AskedAsync(office, ChatProviderEnum.Slack, Database());
+            ConversationQuestionSet set = await office.SetAsync();
+            ChatEvent stopped = (await rig.Intake.AcceptAsync(connection, ChatRig.Says("2", "2", thread: "1")))!;
+            AssertTrue(await rig.Db.ChatEvents.ClaimAsync(stopped.Id));
+            office.Runner.Reply = "PostgreSQL it is.";
+            office.Answers.Questions.Closing(set.Id);
+            await new QuestionAnswerService(rig.Db, office.Conversations, office.Turns).AnswerAsync(AuthorityFixture.AsPerson(rig.Fx.Admin), set.ConversationId, set.Id, new ConversationQuestionAnswerRequest { Answers = new List<ConversationQuestionAnswer> { new ConversationQuestionAnswer { Question = 1, Choices = new List<int> { 2 } } } });
+            AssertEqual(1, await rig.Intake.RecoverAsync(connection));
+            ChatEvent settled = (await rig.Db.ChatEvents.ReadMessageAsync(connection.Id, "C1", "2"))!;
+            AssertEqual(ChatEventStateEnum.Handled, settled.State);
+            AssertEqual((await office.SetAsync()).AnswerMessageId, settled.ConversationMessageId);
+            AssertEqual("PostgreSQL it is.", (await office.AnswersAsync(connection, 2)).Last().Text);
+            AssertEqual(1, (await office.QuestionsAsync(connection)).Count);
+            AssertEqual(0, (await office.NoticesAsync(connection)).Count);
+            AssertEqual(2, office.Runner.Calls.Count);
+        }
+
+        private static async Task NotTakenAsync(Office office)
+        {
+            ChatRig rig = office.Rig;
+            ChatConnection connection = await AskedAsync(office, ChatProviderEnum.Slack, Four());
+            ChatEvent tooLong = await ReplyAsync(office, connection, "r1", new string('x', ConversationQuestionAnswer.MaxTextLength + 1));
+            AssertEqual(ChatEventStateEnum.Refused, tooLong.State);
+            AssertContains("longer than 4000 characters", await rig.PostsAsync(connection));
+            AssertEqual(0, (await office.KeptAsync()).Count);
+
+            rig.Fx.Vp.Status = EmployeeStatusEnum.Retired;
+            await rig.Db.Employees.UpdateAsync(rig.Fx.Vp, null, null);
+            ChatEvent refused = await ReplyAsync(office, connection, "r2", "2");
+            AssertEqual(ChatEventStateEnum.Refused, refused.State);
+            AssertEqual(0, (await office.KeptAsync()).Count);
+            AssertEqual(ConversationQuestionStateEnum.Open, (await office.SetAsync()).State);
+            rig.Fx.Vp.Status = EmployeeStatusEnum.Active;
+            await rig.Db.Employees.UpdateAsync(rig.Fx.Vp, null, null);
+
+            ChatIncoming withFile = ChatRig.Says("r3", "2", thread: "1");
+            withFile.HasFiles = true;
+            await office.SayAsync(connection, withFile);
+            AssertEqual("2:", Said(await office.KeptAsync()), "a file changes no choice");
+            AssertEqual(1, office.Runner.Calls.Count);
+        }
+
+        private static async Task DirectQuestionsAsync(Office office)
+        {
+            ChatRig rig = office.Rig;
+            ChatConnection connection = await office.OpenAsync(ChatLink.Direct);
+            await office.OpenToAllAsync();
+            office.Asks = Four();
+            await office.SayAsync(connection, Direct("1", "Set up the database", "U1"));
+            await office.AnswersAsync(connection, 1);
+            ChatEvent reply = await office.SayAsync(connection, Direct("2", "2", "U1"));
+            List<ChatPost> posts = await office.QuestionsAsync(connection);
+            AssertContains("Question 2 of 4", posts.Last().Text);
+            AssertNull(posts.Last().ThreadId, "direct messages have no thread");
+            AssertEqual("2:", Said(await office.KeptAsync()));
+            AssertEqual(ChatEventStateEnum.Handled, reply.State);
+
+            ChatIncoming edit = Direct("2", "1", "U1");
+            edit.Kind = ChatEventKindEnum.Edited;
+            await rig.Intake.AcceptAsync(connection, edit);
+            await rig.Intake.AcceptAsync(connection, edit);
+            AssertEqual("2:", Said(await office.KeptAsync()), "Armada keeps the first text");
+            AssertEqual(1, (await rig.PostsAsync(connection)).Split('|').Count(t => t == ChatQuestions.EditedReply));
+        }
+
+        private static async Task OthersReplyAsync(Office office)
+        {
+            ChatRig rig = office.Rig;
+            ChatConnection connection = await AskedAsync(office, ChatProviderEnum.Slack, Four());
+            await office.OpenToAllAsync();
+            await rig.LinkPersonAsync(connection, rig.Fx.Employees.UserA, "U2");
+            foreach (string text in new[] { "2", "dismiss", "back" })
+            {
+                ChatEvent other = await office.SayAsync(connection, ChatRig.Says("o" + text, text, "U2", thread: "1"));
+                AssertEqual(ChatEventStateEnum.Refused, other.State, text);
+            }
+
+            ChatEvent stranger = await office.SayAsync(connection, ChatRig.Says("s", "2", "U9", thread: "1"));
+            AssertEqual(ChatEventStateEnum.Refused, stranger.State);
+            AssertEqual(ConversationQuestionStateEnum.Open, (await office.SetAsync()).State);
+            AssertEqual(0, (await office.KeptAsync()).Count);
+            AssertEqual(1, (await office.QuestionsAsync(connection)).Count);
+            AssertEqual(1, office.Runner.Calls.Count);
+        }
+
+        // A thread "1" in which the executive asked.
+        private static async Task<ChatConnection> AskedAsync(Office office, ChatProviderEnum provider, params ConversationQuestion[] questions)
+        {
+            ChatConnection connection = await office.OpenOnAsync(provider);
+            await office.AskInThreadAsync(connection, "1", questions);
+            return connection;
+        }
+
+        private static Task<ChatEvent> ReplyAsync(Office office, ChatConnection connection, string id, string text, string thread = "1")
+        {
+            return office.SayAsync(connection, ChatRig.Says(id, text, channel: office.Channel, thread: thread));
+        }
+
+        private static string Said(List<ConversationQuestionAnswer> answers)
+        {
+            return String.Join("|", answers.Select(a => String.Join(",", a.Choices) + ":" + a.Text));
+        }
+
+        private static ConversationQuestion Database()
+        {
+            return new ConversationQuestion { Kind = ConversationQuestionKindEnum.SingleChoice, Question = "Which database?", Recommendation = 2, Options = Options("SQLite", "PostgreSQL") };
+        }
+
+        private static ConversationQuestion[] Four()
+        {
+            return new[]
+            {
+                Database(),
+                new ConversationQuestion { Kind = ConversationQuestionKindEnum.MultiChoice, Question = "Which backups?", Options = Options("Hourly", "Daily", "Weekly") },
+                new ConversationQuestion { Kind = ConversationQuestionKindEnum.YesNo, Question = "Delete the old one?" },
+                new ConversationQuestion { Kind = ConversationQuestionKindEnum.OpenText, Question = "When?" }
+            };
+        }
+
+        private static List<ConversationQuestionOption> Options(params string[] labels)
+        {
+            return labels.Select(label => new ConversationQuestionOption { Label = label }).ToList();
         }
 
         private static ChatIncoming Direct(string id, string text, string account)
@@ -343,6 +677,11 @@ namespace Test.Shared.Suites.Services
         private static void ConversationMessageSearch(List<ConversationMessage> messages, string text, Action<ChatMessageSource?> check)
         {
             check(messages.First(m => m.ContentText == text).ChatSource);
+        }
+
+        private static TestCaseDescriptor Case(string id, string name, string tag, ChatProviderEnum provider, Func<Office, ChatProviderEnum, Task> body)
+        {
+            return Case(id + "_" + provider.ToString().ToLowerInvariant(), id + " as " + provider + ": " + name, tag, office => body(office, provider));
         }
 
         private static TestCaseDescriptor Case(string id, string name, string tag, Func<Office, Task> body)
@@ -362,6 +701,14 @@ namespace Test.Shared.Suites.Services
         {
             private readonly ConversationService _Conversations;
             private int _Ended;
+            private string? _SetId;
+
+            // The services of another Admiral over the same database, in the channel of the one before it.
+            internal Office(ChatRig rig, Office before) : this(rig)
+            {
+                Channel = before.Channel;
+                rig.Time.Advance(before.Rig.Time.GetUtcNow() - rig.Time.GetUtcNow() + TimeSpan.FromSeconds(1));
+            }
 
             internal Office(ChatRig rig)
             {
@@ -375,6 +722,9 @@ namespace Test.Shared.Suites.Services
                     if (!Deaf) await Answers.OnTurnEndedAsync(turn, finished, text).ConfigureAwait(false);
                     System.Threading.Interlocked.Increment(ref _Ended);
                 };
+                _Conversations.Questions.OnClosed += set => _ = Task.Run(() => Answers.Questions.OnClosedAsync(set));
+                rig.Intake.Questions = Answers.Questions;
+                Runner.BeforeGate = _ => AskAsync().GetAwaiter().GetResult();
                 rig.Intake.Handlers[ChatLinkKindEnum.Office] = new ChatOfficeHandler(rig.Db, _Conversations, Turns, rig.Intake, Answers);
             }
 
@@ -398,16 +748,81 @@ namespace Test.Shared.Suites.Services
                 return connection;
             }
 
-            internal async Task<ConversationQuestionSet> AskAsync()
+            internal ConversationService Conversations => _Conversations;
+
+            internal string Channel { get; private set; } = "C1";
+
+            // What the next turn asks with ask_user, or null.
+            internal ConversationQuestion[]? Asks { get; set; } = null;
+
+            internal async Task<ChatConnection> OpenOnAsync(ChatProviderEnum provider)
             {
+                if (provider == ChatProviderEnum.Slack) return await OpenAsync().ConfigureAwait(false);
+                Channel = "19:a@thread.tacv2";
+                ChatConnection connection = await Rig.TeamsAsync().ConfigureAwait(false);
+                await Rig.OfficeAsync(connection, Channel).ConfigureAwait(false);
+                await Rig.LinkPersonAsync(connection, Rig.Fx.Admin, "U1").ConfigureAwait(false);
+                return connection;
+            }
+
+            internal async Task AskInThreadAsync(ChatConnection connection, string thread, ConversationQuestion[] questions)
+            {
+                Asks = questions;
+                int ended = Ended;
+                await SayAsync(connection, ChatRig.Says(thread, "Set up the database", channel: Channel)).ConfigureAwait(false);
+                AssertTrue(await AskTestHarness.WaitUntilAsync(() => Task.FromResult(Ended > ended)).ConfigureAwait(false), "the asking turn ends");
+                await Answers.CatchUpAsync(DateTime.UtcNow.AddDays(-400)).ConfigureAwait(false);
+            }
+
+            private async Task AskAsync()
+            {
+                if (Asks == null) return;
                 Turn turn = (await Rig.Db.Turns.EnumerateByStateAsync(TurnStateEnum.Running, 10).ConfigureAwait(false)).Single();
                 AuthContext run = Rig.Fx.RunOf(Rig.Fx.Vp);
                 run.ConversationId = turn.ConversationId;
                 run.TurnId = turn.Id;
-                ConversationQuestion question = new ConversationQuestion { Kind = ConversationQuestionKindEnum.SingleChoice, Question = "Which database?", Recommendation = 2 };
-                question.Options.Add(new ConversationQuestionOption { Label = "SQLite" });
-                question.Options.Add(new ConversationQuestionOption { Label = "PostgreSQL" });
-                return await _Conversations.Questions.AskAsync(run, new List<ConversationQuestion?> { question }).ConfigureAwait(false);
+                _SetId = (await _Conversations.Questions.AskAsync(run, Asks).ConfigureAwait(false)).Id;
+                Asks = null;
+            }
+
+            // The set that was asked last.
+            internal async Task<ConversationQuestionSet> SetAsync()
+            {
+                return (await Rig.Db.ConversationQuestions.ReadAsync(EmployeeFixture.TenantA, _SetId!).ConfigureAwait(false))!;
+            }
+
+            internal Task<List<ConversationQuestionAnswer>> KeptAsync()
+            {
+                return Rig.Db.ConversationQuestions.ReadKeptAnswersAsync(EmployeeFixture.TenantA, _SetId!);
+            }
+
+            internal Task<List<ChatPost>> QuestionsAsync(ChatConnection connection)
+            {
+                return PostsAsync(connection, "question:");
+            }
+
+            // What the threads, or one of them, were told about questions that closed.
+            internal async Task<List<ChatPost>> NoticesAsync(ChatConnection connection, string? thread = null)
+            {
+                return (await PostsAsync(connection, "question-").ConfigureAwait(false)).Where(p => thread == null || p.ThreadId == thread).ToList();
+            }
+
+            private async Task<List<ChatPost>> PostsAsync(ChatConnection connection, string key)
+            {
+                List<ChatPost> posts = await Rig.Db.ChatPosts.EnumerateByStateAsync(connection.Id, ChatPostStateEnum.Waiting, 100).ConfigureAwait(false);
+                posts.AddRange(await Rig.Db.ChatPosts.EnumerateByStateAsync(connection.Id, ChatPostStateEnum.Sent, 100).ConfigureAwait(false));
+                return posts.Where(p => p.SourceKey!.StartsWith(key, StringComparison.Ordinal)).OrderBy(p => p.CreatedUtc).ToList();
+            }
+
+            // The service takes everything that waits.
+            internal async Task DeliverAsync(ChatConnection connection)
+            {
+                foreach (ChatPost post in await Rig.Db.ChatPosts.EnumerateByStateAsync(connection.Id, ChatPostStateEnum.Waiting, 100).ConfigureAwait(false))
+                {
+                    post.State = ChatPostStateEnum.Sent;
+                    post.SentUtc = Rig.Time.GetUtcNow().UtcDateTime;
+                    await Rig.Db.ChatPosts.UpdateAsync(post).ConfigureAwait(false);
+                }
             }
 
             // An executive without an owner talks to everybody in the tenant.
@@ -419,6 +834,8 @@ namespace Test.Shared.Suites.Services
 
             internal async Task<ChatEvent> SayAsync(ChatConnection connection, ChatIncoming incoming)
             {
+                // So that the posts of each message have a time of their own, as they have in a chat.
+                Rig.Time.Advance(TimeSpan.FromSeconds(1));
                 await Rig.Intake.AcceptAsync(connection, incoming).ConfigureAwait(false);
                 await Rig.Intake.ProcessAsync(connection).ConfigureAwait(false);
                 return (await Rig.Db.ChatEvents.ReadMessageAsync(connection.Id, incoming.ChannelId, incoming.MessageId).ConfigureAwait(false))!;

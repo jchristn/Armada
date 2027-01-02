@@ -1,6 +1,7 @@
 namespace Armada.Server
 {
     using System;
+    using System.Collections.Generic;
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
@@ -37,6 +38,7 @@ namespace Armada.Server
         private readonly OfficeService _Offices;
         private readonly ChatIntake _Intake;
         private readonly ChatAnswers _Answers;
+        private readonly QuestionAnswerService _QuestionAnswers;
 
         internal ChatOfficeHandler(DatabaseDriver database, ConversationService conversations, AskTurnCoordinator turns, ChatIntake intake, ChatAnswers answers)
         {
@@ -46,6 +48,7 @@ namespace Armada.Server
             _Intake = intake ?? throw new ArgumentNullException(nameof(intake));
             _Answers = answers ?? throw new ArgumentNullException(nameof(answers));
             _Offices = new OfficeService(database);
+            _QuestionAnswers = new QuestionAnswerService(database, conversations, turns);
         }
 
         /// <inheritdoc />
@@ -82,6 +85,7 @@ namespace Armada.Server
             }
 
             string content = chatEvent.HasFiles ? chatEvent.Text + "\n\n(The message came with files that Armada did not read.)" : chatEvent.Text;
+            if (await TakeReplyAsync(connection, link, chatEvent, speaker, executive, content, token).ConfigureAwait(false)) return;
             AskTurnStart start = await SayAsync(link, chatEvent, speaker, executive, Clip(content), token).ConfigureAwait(false);
             if (start.Response == null)
             {
@@ -89,16 +93,118 @@ namespace Armada.Server
                 return;
             }
 
+            await SaidAsync(connection, chatEvent, start.Response.MessageId, token).ConfigureAwait(false);
+        }
+
+        // A message of the conversation now, which a turn answers in this thread.
+        private async Task SaidAsync(ChatConnection connection, ChatEvent chatEvent, string messageId, CancellationToken token)
+        {
             ChatTelemetry.Woke(connection.Provider);
-            chatEvent.ConversationMessageId = start.Response.MessageId;
+            chatEvent.ConversationMessageId = messageId;
             // The turn may have ended already. From here on its end finds the message, and before here nobody looked.
             await _Database.ChatEvents.UpdateAsync(chatEvent, CancellationToken.None).ConfigureAwait(false);
             await _Answers.AnswerAsync(chatEvent, token).ConfigureAwait(false);
         }
 
+        // A reply in the thread of open questions answers the current one. Nothing of it is said to the executive before the last.
+        private async Task<bool> TakeReplyAsync(ChatConnection connection, ChatLink link, ChatEvent chatEvent, ChatSpeaker speaker, Employee executive, string content, CancellationToken token)
+        {
+            ChatThread? thread = await _Database.ChatThreads.ReadAsync(chatEvent.ConnectionId, chatEvent.ChannelId, ChatQuestions.ThreadOf(chatEvent), token).ConfigureAwait(false);
+            if (thread?.ConversationId == null || thread.LinkId != link.Id) return false;
+            ConversationQuestionSet? set = await _Answers.Questions.FindAsync(thread, token).ConfigureAwait(false);
+            Conversation? known = set == null ? null : await _Conversations.GetForPostingAsync(speaker.Caller, thread.ConversationId, token).ConfigureAwait(false);
+            // Who may not write in the conversation is told so where every message is refused.
+            if (set == null || known == null || known.EmployeeId != executive.Id) return false;
+            if (set.State != ConversationQuestionStateEnum.Open && !await _Answers.Questions.IsTooLateAsync(set, thread, chatEvent, token).ConfigureAwait(false)) return false;
+
+            chatEvent.ConversationId = known.Id;
+            try
+            {
+                string word = chatEvent.Text.Trim();
+                if (set.State != ConversationQuestionStateEnum.Open) await TellClosedAsync(chatEvent, thread, set, token).ConfigureAwait(false);
+                else if (String.Equals(word, ChatQuestions.DismissWord, StringComparison.OrdinalIgnoreCase)) await DismissAsync(chatEvent, thread, set, speaker, token).ConfigureAwait(false);
+                else if (await _Turns.RefuseAsync(speaker.Caller, known, token).ConfigureAwait(false) is AskTurnStart refused)
+                {
+                    // No turn can start now. The question still waits, and its reply can be written again.
+                    string why = refused.Message ?? "Armada could not take this message.";
+                    await _Intake.RefuseAsync(connection, chatEvent, why, "refused:" + chatEvent.Id, why, token).ConfigureAwait(false);
+                }
+                else await AnswerAsync(connection, chatEvent, thread, set, speaker, String.Equals(word, ChatQuestions.BackWord, StringComparison.OrdinalIgnoreCase), word, content, token).ConfigureAwait(false);
+            }
+            catch (ConversationQuestionRefusedException)
+            {
+                // Somebody closed it in Armada at the same moment.
+                await TellClosedAsync(chatEvent, thread, await _Database.ConversationQuestions.ReadAsync(set.TenantId, set.Id, token).ConfigureAwait(false) ?? set, token).ConfigureAwait(false);
+            }
+
+            return true;
+        }
+
+        private async Task AnswerAsync(ChatConnection connection, ChatEvent chatEvent, ChatThread thread, ConversationQuestionSet set, ChatSpeaker speaker, bool back, string word, string content, CancellationToken token)
+        {
+            List<ConversationQuestionAnswer> answers;
+            using (await _Turns.Queue.LockAsync(set.ConversationId, token).ConfigureAwait(false))
+            {
+                List<ConversationQuestionAnswer> kept = await _Database.ConversationQuestions.ReadKeptAnswersAsync(set.TenantId, set.Id, token).ConfigureAwait(false);
+                int step = ChatQuestions.Current(set, kept);
+                int next = back ? ConversationQuestionSteps.Back(set, step) : step;
+                answers = kept.Take(next - 1).ToList();
+                if (!back)
+                {
+                    answers.Add(ChatQuestions.Read(set.Questions[step - 1], step, word, content));
+                    if (!ConversationQuestionSteps.CanGoOn(set, answers, step))
+                    {
+                        string why = "This answer is longer than " + ConversationQuestionAnswer.MaxTextLength + " characters, so Armada did not take it. Write a shorter one.";
+                        await _Intake.RefuseAsync(connection, chatEvent, "The answer is too long.", "refused:" + chatEvent.Id, why, token).ConfigureAwait(false);
+                        return;
+                    }
+
+                    next = ConversationQuestionSteps.Next(set, answers, step);
+                }
+
+                if (back || !ConversationQuestionSteps.IsLast(set, step))
+                {
+                    if (!await _Database.ConversationQuestions.TryKeepAnswersAsync(set.TenantId, set.Id, answers, token).ConfigureAwait(false))
+                        throw new ConversationQuestionRefusedException(ConversationQuestionRefusedException.ClosedCode, "These questions no longer wait.");
+                    await _Answers.Questions.PostAsync(set, thread, next, chatEvent.Id, token).ConfigureAwait(false);
+                    return;
+                }
+            }
+
+            ConversationQuestionAnswerResponse sent = await ClosingAsync(set, () => _QuestionAnswers.AnswerAsync(speaker, set.ConversationId, set.Id, new ConversationQuestionAnswerRequest { Answers = answers }, token)).ConfigureAwait(false);
+            await SaidAsync(connection, chatEvent, sent.MessageId, token).ConfigureAwait(false);
+        }
+
+        private async Task DismissAsync(ChatEvent chatEvent, ChatThread thread, ConversationQuestionSet set, ChatSpeaker speaker, CancellationToken token)
+        {
+            await ClosingAsync(set, () => _QuestionAnswers.DismissAsync(speaker, set.ConversationId, set.Id, token)).ConfigureAwait(false);
+            await _Answers.Questions.SayDismissedAsync(set, thread, token).ConfigureAwait(false);
+        }
+
+        private async Task<T> ClosingAsync<T>(ConversationQuestionSet set, Func<Task<T>> close)
+        {
+            _Answers.Questions.Closing(set.Id);
+            try
+            {
+                return await close().ConfigureAwait(false);
+            }
+            catch
+            {
+                _Answers.Questions.NotClosing(set.Id);
+                throw;
+            }
+        }
+
+        private async Task TellClosedAsync(ChatEvent chatEvent, ChatThread thread, ConversationQuestionSet set, CancellationToken token)
+        {
+            chatEvent.State = ChatEventStateEnum.Refused;
+            chatEvent.Note = "The questions were closed elsewhere before it.";
+            await _Answers.Questions.SayClosedAsync(set, thread, token).ConfigureAwait(false);
+        }
+
         private async Task<AskTurnStart> SayAsync(ChatLink link, ChatEvent chatEvent, ChatSpeaker speaker, Employee executive, string content, CancellationToken token)
         {
-            string key = chatEvent.ThreadId ?? (chatEvent.IsDirect ? ChatLink.Direct : chatEvent.MessageId);
+            string key = ChatQuestions.ThreadOf(chatEvent);
             ChatThread? thread = await _Database.ChatThreads.ReadAsync(chatEvent.ConnectionId, chatEvent.ChannelId, key, token).ConfigureAwait(false);
             if (thread?.ConversationId != null && thread.LinkId == link.Id)
             {

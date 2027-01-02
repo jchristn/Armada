@@ -59,7 +59,7 @@ namespace Armada.Server
             disputes.OnReachedPerson = dispute => Run(components, async () => push.OnDispute(dispute, await NameAsync(components, dispute.Author.EmployeeId).ConfigureAwait(false), await NameAsync(components, dispute.Addressee.EmployeeId).ConfigureAwait(false)),
                 "the push of " + dispute.Id);
             components.Conversations.Questions.OnAsked = set => Run(components, async () => push.OnQuestions(set, await NameAsync(components, set.EmployeeId).ConfigureAwait(false)), "the push of " + set.Id);
-            components.Conversations.Questions.OnClosed = set => Run(components, () => push.WithdrawAsync(set.Id), "the withdrawal of the push of " + set.Id);
+            components.Conversations.Questions.OnClosed += set => Run(components, () => push.WithdrawAsync(set.Id), "the withdrawal of the push of " + set.Id);
             if (lineageEvents != null) lineageEvents.OnFreeze = change => Run(components, () => AnnounceAsync(components, push, change.Id), "the push of " + change.Id);
 
             CancellationToken stop = components.TokenSource.Token;

@@ -43,6 +43,37 @@ namespace Armada.Core.Database.Interfaces
         Task<ConversationQuestionSet?> ReadOpenAsync(string tenantId, string conversationId, CancellationToken token = default);
 
         /// <summary>
+        /// Read the newest set of a conversation, open or closed.
+        /// </summary>
+        /// <param name="tenantId">Tenant.</param>
+        /// <param name="conversationId">Conversation id.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The set, or null.</returns>
+        Task<ConversationQuestionSet?> ReadLatestAsync(string tenantId, string conversationId, CancellationToken token = default);
+
+        /// <summary>
+        /// Read the answers given so far to an open set, where a person answers one question at a time. No other method shows
+        /// them: a set that is open has no Answers.
+        /// </summary>
+        /// <param name="tenantId">Tenant.</param>
+        /// <param name="id">Set id.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The answers to the first questions, in their order. None for a set that is closed.</returns>
+        Task<List<ConversationQuestionAnswer>> ReadKeptAnswersAsync(string tenantId, string id, CancellationToken token = default);
+
+        /// <summary>
+        /// Keep the answers given so far to an open set, in place of those kept before. Closing the set replaces them, or drops
+        /// them when it is not answered.
+        /// </summary>
+        /// <param name="tenantId">Tenant.</param>
+        /// <param name="id">Set id.</param>
+        /// <param name="answers">The answers to the first questions, in their order.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>False when the set is closed; nothing changed then.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when answers is null.</exception>
+        Task<bool> TryKeepAnswersAsync(string tenantId, string id, IReadOnlyList<ConversationQuestionAnswer> answers, CancellationToken token = default);
+
+        /// <summary>
         /// Read the sets that messages show.
         /// </summary>
         /// <param name="tenantId">Tenant.</param>

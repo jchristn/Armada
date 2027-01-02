@@ -37,6 +37,7 @@ namespace Test.Shared.Suites.E2E
             {
                 new TestCaseDescriptor(SuiteId, "bodies", "Empty, malformed, null and wrongly typed bodies get 400 and leave the set open; free text alone answers it", async ct => await BodiesAsync(await E2EServerFixture.AcquireAsync(this)), tags: new List<string> { TestTags.EndToEnd, TestTags.Negative }),
                 new TestCaseDescriptor(SuiteId, "push_and_socket", "The person gets the push and the events and a colleague gets neither; a WebSocket command closes the set and the push is taken back", async ct => await DeliveryAsync(await E2EServerFixture.AcquireAsync(this)), tags: new List<string> { TestTags.EndToEnd, TestTags.Positive }),
+                new TestCaseDescriptor(SuiteId, "chat_thread_is_told", "A chat thread that shows a question is told once when it is dismissed in Armada, and the push is still taken back", async ct => await ChatThreadAsync(await E2EServerFixture.AcquireAsync(this)), tags: new List<string> { TestTags.EndToEnd, TestTags.Positive }),
                 new TestCaseDescriptor(SuiteId, "every_runtime", "An executive is offered ask_user directly on every runtime that can chat", ct => RuntimesAsync(), tags: new List<string> { TestTags.EndToEnd, TestTags.Positive })
             });
         }
@@ -132,6 +133,28 @@ namespace Test.Shared.Suites.E2E
             AssertTrue(await AskTestHarness.WaitUntilAsync(() => Task.FromResult(fx.PushTransport.Messages.Any(m => m.To == phone && m.Data.EntityId == typedOver && m.Data.Kind == "withdrawn")), 30000), "taken back after a typed message");
             AssertEqual(0, fx.PushTransport.Messages.Count(m => m.To == othersPhone), "no push for a colleague");
             AssertFalse(othersSocket.Received().Any(m => m.Contains(setId, StringComparison.Ordinal)), "and no event");
+        }
+
+        private static async Task ChatThreadAsync(E2EServerFixture fx)
+        {
+            E2ETenantUser owner = await E2ETenantUser.CreateAsync(fx.AuthClient, "askchat");
+            using HttpClient person = owner.CreateSessionClient(fx);
+            using DatabaseDriver db = await OpenAsync(fx);
+            string phone = await DeviceAsync(person);
+            Conversation thread = await ThreadAsync(db, owner);
+            string setId = await AskAsync(fx, owner, thread);
+            AssertTrue(await AskTestHarness.WaitUntilAsync(() => Task.FromResult(fx.PushTransport.Messages.Any(m => m.To == phone && m.Data.EntityId == setId)), 30000), "pushed");
+            // The records of a thread in which question 1 was posted.
+            ChatConnection connection = await db.ChatConnections.CreateAsync(new ChatConnection { TenantId = owner.TenantId, Name = "askchat", Provider = ChatProviderEnum.Slack, Enabled = false });
+            ChatLink link = await db.ChatLinks.CreateAsync(new ChatLink { TenantId = owner.TenantId, ConnectionId = connection.Id, ChannelId = "C1", Kind = ChatLinkKindEnum.Office });
+            ChatThread chat = await db.ChatThreads.CreateAsync(new ChatThread { TenantId = owner.TenantId, ConnectionId = connection.Id, LinkId = link.Id, ChannelId = "C1", ThreadId = "1", ConversationId = thread.Id });
+            AssertTrue(await db.ChatPosts.TryCreateAsync(new ChatPost { TenantId = owner.TenantId, ConnectionId = connection.Id, LinkId = link.Id, ChannelId = "C1", ThreadId = "1", SourceKey = "question:" + setId + ":" + chat.Id, Text = "Ship release 4?" }), "posted");
+
+            AssertEqual(HttpStatusCode.OK, (await person.PostAsync("/api/v1/conversations/" + thread.Id + "/questions/" + setId + "/dismiss", null)).StatusCode);
+            string key = "question-closed:" + setId + ":" + chat.Id;
+            AssertTrue(await AskTestHarness.WaitUntilAsync(async () => await db.ChatPosts.ReadBySourceAsync(connection.Id, key) != null, 30000), "the thread is told");
+            AssertContains("dismissed in Armada", (await db.ChatPosts.ReadBySourceAsync(connection.Id, key))!.Text);
+            AssertTrue(await AskTestHarness.WaitUntilAsync(() => Task.FromResult(fx.PushTransport.Messages.Any(m => m.To == phone && m.Data.EntityId == setId && m.Data.Kind == "withdrawn")), 30000), "the push is taken back too");
         }
 
         private static async Task RuntimesAsync()

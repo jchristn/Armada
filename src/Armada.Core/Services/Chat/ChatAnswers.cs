@@ -26,9 +26,9 @@ namespace Armada.Core.Services.Chat
         public const string DecisionWaits = "_A decision waits for you in Armada, under Needs You._";
 
         /// <summary>
-        /// The line below questions the employee asks: a reply in the thread answers them.
+        /// The questions that employees ask in the threads.
         /// </summary>
-        public const string QuestionWaits = "_Reply here with the number of an option, or in your own words._";
+        public ChatQuestions Questions { get; }
 
         private const string _Header = "[ChatAnswers] ";
         private const int _Recent = 500;
@@ -48,6 +48,7 @@ namespace Armada.Core.Services.Chat
             _Database = database ?? throw new ArgumentNullException(nameof(database));
             _Outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
             _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
+            Questions = new ChatQuestions(database, outbox);
         }
 
         /// <summary>
@@ -71,7 +72,7 @@ namespace Armada.Core.Services.Chat
             if (asked.Count > 0) threads = threads.Where(t => asked.Any(e => e.ConnectionId == t.ConnectionId && e.ChannelId == t.ChannelId)).ToList();
             else if (read.Count > 0 || !await IsReportAsync(turn, token).ConfigureAwait(false)) return 0;
 
-            // Whoever answered it before this ran has no more use for it here. A reply in the thread is an ordinary message, which counts as the answer.
+            // Whoever answered it before this ran has no more use for it here.
             ConversationQuestionSet? questions = (await _Database.ConversationQuestions.EnumerateByTurnAsync(turn.TenantId, turn.Id, token).ConfigureAwait(false)).Find(s => s.State == ConversationQuestionStateEnum.Open);
             string text = finished && !String.IsNullOrWhiteSpace(answer) ? answer.Trim() : asked.Count == 0 || finished && questions != null ? String.Empty
                 : turn.State == TurnStateEnum.Cancelled ? "The answer was stopped before it was finished. Write again to go on." : "I could not answer this. The reason is in Armada. Write again to try once more.";
@@ -88,16 +89,8 @@ namespace Armada.Core.Services.Chat
                     TenantId = thread.TenantId, ConnectionId = thread.ConnectionId, LinkId = link.Id, ChannelId = thread.ChannelId, ThreadId = thread.ReplyThreadId(),
                     SourceKey = "turn:" + turn.Id + ":" + thread.Id, Text = text, EmployeeId = turn.EmployeeId, AuthorName = employee?.Name, LineageId = turn.LineageId, ConversationId = turn.ConversationId
                 }, link.Show, token).ConfigureAwait(false);
-                // Whole also where a channel shows summaries, because options that are cut cannot be chosen.
-                if (questions != null)
-                {
-                    posts.AddRange(await _Outbox.QueueAsync(new ChatPost
-                    {
-                        TenantId = thread.TenantId, ConnectionId = thread.ConnectionId, LinkId = link.Id, ChannelId = thread.ChannelId, ThreadId = thread.ReplyThreadId(),
-                        SourceKey = "question:" + questions.Id + ":" + thread.Id, Text = ConversationQuestionText.Ask(questions.Questions) + "\n\n" + QuestionWaits, EmployeeId = turn.EmployeeId, AuthorName = employee?.Name, LineageId = turn.LineageId, ConversationId = turn.ConversationId
-                    }, ChatShowEnum.Full, token).ConfigureAwait(false));
-                }
-
+                // Only the first one: each reply in the thread brings the next.
+                if (questions != null) posts.AddRange(await Questions.PostAsync(questions, thread, ConversationQuestionSteps.Start(), null, token).ConfigureAwait(false));
                 if (posts.Count == 0) continue;
                 posted++;
                 // Its own post, so that a long answer that is cut does not lose it.
