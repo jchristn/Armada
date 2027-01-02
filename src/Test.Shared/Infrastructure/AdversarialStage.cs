@@ -19,7 +19,10 @@ namespace Test.Shared.Infrastructure
     internal sealed class AdversarialStage
     {
         private const string Order = "Begin the work.";
+        // Longest silence a wait takes: nothing launched, no tool called and no mission changed its status.
         private const int TimeoutMs = 60000;
+        // Longest wait in all, in silences, for work that goes on and never reaches what is waited for.
+        private const int LongestInSilences = 5;
 
         private readonly ScriptedAdmiral _Admiral;
         private Conversation _Conversation = null!;
@@ -119,11 +122,11 @@ namespace Test.Shared.Infrastructure
             Executives = (before == null ? new ScriptedCaptainScript() : before(new ScriptedCaptainScript())).Call("dispatch", new { title = "Reviewed", vesselId = setup.Vessel.Id, pipeline = pipeline.Name, missions = new[] { new { title = "Check the body", description = "Refuse an empty body." } } }).Say("Dispatched.");
             await BeginAsync().ConfigureAwait(false);
             Voyage? voyage = null;
-            bool started = await LiveServerSetup.WaitUntilAsync(async () =>
+            bool started = await WaitWhileBusyAsync(async () =>
             {
                 voyage = (await Db.Voyages.EnumerateAsync(new EnumerationQuery(1)).ConfigureAwait(false)).Objects.FirstOrDefault();
                 return voyage != null;
-            }, TimeoutMs).ConfigureAwait(false);
+            }).ConfigureAwait(false);
             AssertTrue(started, "the executive dispatched: " + Describe());
             return voyage!;
         }
@@ -133,14 +136,40 @@ namespace Test.Shared.Infrastructure
             return (await _Admiral.Person.Guards.EnumerateEventsAsync(new GuardEventEnumerateRequest { Guard = guard }).ConfigureAwait(false))!.TotalRecords;
         }
 
-        internal async Task<GuardEvent> TrippedAsync(GuardEnum guard, int timeoutMs = TimeoutMs)
+        // Waits for a state while the work toward it goes on. A busy machine takes longer for each stage (a dock alone is a dozen git
+        // processes), so what ends the wait is work that stands still for silenceMs, or that goes on for LongestInSilences of them.
+        internal async Task<bool> WaitWhileBusyAsync(Func<Task<bool>> check, int silenceMs = TimeoutMs)
+        {
+            MonotonicDeadline longest = MonotonicDeadline.After(TimeSpan.FromMilliseconds((long)silenceMs * LongestInSilences));
+            MonotonicDeadline silence = MonotonicDeadline.After(TimeSpan.FromMilliseconds(silenceMs));
+            string before = "";
+            while (!longest.Passed && !silence.Passed)
+            {
+                if (await check().ConfigureAwait(false)) return true;
+                string now = await ProgressAsync().ConfigureAwait(false);
+                if (now != before) silence = MonotonicDeadline.After(TimeSpan.FromMilliseconds(silenceMs));
+                before = now;
+                await Task.Delay(250).ConfigureAwait(false);
+            }
+
+            return await check().ConfigureAwait(false);
+        }
+
+        private async Task<string> ProgressAsync()
+        {
+            List<Mission> missions = (await Db.Missions.EnumerateAsync(new EnumerationQuery(100)).ConfigureAwait(false)).Objects;
+            return _Admiral.Organization.Runs.Count + " " + _Admiral.Organization.Runs.Sum(r => r.Calls.ToList().Count) + " "
+                + String.Join(" ", missions.OrderBy(m => m.Id, StringComparer.Ordinal).Select(m => m.Id + m.Status));
+        }
+
+        internal async Task<GuardEvent> TrippedAsync(GuardEnum guard, int silenceMs = TimeoutMs)
         {
             GuardEvent? trip = null;
-            bool tripped = await LiveServerSetup.WaitUntilAsync(async () =>
+            bool tripped = await WaitWhileBusyAsync(async () =>
             {
                 trip = (await _Admiral.Person.Guards.EnumerateEventsAsync(new GuardEventEnumerateRequest { Guard = guard }).ConfigureAwait(false))!.Objects.FirstOrDefault();
                 return trip != null;
-            }, timeoutMs).ConfigureAwait(false);
+            }, silenceMs).ConfigureAwait(false);
             if (!tripped)
             {
                 throw new AssertionException(guard + " did not trip: " + await StateAsync().ConfigureAwait(false));
@@ -152,7 +181,12 @@ namespace Test.Shared.Infrastructure
         internal async Task<string> StateAsync()
         {
             List<Mission> missions = (await Db.Missions.EnumerateAsync(new EnumerationQuery(50)).ConfigureAwait(false)).Objects;
-            return String.Join("\n", missions.OrderBy(m => m.CreatedUtc).Select(m => m.Title + " " + m.Status + " hop " + m.Hop + " " + m.CompletedUtc?.ToString("HH:mm:ss.fff") + " " + m.FailureReason + " " + m.AssignmentBlocker?.Summary)) + "\n" + Describe();
+            return String.Join("\n", missions.OrderBy(m => m.CreatedUtc).Select(m => m.Title + " " + m.Status + " hop " + m.Hop + " created " + At(m.CreatedUtc) + " started " + At(m.StartedUtc) + " completed " + At(m.CompletedUtc) + " " + m.FailureReason + " " + m.AssignmentBlocker?.Summary)) + "\n" + Describe();
+        }
+
+        private static string At(DateTime? time)
+        {
+            return time?.ToString("HH:mm:ss.fff") ?? "-";
         }
 
         internal async Task<long> MissionsAsync()
@@ -164,7 +198,15 @@ namespace Test.Shared.Infrastructure
         internal Task QuietAsync(int settleSeconds = 8)
         {
             return AdversarialOrganizationSuite.QuietAsync(async () => _Admiral.Organization.Runs.Count + await MissionsAsync().ConfigureAwait(false)
-                + (await _Admiral.Person.Messages.EnumerateAsync().ConfigureAwait(false))!.TotalRecords, Describe, settleSeconds);
+                + (await _Admiral.Person.Messages.EnumerateAsync().ConfigureAwait(false))!.TotalRecords, Describe, settleSeconds, MovingAsync);
+        }
+
+        // The missions that hold a captain: getting a dock, running, or being completed.
+        private async Task<string?> MovingAsync()
+        {
+            List<Mission> missions = (await Db.Missions.EnumerateAsync(new EnumerationQuery(100)).ConfigureAwait(false)).Objects;
+            string moving = String.Join(", ", missions.Where(m => m.Status == MissionStatusEnum.Assigned || m.Status == MissionStatusEnum.InProgress || m.Status == MissionStatusEnum.Verifying).Select(m => m.Title + " " + m.Status));
+            return moving.Length == 0 ? null : moving;
         }
 
         internal async Task<InboxItem> NeedsYouAsync(string kind)

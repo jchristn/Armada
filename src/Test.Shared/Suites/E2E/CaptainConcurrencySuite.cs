@@ -17,6 +17,10 @@ namespace Test.Shared.Suites.E2E
     /// <summary>One captain, multiple real processes/worktrees, isolated stops and durable ownership.</summary>
     public sealed class CaptainConcurrencySuite : IArmadaTestSuite
     {
+        // Longest time from a dispatch to a running process. Armada builds a git worktree between Assigned and InProgress, which
+        // is quick on a free machine and took 24 seconds on a busy one.
+        private const int LaunchSeconds = 60;
+
         /// <summary>Build the credential-free HTTP scenario.</summary>
         public TestSuiteDescriptor Build()
         {
@@ -51,7 +55,7 @@ namespace Test.Shared.Suites.E2E
                         }
                         // Create returns after admission; dock provisioning and launch finish in the background.
                         // Only the start is awaited here, so a busy machine gets time for three git worktrees.
-                        DateTime startedBy = DateTime.UtcNow.AddSeconds(60);
+                        DateTime startedBy = DateTime.UtcNow.AddSeconds(LaunchSeconds);
                         while (DateTime.UtcNow < startedBy)
                         {
                             missions.Clear();
@@ -90,7 +94,7 @@ namespace Test.Shared.Suites.E2E
                         AssertSlotsAfterCancel(await Get<Captain>(client, "/api/v1/captains/" + captain.Id), cancelled.Id, running, pending.Id, "duplicate cancel cannot release another slot");
                         await fx.Server.Admiral.HealthCheckAsync(ct);
                         // The cancel's dispatch wake runs asynchronously: wait for this mission, not for "nothing Assigned".
-                        pending = await E2eBackgroundLaunch.WaitForStatusAsync(client, pending.Id, MissionStatusEnum.InProgress, ct);
+                        pending = await E2eBackgroundLaunch.WaitForStatusAsync(client, pending.Id, MissionStatusEnum.InProgress, ct, LaunchSeconds);
                         AssertEqual(MissionStatusEnum.InProgress, pending.Status, "the waiting mission takes the freed slot");
                         AssertEqual(captain.Id, pending.CaptainId);
                         AssertEqual(3, (await Get<Captain>(client, "/api/v1/captains/" + captain.Id)).ActiveMissionCount);
@@ -124,7 +128,7 @@ namespace Test.Shared.Suites.E2E
                         AssertTrue(StubAgentProcesses.IsRunning(running[2].ProcessId!.Value));
                         AssertTrue(StubAgentProcesses.IsRunning(pending.ProcessId!.Value));
                         using (HttpResponseMessage response = await client.PostAsync("/api/v1/missions/" + failed.Id + "/restart", JsonHelper.ToJsonContent(new { }), ct)) response.EnsureSuccessStatusCode();
-                        failed = await E2eBackgroundLaunch.WaitForStatusAsync(client, failed.Id, MissionStatusEnum.InProgress, ct);
+                        failed = await E2eBackgroundLaunch.WaitForStatusAsync(client, failed.Id, MissionStatusEnum.InProgress, ct, LaunchSeconds);
                         AssertEqual(MissionStatusEnum.InProgress, failed.Status, "the restarted mission runs again");
                         AssertEqual(captain.Id, failed.CaptainId);
                         AssertTrue(failed.ProcessId != running[0].ProcessId);

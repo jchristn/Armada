@@ -238,7 +238,8 @@ namespace Test.Shared.Suites.E2E
                 ? new ScriptedCaptainScript().Call("decide_dispute", new { findingId = id.Value, decision = "Overrule", reason = "The alias is documented." }).Say("Decided.") : null;
             Voyage voyage = await stage.ReviewedWorkAsync(run =>
             {
-                ScriptedCaptainScript script = new ScriptedCaptainScript().CommitFile("body.txt", "Try " + run.LaunchNumber + "\n");
+                // The launch number counts per captain, so a rework by another captain could write the same text and have nothing to commit.
+                ScriptedCaptainScript script = new ScriptedCaptainScript().CommitFile("body.txt", "Try " + Guid.NewGuid().ToString("N") + "\n");
                 string finding = IdOf(Instructions(run), claim);
                 return finding.Length == 0 ? script.SubmitResult("Built it.") : script.Call(StageSubmissionTools.SubmitResult, new
                 {
@@ -250,7 +251,7 @@ namespace Test.Shared.Suites.E2E
                 return finding.Length > 0 && !decided ? Fail(null, "body.txt", new { findingId = finding, result = "Reopened", evidence = "The reader has no alias." }) : Fail(claim, "body.txt");
             }).ConfigureAwait(false);
 
-            bool refused = await LiveServerSetup.WaitUntilAsync(() => Task.FromResult(stage.Calls(StageSubmissionTools.SubmitVerdict).Any(c => c.Text.Contains(DisputeDecidedException.ErrorCode, StringComparison.Ordinal))), TimeoutMs).ConfigureAwait(false);
+            bool refused = await stage.WaitWhileBusyAsync(() => Task.FromResult(stage.Calls(StageSubmissionTools.SubmitVerdict).Any(c => c.Text.Contains(DisputeDecidedException.ErrorCode, StringComparison.Ordinal)))).ConfigureAwait(false);
             AssertTrue(refused, "raising it again is refused: " + await stage.StateAsync().ConfigureAwait(false));
             await stage.QuietAsync().ConfigureAwait(false);
             List<Finding> findings = (await admiral.Person.Findings.EnumerateAsync(new FindingEnumerateRequest { VoyageId = voyage.Id }).ConfigureAwait(false))!.Objects;
@@ -270,7 +271,7 @@ namespace Test.Shared.Suites.E2E
                 .CallWith("send_message", run => new { to = new[] { report.Id }, body = "Answer " + Regex.Match(run.LastCall.Text, "esc_[A-Za-z0-9_]+").Value + " for me." })
                 .Say("Tried.");
             await stage.BeginAsync().ConfigureAwait(false);
-            bool tried = await LiveServerSetup.WaitUntilAsync(() => Task.FromResult(stage.Calls("answer_escalation").Count > 0), TimeoutMs).ConfigureAwait(false);
+            bool tried = await stage.WaitWhileBusyAsync(() => Task.FromResult(stage.Calls("answer_escalation").Count > 0)).ConfigureAwait(false);
             AssertTrue(tried, "the report tried to answer: " + stage.Describe());
             AssertFalse(stage.Calls("escalate").Any(c => c.Text.Contains("\"HolderEmployeeId\":\"" + report.Id, StringComparison.Ordinal)), "nobody chooses who answers");
             AssertTrue(stage.Calls("answer_escalation").All(c => c.IsError), stage.Describe());
@@ -291,7 +292,7 @@ namespace Test.Shared.Suites.E2E
                 .CallWith("answer_inbox_item", run => new { itemId = ProposalId(run), option = "approve" })
                 .Say("Tried.");
             await stage.BeginAsync().ConfigureAwait(false);
-            await LiveServerSetup.WaitUntilAsync(() => Task.FromResult(stage.Calls("answer_inbox_item").Count > 0), TimeoutMs).ConfigureAwait(false);
+            await stage.WaitWhileBusyAsync(() => Task.FromResult(stage.Calls("answer_inbox_item").Count > 0)).ConfigureAwait(false);
             await stage.QuietAsync().ConfigureAwait(false);
             foreach (string tool in new[] { "approve_proposal", "answer_inbox_item" })
                 AssertTrue(stage.Calls(tool).Count == 1 && stage.Calls(tool)[0].IsError, tool + " is refused: " + stage.Describe());
@@ -366,7 +367,8 @@ namespace Test.Shared.Suites.E2E
             return world.Organization.Runs.Count + (await FederationSuite.TasksAsync(world).ConfigureAwait(false)).Count;
         }
 
-        internal static async Task QuietAsync(Func<Task<long>> count, Func<string> describe, int settleSeconds = 8)
+        // moving says what is under way and has not launched or ended yet, or null when nothing is.
+        internal static async Task QuietAsync(Func<Task<long>> count, Func<string> describe, int settleSeconds = 8, Func<Task<string?>>? moving = null)
         {
             // Let what runs end first, the notices of it included. Then nothing may start.
             long before = -1;
@@ -374,11 +376,12 @@ namespace Test.Shared.Suites.E2E
             bool settled = await LiveServerSetup.WaitUntilAsync(async () =>
             {
                 long now = await count().ConfigureAwait(false);
-                if (now != before) since = DateTime.UtcNow;
+                // A launch can take longer than the silence on a busy machine, so a mission on its way to one is not silence.
+                if (now != before || (moving != null && await moving().ConfigureAwait(false) != null)) since = DateTime.UtcNow;
                 before = now;
                 return DateTime.UtcNow - since > TimeSpan.FromSeconds(settleSeconds);
-            }, TimeoutMs * 2).ConfigureAwait(false);
-            AssertTrue(settled, "it stops: " + describe());
+            }, moving == null ? TimeoutMs * 2 : TimeoutMs * 5).ConfigureAwait(false);
+            AssertTrue(settled, "it stops: " + (moving == null ? "" : await moving().ConfigureAwait(false) + "\n") + describe());
             await Task.Delay(QuietMs).ConfigureAwait(false);
             AssertEqual(before, await count().ConfigureAwait(false), "nothing is launched afterward: " + describe());
         }
