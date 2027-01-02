@@ -80,6 +80,7 @@ WorkingDirectory=${ARMADA_HOME}
 Environment="PATH=$(systemd_quote "$PATH")"
 Restart=on-failure
 RestartSec=5
+TimeoutStopSec=120
 
 [Install]
 WantedBy=default.target
