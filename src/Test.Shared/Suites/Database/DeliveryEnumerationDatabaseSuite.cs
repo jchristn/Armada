@@ -6,6 +6,11 @@ namespace Test.Shared.Suites.Database
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Database;
+    using Armada.Core.Database.BlackBox;
+    using Armada.Core.Database.Postgresql;
+    using Armada.Core.Database.Postgresql.Implementations;
+    using Armada.Core.Database.Sqlite;
+    using Armada.Core.Database.Sqlite.Implementations;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Test.Shared.Infrastructure;
@@ -150,6 +155,59 @@ namespace Test.Shared.Suites.Database
                 AssertEqual(0L, (await db.RunbookExecutions.EnumerateAsync(new RunbookExecutionQuery { TenantId = "ten_none" }).ConfigureAwait(false)).TotalRecords, "tenant scope");
             }));
 
+            cases.Add(CaseAsync("runbook_executions_read_update_delete_and_skip_unreadable_rows", "Runbook executions update, read in scope, delete, count, filter by user, deployment, and incident, order ties by id, and leave out unreadable rows", TestTags.Positive, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                DatabaseDriver db = testDb.Driver;
+                RunbookExecution first = NewExecution("ten_rx", "usr_a", "rbk_one", "First", _Base);
+                first.Id = "rbe_a";
+                first.DeploymentId = "dpl_one";
+                RunbookExecution second = NewExecution("ten_rx", "usr_b", "rbk_one", "Second", _Base);
+                second.Id = "rbe_b";
+                second.IncidentId = "inc_one";
+                await db.RunbookExecutions.CreateAsync(first).ConfigureAwait(false);
+                await db.RunbookExecutions.CreateAsync(second).ConfigureAwait(false);
+
+                AssertEqual("rbe_b,rbe_a", await ExecutionIdsAsync(db, new RunbookExecutionQuery()).ConfigureAwait(false), "equal times order by id, newest id first");
+                AssertEqual("rbe_a", await ExecutionIdsAsync(db, new RunbookExecutionQuery { UserId = "usr_a" }).ConfigureAwait(false), "user filter");
+                AssertEqual("rbe_a", await ExecutionIdsAsync(db, new RunbookExecutionQuery { DeploymentId = "dpl_one" }).ConfigureAwait(false), "deployment filter");
+                AssertEqual("rbe_b", await ExecutionIdsAsync(db, new RunbookExecutionQuery { IncidentId = "inc_one" }).ConfigureAwait(false), "incident filter");
+
+                first.Title = "First, revised";
+                first.Notes = "Checked twice";
+                first.Status = RunbookExecutionStatusEnum.Completed;
+                first.DeploymentId = null;
+                first.LastUpdateUtc = _Base.AddMinutes(1);
+                await db.RunbookExecutions.UpdateAsync(first).ConfigureAwait(false);
+                AssertEqual("rbe_a,rbe_b", await ExecutionIdsAsync(db, new RunbookExecutionQuery()).ConfigureAwait(false), "an update moves the row");
+                AssertEqual("rbe_a", await ExecutionIdsAsync(db, new RunbookExecutionQuery { Status = RunbookExecutionStatusEnum.Completed, Search = " TWICE " }).ConfigureAwait(false), "an update rewrites the filter columns");
+                AssertEqual("", await ExecutionIdsAsync(db, new RunbookExecutionQuery { DeploymentId = "dpl_one" }).ConfigureAwait(false), "an update clears a column");
+
+                RunbookExecution? read = await db.RunbookExecutions.ReadAsync("rbe_a", new RunbookExecutionQuery { TenantId = "ten_rx", UserId = "usr_a" }).ConfigureAwait(false);
+                AssertEqual("First, revised", read?.Title, "read in scope");
+                AssertEqual(_Base.AddMinutes(1), read!.LastUpdateUtc, "time");
+                AssertEqual("rbe_a", (await db.RunbookExecutions.ReadAsync("rbe_a").ConfigureAwait(false))?.Id, "read without scope");
+                AssertTrue(await db.RunbookExecutions.ReadAsync("rbe_a", new RunbookExecutionQuery { TenantId = "ten_other" }).ConfigureAwait(false) == null, "another tenant");
+                AssertTrue(await db.RunbookExecutions.ReadAsync("rbe_a", new RunbookExecutionQuery { UserId = "usr_b" }).ConfigureAwait(false) == null, "another user");
+
+                BlackBoxSqlDialect sql = db is PostgresqlDatabaseDriver postgresql ? new PostgresqlBlackBoxSqlDialect(postgresql) : new SqliteBlackBoxSqlDialect((SqliteDatabaseDriver)db);
+                await sql.WriteAsync((conn, tx) => sql.ExecuteAsync(conn, tx, "UPDATE runbook_executions SET payload = 'not json' WHERE id = 'rbe_b';", null, CancellationToken.None), CancellationToken.None).ConfigureAwait(false);
+                EnumerationResult<RunbookExecution> withUnreadable = await db.RunbookExecutions.EnumerateAsync(new RunbookExecutionQuery()).ConfigureAwait(false);
+                AssertEqual("rbe_a", String.Join(",", withUnreadable.Objects.Select(item => item.Id)), "an unreadable row is left out");
+                AssertEqual(2L, withUnreadable.TotalRecords, "the total still counts it");
+                AssertTrue(await db.RunbookExecutions.ReadAsync("rbe_b").ConfigureAwait(false) == null, "an unreadable row reads as null");
+
+                AssertTrue(await db.RunbookExecutions.DeleteAsync("rbe_b").ConfigureAwait(false), "deleted");
+                AssertFalse(await db.RunbookExecutions.DeleteAsync("rbe_b").ConfigureAwait(false), "nothing left to delete");
+                AssertEqual(1L, await db.RunbookExecutions.CountAsync().ConfigureAwait(false), "count after delete");
+
+                await AssertThrowsAsync<ArgumentNullException>(() => db.RunbookExecutions.CreateAsync(null!)).ConfigureAwait(false);
+                await AssertThrowsAsync<ArgumentNullException>(() => db.RunbookExecutions.UpdateAsync(null!)).ConfigureAwait(false);
+                await AssertThrowsAsync<ArgumentNullException>(() => db.RunbookExecutions.ReadAsync(" ")).ConfigureAwait(false);
+                await AssertThrowsAsync<ArgumentNullException>(() => db.RunbookExecutions.DeleteAsync(" ")).ConfigureAwait(false);
+                await AssertThrowsAsync<ArgumentNullException>(() => db.RunbookExecutions.EnumerateAsync(null!)).ConfigureAwait(false);
+            }));
+
             cases.Add(CaseAsync("runbooks_page_in_the_playbooks_table", "Runbooks page in the playbooks table: metadata filters, search, scope, and file-name order", TestTags.Positive, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
@@ -264,6 +322,12 @@ namespace Test.Shared.Suites.Database
                 StartedUtc = updated,
                 LastUpdateUtc = updated
             };
+        }
+
+        private static async Task<string> ExecutionIdsAsync(DatabaseDriver db, RunbookExecutionQuery query)
+        {
+            EnumerationResult<RunbookExecution> page = await db.RunbookExecutions.EnumerateAsync(query).ConfigureAwait(false);
+            return String.Join(",", page.Objects.Select(item => item.Id));
         }
 
         private static Playbook NewPlaybook(string tenantId, string userId, string fileName, ScopeEnum scope, string workflowProfileId, string body)
