@@ -286,6 +286,39 @@ namespace Test.Shared.Suites.Services
                 }));
             }
 
+            cases.Add(Case("long_wait_keeps_count_without_old_backoff", "A restart two days after a failure keeps the provisioning count and forgets the failed launches and their backoff", async () =>
+            {
+                using Harness h = await Harness.CreateAsync(2, 2).ConfigureAwait(false);
+                AssertEqual(MissionStatusEnum.Pending, (await h.FailAsync().ConfigureAwait(false)).Status);
+                MissionLaunchFailure stored = (await h.StoredAsync().ConfigureAwait(false))!;
+                AssertEqual(1, stored.Count, "the failure imposes a backoff");
+                await h.RestartAsync().ConfigureAwait(false);
+                AssertEqual(MissionAssignmentBlockerReasonEnum.LaunchFailing, (await h.BlockerAsync().ConfigureAwait(false))?.Reason, "a restart at once keeps the backoff");
+
+                // The same row, as it is two days later.
+                RecoveryStateEntry row = (await h.Db.RecoveryState.ReadAsync(RecoveryStateKinds.LaunchFailure, h.Mission.Id).ConfigureAwait(false))!;
+                stored.LastUtc = stored.LastUtc.AddDays(-2);
+                stored.NextAttemptUtc = stored.NextAttemptUtc.AddDays(-2);
+                await new RecoveryStateStore(h.Db).SaveAsync(row.Kind, row.Key, stored, row.ExpiresUtc.AddDays(-2)).ConfigureAwait(false);
+                await h.RestartAsync().ConfigureAwait(false);
+                AssertTrue((await h.BlockerAsync().ConfigureAwait(false))?.Reason != MissionAssignmentBlockerReasonEnum.LaunchFailing, "the old backoff is forgotten");
+                AssertEqual(MissionStatusEnum.Failed, (await h.FailAsync().ConfigureAwait(false)).Status, "the second failure reaches the limit of 2");
+            }));
+
+            cases.Add(Case("cleared_count_ends_the_long_retention", "Once a dock is made, the row only holds the failed launch and expires a day after its backoff again", async () =>
+            {
+                using Harness h = await Harness.CreateAsync(3, 3).ConfigureAwait(false);
+                await h.FailAsync().ConfigureAwait(false);
+                h.Git.Refusal = null;
+                h.LaunchError = new InvalidOperationException("the agent did not start");
+                await h.FailAsync().ConfigureAwait(false);
+                MissionLaunchFailure stored = (await h.StoredAsync().ConfigureAwait(false))!;
+                AssertEqual(0, stored.IdenticalProvisionFailures, "the dock ended the count");
+                AssertEqual(2, stored.Count, "both failed launches are kept");
+                RecoveryStateEntry row = (await h.Db.RecoveryState.ReadAsync(RecoveryStateKinds.LaunchFailure, h.Mission.Id).ConfigureAwait(false))!;
+                AssertTrue(row.ExpiresUtc < DateTime.UtcNow.AddDays(2), "expires " + row.ExpiresUtc.ToString("O"));
+            }));
+
             cases.Add(Case("setting_is_read_from_json", "MaxIdenticalProvisionFailures in a settings file: omitted keeps 8, explicit values win, values out of range are clamped, and null or text is refused", () =>
             {
                 AssertEqual(8, JsonSerializer.Deserialize<ArmadaSettings>("{}")!.MaxIdenticalProvisionFailures, "omitted");
@@ -510,6 +543,8 @@ namespace Test.Shared.Suites.Services
             }
 
             internal async Task<Mission> ReadAsync() => (await Db.Missions.ReadAsync(Mission.Id).ConfigureAwait(false))!;
+
+            internal async Task<MissionAssignmentBlocker?> BlockerAsync() => await Service.GetAssignmentBlockerAsync(await ReadAsync().ConfigureAwait(false)).ConfigureAwait(false);
 
             // What is stored for the mission, read past the service. Null when there is no row.
             internal async Task<MissionLaunchFailure?> StoredAsync()

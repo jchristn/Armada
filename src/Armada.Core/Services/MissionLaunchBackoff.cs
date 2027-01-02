@@ -17,6 +17,10 @@ namespace Armada.Core.Services
     {
         private static readonly TimeSpan _Retention = TimeSpan.FromDays(1);
 
+        // A mission can wait for weeks between two provisioning failures, for a held branch for example, and the count must still
+        // be there. Every save starts the time again; the limit only removes the rows of missions that never run again.
+        private static readonly TimeSpan _ProvisionCountRetention = TimeSpan.FromDays(365);
+
         private readonly ConcurrentDictionary<string, MissionLaunchFailure> _Failures = new ConcurrentDictionary<string, MissionLaunchFailure>(StringComparer.Ordinal);
         private readonly RecoveryStateStore _Store;
 
@@ -98,7 +102,7 @@ namespace Armada.Core.Services
             return failure;
         }
 
-        /// <summary>Persist a mission's failure record.</summary>
+        /// <summary>Persist a mission's failure record. One that holds a provisioning count is kept beyond its backoff.</summary>
         /// <param name="missionId">Mission ID.</param>
         /// <param name="failure">The failure record.</param>
         /// <returns>Task.</returns>
@@ -112,7 +116,8 @@ namespace Armada.Core.Services
             snapshot.ProvisionSignature = failure.ProvisionSignature;
             snapshot.IdenticalProvisionFailures = failure.IdenticalProvisionFailures;
             lock (failure.FailedCaptainIds) snapshot.FailedCaptainIds = new HashSet<string>(failure.FailedCaptainIds, StringComparer.Ordinal);
-            await _Store.SaveAsync(RecoveryStateKinds.LaunchFailure, missionId, snapshot, snapshot.NextAttemptUtc.Add(_Retention), CancellationToken.None).ConfigureAwait(false);
+            DateTime expiresUtc = snapshot.ProvisionSignature == null ? snapshot.NextAttemptUtc.Add(_Retention) : DateTime.UtcNow.Add(_ProvisionCountRetention);
+            await _Store.SaveAsync(RecoveryStateKinds.LaunchFailure, missionId, snapshot, expiresUtc, CancellationToken.None).ConfigureAwait(false);
         }
 
         /// <summary>Forget a mission's failures, in memory and in the store.</summary>
@@ -139,12 +144,15 @@ namespace Armada.Core.Services
                 return;
             }
 
-            MissionLaunchFailure kept = new MissionLaunchFailure { ProvisionSignature = failure.ProvisionSignature, IdenticalProvisionFailures = failure.IdenticalProvisionFailures };
+            MissionLaunchFailure kept = ProvisionCountOf(failure);
             _Failures[missionId] = kept;
             await SaveAsync(missionId, kept).ConfigureAwait(false);
         }
 
-        /// <summary>Load the failures a previous run left.</summary>
+        /// <summary>
+        /// Load the failures a previous run left. Failed launches are forgotten a day after their backoff, also when the row is
+        /// still there for its provisioning count.
+        /// </summary>
         /// <param name="token">Cancellation token.</param>
         /// <returns>Task.</returns>
         internal async Task LoadAsync(CancellationToken token)
@@ -152,9 +160,16 @@ namespace Armada.Core.Services
             foreach (KeyValuePair<string, MissionLaunchFailure> failure in await _Store.LoadAsync<MissionLaunchFailure>(RecoveryStateKinds.LaunchFailure, token).ConfigureAwait(false))
             {
                 failure.Value.FailedCaptainIds = new HashSet<string>(failure.Value.FailedCaptainIds ?? new HashSet<string>(), StringComparer.Ordinal);
-                _Failures[failure.Key] = failure.Value;
+                bool launchesExpired = failure.Value.ProvisionSignature != null && failure.Value.NextAttemptUtc.Add(_Retention) <= DateTime.UtcNow;
+                _Failures[failure.Key] = launchesExpired ? ProvisionCountOf(failure.Value) : failure.Value;
             }
         }
+
+        private static MissionLaunchFailure ProvisionCountOf(MissionLaunchFailure failure) => new MissionLaunchFailure
+        {
+            ProvisionSignature = failure.ProvisionSignature,
+            IdenticalProvisionFailures = failure.IdenticalProvisionFailures
+        };
 
         private static string AsSentence(string reason) => reason.Trim().TrimEnd('.') + ".";
     }
