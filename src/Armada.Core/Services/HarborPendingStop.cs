@@ -42,6 +42,11 @@ namespace Armada.Core.Services
         public HarborConnection? SentOver { get; set; } = null;
 
         /// <summary>
+        /// Whether the job's exit arrived, also when it could not be stored yet. A stop that was sent then stands.
+        /// </summary>
+        public bool ExitArrived { get; set; } = false;
+
+        /// <summary>
         /// Whether the exit arrived while a caller waited for it, so that caller decides what follows.
         /// </summary>
         public bool ExitClaimed { get; set; } = false;

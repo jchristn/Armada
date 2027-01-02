@@ -1183,7 +1183,8 @@ namespace Armada.Core.Services
         /// Take back a stop whose agent works on, so that nothing of it is left: the job's row, the note for its exit, and the
         /// wait for that exit, in this order (<see cref="IsStopRequested"/> then answers false). A stop that was sent is taken
         /// back only while the Harbor lists the job as running: over the link that carried it, only when the Harbor's time for the
-        /// stop is over and a later heartbeat still lists the job. Never while a caller waits for the stop.
+        /// stop is over and a later heartbeat still lists the job. Never once the job's exit has arrived, whether or not that
+        /// exit could be stored yet, and never while a caller waits for the stop.
         /// </summary>
         /// <param name="jobId">Job identifier.</param>
         /// <param name="token">Cancellation token.</param>
@@ -1854,6 +1855,7 @@ namespace Armada.Core.Services
             // The exit has arrived: from here on the job has not vanished, whether or not its end can be stored now. The next
             // handshake starts that clock again for an exit the Harbor has to send again.
             _VanishedSince.TryRemove(exited.JobId, out DateTime _);
+            await NoteExitArrivedAsync(exited.JobId, token).ConfigureAwait(false);
             if (Metrics != null)
             {
                 _Connections.TryGetValue(harborId, out HarborConnection? connection);
@@ -1994,9 +1996,26 @@ namespace Armada.Core.Services
             lock (state!) return state.LastSequence;
         }
 
+        // From here on a stop that was sent can no longer be taken back. A withdrawal that runs now began while the job was still
+        // listed: it ends first, so that the row and the listener agree on whether the stop stands.
+        private async Task NoteExitArrivedAsync(string jobId, CancellationToken token)
+        {
+            Task? withdrawal;
+            lock (_StopLock)
+            {
+                if (!_PendingStops.TryGetValue(jobId, out HarborPendingStop? stop)) return;
+                stop.ExitArrived = true;
+                withdrawal = stop.Withdrawal?.Task;
+            }
+
+            if (withdrawal != null) await withdrawal.WaitAsync(token).ConfigureAwait(false);
+        }
+
         // Whether the job still runs although the Harbor had its chance to stop it. Called under the stop lock.
         private bool OutlivedStop(string? harborId, string jobId, HarborPendingStop stop)
         {
+            // The Harbor's list of running jobs may be older than an exit that is here and waits for the database.
+            if (stop.ExitArrived || _UnstoredExits.ContainsKey(jobId)) return false;
             if (harborId == null || !_Connections.TryGetValue(harborId, out HarborConnection? connection) || !connection.HasJob(jobId)) return false;
             if (!stop.SentUtc.HasValue || !ReferenceEquals(connection, stop.SentOver)) return true;
             DateTime due = stop.SentUtc.Value.AddMilliseconds(_StopGraceMs);

@@ -1769,6 +1769,25 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(MissionStatusEnum.InProgress, (await run.ReadAsync().ConfigureAwait(false)).Status, "resumed");
             }));
 
+            cases.Add(CaseAsync("kept_exit_of_a_stopped_agent_is_no_crash", "An agent was active after its sent stop and then ended with 137 while the database refused the exit, over a link that does not confirm results: the health check does not take the stop back, and the exit is the stop's, not a crash", TestTags.Reliability, async () =>
+            {
+                using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                HarborStopScenario run = await HarborStopScenario.StartAsync(db).ConfigureAwait(false);
+                await run.Admiral.LinkAsync(false, run.JobId).ConfigureAwait(false);
+                await run.FailSentStopAsync().ConfigureAwait(false);
+                await run.WorkAsync().ConfigureAwait(false);
+                await using (HarborJobTableFault fault = await HarborJobTableFault.StartAsync(db, "UPDATE").ConfigureAwait(false))
+                    await run.ExitAsync(137).ConfigureAwait(false);
+                await run.TickAsync(TimeSpan.FromSeconds(11)).ConfigureAwait(false);
+                AssertEqual(0, (await run.EventsAsync("captain.reconciled").ConfigureAwait(false)).Count, "the episode is not closed as resumed");
+                AssertTrue(run.Admiral.Manager.IsStopRequested(run.JobId), "the stop stands");
+                AssertEqual(1, await run.Admiral.Manager.SweepAsync().ConfigureAwait(false), "the kept exit is stored");
+                AssertEqual(HarborJobOutcomeEnum.Stopped, (await run.ReadJobAsync().ConfigureAwait(false)).Outcome);
+                for (int i = 0; i < 3; i++) await run.TickAsync(TimeSpan.FromSeconds(1)).ConfigureAwait(false);
+                AssertEqual(0, (await run.EventsAsync("captain.process_exited").ConfigureAwait(false)).Count, "no crash");
+                AssertEqual(2, run.Launches, "one recovery");
+            }));
+
             cases.Add(CaseAsync("confirmed_stop_keeps_a_clean_exit", "An agent that answers a stop somebody waits for with exit 0 was stopped: its token ends, the mission does not complete, and it is recovered once", TestTags.Negative, async () =>
             {
                 using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
