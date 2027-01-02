@@ -21,6 +21,49 @@ All notable changes to Armada are documented in this file.
 - A landing takes its dock back from a pending release, so the worktree is not removed while the landing runs.
 - A Harbor no longer reports a worktree as removed while git still has it registered, for example because it is locked.
 
+### A Harbor job is recorded before it starts and before its end is confirmed
+
+- **No agent is launched on a Harbor when the database cannot store its job.** The mission waits and is tried again. Before, the launch was
+  sent anyway, and after a restart of the Admiral the Harbor stopped the healthy agent.
+- **The end of an agent is confirmed to its Harbor only when it is stored.** If the database refuses it, the Harbor sends it again, so a
+  finished run is not repeated after a restart of the Admiral.
+- A Harbor with heartbeats off, or of an older version, does not send it again. The Admiral then keeps the result in memory and writes it
+  until it is stored, and its log warns about such a link. **A restart of the Admiral before that still loses the result.**
+- After a restart a mission is matched with the job of its current run, never with that of an earlier one.
+- A stop is sent also when the database cannot record it, and a stop at the same moment no longer erases the recorded end of a job.
+
+### Questions are asked one at a time in every client
+
+- **When an executive has several questions, you see one at a time**, with its position ("Question 2 of 4"), in the dashboard, the mobile
+  app, VS Code, the terminal UI and the CLI. Next goes on once the question has an answer, Back keeps every answer, and Dismiss is there on
+  each question. All answers are sent together at the end. In the CLI, `/back` returns to the question before.
+- The dashboard and VS Code keep your answers and your place through a reload. The mobile app and the terminal UI keep them until the app is
+  closed. The CLI starts again at the first question. With redirected input or `--json` it prints the whole set, as before.
+- **In Slack and Teams each reply answers one question and brings the next.** `back` and `dismiss`, alone in a reply, do what they say.
+  The answers survive a restart of the Admiral. Before, all questions came in one post and the first reply closed them. When the questions
+  are answered or closed elsewhere, the thread says so.
+- The REST API and the limit of four questions do not change. See [EXECUTIVES.md](docs/EXECUTIVES.md#questions-from-an-executive) and
+  [CHAT.md](docs/CHAT.md#answering-questions).
+
+### An executive without the question tool asks one question at a time
+
+- A captain that cannot use the tool `ask_user` is told to ask one question in plain text, with its options as a numbered list, and to wait
+  for the answer. This is an instruction to the model, which can still ask two.
+- The built-in `executive.system` template says so too. A template you edited stays as it is; the instruction comes with every turn anyway.
+
+### The Harbor app opens a question at its card
+
+- A click on a question in the tray menu or on its notification opens the conversation at the card of that question, not just the
+  conversation. See [HARBOR.md](docs/HARBOR.md).
+
+### Black box entries of recovered work are closed
+
+- **An open entry is closed when its mission completes later, whichever way it completed.** Entries of pipeline stages, read-only missions
+  and work that lands nothing stayed open for ever before. Each closed entry gets a note with the time and the commit.
+- **The first passes after the upgrade close the old entries of completed missions in bulk.** Closed entries can be read until their
+  retention ends. An entry you reopened stays open. See [BLACKBOX.md](docs/BLACKBOX.md).
+- A stage that had failed or waited for a review, and completed later, now shows the time it completed as its completion time.
+
 ### Open work and landings in the CLI
 
 - **New command `armada status --work`** lists each unfinished mission with its state, vessel, Harbor and dock, since when, the reason the
@@ -108,6 +151,8 @@ All notable changes to Armada are documented in this file.
 
 ### Fixed
 
+- **A mission's diff is no longer empty when the checkout has its base branch only as origin's branch.** Armada then compares with
+  `origin/<branch>`. A local base branch still comes first, and nothing is fetched.
 - **An employee can use a granted secret in a conversation.** Secrets reached missions only. When a signed-in person asks for it,
   the employee now reads the value with the new MCP tool `get_secret`, which needs no approval beyond the grant and works in
   missions too. The grant must cover every vessel (`*`), because a conversation has none. Turns that an outside party, a wake or
