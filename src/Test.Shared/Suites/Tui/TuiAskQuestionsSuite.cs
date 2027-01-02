@@ -41,6 +41,11 @@ namespace Test.Shared.Suites.Tui
                 TuiCase.Sync(Suite, "Q6", "Leaving the screen on question 3 keeps the answers, and a restart starts at question 1", Q6),
                 TuiCase.Sync(Suite, "signed_out", "Signing out forgets the kept answers", SignedOut),
                 TuiCase.Sync(Suite, "back_opt_in", "A form has a Back button only when it asks for one", BackOptIn),
+                TuiCase.Sync(Suite, "dismiss_each_step", "Dismiss works on every question, the first and the last too", DismissEachStep),
+                TuiCase.Sync(Suite, "sending", "While the answers are on their way, Back and a second Send do nothing", Sending),
+                TuiCase.Sync(Suite, "drafts_apart", "Two conversations keep their own answers, and deleting one forgets only its own", DraftsApart),
+                TuiCase.Sync(Suite, "limits", "Blank and too long words do not go on, and the longest allowed do", Limits),
+                TuiCase.Sync(Suite, "emptied", "An earlier answer that was emptied holds the person at its question", Emptied),
                 TuiCase.Sync(Suite, "other", "Every question kind can be answered with Other alone", Other),
                 TuiCase.Sync(Suite, "live", "Needs You focuses the card and live states become read-only", Live),
                 TuiCase.Sync(Suite, "asked", "A live question event loads the new card", Asked),
@@ -398,6 +403,165 @@ namespace Test.Shared.Suites.Tui
             host.Tui.Ask.Open(set.ConversationId);
             AssertTrue(host.PumpUntil(() => host.Tui.Ask.Conversation.Messages.Count > 0), "question loaded again");
             AssertContains("Question 1 of 4", Transcript(screen), "another person finds nothing of the last one");
+        }
+
+        private static void DismissEachStep()
+        {
+            for (int step = 1; step <= 4; step++)
+            {
+                ConversationQuestionSet set = Set();
+                AskFixtures fx = Fixture(set);
+                fx.Stub.On("POST", Path + "/dismiss", _ =>
+                {
+                    set.State = ConversationQuestionStateEnum.Dismissed;
+                    return StubHttpHandler.Response(HttpStatusCode.OK, ArmadaJson.Serialize(set));
+                });
+                using TuiTestHost host = TuiCase.SignedIn(100, 35, "/conversations/ath_question", fx.Stub);
+                AskScreen screen = Screen(host, fx);
+                FormModal modal = Open(host);
+                for (int i = 1; i < step; i++)
+                {
+                    Words(modal, "words");
+                    modal = Next(host, modal);
+                }
+
+                host.Press("esc");
+                AssertTrue(host.PumpUntil(() => !host.App.Modals.IsActive), "form closed");
+                AssertContains("Question " + step + " of 4", Transcript(screen));
+                AssertEqual(0, fx.Stub.CountFor("POST", Path + "/dismiss"), "Esc does not dismiss");
+                host.Press("d");
+                AssertTrue(host.PumpUntil(() => Transcript(screen).Contains("Dismissed")), "dismissed on question " + step);
+                AssertEqual(1, fx.Stub.CountFor("POST", Path + "/dismiss"));
+                AssertEqual(0, fx.Stub.CountFor("POST", Path + "/answer"), "no answer");
+            }
+        }
+
+        private static void Sending()
+        {
+            ConversationQuestionSet set = Set();
+            AskFixtures fx = Fixture(set);
+            using ManualResetEventSlim release = new ManualResetEventSlim(false);
+            fx.Stub.On("POST", Path + "/answer", body =>
+            {
+                release.Wait(20000);
+                set.Answers = ArmadaJson.Deserialize<ConversationQuestionAnswerRequest>(body)!.Answers;
+                set.State = ConversationQuestionStateEnum.Answered;
+                return StubHttpHandler.Response(HttpStatusCode.OK, ArmadaJson.Serialize(new ConversationQuestionAnswerResponse { QuestionSet = set }));
+            });
+            using TuiTestHost host = TuiCase.SignedIn(100, 35, "/conversations/ath_question", fx.Stub);
+            AskScreen screen = Screen(host, fx);
+            FormModal modal = Last(host, "mine");
+            try
+            {
+                host.Press("tab").Press("right");
+                host.Press("ctrl+s");
+                AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", Path + "/answer") == 1 && modal.Busy), "the request is held");
+                // The Back button has the focus.
+                host.Press("enter").Press("ctrl+s");
+                host.PumpUntil(() => false, 100);
+                AssertTrue(ReferenceEquals(host.App.Modals.Top, modal) && !modal.IsClosed, "still the last question");
+                AssertContains("Question 4 of 4", Transcript(screen));
+            }
+            finally
+            {
+                release.Set();
+            }
+
+            AssertTrue(host.PumpUntil(() => !host.App.Modals.IsActive), "sent and closed: " + modal.Error);
+            AssertEqual(1, fx.Stub.CountFor("POST", Path + "/answer"), "one request");
+            AssertContains("Answered", Transcript(screen));
+        }
+
+        private static void DraftsApart()
+        {
+            ConversationQuestionSet set = Set();
+            ConversationQuestionSet second = Set();
+            second.Id = "cqs_second";
+            second.ConversationId = "ath_second";
+            second.MessageId = "amg_second";
+            AskFixtures fx = Fixture(set);
+            fx.AddThread(AskFixtures.Thread(second.ConversationId, "More questions"), Card(second));
+            using TuiTestHost host = TuiCase.SignedIn(100, 35, "/conversations/ath_question", fx.Stub);
+            Screen(host, fx);
+            FormModal modal = Open(host);
+            Words(modal, "first set");
+            Next(host, modal);
+            host.Press("esc");
+            AssertTrue(host.PumpUntil(() => !host.App.Modals.IsActive), "form closed");
+
+            host.Tui.Context.Navigate("/conversations/ath_second");
+            AssertTrue(host.PumpUntil(() => host.Tui.Ask.Conversation.Messages.Any(m => m.QuestionSet?.Id == second.Id)), "the other conversation is open");
+            AskScreen screen = (AskScreen)host.Tui.Shell.Screen!;
+            AssertContains("Question 1 of 4", Transcript(screen), "nothing of the other set");
+            screen.Scope.Focus(screen.Transcript);
+            AssertTrue(screen.Transcript.SelectQuestion(second.Id), "focus the other card");
+            modal = Open(host);
+            AssertEqual("", Fields<MultilineField>(modal).Single().Value);
+            Words(modal, "second set");
+            modal = Next(host, modal);
+            host.Press("esc");
+            AssertTrue(host.PumpUntil(() => !host.App.Modals.IsActive), "form closed");
+
+            AssertEqual("first set", host.Tui.Ask.QuestionDraft(set).Answers.Single(a => a.Question == 1).Text);
+            AssertEqual("second set", host.Tui.Ask.QuestionDraft(second).Answers.Single(a => a.Question == 1).Text);
+            host.Tui.Ask.LeaveDeleted(set.ConversationId);
+            AssertEqual(0, host.Tui.Ask.QuestionDraft(set).Answers.Count, "the deleted conversation is forgotten");
+            AssertEqual(1, host.Tui.Ask.QuestionDraft(set).Step);
+            AssertEqual("second set", host.Tui.Ask.QuestionDraft(second).Answers.Single(a => a.Question == 1).Text, "the other one is kept");
+            AssertEqual(2, host.Tui.Ask.QuestionDraft(second).Step);
+        }
+
+        private static void Limits()
+        {
+            ConversationQuestionSet set = Set();
+            set.Questions = new List<ConversationQuestion> { set.Questions[3], set.Questions[0] };
+            AskFixtures fx = Fixture(set);
+            TakeAnswer(fx, set);
+            using TuiTestHost host = TuiCase.SignedIn(100, 35, "/conversations/ath_question", fx.Stub);
+            Screen(host, fx);
+            FormModal modal = Open(host);
+            foreach (string wrong in new[] { "   ", new string('x', ConversationQuestionAnswer.MaxTextLength + 1) })
+            {
+                modal.Error = null;
+                Words(modal, wrong);
+                host.Press("ctrl+s");
+                AssertTrue(host.PumpUntil(() => modal.Error != null), "refused: " + wrong.Length);
+                AssertContains("up to 4000 characters", modal.Error!);
+                AssertTrue(ReferenceEquals(host.App.Modals.Top, modal), "still question 1");
+                AssertEqual(wrong, Fields<MultilineField>(modal).Single().Value, "the words stay for the person to change");
+            }
+
+            string longest = new string('x', ConversationQuestionAnswer.MaxTextLength);
+            Words(modal, longest);
+            modal = Next(host, modal);
+            AssertContains("Question 2 of 2", modal.Intro);
+            Words(modal, "two");
+            host.Press("ctrl+s");
+            AssertTrue(host.PumpUntil(() => !host.App.Modals.IsActive), "sent: " + modal.Error);
+            AssertEqual("1::" + longest + "|2::two", Answers(fx));
+        }
+
+        private static void Emptied()
+        {
+            ConversationQuestionSet set = Set();
+            AskFixtures fx = Fixture(set);
+            using TuiTestHost host = TuiCase.SignedIn(100, 35, "/conversations/ath_question", fx.Stub);
+            AskScreen screen = Screen(host, fx);
+            FormModal modal = Back(host, Last(host, "words"));
+            modal = Back(host, modal);
+            AssertContains("Question 2 of 4", modal.Intro);
+            Words(modal, "");
+            host.Press("ctrl+s");
+            AssertTrue(host.PumpUntil(() => modal.Error != null), "question 2 waits for an answer again");
+            host.Press("esc");
+            AssertTrue(host.PumpUntil(() => !host.App.Modals.IsActive), "form closed");
+            AssertContains("Question 2 of 4", Transcript(screen));
+            modal = Open(host);
+            AssertEqual("", Fields<MultilineField>(modal).Single().Value, "the emptied answer does not come back");
+            Words(modal, "new");
+            modal = Next(host, Next(host, modal));
+            AssertEqual("words", Fields<MultilineField>(modal).Single().Value, "the later answers are still there");
+            AssertEqual(0, fx.Stub.CountFor("POST", Path + "/answer"), "nothing was sent");
         }
 
         private static void BackOptIn()

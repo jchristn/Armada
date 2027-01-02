@@ -35,6 +35,10 @@ namespace Test.Shared.Suites.Client
                 Case("Q5", "A set closed elsewhere on question 2 is told with its outcome, and nothing is sent", Q5Async),
                 Case("Q6", "A command that is cut off on question 3 starts again at question 1, and the set stays open", Q6Async),
                 Case("back", "/back at each prompt, clearing a part of an answer, and a refusal that leaves the set open", BackAsync),
+                Case("stop_each_prompt", "/dismiss, /cancel and EOF work at every prompt, and only /dismiss dismisses", StopEachPromptAsync),
+                Case("limits", "Blank and too long words are asked again, and the longest allowed are sent", LimitsAsync),
+                Case("request_failures", "A failed answer or dismissal is an error and is never told as done", RequestFailuresAsync),
+                Case("cancelled", "A cancelled command sends nothing and leaves the set open", CancelledAsync),
                 Case("prompt", "All kinds and Other are read with no recommended default", PromptAsync),
                 Case("eof", "EOF and cancel leave open; only explicit dismiss dismisses", EofAsync),
                 Case("commands", "Repeated options/text send every question, explicit conversation wins and dismiss sends no answer", CommandsAsync),
@@ -242,6 +246,81 @@ namespace Test.Shared.Suites.Client
             server = new Server { Refuse = () => new HttpRequestException("Ava is retired.", null, HttpStatusCode.Conflict) };
             await AssertThrowsAsync<HttpRequestException>(() => server.AskAsync(new Person(output, "1", "", "1", "", "1", "", "four", "send"), output)).ConfigureAwait(false);
             AssertEqual(1, server.Sent.Count);
+        }
+
+        private static async Task StopEachPromptAsync()
+        {
+            // Two prompts for each question with options, one for the open one, and the last for send.
+            string[] lines = new[] { "1", "one", "2", "two", "1", "three", "four" };
+            foreach (string? stop in new[] { "/dismiss", "/cancel", null })
+            {
+                for (int prompt = 0; prompt <= lines.Length; prompt++)
+                {
+                    Server server = new Server();
+                    StringWriter output = new StringWriter();
+                    List<string> typed = lines.Take(prompt).ToList();
+                    if (stop != null) typed.Add(stop);
+                    Person person = new Person(output, typed.ToArray());
+                    ConversationQuestionSet result = await server.AskAsync(person, output).ConfigureAwait(false);
+                    string where = (stop ?? "EOF") + " at prompt " + (prompt + 1);
+                    AssertEqual(prompt + 1, person.Saw.Count, where + ": stopped at once");
+                    AssertContains("/dismiss", person.Saw.Last(), where + ": offered");
+                    AssertEqual(0, server.Sent.Count, where + ": no answer");
+                    AssertEqual(stop == "/dismiss" ? 1 : 0, server.Dismissed, where);
+                    AssertEqual(stop == "/dismiss" ? ConversationQuestionStateEnum.Dismissed : ConversationQuestionStateEnum.Open, result.State, where);
+                    AssertEqual(stop != "/dismiss", output.ToString().Contains("armada question answer cqs_question"), where + ": how to answer later");
+                }
+            }
+        }
+
+        private static async Task LimitsAsync()
+        {
+            Server server = new Server();
+            server.Set.Questions = new List<ConversationQuestion> { server.Set.Questions[3], server.Set.Questions[0] };
+            string longest = new string('x', ConversationQuestionAnswer.MaxTextLength);
+            StringWriter output = new StringWriter();
+            Person person = new Person(output, "   ", longest + "x", longest, "", longest + "x", "7", "3", "", "1", "", "send");
+            await server.AskAsync(person, output).ConfigureAwait(false);
+            AssertContains("This needs your own words", person.Saw[1], "blank");
+            AssertContains("up to 4000 characters", person.Saw[2], "too long");
+            AssertContains("Question 2 of 2", person.Saw[3], "the longest allowed goes on");
+            AssertContains("This needs one option", person.Saw[5], "too long beside a choice");
+            AssertContains("Options must be numbers from 1 to 6.", person.Saw[6]);
+            AssertContains("This needs one option", person.Saw[8], "an option the question does not have");
+            AssertEqual("1::" + longest + "|2:1:", Text(server.Sent.Single()));
+        }
+
+        private static async Task RequestFailuresAsync()
+        {
+            foreach (HttpStatusCode status in new[] { HttpStatusCode.InternalServerError, HttpStatusCode.Forbidden, HttpStatusCode.NotFound })
+            {
+                foreach (string last in new[] { "send", "/dismiss" })
+                {
+                    Server server = new Server { Refuse = () => new HttpRequestException("Store is down", null, status) };
+                    StringWriter output = new StringWriter();
+                    await AssertThrowsAsync<HttpRequestException>(() => server.AskAsync(new Person(output, "1", "", "1", "", "1", "", "four", last), output), last + " " + status).ConfigureAwait(false);
+                    AssertEqual(1, server.Sent.Count + server.Dismissed, "the request was seen, once");
+                    AssertFalse(output.ToString().Contains("Answered.") || output.ToString().Contains("Dismissed."), last + " " + status + ": not told as done");
+                    AssertEqual(ConversationQuestionStateEnum.Open, server.Set.State);
+                }
+            }
+        }
+
+        private static async Task CancelledAsync()
+        {
+            using CancellationTokenSource source = new CancellationTokenSource();
+            int reads = 0;
+            int writes = 0;
+            StringWriter output = new StringWriter();
+            Person person = new Person(output, "1", "one", "2", "two", "1", "three", "four", "send");
+            person.BeforeLine = line => { if (line == 3) source.Cancel(); };
+            await AssertThrowsAsync<OperationCanceledException>(() => QuestionPrompt.AskAsync(TuiAskQuestionsSuite.Set(), person, output,
+                () => { reads++; return Task.FromResult<ConversationQuestionSet?>(TuiAskQuestionsSuite.Set()); },
+                _ => { writes++; return Task.FromResult(TuiAskQuestionsSuite.Set()); },
+                () => { writes++; return Task.FromResult(TuiAskQuestionsSuite.Set()); }, source.Token)).ConfigureAwait(false);
+            AssertEqual(1, reads, "question 1 was finished");
+            AssertEqual(3, person.Saw.Count, "stopped on question 2");
+            AssertEqual(0, writes, "nothing is sent or dismissed");
         }
 
         private static async Task PromptAsync()
