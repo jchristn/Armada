@@ -395,6 +395,33 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(Case("cancelled_attempt_leaves_no_trace", "An attempt whose caller cancels it is not counted either: the caller gets the cancellation, no black box entry is written, and the same service counts the next failure as the second", async () =>
+            {
+                using Harness h = await Harness.CreateAsync(3, 4).ConfigureAwait(false);
+                using BlackBoxRuntime box = BlackBoxTestKit.Runtime(h.Db, h.Settings);
+                h.BlackBox = box.Capture;
+                await h.FailAsync().ConfigureAwait(false);
+                AssertEqual(1L, await h.BlackBoxEntriesAsync().ConfigureAwait(false), "a counted failure is captured");
+
+                await h.CancelDuringAttemptAsync(() => new InvalidOperationException("git worktree add exited with code 143")).ConfigureAwait(false);
+                AssertEqual(1L, await h.BlackBoxEntriesAsync().ConfigureAwait(false), "the cancelled attempt is not captured");
+
+                await h.FailAsync().ConfigureAwait(false);
+                AssertEqual(2, (await h.StoredAsync().ConfigureAwait(false))!.IdenticalProvisionFailures, "the next failure is the second in a row");
+                AssertEqual(1L, await h.BlackBoxEntriesAsync().ConfigureAwait(false), "and no new cause");
+            }));
+
+            cases.Add(Case("cancelled_attempt_on_a_held_branch", "A cancellation while git refuses a held branch gives the mission back with its count and its branch", async () =>
+            {
+                using Harness h = await Harness.CreateAsync(2, 3, "armada/held").ConfigureAwait(false);
+                await h.FailAsync().ConfigureAwait(false);
+                await h.CancelDuringAttemptAsync(() => Harness.Held("/data/docks/app/holder")).ConfigureAwait(false);
+                AssertEqual("armada/held", (await h.ReadAsync().ConfigureAwait(false)).BranchName, "the branch is kept");
+                await h.RestartAsync().ConfigureAwait(false);
+                h.Git.Refusal = Harness.DiskFull;
+                AssertEqual(MissionStatusEnum.Failed, (await h.FailAsync().ConfigureAwait(false)).Status, "the second failure reaches the limit of 2");
+            }));
+
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Dock Provisioning Failure Limit", cases: cases);
         }
 
@@ -495,6 +522,36 @@ namespace Test.Shared.Suites.Services
                 foreach (Captain captain in Captains)
                     AssertEqual(CaptainStateEnum.Idle, (await Db.Captains.ReadAsync(captain.Id).ConfigureAwait(false))!.State, "the captain is free");
             }
+
+            // An attempt in the foreground whose caller cancels it while git makes the worktree. Count and backoff stay as stored.
+            internal async Task CancelDuringAttemptAsync(Func<Exception> refusal)
+            {
+                MissionLaunchFailure before = (await StoredAsync().ConfigureAwait(false))!;
+                int requests = Git.Requests;
+                Func<Exception>? previous = Git.Refusal;
+                using CancellationTokenSource caller = new CancellationTokenSource();
+                Git.Refusal = () =>
+                {
+                    caller.Cancel();
+                    return refusal();
+                };
+                Mission mission = await ReadAsync().ConfigureAwait(false);
+                await AssertThrowsAsync<OperationCanceledException>(() => Service.TryAssignAsync(mission, Vessel, caller.Token)).ConfigureAwait(false);
+                Git.Refusal = previous;
+                AssertEqual(requests + 1, Git.Requests, "git was making the worktree");
+
+                mission = await ReadAsync().ConfigureAwait(false);
+                AssertEqual(MissionStatusEnum.Pending, mission.Status, mission.FailureReason ?? "the mission waits");
+                AssertNull(mission.CaptainId, "no captain is named");
+                foreach (Captain captain in Captains)
+                    AssertEqual(CaptainStateEnum.Idle, (await Db.Captains.ReadAsync(captain.Id).ConfigureAwait(false))!.State, "the captain is free");
+                MissionLaunchFailure after = (await StoredAsync().ConfigureAwait(false))!;
+                AssertEqual(before.IdenticalProvisionFailures, after.IdenticalProvisionFailures, "the stored count is unchanged");
+                AssertEqual(before.Count, after.Count, "no backoff is added");
+            }
+
+            internal async Task<long> BlackBoxEntriesAsync()
+                => (await Db.BlackBoxEntries.EnumerateByMissionAsync(Mission.Id, null, new EnumerationQuery { MaxResults = 50 }).ConfigureAwait(false)).TotalRecords;
 
             // What an Admiral restart leaves: the database, and nothing of the service's memory.
             internal async Task RestartAsync()

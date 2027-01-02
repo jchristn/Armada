@@ -45,7 +45,8 @@ namespace Test.Shared.Suites.Services
             cases.Add(CaseAsync("failed_prune_and_removal_are_logged", "A prune or a stale worktree removal that fails before provisioning leaves a warning with the vessel, the path and the error, and the dock is still made", TestTags.Negative, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
-                string root = TestTemp.NewDirectory("dock_prune_warning");
+                // The folder is in every line, so its name must not hold the severity that is looked for below.
+                string root = TestTemp.NewDirectory("dock_prune_log");
                 try
                 {
                     string log = Path.Combine(root, "test.log");
