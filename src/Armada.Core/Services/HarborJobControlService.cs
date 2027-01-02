@@ -104,9 +104,11 @@ namespace Armada.Core.Services
                 };
 
             await _Connections.KillJobAsync(harbor.Id, job.JobId, _GracefulStopMs, token).ConfigureAwait(false);
+
+            // KillJobAsync stored the stop intent. The row read above is stale by now: the exit may have been stored and
+            // confirmed to the Harbor while the stop was sent, so the row is read again for the reply and not written here.
+            job = await _Database.HarborJobs.ReadByJobIdAsync(jobId, token).ConfigureAwait(false) ?? job;
             job.StopRequested = true;
-            job.LastUpdateUtc = DateTime.UtcNow;
-            job = await _Database.HarborJobs.UpdateAsync(job, token).ConfigureAwait(false);
             return new HarborJobStopResult { Status = HarborJobStopStatusEnum.Requested, Job = job, Message = "Stop sent to Harbor " + harbor.Id + "." };
         }
 

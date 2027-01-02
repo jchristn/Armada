@@ -1331,6 +1331,206 @@ namespace Test.Shared.Suites.Services
                 AssertFalse(handler.IsProcessTracked(seed.Captain.ProcessId!.Value));
             }));
 
+            foreach (DutyEnum duty in new[] { DutyEnum.Build, DutyEnum.Operate })
+            {
+                DutyEnum captured = duty;
+                cases.Add(CaseAsync("launch_row_failure_backs_off_" + captured, "A " + captured + " mission whose job row is refused sends nothing and waits without spending an allowance; after a restart it launches once and keeps its job", TestTags.Reliability, async () =>
+                {
+                    using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                    HarborJobAdmiral first = new HarborJobAdmiral(db);
+                    first.Settings.RequireHarborForLaunch = true;
+                    Mission mission = await first.CreateMissionAsync(captured).ConfigureAwait(false);
+                    await first.LinkAsync(true).ConfigureAwait(false);
+
+                    await using HarborJobTableFault fault = await HarborJobTableFault.StartAsync(db, "INSERT").ConfigureAwait(false);
+                    AssertFalse(await first.TryLaunchAsync(mission.Id).ConfigureAwait(false));
+                    AssertEqual(0, first.Launches.Count, "nothing was sent");
+                    AssertEqual(0, first.Manager.OwnedJobIds(HarborJobAdmiral.HarborId).Count, "nothing is tracked");
+                    Mission waiting = await first.ReadAsync(mission.Id).ConfigureAwait(false);
+                    AssertEqual(MissionStatusEnum.Pending, waiting.Status, waiting.FailureReason);
+                    AssertNull(waiting.LaunchIntentUtc);
+                    AssertNull(waiting.LaunchJobId);
+                    AssertEqual(0, waiting.RedispatchAttempts + waiting.StallRecoveryAttempts + waiting.HostLostRecoveries + waiting.ModelTimeoutRecoveries, "no allowance was spent");
+                    List<RecoveryStateEntry> backoff = await db.Driver.RecoveryState.EnumerateAsync(RecoveryStateKinds.LaunchFailure).ConfigureAwait(false);
+                    AssertEqual(mission.Id, backoff.Single().Key, "the mission waits in the launch backoff");
+                    AssertContains("job record could not be stored", backoff[0].PayloadJson, "with the reason");
+
+                    await fault.LiftAsync().ConfigureAwait(false);
+                    HarborJobAdmiral second = new HarborJobAdmiral(db, first.Settings);
+                    AssertEqual(0, await second.Handler.RestoreHarborMissionsAsync().ConfigureAwait(false), "there is no job to restore");
+                    await second.LinkAsync(true).ConfigureAwait(false);
+                    AssertTrue(await second.TryLaunchAsync(mission.Id).ConfigureAwait(false));
+                    Mission running = await second.ReadAsync(mission.Id).ConfigureAwait(false);
+                    string jobId = second.Launches.Single().JobId;
+                    AssertEqual(jobId, running.LaunchJobId, "the mission names the job that was sent");
+                    AssertNull(running.LaunchIntentUtc, "the intent ended with the launch; the id stays");
+                    AssertEqual(mission.Id, (await db.Driver.HarborJobs.ReadByJobIdAsync(jobId).ConfigureAwait(false))!.MissionId);
+
+                    HarborJobAdmiral third = new HarborJobAdmiral(db, first.Settings);
+                    AssertEqual(1, await third.Handler.RestoreHarborMissionsAsync().ConfigureAwait(false));
+                    HarborHandshakeAck ack = await third.LinkAsync(true, jobId).ConfigureAwait(false);
+                    AssertEqual(jobId, String.Join(",", ack.OwnedJobIds!), "the Harbor keeps the job");
+                    AssertEqual(0, third.Launches.Count + third.Kills.Count, "one launch in all, no kill");
+                    AssertEqual(0, second.LocalLaunches + first.LocalLaunches);
+                    third.Handler.DetachHarborMissions();
+                    second.Handler.DetachHarborMissions();
+                }));
+            }
+
+            cases.Add(CaseAsync("recovery_relaunch_has_its_own_job", "A relaunch in the same dock stores a new job id, so a restart reads the row of the relaunch; a refused row leaves the mission waiting in its dock", TestTags.Reliability, async () =>
+            {
+                using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                HarborJobAdmiral admiral = new HarborJobAdmiral(db);
+                admiral.Settings.RequireHarborForLaunch = true;
+                Mission mission = await admiral.CreateMissionAsync(DutyEnum.Build).ConfigureAwait(false);
+                await admiral.LinkAsync(true).ConfigureAwait(false);
+                AssertTrue(await admiral.TryLaunchAsync(mission.Id).ConfigureAwait(false));
+                Mission running = await admiral.ReadAsync(mission.Id).ConfigureAwait(false);
+                Captain captain = (await db.Driver.Captains.ReadAsync(running.CaptainId!).ConfigureAwait(false))!;
+
+                await using (HarborJobTableFault fault = await HarborJobTableFault.StartAsync(db, "INSERT").ConfigureAwait(false))
+                    await admiral.Captains.TryRecoverAsync(captain.ForMission(running)).ConfigureAwait(false);
+                AssertEqual(1, admiral.Launches.Count, "the refused relaunch was not sent");
+                Mission waiting = await admiral.ReadAsync(mission.Id).ConfigureAwait(false);
+                AssertEqual(MissionStatusEnum.InProgress, waiting.Status, waiting.FailureReason);
+                AssertEqual(running.DockId, waiting.DockId);
+
+                captain = (await db.Driver.Captains.ReadAsync(running.CaptainId!).ConfigureAwait(false))!;
+                await admiral.Captains.TryRecoverAsync(captain.ForMission(waiting)).ConfigureAwait(false);
+                AssertEqual(2, admiral.Launches.Count, "relaunched once the row could be stored");
+                AssertTrue(admiral.Launches[0].JobId != admiral.Launches[1].JobId, "each launch has its own job");
+                AssertEqual(admiral.Launches[1].JobId, (await admiral.ReadAsync(mission.Id).ConfigureAwait(false)).LaunchJobId);
+                admiral.Handler.DetachHarborMissions();
+            }));
+
+            cases.Add(CaseAsync("restore_reads_the_named_job", "Restore takes the row the mission names, never that of an earlier run, and takes none when that row is missing", TestTags.Reliability, async () =>
+            {
+                using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                AgentLifecycleHandler handler = CreateHandler(db.Driver, out ArmadaSettings settings, out StubAdmiralService admiral);
+                handler.RecordedExitReplayWait = TimeSpan.Zero;
+                HarborMissionSeed seed = await SeedHarborMissionAsync(db.Driver, settings, AgentRuntimeEnum.ApiEndpoint).ConfigureAwait(false);
+                seed.Job.EndedUtc = DateTime.UtcNow;
+                seed.Job.ExitCode = 0;
+                seed.Job.Outcome = HarborJobOutcomeEnum.Succeeded;
+                await db.Driver.HarborJobs.UpdateAsync(seed.Job).ConfigureAwait(false);
+                seed.Mission.LaunchJobId = "current-job";
+                await db.Driver.Missions.UpdateAsync(seed.Mission).ConfigureAwait(false);
+                HarborConnectionManager manager = new HarborConnectionManager(new HarborService(db.Driver, CreateLogging()), CreateLogging(), null);
+                handler.SetHarborConnections(manager);
+
+                AssertEqual(0, await handler.RestoreHarborMissionsAsync().ConfigureAwait(false), "the named job has no row; the ended row of the earlier run does not stand in");
+                bool refused = false;
+                try { await handler.HandleStopAgentAsync(seed.Captain).ConfigureAwait(false); }
+                catch (InvalidOperationException) { refused = true; }
+                AssertTrue(refused, "nor does it confirm a stop of the current job");
+
+                // The earlier row sorts last, so only the name tells the two apart.
+                await db.Driver.HarborJobs.CreateAsync(new HarborJobRecord { JobId = "current-job", HarborId = seed.Dock.HarborId!, CaptainId = seed.Captain.Id, MissionId = seed.Mission.Id, Runtime = "ApiEndpoint", Kind = HarborJobKindEnum.Mission, LaunchedUtc = seed.Job.LaunchedUtc.AddMinutes(-1) }).ConfigureAwait(false);
+                AssertEqual(1, await handler.RestoreHarborMissionsAsync().ConfigureAwait(false));
+                AssertEqual("current-job", String.Join(",", manager.OwnedJobIds(seed.Dock.HarborId!)));
+                await Task.Delay(300).ConfigureAwait(false);
+                AssertEqual(0, admiral.ExitInfos.Count, "the exit of the earlier run is not replayed");
+                handler.DetachHarborMissions();
+            }));
+
+            foreach (string changed in new[] { "harbor", "captain", "mission" })
+            {
+                string foreign = changed;
+                cases.Add(CaseAsync("restore_refuses_a_named_job_of_another_" + foreign, "A named job row that belongs to another " + foreign + " is not restored, and the latest row does not stand in for it", TestTags.Negative, async () =>
+                {
+                    using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                    AgentLifecycleHandler handler = CreateHandler(db.Driver, out ArmadaSettings settings);
+                    HarborMissionSeed seed = await SeedHarborMissionAsync(db.Driver, settings, AgentRuntimeEnum.ApiEndpoint).ConfigureAwait(false);
+                    HarborConnectionManager manager = new HarborConnectionManager(new HarborService(db.Driver, CreateLogging()), CreateLogging(), null);
+                    handler.SetHarborConnections(manager);
+                    await db.Driver.HarborJobs.CreateAsync(new HarborJobRecord
+                    {
+                        JobId = "foreign-job",
+                        HarborId = foreign == "harbor" ? "hbr_foreign" : seed.Dock.HarborId!,
+                        CaptainId = foreign == "captain" ? "cpt_foreign" : seed.Captain.Id,
+                        MissionId = foreign == "mission" ? "msn_foreign" : seed.Mission.Id,
+                        Runtime = "ApiEndpoint",
+                        Kind = HarborJobKindEnum.Mission
+                    }).ConfigureAwait(false);
+                    seed.Mission.LaunchJobId = "foreign-job";
+                    await db.Driver.Missions.UpdateAsync(seed.Mission).ConfigureAwait(false);
+                    AssertEqual(0, await handler.RestoreHarborMissionsAsync().ConfigureAwait(false));
+                    AssertEqual(0, manager.OwnedJobIds(seed.Dock.HarborId!).Count + manager.OwnedJobIds("hbr_foreign").Count);
+
+                    // The same mission without the id, as an older version left it, takes its latest own row.
+                    seed.Mission.LaunchJobId = null;
+                    await db.Driver.Missions.UpdateAsync(seed.Mission).ConfigureAwait(false);
+                    AssertEqual(1, await handler.RestoreHarborMissionsAsync().ConfigureAwait(false));
+                    AssertEqual(seed.Job.JobId, String.Join(",", manager.OwnedJobIds(seed.Dock.HarborId!)));
+                    handler.DetachHarborMissions();
+                }));
+            }
+
+            cases.Add(CaseAsync("refused_exit_completes_once_after_restart", "An exit that was refused until the Admiral restarted completes its mission once from the replay, without a relaunch", TestTags.Reliability, async () =>
+            {
+                using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                HarborJobAdmiral first = new HarborJobAdmiral(db);
+                first.Settings.RequireHarborForLaunch = true;
+                Mission mission = await first.CreateMissionAsync(DutyEnum.Build).ConfigureAwait(false);
+                await first.LinkAsync(true).ConfigureAwait(false);
+                AssertTrue(await first.TryLaunchAsync(mission.Id).ConfigureAwait(false));
+                string jobId = first.Launches.Single().JobId;
+                await using HarborJobTableFault fault = await HarborJobTableFault.StartAsync(db, "UPDATE").ConfigureAwait(false);
+                bool refused = false;
+                try { await first.Manager.OnMessageAsync(HarborJobAdmiral.HarborId, new HarborExited { JobId = jobId, ExitCode = 0, OutboxSequence = 1 }).ConfigureAwait(false); }
+                catch (Exception) { refused = true; }
+                AssertTrue(refused, "the exit was not taken");
+                first.Handler.DetachHarborMissions();
+
+                AgentLifecycleHandler handler = CreateHandler(db.Driver, out _, out StubAdmiralService admiral);
+                HarborConnectionManager manager = new HarborConnectionManager(new HarborService(db.Driver, CreateLogging()), CreateLogging(), null) { SweepInterval = TimeSpan.Zero };
+                manager.Metrics = new HarborMetricsRecorder(db.Driver, CreateLogging(), new HarborServerSettings());
+                handler.SetHarborConnections(manager);
+                AssertEqual(1, await handler.RestoreHarborMissionsAsync().ConfigureAwait(false), "the open row restores the job");
+                List<HarborMessage> sent = new List<HarborMessage>();
+                await manager.OnHandshakeAsync(new HarborHandshake { ProtocolVersion = HarborProtocol.Version, HarborId = HarborJobAdmiral.HarborId, Name = "rig", LiveJobIds = new List<string>(), JobOutboxEpoch = "epoch-rows", HeartbeatIntervalMs = 15000 }, null, null,
+                    (message, _) => { lock (sent) sent.Add(message); return Task.CompletedTask; }).ConfigureAwait(false);
+                await fault.LiftAsync().ConfigureAwait(false);
+                await manager.OnMessageAsync(HarborJobAdmiral.HarborId, new HarborExited { JobId = jobId, ExitCode = 0, OutboxSequence = 1 }).ConfigureAwait(false);
+                await manager.OnMessageAsync(HarborJobAdmiral.HarborId, new HarborExited { JobId = jobId, ExitCode = 0, OutboxSequence = 1 }).ConfigureAwait(false);
+                await manager.SweepAsync().ConfigureAwait(false);
+                await WaitForConditionAsync(() => Task.FromResult(admiral.ExitInfos.Count > 0)).ConfigureAwait(false);
+                await Task.Delay(200).ConfigureAwait(false);
+                AssertEqual(1, admiral.ExitInfos.Count, "one completion");
+                AssertEqual(0, admiral.ExitInfos[0].ExitCode);
+                AssertEqual((int?)0, (await db.Driver.HarborJobs.ReadByJobIdAsync(jobId).ConfigureAwait(false))!.ExitCode);
+                AssertEqual(0, sent.Count(message => message is HarborLaunchRequest || message is HarborKillRequest), "no relaunch and no kill");
+            }));
+
+            cases.Add(CaseAsync("legacy_link_exit_row_failure_b_resumes_once", "On a link that does not confirm results, a restart before the exit is stored costs the documented limit: one loss, one resume in the same dock", TestTags.Reliability, async () =>
+            {
+                using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                HarborJobAdmiral first = new HarborJobAdmiral(db);
+                first.Settings.RequireHarborForLaunch = true;
+                Mission mission = await first.CreateMissionAsync(DutyEnum.Build).ConfigureAwait(false);
+                await first.LinkAsync(false).ConfigureAwait(false);
+                AssertTrue(await first.TryLaunchAsync(mission.Id).ConfigureAwait(false));
+                HarborLaunchRequest launched = first.Launches.Single();
+                await using HarborJobTableFault fault = await HarborJobTableFault.StartAsync(db, "UPDATE").ConfigureAwait(false);
+                await first.Manager.OnMessageAsync(HarborJobAdmiral.HarborId, new HarborExited { JobId = launched.JobId, ExitCode = 0 }).ConfigureAwait(false);
+                AssertEqual(MissionStatusEnum.InProgress, (await first.ReadAsync(mission.Id).ConfigureAwait(false)).Status, "not completed before its end is stored");
+                first.Handler.DetachHarborMissions();
+                await fault.LiftAsync().ConfigureAwait(false);
+
+                HarborJobAdmiral second = new HarborJobAdmiral(db, first.Settings);
+                second.Manager.VanishedJobGrace = TimeSpan.Zero;
+                AssertEqual(1, await second.Handler.RestoreHarborMissionsAsync().ConfigureAwait(false));
+                await second.LinkAsync(false).ConfigureAwait(false);
+                AssertEqual(1, await second.Manager.SweepAsync().ConfigureAwait(false), "one loss");
+                AssertEqual(HarborJobOutcomeEnum.Lost, (await db.Driver.HarborJobs.ReadByJobIdAsync(launched.JobId).ConfigureAwait(false))!.Outcome);
+                await WaitForConditionAsync(() => Task.FromResult(second.Launches.Count > 0)).ConfigureAwait(false);
+                await Task.Delay(300).ConfigureAwait(false);
+                AssertEqual(1, second.Launches.Count, "one resume");
+                AssertEqual(launched.WorkingDirectory, second.Launches[0].WorkingDirectory, "in the same dock");
+                AssertTrue(launched.JobId != second.Launches[0].JobId, "as a job of its own");
+                second.Handler.DetachHarborMissions();
+            }));
+
             cases.Add(CaseAsync("restore_colliding_harbor_pids_persists_unique_assignment", "Restart remaps legacy colliding Harbor PIDs, persists both assignments, and preserves output ownership", TestTags.Reliability, async () =>
             {
                 using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);

@@ -818,7 +818,10 @@ namespace Armada.Core.Services
 
             // RS-4.10: record the intent to launch before the process exists, so a restart that finds no process id
             // knows an agent may have started and worked in the dock (recovery stops it and resumes there).
+            // The intent names the job, so a restart reads the row of this launch and never that of an earlier one. The id
+            // stays when the intent is cleared: it is needed until the run ends.
             mission.LaunchIntentUtc = DateTime.UtcNow;
+            mission.LaunchJobId = Guid.NewGuid().ToString("N");
             bool intentRecorded;
             try
             {
@@ -1036,6 +1039,7 @@ namespace Armada.Core.Services
                 mission.ProcessId = null;
                 mission.StartedUtc = null;
                 mission.LaunchIntentUtc = null;
+                mission.LaunchJobId = null;
                 bool reverted = await _Service.Transitions.TryTransitionAsync(mission, new[] { MissionStatusEnum.Assigned }, MissionStatusEnum.Pending, null, CancellationToken.None).ConfigureAwait(false);
                 if (!reverted)
                     _Logging.Info(_Header + "mission " + mission.Id + " already left Assigned; leaving its current state during rollback");
@@ -1103,7 +1107,12 @@ namespace Armada.Core.Services
                 mission.DockId = null;
                 mission.ProcessId = null;
                 // The intent stays on a mission whose agent may have started: it is the only record of that.
-                if (!mayHaveLaunched) mission.LaunchIntentUtc = null;
+                if (!mayHaveLaunched)
+                {
+                    mission.LaunchIntentUtc = null;
+                    mission.LaunchJobId = null;
+                }
+
                 mission.CompletedUtc = DateTime.UtcNow;
                 failed = await _Service.Transitions.TryTransitionAsync(mission, new[] { MissionStatusEnum.Assigned }, MissionStatusEnum.Failed, null, CancellationToken.None).ConfigureAwait(false);
                 if (failed)

@@ -10,6 +10,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Harbor;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Settings;
     using SyslogLogging;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
@@ -111,6 +112,99 @@ namespace Test.Shared.Suites.Services
                     await testDb.Driver.HarborJobs.CreateAsync(new HarborJobRecord { JobId = "job-orphan", HarborId = "hbr_stop", Runtime = "ClaudeCode" }).ConfigureAwait(false);
                     HarborJobStopResult offline = await control.StopJobAsync(admin, "hbr_stop", "job-orphan").ConfigureAwait(false);
                     AssertEqual(HarborJobStopStatusEnum.HarborNotConnected, offline.Status);
+                }
+            }));
+
+            cases.Add(CaseAsync("stop_keeps_an_exit_confirmed_while_it_is_sent", "An exit that is stored and confirmed while the stop is being sent keeps its end and exit code", async () =>
+            {
+                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
+                {
+                    HarborService harbors = new HarborService(testDb.Driver, Logging());
+                    HarborConnectionManager manager = NewManager(harbors);
+                    manager.Metrics = new HarborMetricsRecorder(testDb.Driver, Logging(), new HarborServerSettings());
+                    HarborJobControlService control = new HarborJobControlService(harbors, testDb.Driver, manager);
+                    AuthContext admin = AuthContext.Authenticated("default", "default", true, true, "ApiKey");
+
+                    List<HarborHeartbeatAck> acks = new List<HarborHeartbeatAck>();
+                    HarborJobRecord? confirmed = null;
+                    await manager.OnHandshakeAsync(new HarborHandshake
+                    {
+                        HarborId = "hbr_during",
+                        Name = "Rig",
+                        ProtocolVersion = HarborProtocol.Version,
+                        MaxConcurrentJobs = 4,
+                        HeartbeatIntervalMs = 15000,
+                        JobOutboxEpoch = "epoch-1",
+                        LiveJobIds = new List<string>(),
+                        Capabilities = new List<HarborCapability> { new HarborCapability { Name = "ClaudeCode", Available = true } }
+                    }, null, null, async (message, token) =>
+                    {
+                        if (message is HarborHeartbeatAck ack) acks.Add(ack);
+                        if (!(message is HarborKillRequest)) return;
+                        await manager.OnMessageAsync("hbr_during", new HarborExited { JobId = "job-during", ExitCode = 7, OutboxSequence = 2 }, token).ConfigureAwait(false);
+                        await manager.OnMessageAsync("hbr_during", new HarborHeartbeat { Sequence = 1, LiveJobIds = new List<string>() }, token).ConfigureAwait(false);
+                        confirmed = await testDb.Driver.HarborJobs.ReadByJobIdAsync("job-during", token).ConfigureAwait(false);
+                    }).ConfigureAwait(false);
+                    await manager.LaunchAsync("hbr_during", new HarborLaunchRequest { JobId = "job-during", Runtime = "ClaudeCode" }, new RecordingHarborJobListener()).ConfigureAwait(false);
+                    await manager.OnMessageAsync("hbr_during", new HarborStarted { JobId = "job-during", ProcessId = 1, OutboxSequence = 1 }).ConfigureAwait(false);
+
+                    HarborJobStopResult result = await control.StopJobAsync(admin, "hbr_during", "job-during").ConfigureAwait(false);
+
+                    AssertEqual(2L, acks.Last().LastJobSequence, "the exit was confirmed, so the Harbor does not send it again");
+                    AssertNotNull(confirmed?.EndedUtc, "the end was stored before the stop returned");
+                    HarborJobRecord row = (await testDb.Driver.HarborJobs.ReadByJobIdAsync("job-during").ConfigureAwait(false))!;
+                    AssertEqual(confirmed!.EndedUtc, row.EndedUtc, "the confirmed end is still stored");
+                    AssertEqual((int?)7, row.ExitCode, "the confirmed exit code is still stored");
+                    AssertEqual(HarborJobOutcomeEnum.Stopped, row.Outcome);
+                    AssertTrue(row.StopRequested, "the stored row notes the stop");
+                    AssertEqual(HarborJobStopStatusEnum.Requested, result.Status, result.Message);
+                    AssertTrue(result.Job!.StopRequested, "the reply notes the stop");
+                    AssertEqual((int?)7, result.Job.ExitCode, "the reply shows the job as it is stored now");
+                }
+            }));
+
+            cases.Add(CaseAsync("stop_is_requested_when_its_intent_cannot_be_stored", "A stop by job ID is sent and reported as requested although the database refuses the intent, and the exit then counts as stopped", async () =>
+            {
+                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
+                {
+                    HarborService harbors = new HarborService(testDb.Driver, Logging());
+                    HarborConnectionManager manager = NewManager(harbors);
+                    manager.Metrics = new HarborMetricsRecorder(testDb.Driver, Logging(), new HarborServerSettings());
+                    HarborJobControlService control = new HarborJobControlService(harbors, testDb.Driver, manager);
+                    AuthContext admin = AuthContext.Authenticated("default", "default", true, true, "ApiKey");
+
+                    List<string> kills = new List<string>();
+                    await manager.OnHandshakeAsync(new HarborHandshake
+                    {
+                        HarborId = "hbr_refused",
+                        Name = "Rig",
+                        ProtocolVersion = HarborProtocol.Version,
+                        MaxConcurrentJobs = 4,
+                        HeartbeatIntervalMs = 15000,
+                        JobOutboxEpoch = "epoch-1",
+                        LiveJobIds = new List<string>(),
+                        Capabilities = new List<HarborCapability> { new HarborCapability { Name = "ClaudeCode", Available = true } }
+                    }, null, null, (message, token) =>
+                    {
+                        if (message is HarborKillRequest kill) kills.Add(kill.JobId);
+                        return Task.CompletedTask;
+                    }).ConfigureAwait(false);
+                    await manager.LaunchAsync("hbr_refused", new HarborLaunchRequest { JobId = "job-refused", Runtime = "ClaudeCode" }, new RecordingHarborJobListener()).ConfigureAwait(false);
+
+                    await using (HarborJobTableFault fault = await HarborJobTableFault.StartAsync(testDb, "UPDATE").ConfigureAwait(false))
+                    {
+                        HarborJobStopResult result = await control.StopJobAsync(admin, "hbr_refused", "job-refused").ConfigureAwait(false);
+                        AssertEqual(HarborJobStopStatusEnum.Requested, result.Status, result.Message);
+                        AssertTrue(result.Job!.StopRequested, "the reply notes the stop");
+                        AssertEqual("job-refused", String.Join(",", kills), "the stop was sent once");
+                        AssertFalse((await testDb.Driver.HarborJobs.ReadByJobIdAsync("job-refused").ConfigureAwait(false))!.StopRequested, "the database refused the intent");
+                    }
+
+                    await manager.OnMessageAsync("hbr_refused", new HarborExited { JobId = "job-refused", ExitCode = 137, OutboxSequence = 1 }).ConfigureAwait(false);
+                    HarborJobRecord row = (await testDb.Driver.HarborJobs.ReadByJobIdAsync("job-refused").ConfigureAwait(false))!;
+                    AssertNotNull(row.EndedUtc, "the end is stored");
+                    AssertEqual((int?)137, row.ExitCode);
+                    AssertEqual(HarborJobOutcomeEnum.Stopped, row.Outcome);
                 }
             }));
 

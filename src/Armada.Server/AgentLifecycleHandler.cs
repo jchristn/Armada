@@ -568,10 +568,9 @@ namespace Armada.Server
                     || mission.CaptainId != captain.Id || (mission.ProcessId.HasValue && mission.ProcessId != captain.ProcessId) || String.IsNullOrEmpty(mission.DockId)) continue;
                 Dock? dock = await _Database.Docks.ReadAsync(mission.DockId, token).ConfigureAwait(false);
                 if (dock == null || !dock.Active || String.IsNullOrEmpty(dock.HarborId)) continue;
-                List<HarborJobRecord> jobs = await _Database.HarborJobs.EnumerateAsync(dock.HarborId, mission.CreatedUtc, DateTime.MaxValue, token).ConfigureAwait(false);
-                HarborJobRecord? job = jobs.Where(item => item.MissionId == mission.Id && item.CaptainId == captain.Id
-                    && item.Kind == Armada.Core.Harbor.HarborJobKindEnum.Mission).OrderByDescending(item => item.LaunchedUtc).FirstOrDefault();
-                if (job == null || (job.StopRequested && job.EndedUtc.HasValue) || job.Runtime != captain.Runtime.ToString()) continue;
+                HarborJobRecord? job = await ReadMissionJobAsync(mission, captain.Id, dock.HarborId, token).ConfigureAwait(false);
+                if (job == null || (job.StopRequested && job.EndedUtc.HasValue)
+                    || (!String.IsNullOrEmpty(job.Runtime) && job.Runtime != captain.Runtime.ToString())) continue;
                 // The old callback may have claimed the exit (clearing ProcessId) before shutdown interrupted
                 // completion. Re-arm that claim only for a recorded exit on this still-active assignment.
                 if (!mission.ProcessId.HasValue)
@@ -747,14 +746,16 @@ namespace Armada.Server
                 }).ConfigureAwait(false);
                 launchLogin = plan.Login;
                 secrets?.Attach(runtime);
+                if (runtime is RemoteAgentRuntime named) named.LaunchJobId = mission.LaunchJobId;
                 try
                 {
                     processId = await AgentLaunchPlanStarter.StartAsync(runtime, plan).ConfigureAwait(false);
                     progress.MayHaveStarted = true;
                 }
-                catch (Exception ex) when (runtime is RemoteAgentRuntime && !(ex is HarborJobFailedException || ex is RuntimeLoginUnavailableException))
+                catch (Exception ex) when (runtime is RemoteAgentRuntime && !(ex is HarborJobFailedException || ex is RuntimeLoginUnavailableException || LaunchEvidence.ProvesNotStarted(ex)))
                 {
-                    // Only the Harbor's own answer says that it started nothing. A lost request or answer says nothing.
+                    // Only the Harbor's own answer says that it started nothing, or the link manager's that it sent nothing. A
+                    // lost request or answer says nothing.
                     progress.MayHaveStarted = true;
                     throw;
                 }
@@ -832,6 +833,24 @@ namespace Armada.Server
             }
 
             return processId;
+        }
+
+        // The Harbor job of a mission's current run. A mission that names its job has exactly that row or none: the row of an
+        // earlier run must never stand in for it. Only a mission launched before the id was stored falls back to the latest row.
+        private async Task<HarborJobRecord?> ReadMissionJobAsync(Mission mission, string captainId, string harborId, CancellationToken token)
+        {
+            if (!String.IsNullOrEmpty(mission.LaunchJobId))
+            {
+                // A row that was first stored at the exit does not know its mission or captain; the mission's id names it.
+                HarborJobRecord? named = await _Database.HarborJobs.ReadByJobIdAsync(mission.LaunchJobId, token).ConfigureAwait(false);
+                return named != null && named.HarborId == harborId
+                    && (String.IsNullOrEmpty(named.MissionId) || named.MissionId == mission.Id)
+                    && (String.IsNullOrEmpty(named.CaptainId) || named.CaptainId == captainId) ? named : null;
+            }
+
+            List<HarborJobRecord> jobs = await _Database.HarborJobs.EnumerateAsync(harborId, mission.CreatedUtc, DateTime.MaxValue, token).ConfigureAwait(false);
+            return jobs.Where(item => item.MissionId == mission.Id && item.CaptainId == captainId && item.Kind == Armada.Core.Harbor.HarborJobKindEnum.Mission)
+                .OrderByDescending(item => item.LaunchedUtc).FirstOrDefault();
         }
 
         // False when the launch keeps its outcome: the exit of the process was already received, or the process did not stop.
@@ -1259,9 +1278,7 @@ namespace Armada.Server
                         : await _Database.Docks.ReadAsync(assignment.DockId).ConfigureAwait(false);
                     if (!String.IsNullOrWhiteSpace(ownedDock?.HarborId))
                     {
-                        List<HarborJobRecord> records = await _Database.HarborJobs.EnumerateAsync(ownedDock.HarborId!, assignment!.CreatedUtc, DateTime.MaxValue).ConfigureAwait(false);
-                        HarborJobRecord? last = records.Where(job => job.MissionId == assignment.Id && job.CaptainId == captain.Id)
-                            .OrderByDescending(job => job.LaunchedUtc).FirstOrDefault();
+                        HarborJobRecord? last = await ReadMissionJobAsync(assignment!, captain.Id, ownedDock.HarborId!, CancellationToken.None).ConfigureAwait(false);
                         if (last == null || !last.EndedUtc.HasValue)
                             throw new InvalidOperationException("Harbor mission is not tracked; restore its owning Harbor job before requesting a stop. Local PID fallback is prohibited.");
                         // An already-confirmed remote exit makes a repeated stop a no-op.

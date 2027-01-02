@@ -14,15 +14,20 @@ namespace Armada.Core.Services
     using SyslogLogging;
 
     /// <summary>
-    /// Records what the Harbor metrics are computed from, as the Harbor link reports it: one durable row per captain
-    /// launch delegated to a Harbor (launch, start, first output, exit, and outcome), the link's transitions (connected,
-    /// reconnecting, disconnected), and the heartbeats' round-trip times and reconnect counters, accumulated in memory and
-    /// written as one row per Harbor per minute. Every method is best-effort: a persistence failure is logged and never
-    /// breaks the link or a launch.
+    /// Records what the Harbor metrics are computed from, as the Harbor link reports it: the start time of a job, the link's
+    /// transitions (connected, reconnecting, disconnected), and the heartbeats' round-trip times and reconnect counters,
+    /// accumulated in memory and written as one row per Harbor per minute. Every method is best-effort: a persistence failure
+    /// is logged and never breaks the link or a launch. The job rows themselves are not metrics but the proof of who owns a
+    /// job: <see cref="JobRecords"/> writes them, and its errors reach the caller.
     /// </summary>
     public class HarborMetricsRecorder
     {
         #region Public-Members
+
+        /// <summary>
+        /// Writes the durable job rows. It comes with the recorder, so a link that records anything also records its jobs.
+        /// </summary>
+        public HarborJobRecordService JobRecords { get; }
 
         /// <summary>
         /// Stores a context window a Harbor reports on exit for an endpoint that configures none (RS-7.8), or null to
@@ -39,8 +44,6 @@ namespace Armada.Core.Services
         private readonly LoggingModule _Logging;
         private readonly HarborServerSettings _Settings;
         private readonly Func<DateTime> _Clock;
-        private readonly ConcurrentDictionary<string, DateTime> _FirstOutput = new ConcurrentDictionary<string, DateTime>(StringComparer.Ordinal);
-        private readonly ConcurrentDictionary<string, bool> _StopRequested = new ConcurrentDictionary<string, bool>(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, DateTime> _Reconnecting = new ConcurrentDictionary<string, DateTime>(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, DateTime> _PendingReconcile = new ConcurrentDictionary<string, DateTime>(StringComparer.Ordinal);
         private readonly Dictionary<string, HarborLinkSample> _OpenSamples = new Dictionary<string, HarborLinkSample>(StringComparer.Ordinal);
@@ -66,6 +69,7 @@ namespace Armada.Core.Services
             _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
             _Settings = settings ?? throw new ArgumentNullException(nameof(settings));
             _Clock = clock ?? (() => DateTime.UtcNow);
+            JobRecords = new HarborJobRecordService(database, logging, _Clock);
         }
 
         #endregion
@@ -151,57 +155,6 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Record a launch sent to a Harbor.
-        /// </summary>
-        /// <param name="harborId">Harbor identifier.</param>
-        /// <param name="tenantId">Tenant of the Harbor's link, when known.</param>
-        /// <param name="request">The launch request.</param>
-        /// <param name="token">Cancellation token.</param>
-        public async Task OnLaunchAsync(string harborId, string? tenantId, HarborLaunchRequest request, CancellationToken token = default)
-        {
-            if (String.IsNullOrWhiteSpace(harborId) || request == null || String.IsNullOrWhiteSpace(request.JobId)) return;
-            DateTime now = _Clock();
-            try
-            {
-                HarborJobRecord record = new HarborJobRecord
-                {
-                    JobId = request.JobId,
-                    HarborId = harborId,
-                    TenantId = tenantId,
-                    Kind = request.JobKindType,
-                    Runtime = request.Runtime ?? String.Empty,
-                    Model = String.IsNullOrWhiteSpace(request.Model) ? null : request.Model,
-                    MissionId = request.MissionId,
-                    CaptainId = request.CaptainId,
-                    EmployeeId = request.EmployeeId,
-                    RevisionId = request.RevisionId,
-                    ExecutiveId = request.ExecutiveId,
-                    LineageId = request.LineageId,
-                    LaunchedUtc = now,
-                    Outcome = HarborJobOutcomeEnum.Running,
-                    CreatedUtc = now,
-                    LastUpdateUtc = now
-                };
-                await _Database.HarborJobs.CreateAsync(record, token).ConfigureAwait(false);
-            }
-            catch (Exception e) when (!(e is OperationCanceledException))
-            {
-                _Logging.Warn(_Header + "could not record launch of job " + request.JobId + " on harbor " + harborId + ": " + e.Message);
-            }
-        }
-
-        /// <summary>Check durable job ownership before accepting a lifecycle event after in-memory restoration.</summary>
-        /// <param name="harborId">Authenticated sending Harbor.</param>
-        /// <param name="jobId">Referenced job.</param>
-        /// <param name="token">Cancellation token.</param>
-        /// <returns>True only for an existing record owned by this Harbor.</returns>
-        internal async Task<bool> IsJobOwnedByHarborAsync(string harborId, string jobId, CancellationToken token)
-        {
-            HarborJobRecord? record = await _Database.HarborJobs.ReadByJobIdAsync(jobId, token).ConfigureAwait(false);
-            return record != null && String.Equals(record.HarborId, harborId, StringComparison.Ordinal);
-        }
-
-        /// <summary>
         /// Record that a Harbor started a job's process.
         /// </summary>
         /// <param name="jobId">Job identifier.</param>
@@ -212,10 +165,12 @@ namespace Armada.Core.Services
             DateTime now = _Clock();
             try
             {
-                HarborJobRecord? record = await _Database.HarborJobs.ReadByJobIdAsync(jobId, token).ConfigureAwait(false);
-                if (record == null || record.StartedUtc.HasValue) return;
-                record.StartedUtc = now;
-                await _Database.HarborJobs.UpdateAsync(record, token).ConfigureAwait(false);
+                await JobRecords.ChangeAsync(jobId, record =>
+                {
+                    if (record.StartedUtc.HasValue) return false;
+                    record.StartedUtc = now;
+                    return true;
+                }, token).ConfigureAwait(false);
             }
             catch (Exception e) when (!(e is OperationCanceledException))
             {
@@ -224,123 +179,27 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Note a job's output. Only the first is kept, in memory, and written when the job ends.
-        /// </summary>
-        /// <param name="jobId">Job identifier.</param>
-        public void OnOutput(string jobId)
-        {
-            if (String.IsNullOrWhiteSpace(jobId)) return;
-            _FirstOutput.TryAdd(jobId, _Clock());
-        }
-
-        /// <summary>
-        /// Note that the Admiral asked a Harbor to stop a job, so its exit counts as stopped rather than failed.
-        /// </summary>
-        /// <param name="jobId">Job identifier.</param>
-        /// <param name="token">Cancellation token.</param>
-        public async Task OnStopRequestedAsync(string jobId, CancellationToken token = default)
-        {
-            if (String.IsNullOrWhiteSpace(jobId)) return;
-            _StopRequested[jobId] = true;
-            HarborJobRecord? record = await _Database.HarborJobs.ReadByJobIdAsync(jobId, token).ConfigureAwait(false);
-            if (record == null || record.EndedUtc.HasValue) return;
-            record.StopRequested = true;
-            await _Database.HarborJobs.UpdateAsync(record, token).ConfigureAwait(false);
-        }
-
-        /// <summary>
-        /// Record that a job's process exited. An exit always wins over an earlier "lost" verdict.
+        /// Store the context window a Harbor reported with a job's exit, after the exit itself was stored (see
+        /// <see cref="HarborJobRecordService.StoreExitAsync"/>). Does nothing when the message carries none.
         /// </summary>
         /// <param name="exited">The exit message.</param>
         /// <param name="token">Cancellation token.</param>
         public async Task OnExitedAsync(HarborExited exited, CancellationToken token = default)
         {
             if (exited == null || String.IsNullOrWhiteSpace(exited.JobId)) return;
-            DateTime now = _Clock();
-            bool stopped = _StopRequested.TryRemove(exited.JobId, out bool _);
-            bool hasFirstOutput = _FirstOutput.TryRemove(exited.JobId, out DateTime firstOutput);
+            if (!exited.DiscoveredContextLength.HasValue || ContextDiscovery == null) return;
             try
             {
-                HarborJobRecord? record = await _Database.HarborJobs.ReadByJobIdAsync(exited.JobId, token).ConfigureAwait(false);
-                if (record == null) return;
-
-                record.EndedUtc = now;
-                record.ExitCode = exited.ExitCode;
-                record.StopRequested = record.StopRequested || stopped;
-                if (hasFirstOutput && !record.FirstOutputUtc.HasValue) record.FirstOutputUtc = firstOutput;
-                record.DurationMs = exited.DurationMs ?? (long)(now - record.LaunchedUtc).TotalMilliseconds;
-                record.TimeToFirstOutputMs = exited.TimeToFirstTokenMs
-                    ?? (record.FirstOutputUtc.HasValue ? (long?)(long)(record.FirstOutputUtc.Value - record.LaunchedUtc).TotalMilliseconds : null);
-                if (exited.ExitCode == 0) record.Outcome = HarborJobOutcomeEnum.Succeeded;
-                else if (record.StopRequested) record.Outcome = HarborJobOutcomeEnum.Stopped;
-                else record.Outcome = HarborJobOutcomeEnum.Failed;
-
-                await _Database.HarborJobs.UpdateAsync(record, token).ConfigureAwait(false);
-
                 // RS-7.8: the Harbor read the endpoint's context window on its host; store it as discovered.
-                if (exited.DiscoveredContextLength.HasValue && ContextDiscovery != null && !String.IsNullOrEmpty(record.CaptainId))
-                {
-                    Captain? captain = await _Database.Captains.ReadAsync(record.CaptainId!, token).ConfigureAwait(false);
-                    if (captain != null && !String.IsNullOrEmpty(captain.ModelEndpointId))
-                        await ContextDiscovery.RecordReportedAsync(captain.ModelEndpointId, exited.DiscoveredContextLength, exited.DiscoveredContextSource, token).ConfigureAwait(false);
-                }
+                HarborJobRecord? record = await _Database.HarborJobs.ReadByJobIdAsync(exited.JobId, token).ConfigureAwait(false);
+                if (record == null || String.IsNullOrEmpty(record.CaptainId)) return;
+                Captain? captain = await _Database.Captains.ReadAsync(record.CaptainId, token).ConfigureAwait(false);
+                if (captain != null && !String.IsNullOrEmpty(captain.ModelEndpointId))
+                    await ContextDiscovery.RecordReportedAsync(captain.ModelEndpointId, exited.DiscoveredContextLength, exited.DiscoveredContextSource, token).ConfigureAwait(false);
             }
             catch (Exception e) when (!(e is OperationCanceledException))
             {
-                _Logging.Warn(_Header + "could not record exit of job " + exited.JobId + ": " + e.Message);
-            }
-        }
-
-        /// <summary>
-        /// Record that a job was lost: its Harbor stopped listing it and its exit never arrived, so the Admiral gave up on
-        /// it. A job already ended keeps its outcome; an exit reported later still wins (see <see cref="OnExitedAsync"/>).
-        /// </summary>
-        /// <param name="jobId">Job identifier.</param>
-        /// <param name="token">Cancellation token.</param>
-        public async Task OnJobLostAsync(string jobId, CancellationToken token = default)
-        {
-            if (String.IsNullOrWhiteSpace(jobId)) return;
-            DateTime now = _Clock();
-            _StopRequested.TryRemove(jobId, out bool _);
-            _FirstOutput.TryRemove(jobId, out DateTime _);
-            try
-            {
-                HarborJobRecord? record = await _Database.HarborJobs.ReadByJobIdAsync(jobId, token).ConfigureAwait(false);
-                if (record == null || record.EndedUtc.HasValue) return;
-                record.EndedUtc = now;
-                record.DurationMs = (long)(now - record.LaunchedUtc).TotalMilliseconds;
-                record.Outcome = HarborJobOutcomeEnum.Lost;
-                await _Database.HarborJobs.UpdateAsync(record, token).ConfigureAwait(false);
-            }
-            catch (Exception e) when (!(e is OperationCanceledException))
-            {
-                _Logging.Warn(_Header + "could not record loss of job " + jobId + ": " + e.Message);
-            }
-        }
-
-        /// <summary>
-        /// Record that a Harbor could not launch a job (it reported an error for it).
-        /// </summary>
-        /// <param name="jobId">Job identifier.</param>
-        /// <param name="token">Cancellation token.</param>
-        public async Task OnLaunchFailedAsync(string jobId, CancellationToken token = default)
-        {
-            if (String.IsNullOrWhiteSpace(jobId)) return;
-            DateTime now = _Clock();
-            _StopRequested.TryRemove(jobId, out bool _);
-            _FirstOutput.TryRemove(jobId, out DateTime _);
-            try
-            {
-                HarborJobRecord? record = await _Database.HarborJobs.ReadByJobIdAsync(jobId, token).ConfigureAwait(false);
-                if (record == null || record.EndedUtc.HasValue) return;
-                record.EndedUtc = now;
-                record.DurationMs = (long)(now - record.LaunchedUtc).TotalMilliseconds;
-                record.Outcome = HarborJobOutcomeEnum.Failed;
-                await _Database.HarborJobs.UpdateAsync(record, token).ConfigureAwait(false);
-            }
-            catch (Exception e) when (!(e is OperationCanceledException))
-            {
-                _Logging.Warn(_Header + "could not record failed launch of job " + jobId + ": " + e.Message);
+                _Logging.Warn(_Header + "could not record the context window reported by job " + exited.JobId + ": " + e.Message);
             }
         }
 
@@ -492,10 +351,15 @@ namespace Armada.Core.Services
                     // Only jobs launched over an earlier link: a job launched on this link may not be in the Harbor's
                     // live set yet.
                     if (record.LaunchedUtc >= connectedUtc || live.Contains(record.JobId)) continue;
-                    record.EndedUtc = now;
-                    record.Outcome = HarborJobOutcomeEnum.Lost;
-                    await _Database.HarborJobs.UpdateAsync(record, token).ConfigureAwait(false);
-                    _Logging.Info(_Header + "harbor " + harborId + " reconnected without job " + record.JobId + "; recorded it as lost");
+                    bool lost = await JobRecords.ChangeAsync(record.JobId, current =>
+                    {
+                        // Its exit may have been stored since the open jobs were read.
+                        if (current.EndedUtc.HasValue) return false;
+                        current.EndedUtc = now;
+                        current.Outcome = HarborJobOutcomeEnum.Lost;
+                        return true;
+                    }, token).ConfigureAwait(false);
+                    if (lost) _Logging.Info(_Header + "harbor " + harborId + " reconnected without job " + record.JobId + "; recorded it as lost");
                 }
             }
             catch (Exception e) when (!(e is OperationCanceledException))

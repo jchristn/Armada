@@ -455,6 +455,8 @@ namespace Armada.Core.Services
                 if (OnLaunchAgent != null)
                 {
                     mission.RedispatchAttempts++;
+                    // Each launch has its own job id: with the old one a restart would read the ended row of the earlier run.
+                    mission.LaunchJobId = Guid.NewGuid().ToString("N");
                     await _Database.Missions.UpdateAsync(mission, token).ConfigureAwait(false);
                     try
                     {

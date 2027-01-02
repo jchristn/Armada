@@ -54,7 +54,7 @@ import { chatWords } from './chatWords';
 import { buildChatView } from './askViewModel';
 import { executiveFrozen, executiveText, NEW_EXECUTIVE_PATH, pickExecutive } from './executivePicker';
 import { answerProposal, ProposalAnswer } from './proposalAnswers';
-import { closeQuestions, QuestionsAct, QuestionsProgress } from './questionAnswers';
+import { closeQuestions, QuestionsAct, QuestionsMove, QuestionsProgress, questionStep } from './questionAnswers';
 import { titleView } from '../nav/viewTitles';
 
 /** View id (package.json contributes.views.armada, type webview). */
@@ -82,6 +82,7 @@ type ChatInbound =
   | { type: 'older' }
   | { type: 'decide'; kind: 'proposal' | 'cli'; id: string; answer: ProposalAnswer }
   | { type: 'questions'; id: string; act: QuestionsAct; drafts?: unknown }
+  | { type: 'questionStep'; id: string; from: number; kept?: unknown; move?: QuestionsMove }
   | { type: 'pickExecutive' }
   | { type: 'openDesk' }
   | { type: 'link'; href: string }
@@ -200,7 +201,7 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
   private attach(webview: vscode.Webview, inEditor: boolean): void {
     webview.options = { enableScripts: true, localResourceRoots: [] };
     webview.html = chatHtml(crypto.randomBytes(16).toString('base64'), inEditor);
-    webview.onDidReceiveMessage((message: ChatInbound) => void this.onMessage(message));
+    webview.onDidReceiveMessage((message: ChatInbound) => void this.onMessage(message, webview));
     this._Hosts.add(webview);
   }
 
@@ -423,7 +424,7 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
     this._OnDidChangeThread.dispose();
   }
 
-  private async onMessage(message: ChatInbound): Promise<void> {
+  private async onMessage(message: ChatInbound, webview: vscode.Webview): Promise<void> {
     if (!message || typeof message !== 'object') return;
     try {
       switch (message.type) {
@@ -462,6 +463,13 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
         case 'questions':
           await this.closeQuestions(message.id, message.act, message.drafts);
           return;
+        case 'questionStep': {
+          const asked = this.questionMessage(message.id);
+          const set = asked && questionSetForMessage(this._State, asked);
+          // Only the page that asked is there: another one that shows the card has its own answers.
+          if (set && isOpenSet(set)) void webview.postMessage({ type: 'questionStep', id: message.id, from: message.from, move: message.move, at: questionStep(set, message.kept, message.move) });
+          return;
+        }
         case 'pickExecutive':
           await this.chooseExecutive();
           return;
@@ -983,7 +991,7 @@ button.btn.secondary { color: var(--vscode-button-secondaryForeground); backgrou
 .questions textarea { display: block; box-sizing: border-box; width: 100%; margin-top: 3px; resize: vertical; max-height: none; color: var(--vscode-input-foreground); background: var(--vscode-input-background); border: 1px solid var(--vscode-input-border, var(--vscode-panel-border)); border-radius: 2px; }
 .questions .actions { align-items: center; } .questions .said { white-space: pre-wrap; } .questions ul { margin: 2px 0; padding-inline-start: 20px; }
 .questions button:disabled, .questions fieldset:disabled { opacity: 0.6; cursor: default; }
-.questions:focus-visible, .questions .outcome:focus-visible, .questions .error:focus-visible, .questions input:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: 1px; }
+.questions:focus-visible, .questions fieldset:focus-visible, .questions .outcome:focus-visible, .questions .error:focus-visible, .questions input:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: 1px; }
 .thinking { font-size: 0.85em; color: var(--vscode-descriptionForeground); font-style: italic; white-space: pre-wrap; max-height: 80px; overflow: hidden; }
 .working { color: var(--vscode-descriptionForeground); font-size: 0.85em; }
 .working::after { content: ' ●'; animation: pulse 1.2s infinite; } @keyframes pulse { 50% { opacity: 0.2; } }
@@ -1059,7 +1067,7 @@ let view = null;
 let controls = null;
 let turnStarted = 0;
 setInterval(() => { if (view && view.turnActive) render(); }, 1000);
-// What the person has written and not sent: the message, and the answers on each question card.
+// What the person has written and not sent: the message, and the answers on each question card with the question they are at.
 let kept = Object.assign({ draft: '', questions: {} }, vscode.getState());
 function keep(change) { kept = Object.assign({}, kept, change); vscode.setState(kept); }
 $('input').value = kept.draft;
@@ -1095,19 +1103,20 @@ function questionsCard(c) {
   if (!c.open) {
     return start + '<p class="note outcome" tabindex="-1">' + esc(c.outcome) + '</p><dl>' + c.questions.map((q) => '<dt>' + questionTitle(q) + '</dt><dd>' + (q.choices.length ? '<ul>' + q.choices.map((o) => '<li dir="auto">' + esc(o.label) + '</li>').join('') + '</ul>' : '') + (q.said ? '<div class="said" dir="auto">' + esc(q.said) + '</div>' : '') + '</dd>').join('') + '</dl></div>';
   }
-  return start + c.questions.map((q, i) => '<fieldset><legend>' + questionTitle(q) + (q.choices.length ? '<span class="note">' + esc(w(q.multiple ? 'chooseSeveral' : 'chooseOne')) + '</span>' : '') + '</legend>'
+  // One question shows at a time. The others are hidden, which also takes them from the Tab order and from screen readers.
+  const position = (i) => c.questions.length > 1 ? '<span class="note position">' + esc(fill('position', { number: i + 1, total: c.questions.length })) + '</span>' : '';
+  return start + c.questions.map((q, i) => '<fieldset tabindex="-1" hidden><legend>' + position(i) + questionTitle(q) + (q.choices.length ? '<span class="note">' + esc(w(q.multiple ? 'chooseSeveral' : 'chooseOne')) + '</span>' : '') + '</legend>'
     + q.choices.map((o) => '<label class="choice"><input type="' + (q.multiple ? 'checkbox' : 'radio') + '" name="' + esc(c.id) + '-' + i + '" value="' + o.number + '"><span><span dir="auto">' + esc(o.label) + '</span>' + (o.recommended ? ' <span class="tag">' + esc(w('recommended')) + '</span>' : '') + (o.detail ? ' <span class="help" dir="auto">' + esc(o.detail) + '</span>' : '') + '</span></label>').join('')
     + (q.choices.length && !q.multiple ? '<button type="button" class="link" data-clear hidden>' + esc(w('clearChoice')) + '</button>' : '')
     + '<label class="words">' + esc(w(q.choices.length ? 'other' : 'yourAnswer')) + '<textarea dir="auto" rows="' + (q.choices.length ? 2 : 4) + '" maxlength="' + c.textLimit + '"></textarea></label></fieldset>').join('')
-    + '<div class="error" role="alert" tabindex="-1" hidden></div><div class="actions"><button type="button" class="btn" data-act="answer"></button><button type="button" class="btn secondary" data-act="dismiss" title="' + esc(w('dismissHint')) + '">' + esc(w('dismiss')) + '</button>' + (c.questions.length > 1 ? '<span class="note" role="status"></span>' : '') + '</div></div>';
+    + '<div class="error" role="alert" tabindex="-1" hidden></div><div class="actions"><button type="button" class="btn secondary" data-act="back" hidden>' + esc(w('back')) + '</button><button type="button" class="btn" data-forward hidden></button><button type="button" class="btn secondary" data-act="dismiss" title="' + esc(w('dismissHint')) + '">' + esc(w('dismiss')) + '</button>' + '</div></div>';
 }
 function draftsOf(el) {
   return Array.from(el.querySelectorAll('fieldset')).map((f) => ({ choices: Array.from(f.querySelectorAll('input:checked')).map((i) => Number(i.value)), text: f.querySelector('textarea').value }));
 }
 function fillQuestions(el, drafts) {
   el.querySelectorAll('fieldset').forEach((f, i) => {
-    const draft = drafts && drafts[i];
-    if (!draft) return;
+    const draft = drafts[i];
     f.querySelectorAll('input').forEach((input) => { input.checked = draft.choices.includes(Number(input.value)); });
     f.querySelector('textarea').value = draft.text;
   });
@@ -1116,6 +1125,22 @@ function fillQuestions(el, drafts) {
 let filling = null;
 function focusLost() { return !document.activeElement || document.activeElement === document.body; }
 function questionsElement(id) { return Array.from(document.querySelectorAll('[data-questions]')).find((x) => x.dataset.questions === id); }
+function keepQuestions(el) { keep({ questions: Object.assign({}, kept.questions, { [el.dataset.questions]: { drafts: draftsOf(el), step: el.at.step } }) }); }
+// The steps are the extension's to decide (questionAnswers.ts): it says which question shows and what the card offers there.
+function askStep(el, move) {
+  vscode.postMessage({ type: 'questionStep', id: el.dataset.questions, from: el.at ? el.at.step : 0, kept: kept.questions[el.dataset.questions], move });
+}
+function showStep(reply) {
+  const el = questionsElement(reply.id);
+  // A reply about a question that the person has left meanwhile, or that the card already had, changes nothing.
+  if (!el || el.classList.contains('closed') || reply.from !== (el.at ? el.at.step : 0)) return;
+  if (!el.at) fillQuestions(el, reply.at.drafts);
+  el.at = reply.at;
+  if (reply.move) keepQuestions(el);
+  render();
+  // The legend names the field set, so a screen reader says the position and the question.
+  if (reply.from && reply.from !== el.at.step && filling === reply.id) el.querySelector('fieldset:not([hidden])').focus();
+}
 function syncQuestions(c) {
   const el = questionsElement(c.id);
   if (!el) return;
@@ -1124,16 +1149,19 @@ function syncQuestions(c) {
     if (filling === c.id) { filling = null; if (focusLost()) el.querySelector('.outcome').focus(); }
     return;
   }
-  if (!el.filled) { el.filled = true; fillQuestions(el, kept.questions[c.id]); }
+  if (!el.at) { askStep(el); return; }
   const drafts = draftsOf(el);
-  const done = drafts.filter((d) => d.choices.length || d.text.trim()).length;
   const show = (x, text) => { if (x && x.textContent !== text) x.textContent = text; };
-  el.querySelectorAll('fieldset').forEach((f, i) => { f.disabled = !!c.busy; const clear = f.querySelector('[data-clear]'); if (clear) clear.hidden = !drafts[i].choices.length; });
-  const send = el.querySelector('[data-act="answer"]');
-  show(send, w(c.busy === 'answer' ? 'sendingAnswer' : 'sendAnswer'));
-  send.disabled = !!c.busy || done < drafts.length;
+  el.querySelectorAll('fieldset').forEach((f, i) => { f.hidden = i + 1 !== el.at.step; f.disabled = !!c.busy; const clear = f.querySelector('[data-clear]'); if (clear) clear.hidden = !drafts[i].choices.length; });
+  const back = el.querySelector('[data-act="back"]');
+  back.hidden = !el.at.back;
+  back.disabled = !!c.busy;
+  const forward = el.querySelector('[data-forward]');
+  forward.dataset.act = el.at.last ? 'answer' : 'next';
+  show(forward, w(!el.at.last ? 'next' : c.busy === 'answer' ? 'sendingAnswer' : 'sendAnswer'));
+  forward.hidden = false;
+  forward.disabled = !!c.busy || !el.at.ready;
   el.querySelector('[data-act="dismiss"]').disabled = !!c.busy;
-  show(el.querySelector('[role="status"]'), fill('questionsDone', { done, total: drafts.length }));
   const error = el.querySelector('.error');
   show(error, c.error);
   error.hidden = !c.error;
@@ -1153,7 +1181,8 @@ let revealed = 0;
 function reveal(target) {
   if (!target || target.turn === revealed) return;
   const el = questionsElement(target.id);
-  if (!el) return;
+  // An open card has its height once its question shows.
+  if (!el || (!el.at && !el.classList.contains('closed'))) return;
   revealed = target.turn;
   atEnd = false;
   el.scrollIntoView({ block: 'start' });
@@ -1163,16 +1192,21 @@ function reveal(target) {
 document.addEventListener('focusin', (e) => { const el = e.target.closest('[data-questions]'); filling = el ? el.dataset.questions : null; if (filling !== linked) linked = null; });
 document.addEventListener('input', (e) => {
   const el = e.target.closest('[data-questions]');
-  if (!el) return;
-  keep({ questions: Object.assign({}, kept.questions, { [el.dataset.questions]: draftsOf(el) }) });
+  if (!el || !el.at) return;
+  keepQuestions(el);
+  askStep(el);
   shownQuestions().filter((c) => c.id === el.dataset.questions).forEach(syncQuestions);
 });
-function questionsClick(el) {
+function questionsClick(el, clicks) {
   const button = el.closest('[data-questions] button');
   if (!button) return false;
   const card = button.closest('[data-questions]');
   filling = card.dataset.questions;
-  if (button.dataset.act) vscode.postMessage({ type: 'questions', id: card.dataset.questions, act: button.dataset.act, drafts: draftsOf(card) });
+  const act = button.dataset.act;
+  // Send stands where Next stood: the second click of a double click on Next is not meant for it.
+  if (act === 'answer' && clicks > 1) return true;
+  if (act === 'next' || act === 'back') askStep(card, act);
+  else if (act) vscode.postMessage({ type: 'questions', id: card.dataset.questions, act, drafts: draftsOf(card) });
   else {
     const inputs = Array.from(button.closest('fieldset').querySelectorAll('input'));
     inputs.forEach((input) => { input.checked = false; });
@@ -1287,7 +1321,7 @@ document.addEventListener('click', (e) => {
   if (!el) return;
   const link = el.closest('a[href]');
   if (link) { e.preventDefault(); vscode.postMessage({ type: 'link', href: link.getAttribute('href') }); return; }
-  if (questionsClick(el)) return;
+  if (questionsClick(el, e.detail)) return;
   const decide = el.closest('[data-decide]');
   if (decide) { decide.disabled = true; vscode.postMessage({ type: 'decide', kind: decide.getAttribute('data-decide'), id: decide.getAttribute('data-id'), answer: decide.getAttribute('data-answer') }); return; }
   const suggest = el.closest('[data-suggest]');
@@ -1340,6 +1374,7 @@ $('cli').addEventListener('change', () => vscode.postMessage({ type: 'setCliPoli
 if ($('openInEditor')) $('openInEditor').addEventListener('click', () => vscode.postMessage({ type: 'openInEditor' }));
 window.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'state') { view = event.data.view; controls = event.data.controls; renderControls(controls); render(); }
+  if (event.data && event.data.type === 'questionStep') showStep(event.data);
   if (event.data && event.data.type === 'prefill') { $('input').value = event.data.text; keep({ draft: event.data.text }); grow(); $('input').focus(); }
 });
 grow();
