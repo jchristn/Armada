@@ -305,6 +305,40 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(MissionStatusEnum.Failed, (await h.FailAsync().ConfigureAwait(false)).Status, "the second failure reaches the limit of 2");
             }));
 
+            cases.Add(Case("long_harbor_absence_keeps_the_count", "A Harbor that is away for a month, with a restart in it, neither ends nor raises the count of the failures on it", async () =>
+            {
+                using Harness h = await Harness.CreateAsync(2, 4).ConfigureAwait(false);
+                using (await h.ConnectHarborAsync().ConfigureAwait(false))
+                    AssertContains("could not create a dock", await h.FailOnceAsync().ConfigureAwait(false), "the connected Harbor answers with a failure");
+                AssertContains("not connected", await h.FailOnceAsync().ConfigureAwait(false), "the Harbor is away");
+                await h.RestartAfterAsync(30).ConfigureAwait(false);
+                AssertContains("not connected", await h.FailOnceAsync().ConfigureAwait(false), "the Harbor is still away");
+                AssertEqual(1, (await h.StoredAsync().ConfigureAwait(false))!.IdenticalProvisionFailures, "only the answer of the Harbor is counted");
+                using (await h.ConnectHarborAsync().ConfigureAwait(false))
+                    AssertEqual(MissionStatusEnum.Failed, (await h.FailAsync().ConfigureAwait(false)).Status, "the second failure on the Harbor reaches the limit of 2");
+            }));
+
+            cases.Add(Case("each_wait_renews_the_retention", "Two waits of 200 days with a held branch between them keep the count, because every save starts its retention again", async () =>
+            {
+                using Harness h = await Harness.CreateAsync(2, 2, "armada/held").ConfigureAwait(false);
+                AssertEqual(MissionStatusEnum.Pending, (await h.FailAsync().ConfigureAwait(false)).Status);
+                await h.RestartAfterAsync(200).ConfigureAwait(false);
+                h.Git.Refusal = () => Harness.Held("/data/docks/app/holder");
+                AssertEqual(MissionStatusEnum.Pending, (await h.FailAsync().ConfigureAwait(false)).Status);
+                await h.RestartAfterAsync(200).ConfigureAwait(false);
+                h.Git.Refusal = Harness.DiskFull;
+                AssertEqual(MissionStatusEnum.Failed, (await h.FailAsync().ConfigureAwait(false)).Status, "the second failure reaches the limit of 2");
+            }));
+
+            cases.Add(Case("abandoned_count_is_removed", "A count that nothing saved for more than a year is removed at the next start, so rows of missions that never run again do not pile up", async () =>
+            {
+                using Harness h = await Harness.CreateAsync(2, 2).ConfigureAwait(false);
+                await h.FailAsync().ConfigureAwait(false);
+                await h.RestartAfterAsync(366).ConfigureAwait(false);
+                AssertNull(await h.Db.RecoveryState.ReadAsync(RecoveryStateKinds.LaunchFailure, h.Mission.Id).ConfigureAwait(false), "the row is gone");
+                AssertEqual(MissionStatusEnum.Pending, (await h.FailAsync().ConfigureAwait(false)).Status, "the count starts again");
+            }));
+
             cases.Add(Case("cleared_count_ends_the_long_retention", "Once a dock is made, the row only holds the failed launch and expires a day after its backoff again", async () =>
             {
                 using Harness h = await Harness.CreateAsync(3, 3).ConfigureAwait(false);
@@ -620,6 +654,17 @@ namespace Test.Shared.Suites.Services
             {
                 Service = NewService();
                 await Service.LoadRecoveryStateAsync().ConfigureAwait(false);
+            }
+
+            // A restart some days later: the stored row with its own times and expiry moved back by those days.
+            internal async Task RestartAfterAsync(int days)
+            {
+                MissionLaunchFailure stored = (await StoredAsync().ConfigureAwait(false))!;
+                RecoveryStateEntry row = (await Db.RecoveryState.ReadAsync(RecoveryStateKinds.LaunchFailure, Mission.Id).ConfigureAwait(false))!;
+                stored.LastUtc = stored.LastUtc.AddDays(-days);
+                stored.NextAttemptUtc = stored.NextAttemptUtc.AddDays(-days);
+                await new RecoveryStateStore(Db, _Log).SaveAsync(row.Kind, row.Key, stored, row.ExpiresUtc.AddDays(-days)).ConfigureAwait(false);
+                await RestartAsync().ConfigureAwait(false);
             }
 
             internal Task<InProcessHarbor> ConnectHarborAsync(Action? onRequest = null)
