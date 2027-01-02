@@ -1,9 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { Slot } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
-import { AppState, FlatList, Text } from 'react-native';
+import { AccessibilityInfo, AppState, FlatList, Text } from 'react-native';
 import * as client from 'armada-ai-client';
 import type { ConversationMessage, ConversationQuestion, ConversationQuestionSet, InboxItem } from 'armada-ai-client/types/models';
 import ApprovalsLayout from '../app/(app)/(approvals)/_layout';
@@ -13,6 +13,7 @@ import AskThreadRoute from '../app/(app)/(ask)/conversations/[conversationId]';
 import AskIndexRoute from '../app/(app)/(ask)/executives/index';
 import { newApprovalItems } from '../approvals/approvalToasts';
 import { AuthProvider } from '../auth/AuthContext';
+import type { QuestionCard } from '../components/ask/QuestionCard';
 import { LocaleProvider } from '../i18n/LocaleContext';
 import { ApprovalsProvider } from '../notifications/ApprovalsContext';
 import { NotificationProvider, useNotifications } from '../notifications/NotificationContext';
@@ -148,30 +149,6 @@ describe('the question card in a conversation', () => {
     expect(screen.queryAllByRole('radio')).toHaveLength(0);
     // The answer started a turn.
     expect(screen.getByTestId('ask-waiting')).toBeTruthy();
-  });
-
-  it('several questions on one card: every kind, the Other text, and Send only when each has an answer', async () => {
-    const set = setOf([DATABASE, PLATFORMS, SHIP, NAME]);
-    serve([messageOf(set)], set);
-    api.answerConversationQuestions.mockResolvedValue({ questionSet: { ...set, state: 'Answered' }, messageId: 'amg_10', turnId: null, queuePosition: 1 } as never);
-    await show();
-    await card();
-    await write(1, '  Whatever you run already ');
-    await press(option(2, 3));
-    await press(option(2, 1));
-    await press(option(2, 2));
-    await press(option(2, 2));
-    expect(screen.getByTestId(option(2, 1)).props.accessibilityRole).toBe('checkbox');
-    expect(screen.getByTestId(option(3, 2))).toHaveTextContent(/No$/);
-    await press(option(3, 2));
-    expect(screen.getByTestId(`questions-progress-${id}`)).toHaveTextContent('3 of 4 questions answered');
-    expect(sendDisabled()).toBe(true);
-    expect(screen.getByLabelText('What is it called? Your answer')).toBeTruthy();
-    await write(4, 'Harbor');
-    await press(`questions-send-${id}`);
-    expect(api.answerConversationQuestions).toHaveBeenCalledWith('ath_1', id, [
-      { question: 1, choices: [], text: 'Whatever you run already' }, { question: 2, choices: [1, 3], text: null }, { question: 3, choices: [2], text: null }, { question: 4, choices: [], text: 'Harbor' },
-    ]);
   });
 
   it('dismisses, also after a dismissal that failed; what was filled in stays', async () => {
@@ -350,6 +327,252 @@ describe('the question card in a conversation', () => {
       });
     }
   }
+});
+
+const next = () => press(`questions-next-${id}`);
+const back = () => press(`questions-back-${id}`);
+const nextDisabled = () => screen.getByTestId(`questions-next-${id}`).props.accessibilityState.disabled as boolean;
+const position = () => screen.queryByTestId(`questions-position-${id}`)?.props.children as string | undefined;
+/** The numbers of the questions that are on the screen. */
+const shown = (total: number) => Array.from({ length: total }, (_, index) => index + 1).filter((number) => screen.queryByTestId(`question-${id}-${number}`));
+const ALL = [DATABASE, PLATFORMS, SHIP, NAME];
+
+/** An open set of four in its conversation, with questions 1 and 2 answered and question 3 shown. */
+async function atQuestion3(): Promise<ConversationQuestionSet> {
+  const set = setOf(ALL);
+  serve([messageOf(set)], set);
+  await show();
+  await card();
+  await press(option(1, 1));
+  await next();
+  await press(option(2, 3));
+  await write(2, 'Windows first');
+  await next();
+  expect(shown(4)).toEqual([3]);
+  return set;
+}
+
+/** The card as a restarted app has it: its module, and what it kept in memory, loaded again. */
+function cardAfterRestart(): typeof QuestionCard {
+  const shared = ['react', 'react-native', '../i18n/LocaleContext', '../theme/ThemeContext'];
+  let fresh: typeof QuestionCard | undefined;
+  const loaded = shared.map((name) => jest.requireActual(name) as unknown);
+  jest.isolateModules(() => {
+    shared.forEach((name, index) => jest.doMock(name, () => loaded[index]));
+    fresh = (require('../components/ask/QuestionCard') as { QuestionCard: typeof QuestionCard }).QuestionCard;
+  });
+  shared.forEach((name) => jest.dontMock(name));
+  return fresh!;
+}
+
+describe('one question at a time', () => {
+  it('Q1: one question is shown without a position, and one answer sends it', async () => {
+    const set = setOf([NAME]);
+    serve([messageOf(set)], set);
+    api.answerConversationQuestions.mockResolvedValue({ questionSet: { ...set, state: 'Answered' }, messageId: 'amg_10', turnId: null, queuePosition: 1 } as never);
+    await show();
+    expect(await card()).not.toHaveTextContent(/Question 1 of 1/);
+    expect([position(), screen.queryByTestId(`questions-next-${id}`), screen.queryByTestId(`questions-back-${id}`)]).toEqual([undefined, null, null]);
+    expect(screen.getByLabelText('What is it called?')).toBeTruthy();
+    expect(sendDisabled()).toBe(true);
+    await write(1, ' Harbor ');
+    await press(`questions-send-${id}`);
+    expect(api.answerConversationQuestions.mock.calls).toEqual([['ath_1', id, [{ question: 1, choices: [], text: 'Harbor' }]]]);
+  });
+
+  it('Q2: four questions of every kind, one at a time; Next waits for an answer, and one request sends all four', async () => {
+    const set = setOf(ALL);
+    serve([messageOf(set)], set);
+    api.answerConversationQuestions.mockResolvedValue({ questionSet: { ...set, state: 'Answered' }, messageId: 'amg_10', turnId: null, queuePosition: 1 } as never);
+    await show();
+    await card();
+    const step = () => [shown(4), position(), !!screen.queryByTestId(`questions-back-${id}`), !!screen.queryByTestId(`questions-next-${id}`), !!screen.queryByTestId(`questions-send-${id}`), !!screen.queryByTestId(`questions-dismiss-${id}`)];
+    expect(step()).toEqual([[1], 'Question 1 of 4', false, true, false, true]);
+    expect(nextDisabled()).toBe(true);
+    await next();
+    expect(shown(4)).toEqual([1]);
+    await write(1, ' \n ');
+    expect(nextDisabled()).toBe(true);
+    await write(1, '  Whatever you run already ');
+    await next();
+
+    expect(step()).toEqual([[2], 'Question 2 of 4', true, true, false, true]);
+    expect(nextDisabled()).toBe(true);
+    expect(screen.getByTestId(option(2, 1)).props.accessibilityRole).toBe('checkbox');
+    await press(option(2, 3));
+    await press(option(2, 1));
+    await press(option(2, 2));
+    await press(option(2, 2));
+    expectAccessible(screen.root);
+    await next();
+
+    expect(step()).toEqual([[3], 'Question 3 of 4', true, true, false, true]);
+    expect(nextDisabled()).toBe(true);
+    expect(screen.getByTestId(option(3, 2))).toHaveTextContent(/No$/);
+    await press(option(3, 2));
+    await next();
+
+    expect(step()).toEqual([[4], 'Question 4 of 4', true, false, true, true]);
+    expect(sendDisabled()).toBe(true);
+    expect(screen.getByLabelText('What is it called? Your answer')).toBeTruthy();
+    await write(4, 'Harbor');
+    expect(api.answerConversationQuestions).not.toHaveBeenCalled();
+    await press(`questions-send-${id}`);
+    expect(api.answerConversationQuestions.mock.calls).toEqual([['ath_1', id, [
+      { question: 1, choices: [], text: 'Whatever you run already' }, { question: 2, choices: [1, 3], text: null }, { question: 3, choices: [2], text: null }, { question: 4, choices: [], text: 'Harbor' },
+    ]]]);
+  });
+
+  it('Q3: Back from question 3 to change answer 2 keeps every other answer, and the changed one is sent', async () => {
+    const set = await atQuestion3();
+    api.answerConversationQuestions.mockResolvedValue({ questionSet: { ...set, state: 'Answered' }, messageId: 'amg_10', turnId: null, queuePosition: 1 } as never);
+    await press(option(3, 1));
+    await back();
+    expect([shown(4), checked(option(2, 3)), screen.getByTestId(`question-${id}-2-text`).props.value]).toEqual([[2], true, 'Windows first']);
+    await back();
+    expect([shown(4), checked(option(1, 1))]).toEqual([[1], true]);
+    await next();
+    await press(option(2, 3));
+    await press(option(2, 2));
+    await write(2, '');
+    await next();
+    expect(checked(option(3, 1))).toBe(true);
+    await next();
+    await write(4, 'Harbor');
+    await press(`questions-send-${id}`);
+    expect(api.answerConversationQuestions.mock.calls).toEqual([['ath_1', id, [
+      { question: 1, choices: [1], text: null }, { question: 2, choices: [2], text: null }, { question: 3, choices: [1], text: null }, { question: 4, choices: [], text: 'Harbor' },
+    ]]]);
+  });
+
+  it('Q4: Dismiss on question 2 dismisses the set, and no answer is sent and no turn starts', async () => {
+    const set = setOf(ALL);
+    serve([messageOf(set)], set);
+    api.dismissConversationQuestions.mockResolvedValue({ ...set, state: 'Dismissed' });
+    await show();
+    await card();
+    await press(option(1, 1));
+    await next();
+    expect(shown(4)).toEqual([2]);
+    await press(`questions-dismiss-${id}`);
+    expect(await screen.findByTestId(`questions-outcome-${id}`)).toHaveTextContent('These questions were dismissed without an answer.');
+    expect(api.dismissConversationQuestions.mock.calls).toEqual([['ath_1', id]]);
+    expect(api.answerConversationQuestions).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('ask-waiting')).toBeNull();
+    // A closed set is a record: all its questions show.
+    expect(screen.getByTestId(`questions-answers-${id}`)).toHaveTextContent(/Which database\?.*Which platforms\?.*Ship today\?.*What is it called\?/);
+  });
+
+  it('Q5: answered elsewhere on question 2: the card says so and shows that answer, and nothing is sent', async () => {
+    const set = setOf([DATABASE, NAME, SHIP]);
+    serve([messageOf(set)], set);
+    await show();
+    await card();
+    await press(option(1, 1));
+    await next();
+    await write(2, 'Harbor');
+    const closed = setOf([DATABASE, NAME, SHIP], { state: 'Answered', closedByUserId: 'usr_2', answers: [{ question: 1, choices: [2] }, { question: 2, choices: [], text: 'Quay' }, { question: 3, choices: [1] }] });
+    serve([messageOf(closed)]);
+    await emit('question.closed', { conversationId: 'ath_1', questionSet: closed });
+    expect(await screen.findByTestId(`questions-outcome-${id}`)).toHaveTextContent('Somebody else answered these questions.');
+    expect(screen.getByTestId(`questions-answers-${id}`)).toHaveTextContent(/PostgreSQL.*Quay.*Yes/);
+    expect(screen.getByTestId(`questions-answers-${id}`)).not.toHaveTextContent(/SQLite|Harbor/);
+    expect([screen.queryByTestId(`questions-next-${id}`), screen.queryByTestId(`questions-back-${id}`), position()]).toEqual([null, null, undefined]);
+    expect(api.answerConversationQuestions).not.toHaveBeenCalled();
+    expect(api.dismissConversationQuestions).not.toHaveBeenCalled();
+  });
+
+  it('Q6: leaving the screen on question 3 keeps the question and the answers; a restart of the app starts at question 1', async () => {
+    const set = await atQuestion3();
+    await screen.unmount();
+    await show();
+    await card();
+    expect([shown(4), position()]).toEqual([[3], 'Question 3 of 4']);
+    await back();
+    expect([checked(option(2, 3)), screen.getByTestId(`question-${id}-2-text`).props.value]).toEqual([true, 'Windows first']);
+    await back();
+    expect(checked(option(1, 1))).toBe(true);
+    await screen.unmount();
+
+    const Restarted = cardAfterRestart();
+    await render(<ThemeProvider><LocaleProvider serverUrl={null}><Restarted message={messageOf(set)} set={set} /></LocaleProvider></ThemeProvider>);
+    await card();
+    expect([shown(4), position(), checked(option(1, 1)), nextDisabled()]).toEqual([[1], 'Question 1 of 4', false, true]);
+    expect(api.answerConversationQuestions).not.toHaveBeenCalled();
+    expect(api.dismissConversationQuestions).not.toHaveBeenCalled();
+  });
+
+  it('the screen reader goes on at each new question and hears its position, but is left alone when the card comes back', async () => {
+    const info = AccessibilityInfo as jest.Mocked<typeof AccessibilityInfo>;
+    const focused = () => info.sendAccessibilityEvent.mock.calls.filter(([, type]) => type === 'focus')
+      .map(([element]) => (element as unknown as { props: { accessibilityLabel?: string } }).props.accessibilityLabel);
+    info.isScreenReaderEnabled.mockResolvedValue(true);
+    try {
+      const set = setOf([NAME, DATABASE]);
+      serve([messageOf(set)], set);
+      await show();
+      await card();
+      expect(focused()).toEqual([]);
+      await write(1, 'Harbor');
+      await next();
+      expect(focused()).toEqual(['Question 2 of 2, Storage, Which database?']);
+      await back();
+      expect(focused()).toEqual(['Question 2 of 2, Storage, Which database?', 'Question 1 of 2, What is it called?']);
+      await next();
+      info.sendAccessibilityEvent.mockClear();
+      await screen.unmount();
+      await show();
+      await card();
+      expect(shown(2)).toEqual([2]);
+      expect(focused()).toEqual([]);
+    } finally {
+      info.isScreenReaderEnabled.mockResolvedValue(false);
+    }
+  });
+
+  it('the transcript keeps the card in view through Next and Back, and lets go of it when its height has settled', async () => {
+    const nativeMethods = jest.requireActual('@react-native/jest-preset/jest/MockNativeMethods').default as { measureInWindow: jest.Mock };
+    const scroll = jest.spyOn(FlatList.prototype, 'scrollToOffset').mockImplementation(() => undefined);
+    // The pane is 100 to 700. The card is where `at` says.
+    let at = { y: 300, height: 300 };
+    nativeMethods.measureInWindow.mockImplementation(function measure(this: { props: { testID?: string } }, callback: (x: number, y: number, w: number, h: number) => void) {
+      if (this.props.testID === `questions-${id}`) callback(0, at.y, 400, at.height);
+      else callback(0, 100, 400, 600);
+    });
+    try {
+      const set = setOf([NAME, DATABASE]);
+      serve([messageOf(set)], set);
+      await show();
+      const shownCard = await card();
+      const transcript = screen.getByTestId('ask-transcript');
+      const height = (value: number) => act(async () => { await fireEvent(shownCard, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 400, height: value } } }); });
+      await act(async () => { await fireEvent.scroll(transcript, { nativeEvent: { contentOffset: { x: 0, y: 1000 }, contentSize: { width: 400, height: 5000 }, layoutMeasurement: { width: 400, height: 600 } } }); });
+      await write(1, 'Harbor');
+
+      // Question 2 is taller: its end comes into view.
+      scroll.mockClear();
+      at = { y: 300, height: 500 };
+      await next();
+      expect(scroll).toHaveBeenLastCalledWith({ offset: 1112, animated: false });
+      // Measured again once the new height is laid out.
+      at = { y: 300, height: 520 };
+      await height(520);
+      expect(scroll).toHaveBeenLastCalledWith({ offset: 1132, animated: false });
+      // From then on the reader scrolls freely: nothing pulls them back to the card.
+      scroll.mockClear();
+      await height(530);
+      await act(async () => { await fireEvent(transcript, 'contentSizeChange', 400, 5200); });
+      expect(scroll).not.toHaveBeenCalled();
+
+      // Question 1 is shorter and its start is above the top: it comes down.
+      at = { y: 40, height: 200 };
+      await back();
+      expect(scroll).toHaveBeenLastCalledWith({ offset: 928, animated: false });
+    } finally {
+      nativeMethods.measureInWindow.mockReset();
+      scroll.mockRestore();
+    }
+  });
 });
 
 describe('the way to the card', () => {
