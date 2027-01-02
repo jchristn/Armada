@@ -2,6 +2,7 @@ namespace Test.Shared.Suites.Services
 {
     using System;
     using System.Collections.Generic;
+    using System.IO;
     using System.Linq;
     using System.Text.Json;
     using System.Text.RegularExpressions;
@@ -10,6 +11,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.BlackBox;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
     using static Test.Shared.Infrastructure.Asserts;
@@ -404,6 +406,38 @@ namespace Test.Shared.Suites.Services
                 return Task.CompletedTask;
             }));
 
+            cases.Add(Case("held_branch_from_real_git", "What the installed git says about a held branch fires BBX-PROV-005 and about a missing but registered worktree BBX-PROV-002; a prune does not free a held branch, and the switch path does without losing uncommitted work", TestTags.Positive, RealGitRefusalsAsync));
+
+            cases.Add(Case("held_branch_hostile_and_partial_text", "Quotes, braces, drive letters and a missing section in the evidence of a held branch neither break the rule nor fill in a value the evidence does not have, and other phases do not fire it", TestTags.Negative, () =>
+            {
+                // A path and a branch may hold a quote; a placeholder in git's text is text.
+                foreach (string holder in new[] { "/home/o'neil/app", "C:/docks/app one", "/work/{dockId}/{missionId|x}", "/work/repair_dock locked worktree" })
+                {
+                    BlackBoxAnalysis a = BlackBoxAdvisor.Analyze(Rec(BlackBoxStepEnum.WorktreeCreate, MissionFailureKindEnum.Infra, "fatal: 'it's/held' is already used by worktree at '" + holder + "'"), BlackBoxRuleCatalog.Default);
+                    AssertEqual("BBX-PROV-005", String.Join(",", a.Why.Select(w => w.RuleId)), holder);
+                    AssertEqual("Git refused to check out the branch 'it's/held' because another worktree has it: '" + holder + "'.", a.Why[0].Statement);
+                    AssertContains("'" + holder + "'", a.RecoveryPaths[0].Steps[0].Description, "the finish path names the holder");
+                }
+
+                // A landing checks out the target too, so a text without the branch does not blame the mission's own.
+                string landing = BlackBoxAdvisor.Analyze(Rec(BlackBoxStepEnum.LocalMerge, MissionFailureKindEnum.Infra, "the branch is already used by worktree"), BlackBoxRuleCatalog.Default).Why[0].Statement;
+                AssertContains("the evidence does not name it", landing, "an unnamed branch in a landing");
+                AssertFalse(landing.Contains("armada/msn_t", StringComparison.Ordinal), "the mission's branch is a guess in a landing");
+
+                // The exception alone is enough, with every other section missing.
+                BlackBoxRecord bare = new BlackBoxRecord { EntryId = "bbx_t", Site = new BlackBoxSite { Phase = BlackBoxPhaseEnum.Provision, Step = BlackBoxStepEnum.WorktreeCreate }, Mechanism = new BlackBoxMechanism { ExceptionMessage = "fatal: 'x' is already checked out at '/work/x'" } };
+                AssertEqual("BBX-PROV-005", ProvisioningRules(bare), "only the exception");
+                AssertTrue(BlackBoxRuleFacts.BranchHolderPath(new BlackBoxRecord()) == null && BlackBoxRuleFacts.HeldBranch(new BlackBoxRecord()) == null && !BlackBoxRuleFacts.BranchHeldByWorktree(new BlackBoxRecord()), "an empty record holds nothing");
+
+                foreach (BlackBoxStepEnum step in Enum.GetValues<BlackBoxStepEnum>())
+                {
+                    BlackBoxPhaseEnum phase = BlackBoxTaxonomy.PhaseOf(step);
+                    if (phase == BlackBoxPhaseEnum.Provision || phase == BlackBoxPhaseEnum.Landing) continue;
+                    AssertEqual("", ProvisioningRules(Rec(step, null, "fatal: 'x' is already used by worktree at '/work/x'")), "no dock is made or landed at " + step);
+                }
+                return Task.CompletedTask;
+            }));
+
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Black box advisor and rules", cases: cases);
         }
 
@@ -499,6 +533,46 @@ namespace Test.Shared.Suites.Services
             list.Add(new BlackBoxGoldenCase("BBX-EXT-001", BlackBoxTriageEnum.External, () => Rec(BlackBoxStepEnum.VesselDeleted, MissionFailureKindEnum.OperatorAction, "vessel deleted")) { AlsoFires = { "BBX-EXEC-007" } });
             list.Add(new BlackBoxGoldenCase("BBX-UNKNOWN-001", BlackBoxTriageEnum.Unknown, () => Rec(BlackBoxStepEnum.Unknown, null, "something odd")) { Statement = "No black box rule matched this failure (Unknown / Unknown); decide the cause from the reason, mechanism and evidence." });
             return list;
+        }
+
+        private static async Task RealGitRefusalsAsync()
+        {
+            using HarborDockGitFixture git = await HarborDockGitFixture.CreateAsync().ConfigureAwait(false);
+            string holder = Path.Combine(git.Root, "holder");
+            string wanted = Path.Combine(git.Root, "wanted");
+            await HarborDockGitFixture.GitAsync(git.Checkout, "worktree", "add", "-b", "armada/held", holder).ConfigureAwait(false);
+            await File.WriteAllTextAsync(Path.Combine(holder, "README.md"), "uncommitted\n").ConfigureAwait(false);
+
+            BlackBoxAnalysis held = await RefusedAsync(git.Checkout, wanted, "armada/held").ConfigureAwait(false);
+            AssertEqual("BBX-PROV-005", String.Join(",", held.Why.Select(w => w.RuleId)), "git's refusal of a held branch");
+            AssertContains("'armada/held'", held.Why[0].Statement, "the branch git names");
+            // git resolves links such as /var on macOS, so only the end of the path is compared.
+            AssertContains("/holder'", held.Why[0].Statement, "the worktree git names");
+            AssertHeldBranchPaths(held, "restart_mission");
+
+            await HarborDockGitFixture.GitAsync(git.Checkout, "worktree", "prune").ConfigureAwait(false);
+            AssertEqual("BBX-PROV-005", String.Join(",", (await RefusedAsync(git.Checkout, wanted, "armada/held").ConfigureAwait(false)).Why.Select(w => w.RuleId)), "a prune frees nothing");
+
+            // The command of the switch path, with the worktree filled in.
+            string command = held.RecoveryPaths.Single(p => p.Id == "bbx-prov-005.switch-restart").Steps[0].CliCommand ?? "";
+            AssertEqual("git -C <the worktree that has the branch> switch --detach", command);
+            await HarborDockGitFixture.GitAsync(git.Checkout, "-C", holder, "switch", "--detach").ConfigureAwait(false);
+            AssertEqual("uncommitted\n", await File.ReadAllTextAsync(Path.Combine(holder, "README.md")).ConfigureAwait(false), "the uncommitted work is kept");
+            await HarborDockGitFixture.GitAsync(git.Checkout, "worktree", "add", wanted, "armada/held").ConfigureAwait(false);
+
+            Directory.Delete(wanted, true);
+            BlackBoxAnalysis stale = await RefusedAsync(git.Checkout, wanted, "main", "--detach").ConfigureAwait(false);
+            AssertEqual("BBX-PROV-002", String.Join(",", stale.Why.Select(w => w.RuleId)), "git's refusal of a missing but registered worktree");
+        }
+
+        private static async Task<BlackBoxAnalysis> RefusedAsync(string repository, string path, string branch, params string[] options)
+        {
+            string[] arguments = new[] { "worktree", "add" }.Concat(options).Append(path).Append(branch).ToArray();
+            HostCommandResult result = await HarborDockGitFixture.TryGitAsync(repository, arguments).ConfigureAwait(false);
+            AssertFalse(result.Success, "git must refuse " + branch);
+            BlackBoxRecord record = Rec(BlackBoxStepEnum.WorktreeCreate, MissionFailureKindEnum.Infra, new GitCommandException("git", arguments, result.ExitCode, result.StandardOutput, result.StandardError).Message);
+            record.Mechanism!.GitStderrTail = result.StandardError;
+            return BlackBoxAdvisor.Analyze(record, BlackBoxRuleCatalog.Default);
         }
 
         private static string ProvisioningRules(BlackBoxRecord record)
