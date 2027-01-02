@@ -772,6 +772,48 @@ namespace Armada.Core.Database.Sqlite
         }
 
         /// <summary>
+        /// Read a column that switches a protection on or off. A value that cannot be read is an error, never "off".
+        /// </summary>
+        /// <param name="reader">Data reader positioned on a row.</param>
+        /// <param name="column">Column name.</param>
+        /// <param name="entity">What the row is, for the error, such as vessel.</param>
+        /// <param name="id">Row id, for the error.</param>
+        /// <returns>The stored flag.</returns>
+        /// <exception cref="InvalidOperationException">Thrown when the column is missing or its value cannot be converted.</exception>
+        internal static bool ReadSafetyFlag(SqliteDataReader reader, string column, string entity, string id)
+        {
+            try
+            {
+                long value = Convert.ToInt64(reader[column]);
+                if (value != 0 && value != 1) throw new FormatException("The stored value is " + value + ", not 0 or 1.");
+                return value == 1;
+            }
+            catch (Exception exception)
+            {
+                throw new InvalidOperationException("Cannot read " + column + " for " + entity + " " + id + ".", exception);
+            }
+        }
+
+        // The patterns of a protection. NULL and empty text are an empty list; anything else that cannot be read is an error.
+        private static List<string> ReadSafetyPatterns(SqliteDataReader reader, string column, string vesselId)
+        {
+            try
+            {
+                string? json = NullableString(reader[column]);
+                if (String.IsNullOrWhiteSpace(json)) return new List<string>();
+                return JsonSerializer.Deserialize<List<string>>(json) ?? new List<string>();
+            }
+            catch (JsonException exception)
+            {
+                throw new InvalidOperationException("Invalid JSON in " + column + " for vessel " + vesselId + ".", exception);
+            }
+            catch (Exception exception)
+            {
+                throw new InvalidOperationException("Cannot read " + column + " for vessel " + vesselId + ".", exception);
+            }
+        }
+
+        /// <summary>
         /// Convert an object value to a nullable int, handling DBNull.
         /// </summary>
         /// <param name="value">Object value.</param>
@@ -847,36 +889,14 @@ namespace Armada.Core.Database.Sqlite
             string? branchCleanupStr = NullableString(reader["branch_cleanup_policy"]);
             if (!String.IsNullOrEmpty(branchCleanupStr) && Enum.TryParse<BranchCleanupPolicyEnum>(branchCleanupStr, out BranchCleanupPolicyEnum bcp))
                 vessel.BranchCleanupPolicy = bcp;
-            try { vessel.RequirePassingChecksToLand = Convert.ToInt64(reader["require_passing_checks_to_land"]) == 1; }
-            catch { vessel.RequirePassingChecksToLand = false; }
+            vessel.RequirePassingChecksToLand = ReadSafetyFlag(reader, "require_passing_checks_to_land", "vessel", vessel.Id);
             vessel.MaxParallelVoyages = Convert.ToInt32(reader["max_parallel_voyages"]);
             vessel.MaxParallelMissionsPerVoyage = Convert.ToInt32(reader["max_parallel_missions_per_voyage"]);
             try { vessel.DefaultPipelineId = NullableString(reader["default_pipeline_id"]); } catch { }
-            try
-            {
-                string? protectedPatternsJson = NullableString(reader["protected_branch_patterns_json"]);
-                if (!String.IsNullOrWhiteSpace(protectedPatternsJson))
-                    vessel.ProtectedBranchPatterns = JsonSerializer.Deserialize<List<string>>(protectedPatternsJson) ?? new List<string>();
-            }
-            catch (JsonException exception) { throw new InvalidOperationException("Invalid JSON in protected_branch_patterns_json for vessel " + vessel.Id + ".", exception); }
-            catch { }
-            try { vessel.SecretScanEnabled = Convert.ToInt64(reader["secret_scan_enabled"]) == 1; } catch { }
-            try
-            {
-                string? protectedPathJson = NullableString(reader["protected_path_patterns_json"]);
-                if (!String.IsNullOrWhiteSpace(protectedPathJson))
-                    vessel.ProtectedPathPatterns = JsonSerializer.Deserialize<List<string>>(protectedPathJson) ?? new List<string>();
-            }
-            catch (JsonException exception) { throw new InvalidOperationException("Invalid JSON in protected_path_patterns_json for vessel " + vessel.Id + ".", exception); }
-            catch { }
-            try
-            {
-                string? denylistJson = NullableString(reader["private_identifier_denylist_json"]);
-                if (!String.IsNullOrWhiteSpace(denylistJson))
-                    vessel.PrivateIdentifierDenylist = JsonSerializer.Deserialize<List<string>>(denylistJson) ?? new List<string>();
-            }
-            catch (JsonException exception) { throw new InvalidOperationException("Invalid JSON in private_identifier_denylist_json for vessel " + vessel.Id + ".", exception); }
-            catch { }
+            vessel.ProtectedBranchPatterns = ReadSafetyPatterns(reader, "protected_branch_patterns_json", vessel.Id);
+            vessel.SecretScanEnabled = ReadSafetyFlag(reader, "secret_scan_enabled", "vessel", vessel.Id);
+            vessel.ProtectedPathPatterns = ReadSafetyPatterns(reader, "protected_path_patterns_json", vessel.Id);
+            vessel.PrivateIdentifierDenylist = ReadSafetyPatterns(reader, "private_identifier_denylist_json", vessel.Id);
             try { vessel.AutoLandEnabled = Convert.ToInt64(reader["auto_land_enabled"]) == 1; } catch { }
             try { vessel.AutoLandMaxFiles = Convert.ToInt32(reader["auto_land_max_files"]); } catch { }
             try { vessel.AutoLandMaxLines = Convert.ToInt32(reader["auto_land_max_lines"]); } catch { }
@@ -908,10 +928,8 @@ namespace Armada.Core.Database.Sqlite
             try { vessel.DefinitionOfDoneTimeoutSeconds = Convert.ToInt32(reader["definition_of_done_timeout_seconds"]); } catch { }
             try { vessel.ReleaseBranchPrefix = NullableString(reader["release_branch_prefix"]) ?? "release/"; } catch { vessel.ReleaseBranchPrefix = "release/"; }
             try { vessel.HotfixBranchPrefix = NullableString(reader["hotfix_branch_prefix"]) ?? "hotfix/"; } catch { vessel.HotfixBranchPrefix = "hotfix/"; }
-            try { vessel.RequirePullRequestForProtectedBranches = Convert.ToInt64(reader["require_pull_request_for_protected_branches"]) == 1; }
-            catch { vessel.RequirePullRequestForProtectedBranches = false; }
-            try { vessel.RequireMergeQueueForReleaseBranches = Convert.ToInt64(reader["require_merge_queue_for_release_branches"]) == 1; }
-            catch { vessel.RequireMergeQueueForReleaseBranches = false; }
+            vessel.RequirePullRequestForProtectedBranches = ReadSafetyFlag(reader, "require_pull_request_for_protected_branches", "vessel", vessel.Id);
+            vessel.RequireMergeQueueForReleaseBranches = ReadSafetyFlag(reader, "require_merge_queue_for_release_branches", "vessel", vessel.Id);
             vessel.ReleasePublisher = Enum.TryParse(NullableString(reader["release_publisher"]), out ReleasePublisherEnum publisher) ? publisher : ReleasePublisherEnum.Agent;
             vessel.ReleaseWorkflow = NullableString(reader["release_workflow"]);
             vessel.DefaultBranch = reader["default_branch"].ToString()!;
@@ -1090,7 +1108,7 @@ namespace Armada.Core.Database.Sqlite
             try { mission.LastBlackBoxEntryId = NullableString(reader["last_blackbox_entry_id"]); } catch { }
             try { mission.StartCommit = NullableString(reader["start_commit"]); } catch { }
             try { mission.WaitForVoyageWorkers = reader["wait_for_voyage_workers"] != DBNull.Value && Convert.ToInt64(reader["wait_for_voyage_workers"]) == 1; } catch { }
-            try { mission.RequiresReview = Convert.ToInt64(reader["requires_review"]) == 1; } catch { }
+            mission.RequiresReview = ReadSafetyFlag(reader, "requires_review", "mission", mission.Id);
             try
             {
                 string? reviewDenyAction = NullableString(reader["review_deny_action"]);

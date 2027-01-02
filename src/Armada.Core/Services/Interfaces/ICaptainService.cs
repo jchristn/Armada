@@ -14,6 +14,12 @@ namespace Armada.Core.Services.Interfaces
         Func<Captain, Task>? OnStopAgent { get; set; }
 
         /// <summary>
+        /// Delegate invoked when a requested stop of a captain's agent process is taken back because the agent works on. Returns
+        /// true when nothing of the stop is left, and false when it still stands and has to be taken back later.
+        /// </summary>
+        Func<Captain, Task<bool>>? OnWithdrawStop { get; set; }
+
+        /// <summary>
         /// Delegate invoked when a captain needs an agent process started.
         /// The handler receives (captain, mission, dock) and should return the process ID.
         /// </summary>

@@ -300,6 +300,9 @@ namespace Armada.Server
             _Logging = syslogServers.Count > 0
                 ? new LoggingModule(syslogServers, true)
                 : new LoggingModule();
+            // Without this the library leaves the console off when standard output is not a terminal, and Docker, systemd and
+            // launchd would collect no log lines. It must be set before EnableConsole.
+            _Logging.Settings.DetectConsole = false;
             _Logging.Settings.EnableConsole = true;
             // Service managers capture stdout into journald or the launchd/Windows logs, where ANSI colors are noise.
             _Logging.Settings.EnableColors = !serviceMode;

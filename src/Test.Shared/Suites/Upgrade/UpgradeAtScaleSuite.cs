@@ -40,6 +40,7 @@ namespace Test.Shared.Suites.Upgrade
 
         private const string SuiteId = "Upgrade.AtScale";
         private const string _Stop = "upgrade_stop";
+        private const string _Hold = "upgrade_hold";
 
         // What the check calls a count, and what the upgrade calls it.
         private static readonly Dictionary<string, string> _SameCount = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -441,9 +442,14 @@ namespace Test.Shared.Suites.Upgrade
             string directory = Path.Combine(_WorkDir, "killed");
             using IsolatedTestDatabase killed = await _Large!.CopyAsync("killed", directory, ct).ConfigureAwait(false);
             ArmadaSettings settings = SettingsFor(killed, directory);
+            List<int> versions = Versions(killed);
             foreach (int version in new[] { PersonaMoveSchema.Version, SystemTenantMoveSchema.Version, SignalCarrySchema.Version })
             {
+                await HoldAsync(killed, version, ct).ConfigureAwait(false);
                 using UpgradeAdmiralProcess process = await UpgradeAdmiralProcess.StartAsync(settings, version).ConfigureAwait(false);
+                await ReleaseAsync(killed, ct).ConfigureAwait(false);
+                int reached = (int)Int64.Parse((await killed.QueryStringsAsync("SELECT MAX(version) FROM schema_migrations;", ct).ConfigureAwait(false)).Single(), CultureInfo.InvariantCulture);
+                AssertEqual(versions.Where(v => v < version).Max(), reached, "killed after the migration before " + version + " was recorded, and before " + version + " was");
                 AssertTrue(await killed.CountAsync("personas", ct).ConfigureAwait(false) > 0, "killed at migration " + version + ", and nothing was dropped");
                 SqliteConnection.ClearAllPools();
             }
@@ -457,6 +463,32 @@ namespace Test.Shared.Suites.Upgrade
 
             await AssertCarriedAsync(killed, _Before, ct).ConfigureAwait(false);
             AssertEqual(String.Join("\n", await _Upgraded!.SnapshotSchemaAsync(ct).ConfigureAwait(false)), String.Join("\n", await killed.SnapshotSchemaAsync(ct).ConfigureAwait(false)), "the same schema");
+        }
+
+        /// <summary>
+        /// Keep one migration from ending: recording it waits for as long as the Admiral lives. The kill comes from a line the
+        /// Admiral prints, and on a fast disk the migration could be over before the line is read.
+        /// </summary>
+        private static async Task HoldAsync(IsolatedTestDatabase database, int version, CancellationToken ct)
+        {
+            string when = "WHEN (NEW.version = " + version + ")";
+            await database.QueryStringsAsync(database.Type == DatabaseTypeEnum.Sqlite
+                ? "CREATE TRIGGER " + _Hold + " BEFORE INSERT ON schema_migrations " + when + " BEGIN SELECT (WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n) SELECT COUNT(*) FROM n); END;"
+                : "CREATE FUNCTION " + _Hold + "() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM pg_sleep(3600); RETURN NEW; END $$;"
+                    + " CREATE TRIGGER " + _Hold + " BEFORE INSERT ON schema_migrations FOR EACH ROW " + when + " EXECUTE FUNCTION " + _Hold + "();", ct).ConfigureAwait(false);
+        }
+
+        private static async Task ReleaseAsync(IsolatedTestDatabase database, CancellationToken ct)
+        {
+            if (database.Type == DatabaseTypeEnum.Sqlite)
+            {
+                await database.QueryStringsAsync("DROP TRIGGER " + _Hold + ";", ct).ConfigureAwait(false);
+                return;
+            }
+
+            // The server does not notice that the client of a sleeping session is gone. Ending the session rolls its work back.
+            await database.QueryStringsAsync("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = current_database() AND pid <> pg_backend_pid();", ct).ConfigureAwait(false);
+            await database.QueryStringsAsync("DROP TRIGGER " + _Hold + " ON schema_migrations; DROP FUNCTION " + _Hold + "();", ct).ConfigureAwait(false);
         }
 
         private async Task PhasesAsync(CancellationToken ct)

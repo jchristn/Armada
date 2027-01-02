@@ -215,6 +215,7 @@ namespace Armada.Server
         /// </summary>
         private System.Collections.Concurrent.ConcurrentDictionary<string, string> _MissionFinalMessageFiles = new System.Collections.Concurrent.ConcurrentDictionary<string, string>();
 
+        private const string _StoppedReason = "the process was stopped";
         /// <summary>
         /// Per-mission telemetry of the running captain, observed over the CLI's raw stdout (before any structured
         /// decoding), so the runtime's own usage report (Claude Code's result event, Codex's turn.completed, Mux's
@@ -569,7 +570,7 @@ namespace Armada.Server
                 Dock? dock = await _Database.Docks.ReadAsync(mission.DockId, token).ConfigureAwait(false);
                 if (dock == null || !dock.Active || String.IsNullOrEmpty(dock.HarborId)) continue;
                 HarborJobRecord? job = await ReadMissionJobAsync(mission, captain.Id, dock.HarborId, token).ConfigureAwait(false);
-                if (job == null || (job.StopRequested && job.EndedUtc.HasValue)
+                if (job == null || (job.EndedUtc.HasValue && AgentProcessLiveness.ConfirmsStop(job.StopRequested, job.ExitCode))
                     || (!String.IsNullOrEmpty(job.Runtime) && job.Runtime != captain.Runtime.ToString())) continue;
                 // The old callback may have claimed the exit (clearing ProcessId) before shutdown interrupted
                 // completion. Re-arm that claim only for a recorded exit on this still-active assignment.
@@ -1254,15 +1255,18 @@ namespace Armada.Server
         }
 
         /// <summary>
-        /// Stop the agent process for the given captain.
+        /// Stop the agent process for the given captain. Its run token ends once the stop is confirmed, and not before: an agent
+        /// whose stop failed works on and hands in its result with it. A stop that could not be sent is taken back.
         /// </summary>
+        /// <param name="captain">Captain, scoped to the mission whose agent is stopped.</param>
+        /// <exception cref="InvalidOperationException">Thrown when the stop was not possible; <see cref="HarborStopNotSentException"/>
+        /// when its request could not be sent.</exception>
+        /// <exception cref="TimeoutException">Thrown when the Harbor did not confirm the exit in time.</exception>
         public async Task HandleStopAgentAsync(Captain captain)
         {
             if (!captain.ProcessId.HasValue) return;
             _Logging.Info(_Header + "stopping agent process " + captain.ProcessId.Value + " for captain " + captain.Id);
             int processId = captain.ProcessId.Value;
-            _StoppingProcesses[processId] = 0;
-            await RevokeRunTokenAsync(processId, "the process was stopped").ConfigureAwait(false);
             try
             {
                 if (captain.Assignment?.Id != null && _RemoteMissionRuntimes.TryGetValue(captain.Assignment!.Id!, out RemoteAgentRuntime? remote))
@@ -1285,6 +1289,8 @@ namespace Armada.Server
                     }
                     else
                     {
+                        // The exits of a Harbor job need no mark here: the link manager knows which of them a stop waits for.
+                        _StoppingProcesses[processId] = 0;
                         IHostProcessExecutor stopExecutor = Placement.ResolveStopExecutor(processId);
                         Armada.Runtimes.Interfaces.IAgentRuntime runtime = stopExecutor.CreateRuntime(captain.Runtime);
                         if (runtime is BaseAgentRuntime && Liveness.IsReusedLocalProcess(processId, assignment))
@@ -1300,15 +1306,48 @@ namespace Armada.Server
                         _LocalLaunchStarts.TryRemove(processId, out _);
                     }
                 }
-                lock (_ProcessToCaptain)
-                {
-                    _ProcessToCaptain.Remove(processId);
-                    _ProcessToMission.Remove(processId);
-                }
-                Liveness.StopProcessLivenessHeartbeat(processId);
+                await RevokeRunTokenAsync(processId, _StoppedReason).ConfigureAwait(false);
+                ForgetStoppedProcess(processId, false);
+            }
+            catch (HarborStopNotSentException)
+            {
+                await WithdrawStopAsync(captain).ConfigureAwait(false);
+                throw;
             }
             finally { _StoppingProcesses.TryRemove(processId, out _); }
 
+        }
+
+        /// <summary>
+        /// Take back the stop of a captain's agent that works on (<see cref="ICaptainService.OnWithdrawStop"/>).
+        /// </summary>
+        /// <param name="captain">Captain, scoped to the mission whose agent works on.</param>
+        /// <returns>True when no stop stands any more; false when it still stands and the caller should try again later.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the captain is null.</exception>
+        public async Task<bool> WithdrawStopAsync(Captain captain)
+        {
+            if (captain == null) throw new ArgumentNullException(nameof(captain));
+            if (captain.Assignment?.Id != null && _RemoteMissionRuntimes.TryGetValue(captain.Assignment.Id, out RemoteAgentRuntime? remote))
+                return await remote.WithdrawStopAsync().ConfigureAwait(false);
+            if (_HarborConnections == null || !captain.ProcessId.HasValue) return true;
+            return await _HarborConnections.WithdrawProcessStopAsync(captain.ProcessId.Value).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Stop tracking a process that ended because it was stopped: its exit is neither a completion nor a crash.
+        /// </summary>
+        /// <param name="processId">Process.</param>
+        /// <param name="endToken">Whether to end its run token here; false when the caller that waited for the stop does.</param>
+        internal void ForgetStoppedProcess(int processId, bool endToken)
+        {
+            Liveness.StopProcessLivenessHeartbeat(processId);
+            lock (_ProcessToCaptain)
+            {
+                _ProcessToCaptain.Remove(processId);
+                _ProcessToMission.Remove(processId);
+            }
+
+            if (endToken) _ = Task.Run(() => RevokeRunTokenAsync(processId, _StoppedReason));
         }
 
         #endregion
