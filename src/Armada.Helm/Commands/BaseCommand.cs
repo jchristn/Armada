@@ -45,7 +45,10 @@ namespace Armada.Helm.Commands
             DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
             Converters = { new OpenEnumConverterFactory() }
         };
-        private ArmadaApiClient? _ApiClient;
+        private const int _ApiTimeoutMs = 100000;
+        private ArmadaClient? _ApiClient;
+        private LastAnswerHandler? _ApiAnswer;
+        private HttpMessageHandler? _Handler;
         private HttpClient? _Client;
         private bool _ServerReady = false;
         private ArmadaSettings? _CachedSettings;
@@ -256,24 +259,84 @@ namespace Armada.Helm.Commands
         {
             if (_Client != null) return _Client;
             AdmiralTarget target = GetTarget();
-            // Every command first checks that the Admiral is on this CLI's contract major; a mismatch ends the command with
-            // a message that says which side to update.
-            HttpClient client = new HttpClient(new ArmadaContractHandler(() => target.BaseUrl, new ElevationHandler(target, ElevationPrompt, new HttpClientHandler())));
+            HttpClient client = new HttpClient(GetHandler());
             target.ApplyCredentials(client.DefaultRequestHeaders);
             _Client = client;
             return client;
         }
 
         /// <summary>
-        /// Get the typed API client for the target, initializing if needed.
+        /// Get the typed API client for the target, initializing if needed. Send requests through
+        /// <see cref="CallAsync{T}(Func{ArmadaClient, Task{T}})"/>, which reports their failures.
         /// </summary>
-        protected ArmadaApiClient GetApiClient()
+        /// <returns>Client.</returns>
+        protected ArmadaClient GetApiClient()
         {
             if (_ApiClient == null)
             {
-                _ApiClient = new ArmadaApiClient(GetHttpClient(), GetBaseUrl());
+                _ApiAnswer = new LastAnswerHandler(GetHandler());
+                _ApiClient = CreateApiClient(_ApiTimeoutMs, _ApiAnswer);
             }
+
             return _ApiClient;
+        }
+
+        /// <summary>
+        /// Create a typed API client that carries the target's credential.
+        /// </summary>
+        /// <param name="timeoutMs">Timeout of one request, in milliseconds.</param>
+        /// <param name="handler">HTTP handler; null uses the client's own, which also checks the contract.</param>
+        /// <returns>Client; the caller disposes it.</returns>
+        protected ArmadaClient CreateApiClient(int timeoutMs, HttpMessageHandler? handler = null)
+        {
+            AdmiralTarget target = GetTarget();
+            ArmadaClientOptions options = new ArmadaClientOptions(target.BaseUrl);
+            if (CredentialTokens.IsSession(target.Token)) options.Token = target.Token;
+            else options.BearerToken = target.Token;
+
+            options.UserAgent = "Armada.Helm";
+            options.TimeoutMs = timeoutMs;
+            return new ArmadaClient(options, handler);
+        }
+
+        /// <summary>
+        /// Send requests with the typed API client, one after the other, and return their result.
+        /// </summary>
+        /// <typeparam name="T">Result type.</typeparam>
+        /// <param name="call">The call.</param>
+        /// <returns>The result of the call; null also when the Admiral answered with a JSON null.</returns>
+        /// <exception cref="ArgumentNullException">call is null.</exception>
+        /// <exception cref="HttpRequestException">The Admiral refused the request (with its status code) or did not answer.</exception>
+        /// <exception cref="JsonException">The answer is empty or not the expected JSON.</exception>
+        protected async Task<T?> CallAsync<T>(Func<ArmadaClient, Task<T?>> call) where T : class
+        {
+            T? result = null;
+            await CallAsync(async client => { result = await call(client).ConfigureAwait(false); }).ConfigureAwait(false);
+            // The client returns null for an empty answer too. That is a failure here, not "nothing found".
+            if (result == null && _ApiAnswer?.Body != null && String.IsNullOrWhiteSpace(_ApiAnswer.Body)) return JsonSerializer.Deserialize<T>(_ApiAnswer.Body, _JsonOptions);
+            return result;
+        }
+
+        /// <summary>
+        /// Send requests with the typed API client, for a route without a result.
+        /// </summary>
+        /// <param name="call">The call.</param>
+        /// <returns>Task.</returns>
+        /// <exception cref="ArgumentNullException">call is null.</exception>
+        /// <exception cref="HttpRequestException">The Admiral refused the request (with its status code) or did not answer.</exception>
+        protected async Task CallAsync(Func<ArmadaClient, Task> call)
+        {
+            ArgumentNullException.ThrowIfNull(call);
+            ArmadaClient client = GetApiClient();
+            _ApiAnswer?.Forget();
+            try
+            {
+                await call(client).ConfigureAwait(false);
+            }
+            catch (ArmadaApiException ex)
+            {
+                throw ApiFailure(ex);
+            }
         }
 
         /// <summary>
@@ -1064,6 +1127,55 @@ namespace Armada.Helm.Commands
         #endregion
 
         #region Private-Methods
+
+        // Every command first checks that the Admiral is on this CLI's contract major; a mismatch ends the command with
+        // a message that says which side to update.
+        private HttpMessageHandler GetHandler()
+        {
+            if (_Handler == null)
+            {
+                AdmiralTarget target = GetTarget();
+                _Handler = new ArmadaContractHandler(() => target.BaseUrl, new ElevationHandler(target, ElevationPrompt, new HttpClientHandler()));
+            }
+
+            return _Handler;
+        }
+
+        // A refused request becomes an HttpRequestException that keeps the status code and carries the server's own
+        // explanation (the error envelope's Message, plus Data.Code when present), never a raw JSON body. Scripts read these
+        // texts, and HelmErrorHandler picks the exit code by the exception.
+        private Exception ApiFailure(ArmadaApiException ex)
+        {
+            if (ex.IsTimeout)
+            {
+                return new TaskCanceledException("The request was canceled due to the configured HttpClient.Timeout of "
+                    + (_ApiTimeoutMs / 1000) + " seconds elapsing.", ex);
+            }
+
+            string? body = _ApiAnswer?.Body;
+            // No answer (not reachable, or a contract mismatch found before sending), or a success that could not be read.
+            if (body == null || (ex.StatusCode >= 200 && ex.StatusCode < 300)) return ex.InnerException ?? ex;
+
+            HttpStatusCode status = (HttpStatusCode)ex.StatusCode;
+            string start = body.TrimStart();
+            bool json = start.StartsWith("{", StringComparison.Ordinal);
+            ApiErrorEnvelope? envelope = null;
+            if (json)
+            {
+                try { envelope = JsonSerializer.Deserialize<ApiErrorEnvelope>(body, _JsonOptions); }
+                catch (JsonException) { envelope = null; }
+            }
+
+            string? message = envelope?.Message;
+            if (String.IsNullOrWhiteSpace(message))
+            {
+                bool plainText = start.Length > 0 && body.Length <= 300 && !json && !start.StartsWith("<", StringComparison.Ordinal);
+                message = plainText ? body.Trim() : (String.IsNullOrWhiteSpace(_ApiAnswer?.ReasonPhrase) ? status.ToString() : _ApiAnswer.ReasonPhrase) + ".";
+            }
+
+            string? code = envelope?.Data?.Code;
+            return new HttpRequestException(message.TrimEnd() + " (HTTP " + ex.StatusCode + (String.IsNullOrWhiteSpace(code) ? "" : ", " + code) + ")", ex, status);
+        }
 
         // Under --json standard output carries one document and nothing else.
         private void Notice(string markup)

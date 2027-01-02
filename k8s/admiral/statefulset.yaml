@@ -26,7 +26,8 @@ spec:
       automountServiceAccountToken: false
       # No ARMADA_..._PORT variables for the Services: ARMADA_ONBOARDING_PORT is a setting of the onboarding service.
       enableServiceLinks: false
-      terminationGracePeriodSeconds: 60
+      # Time for the Admiral to finish what it has begun before Kubernetes kills the pod.
+      terminationGracePeriodSeconds: 150
       securityContext:
         runAsNonRoot: true
         runAsUser: 1654

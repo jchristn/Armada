@@ -252,7 +252,7 @@ namespace Test.Shared.Suites.Client
                 if (problems.Length > 0) throw new AssertionException("api/client.ts and the route surface differ:\n" + problems.ToString());
             }));
 
-            cases.Add(TuiCase.Sync(Suite, "cli_calls_match_route_surface", "Every REST request the Helm CLI and Armada.Core's ArmadaApiClient send matches a surface route", () =>
+            cases.Add(TuiCase.Sync(Suite, "cli_calls_match_route_surface", "Every REST request the Helm CLI sends by path matches a surface route", () =>
             {
                 ApiSurfaceDocument surface = ApiSurfaceFiles.LoadBaseline();
                 List<string> routes = surface.Rest.Select(r => r.Method.ToUpperInvariant() + " " + r.Route).Distinct().ToList();
@@ -260,7 +260,6 @@ namespace Test.Shared.Suites.Client
                 List<string> files = System.IO.Directory.GetFiles(System.IO.Path.Combine(root, "src", "Armada.Helm"), "*.cs", System.IO.SearchOption.AllDirectories)
                     .Where(f => !f.Contains(System.IO.Path.DirectorySeparatorChar + "bin" + System.IO.Path.DirectorySeparatorChar)
                              && !f.Contains(System.IO.Path.DirectorySeparatorChar + "obj" + System.IO.Path.DirectorySeparatorChar))
-                    .Append(System.IO.Path.Combine(root, "src", "Armada.Core", "Client", "ArmadaApiClient.cs"))
                     .ToList();
                 List<DashboardApiCall> calls = CSharpApiCallScanner.Scan(files);
                 AssertTrue(calls.Count >= 200, "parsed CLI requests: " + calls.Count);
@@ -286,7 +285,7 @@ namespace Test.Shared.Suites.Client
                 if (problems.Length > 0) throw new AssertionException("CLI and route surface differ:\n" + problems.ToString());
             }));
 
-            cases.Add(TuiCase.Async(Suite, "no_first_party_client_calls_a_deprecated_route", "No first-party client (dashboard and mobile client.ts, Armada.Client, the Helm CLI, Armada.Core's ArmadaApiClient) calls a deprecated route or the unpaged jobs list", async () =>
+            cases.Add(TuiCase.Async(Suite, "no_first_party_client_calls_a_deprecated_route", "No first-party client (dashboard and mobile client.ts, Armada.Client, the Helm CLI) calls a deprecated route or the unpaged jobs list", async () =>
             {
                 ApiSurfaceDocument surface = ApiSurfaceFiles.LoadBaseline();
                 List<string> routes = surface.Rest.Select(r => r.Method.ToUpperInvariant() + " " + r.Route).Distinct().ToList();
@@ -312,7 +311,6 @@ namespace Test.Shared.Suites.Client
                 List<string> files = System.IO.Directory.GetFiles(System.IO.Path.Combine(root, "src", "Armada.Helm"), "*.cs", System.IO.SearchOption.AllDirectories)
                     .Where(f => !f.Contains(System.IO.Path.DirectorySeparatorChar + "bin" + System.IO.Path.DirectorySeparatorChar)
                              && !f.Contains(System.IO.Path.DirectorySeparatorChar + "obj" + System.IO.Path.DirectorySeparatorChar))
-                    .Append(System.IO.Path.Combine(root, "src", "Armada.Core", "Client", "ArmadaApiClient.cs"))
                     .ToList();
                 foreach (DashboardApiCall call in CSharpApiCallScanner.Scan(files)) Check(call.Export, call.Method + " " + call.Path, call.HasQuery);
 

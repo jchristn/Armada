@@ -8,7 +8,7 @@ namespace Test.Shared.Infrastructure
     using System.Text.RegularExpressions;
 
     /// <summary>
-    /// Finds the REST requests C# client code sends (the Helm CLI and Armada.Core's ArmadaApiClient) by reading the
+    /// Finds the REST requests C# client code sends (the path-as-text calls of the Helm CLI) by reading the
     /// path argument of Get/Post/Put/Delete/Patch*Async calls and HttpMethod.X request builders. A concatenated or
     /// interpolated whole path segment becomes <c>x</c>; the query string is removed.
     /// </summary>

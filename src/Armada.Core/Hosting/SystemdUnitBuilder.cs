@@ -11,6 +11,16 @@ namespace Armada.Core.Hosting
     /// </summary>
     public static class SystemdUnitBuilder
     {
+        #region Public-Members
+
+        /// <summary>
+        /// How long the service manager waits for the Admiral to finish after asking it to stop, in seconds, before it kills
+        /// the process. The launchd agent (<see cref="LaunchdPlistBuilder"/>) and the compose files use the same time.
+        /// </summary>
+        public const int StopTimeoutSeconds = 120;
+
+        #endregion
+
         #region Public-Methods
 
         /// <summary>
@@ -49,7 +59,7 @@ namespace Armada.Core.Hosting
             }
             unit.Append("Restart=on-failure\n");
             unit.Append("RestartSec=5\n");
-            unit.Append("TimeoutStopSec=30\n");
+            unit.Append("TimeoutStopSec=").Append(StopTimeoutSeconds).Append('\n');
             unit.Append('\n');
             unit.Append("[Install]\n");
             unit.Append("WantedBy=").Append(systemScope ? "multi-user.target" : "default.target").Append('\n');
