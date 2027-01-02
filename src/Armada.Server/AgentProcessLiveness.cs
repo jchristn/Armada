@@ -198,6 +198,18 @@ namespace Armada.Server
             return ProcessSupervisor.CheckIdentity(processId, assignment?.StartedUtc, recordedPid, recordedStart) == ProcessIdentityEnum.Reused;
         }
 
+        /// <summary>
+        /// The one rule for an exit while a stop stands that nobody waits for: exit 0 is the agent's own end and completes the
+        /// mission, any other code is the exit the stop was waiting for, and no crash.
+        /// </summary>
+        /// <param name="stopRequested">Whether a stop of the job stands.</param>
+        /// <param name="exitCode">Exit code, or null when it is unknown.</param>
+        /// <returns>True when the exit confirms the stop.</returns>
+        internal static bool ConfirmsStop(bool stopRequested, int? exitCode)
+        {
+            return stopRequested && exitCode != 0;
+        }
+
         internal void ObserveMissionRuntime(Armada.Runtimes.Interfaces.IAgentRuntime runtime, Captain captain, Mission mission,
             out ChatTurnTelemetryRecorder missionTelemetry, out LatestValueThrottle<RuntimeActivity> missionActivity)
         {
@@ -234,15 +246,14 @@ namespace Armada.Server
             LatestValueThrottle<RuntimeActivity> activityBroadcast = _Handler.BeginMissionActivity(mission);
             runtime.OnProcessExited += (processId, exitCode) =>
             {
-                if (runtime is RemoteAgentRuntime stopped && stopped.StopRequested)
+                if (runtime is RemoteAgentRuntime stopped)
                 {
-                    StopProcessLivenessHeartbeat(processId);
-                    lock (_Handler.ProcessToCaptain)
+                    bool claimed = stopped.ExitClaimedByStop;
+                    if (claimed || ConfirmsStop(stopped.StopRequested, exitCode))
                     {
-                        _Handler.ProcessToCaptain.Remove(processId);
-                        _Handler.ProcessToMission.Remove(processId);
+                        _Handler.ForgetStoppedProcess(processId, !claimed);
+                        return;
                     }
-                    return;
                 }
                 _Handler.HandleAgentProcessExited(processId, exitCode);
             };

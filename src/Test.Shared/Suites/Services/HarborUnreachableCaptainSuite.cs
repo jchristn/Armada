@@ -334,6 +334,67 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(0, (await fixture.EventsAsync("captain.reconciled").ConfigureAwait(false)).Count);
             }));
 
+            cases.Add(CaseAsync("return_after_grace_keeps_working_job", "A working job whose Harbor returns after the grace is owned at the handshake and goes on under the same id with its attempts back", TestTags.Reliability, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                HarborStopScenario run = await HarborStopScenario.StartAsync(testDb).ConfigureAwait(false);
+                await run.FailStopWithoutLinkAsync().ConfigureAwait(false);
+                AssertEqual(1, run.Launches, "no launch while the link is down");
+                await run.WorkAsync().ConfigureAwait(false);
+                AssertEqual(run.JobId, String.Join(",", (await run.ReconnectAsync(true).ConfigureAwait(false)).OwnedJobIds!), "owned at the handshake");
+                await run.TickAsync(TimeSpan.FromSeconds(1)).ConfigureAwait(false);
+                Mission mission = await run.ReadAsync().ConfigureAwait(false);
+                AssertEqual(MissionStatusEnum.InProgress, mission.Status);
+                AssertEqual(run.JobId, mission.LaunchJobId, "the same job");
+                AssertEqual(0, mission.StallRecoveryAttempts, "attempts given back");
+                AssertEqual(0, run.Admiral.Kills.Count);
+                AssertEqual(1, run.Launches);
+                await run.AssertNoTraceAsync().ConfigureAwait(false);
+            }));
+
+            cases.Add(CaseAsync("return_after_grace_stops_silent_job_once", "A silent job whose Harbor returns after the grace gets one stop, its token ends with the confirmed exit, and one replacement starts only after that exit", TestTags.Reliability, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                HarborStopScenario run = await HarborStopScenario.StartAsync(testDb).ConfigureAwait(false);
+                await run.FailStopWithoutLinkAsync().ConfigureAwait(false);
+                AssertEqual(1, run.Launches, "no launch while the link is down");
+                bool tokenEnded = false;
+                int launchesAtStop = 0;
+                run.Admiral.SendingKill = () => launchesAtStop = run.Launches;
+                run.Admiral.KillExitCode = 137;
+                Func<Captain, Task> stop = run.Admiral.Captains.OnStopAgent!;
+                run.Admiral.Captains.OnStopAgent = async captain =>
+                {
+                    await stop(captain).ConfigureAwait(false);
+                    tokenEnded = (await run.Admiral.Tokens.ResolveAsync(run.Token).ConfigureAwait(false)).Code == RunTokenResolution.RunEndedCode;
+                };
+                AssertTrue((await run.ReconnectAsync(true).ConfigureAwait(false)).OwnedJobIds!.Contains(run.JobId), "owned at the handshake");
+                for (int i = 0; i < 4; i++) await run.TickAsync(TimeSpan.FromSeconds(1)).ConfigureAwait(false);
+                AssertEqual(1, run.Admiral.Kills.Count, "one stop");
+                AssertEqual(1, launchesAtStop, "the replacement had not started when the stop was sent");
+                AssertTrue(tokenEnded, "the confirmed stop ended the token");
+                AssertEqual(2, run.Launches, "one replacement");
+                AssertEqual(HarborJobOutcomeEnum.Stopped, (await run.ReadJobAsync().ConfigureAwait(false)).Outcome);
+                AssertEqual(1, (await run.ReadAsync().ConfigureAwait(false)).StallRecoveryAttempts, "one recovery");
+                AssertEqual(0, (await run.EventsAsync("captain.process_exited").ConfigureAwait(false)).Count, "a stop is no crash");
+            }));
+
+            cases.Add(CaseAsync("return_after_grace_with_ended_job_completes_from_its_exit", "A job that ended while its Harbor was away past the grace is settled by its replayed exit: one completion, no stop, no launch", TestTags.Reliability, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                HarborStopScenario run = await HarborStopScenario.StartAsync(testDb).ConfigureAwait(false);
+                await run.FailStopWithoutLinkAsync().ConfigureAwait(false);
+                await run.SubmitAsync().ConfigureAwait(false);
+                AssertTrue((await run.Admiral.LinkAsync(true).ConfigureAwait(false)).OwnedJobIds!.Contains(run.JobId), "owned until its exit arrives");
+                await run.TickAsync(TimeSpan.FromSeconds(1)).ConfigureAwait(false);
+                AssertEqual(1, run.Launches, "the health check waits for the exit");
+                await run.ExitAsync(0).ConfigureAwait(false);
+                await run.HeartbeatAsync(false).ConfigureAwait(false);
+                await run.AssertCompletedOnceAsync().ConfigureAwait(false);
+                AssertEqual(0, run.Admiral.Kills.Count);
+                AssertContains("Exited", (await run.EventsAsync("captain.reconciled").ConfigureAwait(false)).Single().Message);
+            }));
+
             cases.Add(CaseAsync("local_unconfirmed_stop_backs_off", "A stop that fails on the Admiral host is retried at 1, 2, 4 minutes, not on every check", TestTags.Negative, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);

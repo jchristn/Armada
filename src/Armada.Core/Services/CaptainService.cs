@@ -20,6 +20,9 @@ namespace Armada.Core.Services
         public Func<Captain, Task>? OnStopAgent { get; set; }
 
         /// <inheritdoc />
+        public Func<Captain, Task<bool>>? OnWithdrawStop { get; set; }
+
+        /// <inheritdoc />
         public Func<Captain, Mission, Dock, Task<int>>? OnLaunchAgent { get; set; }
 
         /// <summary>
@@ -159,15 +162,16 @@ namespace Armada.Core.Services
                     if (!String.IsNullOrEmpty(captain.Assignment?.Id))
                     {
                         Mission? held = await _Database.Missions.ReadAsync(captain.Assignment!.Id!, token).ConfigureAwait(false);
-                        if (held != null)
+                        // An agent that ended since the stop gave up waiting is past this note.
+                        if (held != null && held.ProcessId == captain.ProcessId)
                         {
+                            DateTime version = held.LastUpdateUtc;
                             bool alreadyRecorded = String.Equals(held.FailureReason, reason, StringComparison.Ordinal);
                             held.FailureKind = MissionFailureKindEnum.Infra;
                             held.FailureReason = reason;
-                            held.LastUpdateUtc = DateTime.UtcNow;
-                            await _Database.Missions.UpdateAsync(held, token).ConfigureAwait(false);
+                            bool noted = await _Database.Missions.TryUpdateIfUnchangedAsync(held, version, new[] { held.Status }, token).ConfigureAwait(false);
                             // Non-terminal (the mission keeps its status and owner); recorded once per episode.
-                            if (!alreadyRecorded)
+                            if (noted && !alreadyRecorded)
                                 await BlackBox.RecordMissionFailureAsync(held, held.Status, BlackBoxStepEnum.UnconfirmedStop, context =>
                                 {
                                     context.Captain = captain;

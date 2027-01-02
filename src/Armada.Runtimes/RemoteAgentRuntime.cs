@@ -235,11 +235,10 @@ namespace Armada.Runtimes
         /// <param name="logFilePath">Existing mission log to append.</param>
         /// <param name="finalMessageFilePath">Existing final-message artifact.</param>
         /// <param name="alreadyExited">Replay a durable exit without reclaiming live ownership.</param>
-        /// <param name="stopRequested">Persisted intentional stop request.</param>
+        /// <param name="stopRequested">Persisted intentional stop request; ignored for a job that already exited.</param>
         /// <returns>Unique Admiral process handle to persist for the restored assignment.</returns>
         public int Reattach(string jobId, int processId, string logFilePath, string finalMessageFilePath, bool alreadyExited = false, bool stopRequested = false)
         {
-            StopRequested = stopRequested;
             _JobId = jobId;
             _ProcessId = processId;
             _FinalMessageFilePath = finalMessageFilePath;
@@ -250,7 +249,7 @@ namespace Armada.Runtimes
             OpenLog(logFilePath, String.Empty, reattached: true);
             _ProcessId = alreadyExited
                 ? _Manager.RegisterProcessId(processId, _HarborId, jobId)
-                : _Manager.RestoreJob(_HarborId, jobId, processId, this);
+                : _Manager.RestoreJob(_HarborId, jobId, processId, this, stopRequested);
             return _ProcessId;
         }
 
@@ -423,15 +422,30 @@ namespace Armada.Runtimes
             await _Manager.KillByProcessIdAsync(processId, 10000, token).ConfigureAwait(false);
         }
 
-        /// <summary>Whether this mission was intentionally stopped, including an intent restored after restart.</summary>
-        public bool StopRequested { get; private set; }
+        /// <summary>
+        /// Whether a stop of this mission stands, including one restored after a restart. Read from the connection manager, so it
+        /// ends together with the stop: when that is withdrawn, or when the exit was handled.
+        /// </summary>
+        public bool StopRequested => _Manager.IsStopRequested(_JobId);
+
+        /// <summary>Whether the exit being reported belongs to a caller that waits for the stop.</summary>
+        public bool ExitClaimedByStop => _Manager.IsExitClaimedByStop(_JobId);
 
         /// <summary>Stop this owned mission and wait for its actual Harbor exit notification.</summary>
         /// <param name="token">Cancellation token.</param>
+        /// <exception cref="HarborStopNotSentException">Thrown when the request could not be sent.</exception>
+        /// <exception cref="TimeoutException">Thrown when the Harbor did not confirm the exit in time.</exception>
         public Task StopAndConfirmAsync(CancellationToken token = default)
         {
-            StopRequested = true;
-            return _Manager.StopJobAndConfirmAsync(_HarborId, _JobId, TimeSpan.FromSeconds(20), token);
+            return _Manager.StopJobAndConfirmAsync(_HarborId, _JobId, _Manager.StopConfirmTimeout, token);
+        }
+
+        /// <summary>Take back a stop of this mission whose agent works on (see <see cref="HarborConnectionManager.WithdrawStopAsync"/>).</summary>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>True when no stop stands any more; false when it still stands.</returns>
+        public Task<bool> WithdrawStopAsync(CancellationToken token = default)
+        {
+            return String.IsNullOrEmpty(_JobId) ? Task.FromResult(true) : _Manager.WithdrawStopAsync(_JobId, token);
         }
 
         /// <inheritdoc />

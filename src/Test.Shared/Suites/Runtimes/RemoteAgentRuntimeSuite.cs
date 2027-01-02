@@ -10,10 +10,12 @@ namespace Test.Shared.Suites.Runtimes
     using Armada.Core.Harbor;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Settings;
     using Armada.Runtimes;
     using Armada.Runtimes.Interfaces;
     using SyslogLogging;
     using Test.Shared.Infrastructure;
+    using Test.Shared.Suites.Services;
     using Touchstone.Core;
     using static Test.Shared.Infrastructure.Asserts;
 
@@ -421,6 +423,104 @@ namespace Test.Shared.Suites.Runtimes
                 await second.ConfigureAwait(false);
             }));
 
+            foreach (string heartbeats in new[] { "on", "off" })
+            {
+                bool beats = heartbeats == "on";
+                cases.Add(CaseAsync("sent_stop_is_withdrawn_only_from_a_running_job_heartbeats_" + heartbeats, "A sent stop is taken back over its own link only after the Harbor's 10 seconds, never from a job the Harbor does not list, and then leaves nothing", TestTags.Reliability, async () =>
+                {
+                    using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                    SettableTimeProvider clock = new SettableTimeProvider();
+                    HarborConnectionManager manager = new HarborConnectionManager(new HarborService(db.Driver, CreateLogging()), CreateLogging(), null) { SweepInterval = TimeSpan.Zero, Clock = () => clock.GetUtcNow().UtcDateTime };
+                    manager.Metrics = new HarborMetricsRecorder(db.Driver, CreateLogging(), new HarborServerSettings());
+                    await manager.OnHandshakeAsync(StopHandshake(beats), null, null, (message, token) => Task.CompletedTask).ConfigureAwait(false);
+                    RemoteAgentRuntime runtime = await StartStoppedAsync(manager).ConfigureAwait(false);
+                    AssertFalse(await runtime.WithdrawStopAsync().ConfigureAwait(false), "the Harbor still has time to stop it");
+                    clock.Advance(TimeSpan.FromSeconds(11));
+                    if (beats)
+                    {
+                        AssertFalse(await runtime.WithdrawStopAsync().ConfigureAwait(false), "the list of running jobs is older than the stop");
+                        await manager.OnMessageAsync("hbr_withdraw", new HarborHeartbeat { LiveJobIds = new List<string>() }).ConfigureAwait(false);
+                        AssertFalse(await runtime.WithdrawStopAsync().ConfigureAwait(false), "a job that is not listed has ended");
+                        await manager.OnMessageAsync("hbr_withdraw", new HarborHeartbeat { LiveJobIds = new List<string> { "job_withdraw" } }).ConfigureAwait(false);
+                    }
+
+                    AssertTrue(runtime.StopRequested, "the stop stands until it is taken back");
+                    AssertTrue(await runtime.WithdrawStopAsync().ConfigureAwait(false));
+                    AssertFalse(runtime.StopRequested);
+                    AssertFalse((await db.Driver.HarborJobs.ReadByJobIdAsync("job_withdraw").ConfigureAwait(false))!.StopRequested);
+                    await manager.OnMessageAsync("hbr_withdraw", new HarborExited { JobId = "job_withdraw", ExitCode = 3 }).ConfigureAwait(false);
+                    AssertEqual(HarborJobOutcomeEnum.Failed, (await db.Driver.HarborJobs.ReadByJobIdAsync("job_withdraw").ConfigureAwait(false))!.Outcome, "a later exit is not counted as stopped");
+                }));
+            }
+
+            cases.Add(CaseAsync("withdrawn_stop_over_a_new_link", "A sent stop is not taken back without a link, and is taken back at once when the Harbor returns and lists the job", TestTags.Reliability, async () =>
+            {
+                using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                HarborConnectionManager manager = new HarborConnectionManager(new HarborService(db.Driver, CreateLogging()), CreateLogging(), null) { SweepInterval = TimeSpan.Zero };
+                manager.Metrics = new HarborMetricsRecorder(db.Driver, CreateLogging(), new HarborServerSettings());
+                await manager.OnHandshakeAsync(StopHandshake(true), null, null, (message, token) => Task.CompletedTask).ConfigureAwait(false);
+                RemoteAgentRuntime runtime = await StartStoppedAsync(manager).ConfigureAwait(false);
+                await manager.OnDisconnectedAsync("hbr_withdraw").ConfigureAwait(false);
+                AssertFalse(await runtime.WithdrawStopAsync().ConfigureAwait(false), "nobody knows whether the agent still runs");
+                await AssertThrowsAsync<HarborStopNotSentException>(() => runtime.StopAndConfirmAsync()).ConfigureAwait(false);
+                AssertTrue(runtime.StopRequested, "a stop that cannot be sent does not end the one that was");
+                await manager.OnHandshakeAsync(StopHandshake(true), null, null, (message, token) => Task.CompletedTask).ConfigureAwait(false);
+                await using (HarborJobTableFault fault = await HarborJobTableFault.StartAsync(db, "UPDATE").ConfigureAwait(false))
+                {
+                    AssertFalse(await runtime.WithdrawStopAsync().ConfigureAwait(false), "the row cannot be written");
+                    AssertTrue(runtime.StopRequested, "so the stop stands everywhere");
+                }
+
+                AssertTrue(await runtime.WithdrawStopAsync().ConfigureAwait(false));
+                AssertFalse(runtime.StopRequested);
+                AssertTrue(await runtime.WithdrawStopAsync().ConfigureAwait(false), "nothing is left to take back");
+            }));
+
+            cases.Add(CaseAsync("stop_is_sent_when_its_intent_is_refused", "A confirmed stop is sent although its intent cannot be stored, and a caller that waits keeps the stop from being taken back", TestTags.Negative, async () =>
+            {
+                using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                HarborConnectionManager manager = new HarborConnectionManager(new HarborService(db.Driver, CreateLogging()), CreateLogging(), null) { SweepInterval = TimeSpan.Zero };
+                manager.Metrics = new HarborMetricsRecorder(db.Driver, CreateLogging(), new HarborServerSettings());
+                TaskCompletionSource<bool> sent = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                await manager.OnHandshakeAsync(StopHandshake(false), null, null, (message, token) =>
+                {
+                    if (message is HarborKillRequest) sent.TrySetResult(true);
+                    return Task.CompletedTask;
+                }).ConfigureAwait(false);
+                await manager.LaunchAsync("hbr_withdraw", new HarborLaunchRequest { JobId = "job_withdraw", Runtime = "ClaudeCode", WorkingDirectory = "/w" }, new RecordingHarborJobListener()).ConfigureAwait(false);
+                Task stop;
+                await using (HarborJobTableFault fault = await HarborJobTableFault.StartAsync(db, "UPDATE").ConfigureAwait(false))
+                {
+                    stop = manager.StopJobAndConfirmAsync("hbr_withdraw", "job_withdraw", TimeSpan.FromSeconds(20));
+                    await sent.Task.WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(false);
+                }
+
+                AssertFalse(await manager.WithdrawStopAsync("job_withdraw").ConfigureAwait(false), "a caller waits for it");
+                await manager.OnMessageAsync("hbr_withdraw", new HarborExited { JobId = "job_withdraw", ExitCode = 137 }).ConfigureAwait(false);
+                await stop.ConfigureAwait(false);
+                AssertEqual(HarborJobOutcomeEnum.Stopped, (await db.Driver.HarborJobs.ReadByJobIdAsync("job_withdraw").ConfigureAwait(false))!.Outcome, "known in memory");
+            }));
+
+            cases.Add(CaseAsync("exit_claimed_by_a_stop_is_not_lost_at_its_deadline", "A caller whose time runs out while the exit it waited for is being handled gets the confirmation, so exactly one side acts on the exit", TestTags.Reliability, async () =>
+            {
+                using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                HarborConnectionManager manager = new HarborConnectionManager(new HarborService(db.Driver, CreateLogging()), CreateLogging(), null) { SweepInterval = TimeSpan.Zero, StopConfirmTimeout = TimeSpan.FromSeconds(2) };
+                await manager.OnHandshakeAsync(StopHandshake(false), null, null, (message, token) => Task.CompletedTask).ConfigureAwait(false);
+                RemoteAgentRuntime runtime = new RemoteAgentRuntime(manager, "hbr_withdraw", AgentRuntimeEnum.ClaudeCode);
+                runtime.Reattach("job_withdraw", 6262, String.Empty, String.Empty);
+                bool claimed = false;
+                runtime.OnProcessExited += (_, _) =>
+                {
+                    claimed = runtime.ExitClaimedByStop;
+                    Thread.Sleep(3000);
+                };
+                Task stop = runtime.StopAndConfirmAsync();
+                await manager.OnMessageAsync("hbr_withdraw", new HarborExited { JobId = "job_withdraw", ExitCode = 0 }).ConfigureAwait(false);
+                await stop.ConfigureAwait(false);
+                AssertTrue(claimed, "the exit belongs to the caller");
+                AssertFalse(runtime.StopRequested);
+            }));
+
             return new TestSuiteDescriptor(
                 suiteId: "Runtimes.RemoteAgentRuntime",
                 displayName: "Remote Agent Runtime",
@@ -430,6 +530,23 @@ namespace Test.Shared.Suites.Runtimes
         #endregion
 
         #region Private-Methods
+
+        private static HarborHandshake StopHandshake(bool heartbeats)
+        {
+            return new HarborHandshake { HarborId = "hbr_withdraw", Name = "withdraw", ProtocolVersion = HarborProtocol.Version, HeartbeatIntervalMs = heartbeats ? 15000 : 0, LiveJobIds = new List<string> { "job_withdraw" } };
+        }
+
+        // A running job whose stop was sent and not confirmed.
+        private static async Task<RemoteAgentRuntime> StartStoppedAsync(HarborConnectionManager manager)
+        {
+            await manager.Metrics!.JobRecords.StoreLaunchAsync("hbr_withdraw", null, new HarborLaunchRequest { JobId = "job_withdraw", Runtime = "ClaudeCode" }).ConfigureAwait(false);
+            RemoteAgentRuntime runtime = new RemoteAgentRuntime(manager, "hbr_withdraw", AgentRuntimeEnum.ClaudeCode);
+            runtime.Reattach("job_withdraw", 6262, String.Empty, String.Empty);
+            manager.StopConfirmTimeout = TimeSpan.FromSeconds(2);
+            await AssertThrowsAsync<TimeoutException>(() => runtime.StopAndConfirmAsync()).ConfigureAwait(false);
+            AssertTrue(runtime.StopRequested);
+            return runtime;
+        }
 
         private static LoggingModule CreateLogging()
         {

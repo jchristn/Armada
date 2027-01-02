@@ -78,6 +78,16 @@ namespace Armada.Core.Services
         /// <summary>Startup grace for a restored job to reconnect before normal stall recovery resumes.</summary>
         public TimeSpan RestoredJobReconnectGrace { get; set; } = TimeSpan.FromSeconds(45);
 
+        /// <summary>
+        /// How long the stop of a mission's job waits for the Harbor to confirm the exit. Longer than the 10 seconds a Harbor has
+        /// for the stop. Positive; default 20 seconds.
+        /// </summary>
+        public TimeSpan StopConfirmTimeout
+        {
+            get { return _StopConfirmTimeout; }
+            set { _StopConfirmTimeout = value > TimeSpan.Zero ? value : throw new ArgumentOutOfRangeException(nameof(StopConfirmTimeout)); }
+        }
+
         #endregion
 
         /// <summary>Admin inventory sink for reports bound to an authenticated Harbor link.</summary>
@@ -123,7 +133,10 @@ namespace Armada.Core.Services
         private TimeSpan _VanishedJobGrace = TimeSpan.FromSeconds(20);
         private int _SweepRunning = 0;
         private int _NextProcessHandle = 1000000000;
-        private readonly ConcurrentDictionary<string, TaskCompletionSource<bool>> _PendingStops = new ConcurrentDictionary<string, TaskCompletionSource<bool>>(StringComparer.Ordinal);
+        private readonly Dictionary<string, HarborPendingStop> _PendingStops = new Dictionary<string, HarborPendingStop>(StringComparer.Ordinal);
+        private readonly object _StopLock = new object();
+        private const int _StopGraceMs = 10000;
+        private TimeSpan _StopConfirmTimeout = TimeSpan.FromSeconds(20);
 
         #endregion
 
@@ -1053,8 +1066,9 @@ namespace Armada.Core.Services
         /// <param name="jobId">Persisted launch identifier.</param>
         /// <param name="processId">Persisted Harbor process identifier.</param>
         /// <param name="listener">Reconstructed lifecycle listener.</param>
+        /// <param name="stopRequested">Whether the earlier Admiral asked for the job's stop. It may have been sent, so it stands.</param>
         /// <returns>Unique Admiral process handle, remapped if a different restored job already owns this id.</returns>
-        public int RestoreJob(string harborId, string jobId, int processId, IHarborJobListener listener)
+        public int RestoreJob(string harborId, string jobId, int processId, IHarborJobListener listener, bool stopRequested = false)
         {
             if (String.IsNullOrWhiteSpace(harborId)) throw new ArgumentNullException(nameof(harborId));
             if (String.IsNullOrWhiteSpace(jobId)) throw new ArgumentNullException(nameof(jobId));
@@ -1064,6 +1078,11 @@ namespace Armada.Core.Services
             _JobOwners[jobId] = harborId;
             _StartedJobs[jobId] = 0;
             _RestoredSince[jobId] = _Clock();
+            if (stopRequested)
+            {
+                lock (_StopLock) _PendingStops[jobId] = new HarborPendingStop { IntentNoted = true, Sent = true };
+            }
+
             return RegisterProcessId(processId, harborId, jobId);
         }
 
@@ -1097,33 +1116,57 @@ namespace Armada.Core.Services
             await connection!.SendAsync(new HarborKillRequest { JobId = jobId, GracefulTimeoutMs = gracefulTimeoutMs }, token).ConfigureAwait(false);
         }
 
-        /// <summary>Request a stop and retain ownership until the owning Harbor confirms actual process exit.</summary>
+        /// <summary>
+        /// Request a stop and retain ownership until the owning Harbor confirms actual process exit. Without a link nothing is
+        /// recorded. Otherwise the intent is stored before the request is sent; a request is sent even when the intent cannot be
+        /// stored (it is then known in memory only). A stop that is not confirmed stands until the exit, or until
+        /// <see cref="WithdrawStopAsync"/> takes it back.
+        /// </summary>
         /// <param name="harborId">Owning Harbor.</param>
         /// <param name="jobId">Job to stop.</param>
         /// <param name="timeout">Maximum wait for exit confirmation.</param>
         /// <param name="token">Cancellation token.</param>
+        /// <exception cref="InvalidOperationException">Thrown when the Harbor does not own the job.</exception>
+        /// <exception cref="HarborStopNotSentException">Thrown when the request could not be sent.</exception>
+        /// <exception cref="TimeoutException">Thrown when the exit was not confirmed in time.</exception>
         public async Task StopJobAndConfirmAsync(string harborId, string jobId, TimeSpan timeout, CancellationToken token = default)
         {
             if (!_JobOwners.TryGetValue(jobId, out string? owner) || owner != harborId)
                 throw new InvalidOperationException("Cannot confirm stop: the Harbor does not own this tracked job.");
-            TaskCompletionSource<bool> completion = _PendingStops.GetOrAdd(jobId,
-                _ => new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously));
+            if (!_Connections.ContainsKey(harborId)) throw NoLinkForStop();
             using CancellationTokenSource deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
             deadline.CancelAfter(timeout);
+            HarborPendingStop? stop = null;
             try
             {
-                if (Metrics != null) await Metrics.JobRecords.StoreStopIntentAsync(jobId, deadline.Token).ConfigureAwait(false);
-                if (!_Connections.TryGetValue(harborId, out HarborConnection? connection))
-                    throw new InvalidOperationException("Cannot confirm stop: Harbor is disconnected. Reconnect the Harbor before recovery.");
-                await connection.SendAsync(new HarborKillRequest { JobId = jobId, GracefulTimeoutMs = 10000 }, deadline.Token).ConfigureAwait(false);
-                await completion.Task.WaitAsync(deadline.Token).ConfigureAwait(false);
+                stop = await AwaitStopAsync(harborId, jobId, deadline.Token).ConfigureAwait(false);
+                lock (_StopLock) stop.IntentNoted = true;
+                try
+                {
+                    if (Metrics != null) await Metrics.JobRecords.StoreStopIntentAsync(jobId, deadline.Token).ConfigureAwait(false);
+                }
+                catch (Exception e) when (!deadline.IsCancellationRequested)
+                {
+                    _Logging.Warn(_Header + "could not store the intent to stop job " + jobId + " on harbor " + harborId + "; sending the stop anyway: " + e.Message);
+                }
+
+                await SendStopAsync(harborId, jobId, stop, deadline.Token).ConfigureAwait(false);
+                await stop.Confirmed.Task.WaitAsync(deadline.Token).ConfigureAwait(false);
+                LeaveStop(jobId, stop);
             }
-            catch (OperationCanceledException) when (!token.IsCancellationRequested)
+            catch (Exception e)
             {
-                throw new TimeoutException("The owning Harbor did not confirm process exit before the stop deadline. Ownership is retained; reconnect the Harbor before recovery.");
+                // An exit that arrived while this call was registered is left to it, whatever ended the wait.
+                if (stop != null && LeaveStop(jobId, stop))
+                {
+                    await stop.Confirmed.Task.ConfigureAwait(false);
+                    return;
+                }
+
+                if (e is OperationCanceledException && !token.IsCancellationRequested)
+                    throw new TimeoutException("The owning Harbor did not confirm process exit before the stop deadline. Ownership is retained; reconnect the Harbor before recovery.");
+                throw;
             }
-            // Caller cancellation/timeout does not cancel the job's shared exit notification. Keep it until
-            // the actual exit so overlapping/repeated stop callers cannot orphan one another's wait.
         }
 
         /// <summary>Stop a tracked remote process handle and require an owning Harbor exit report.</summary>
@@ -1133,7 +1176,86 @@ namespace Armada.Core.Services
         {
             if (!_JobsByProcessId.TryGetValue(processId, out HarborJobHandle? job))
                 throw new InvalidOperationException("Remote process is no longer tracked; reconcile its lifecycle before recovery.");
-            await StopJobAndConfirmAsync(job.HarborId, job.JobId, TimeSpan.FromSeconds(20), token).ConfigureAwait(false);
+            await StopJobAndConfirmAsync(job.HarborId, job.JobId, _StopConfirmTimeout, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Take back a stop whose agent works on, so that nothing of it is left: the job's row, the note for its exit, and the
+        /// wait for that exit, in this order (<see cref="IsStopRequested"/> then answers false). A stop that was sent is taken
+        /// back only while the Harbor lists the job as running: over the link that carried it, only when the Harbor's time for the
+        /// stop is over and a later heartbeat still lists the job. Never while a caller waits for the stop.
+        /// </summary>
+        /// <param name="jobId">Job identifier.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>True when no stop stands any more. False when it still stands, because it may not be taken back now or its row
+        /// could not be written; try again later.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the job identifier is missing.</exception>
+        public async Task<bool> WithdrawStopAsync(string jobId, CancellationToken token = default)
+        {
+            if (String.IsNullOrWhiteSpace(jobId)) throw new ArgumentNullException(nameof(jobId));
+            _JobOwners.TryGetValue(jobId, out string? harborId);
+            HarborPendingStop? stop;
+            TaskCompletionSource<bool> withdrawal = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            lock (_StopLock)
+            {
+                if (!_PendingStops.TryGetValue(jobId, out stop)) return true;
+                if (stop.Waiters > 0 || stop.Withdrawal != null || (stop.Sent && !OutlivedStop(harborId, jobId, stop))) return false;
+                stop.Withdrawal = withdrawal;
+            }
+
+            bool withdrawn = false;
+            try
+            {
+                if (Metrics != null) await Metrics.JobRecords.WithdrawStopIntentAsync(jobId, token).ConfigureAwait(false);
+                withdrawn = true;
+                _Logging.Info(_Header + "withdrew the stop of job " + jobId + "; its agent works on");
+            }
+            catch (Exception e) when (!(e is OperationCanceledException && token.IsCancellationRequested))
+            {
+                _Logging.Warn(_Header + "could not withdraw the stop of job " + jobId + "; it stands until its row can be written: " + e.Message);
+            }
+            finally
+            {
+                lock (_StopLock)
+                {
+                    stop.Withdrawal = null;
+                    if (withdrawn) _PendingStops.Remove(jobId);
+                }
+
+                withdrawal.TrySetResult(true);
+            }
+
+            return withdrawn;
+        }
+
+        /// <summary>Take back the stop of a tracked remote process handle (see <see cref="WithdrawStopAsync"/>).</summary>
+        /// <param name="processId">Admiral process handle.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>True when no stop stands any more, also for a handle that is not tracked; false when it still stands.</returns>
+        public async Task<bool> WithdrawProcessStopAsync(int processId, CancellationToken token = default)
+        {
+            if (!_JobsByProcessId.TryGetValue(processId, out HarborJobHandle? job)) return true;
+            return await WithdrawStopAsync(job.JobId, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Whether a stop of the job was requested and stands: not withdrawn, and its exit not handled yet.
+        /// </summary>
+        /// <param name="jobId">Job identifier.</param>
+        /// <returns>True while the stop stands.</returns>
+        public bool IsStopRequested(string jobId)
+        {
+            lock (_StopLock) return _PendingStops.TryGetValue(jobId, out HarborPendingStop? stop) && stop.IntentNoted;
+        }
+
+        /// <summary>
+        /// Whether the exit that is being handled belongs to a caller that waits for the job's stop.
+        /// </summary>
+        /// <param name="jobId">Job identifier.</param>
+        /// <returns>True when that caller decides what follows the exit.</returns>
+        public bool IsExitClaimedByStop(string jobId)
+        {
+            lock (_StopLock) return _PendingStops.TryGetValue(jobId, out HarborPendingStop? stop) && stop.ExitClaimed;
         }
 
         /// <summary>
@@ -1713,7 +1835,10 @@ namespace Armada.Core.Services
                     await Metrics.JobRecords.RecordLaunchFailedAsync(error.JobId!, token).ConfigureAwait(false);
                 if (!String.IsNullOrEmpty(error.JobId)) ForgetJob(error.JobId!);
                 if (!String.IsNullOrEmpty(error.JobId) && _JobListeners.TryRemove(error.JobId!, out IHarborJobListener? failedListener))
-                    failedListener.OnFailed(String.IsNullOrEmpty(error.Message) ? "The Harbor could not run the job." : error.Message, error.Code);
+                {
+                    try { failedListener.OnFailed(String.IsNullOrEmpty(error.Message) ? "The Harbor could not run the job." : error.Message, error.Code); }
+                    finally { ForgetStop(error.JobId!); }
+                }
                 return;
             }
 
@@ -1756,9 +1881,24 @@ namespace Armada.Core.Services
         private async Task CompleteExitAsync(HarborExited exited, CancellationToken token)
         {
             ForgetJob(exited.JobId);
-            if (_JobListeners.TryRemove(exited.JobId, out IHarborJobListener? listener))
-                listener.OnExited(exited.ExitCode);
-            if (_PendingStops.TryRemove(exited.JobId, out TaskCompletionSource<bool>? stopped)) stopped.TrySetResult(true);
+            HarborPendingStop? stop;
+            lock (_StopLock)
+            {
+                // Decided once, before the listener asks: a caller that gives up now still gets this exit.
+                if (_PendingStops.TryGetValue(exited.JobId, out stop)) stop.ExitClaimed = stop.Waiters > 0;
+            }
+
+            try
+            {
+                if (_JobListeners.TryRemove(exited.JobId, out IHarborJobListener? listener))
+                    listener.OnExited(exited.ExitCode);
+            }
+            finally
+            {
+                ForgetStop(exited.JobId);
+                stop?.Confirmed.TrySetResult(true);
+            }
+
             if (Metrics != null) await Metrics.OnExitedAsync(exited, token).ConfigureAwait(false);
         }
 
@@ -1854,6 +1994,101 @@ namespace Armada.Core.Services
             lock (state!) return state.LastSequence;
         }
 
+        // Whether the job still runs although the Harbor had its chance to stop it. Called under the stop lock.
+        private bool OutlivedStop(string? harborId, string jobId, HarborPendingStop stop)
+        {
+            if (harborId == null || !_Connections.TryGetValue(harborId, out HarborConnection? connection) || !connection.HasJob(jobId)) return false;
+            if (!stop.SentUtc.HasValue || !ReferenceEquals(connection, stop.SentOver)) return true;
+            DateTime due = stop.SentUtc.Value.AddMilliseconds(_StopGraceMs);
+            // The list of running jobs is as old as the last heartbeat. A link without heartbeats never sends a newer one.
+            return _Clock() >= due && (connection.HeartbeatIntervalMs == 0 || connection.LastHeartbeatUtc >= due);
+        }
+
+        // Register a caller that waits for the job's exit, once a withdrawal that runs now has ended.
+        private async Task<HarborPendingStop> AwaitStopAsync(string harborId, string jobId, CancellationToken token)
+        {
+            while (true)
+            {
+                Task withdrawal;
+                lock (_StopLock)
+                {
+                    if (!_JobOwners.TryGetValue(jobId, out string? owner) || owner != harborId)
+                        throw new InvalidOperationException("Cannot confirm stop: the Harbor does not own this tracked job.");
+                    if (!_PendingStops.TryGetValue(jobId, out HarborPendingStop? stop))
+                    {
+                        stop = new HarborPendingStop();
+                        _PendingStops[jobId] = stop;
+                    }
+
+                    if (stop.Withdrawal == null)
+                    {
+                        stop.Waiters++;
+                        return stop;
+                    }
+
+                    withdrawal = stop.Withdrawal.Task;
+                }
+
+                await withdrawal.WaitAsync(token).ConfigureAwait(false);
+            }
+        }
+
+        // Unregister a caller. True when the exit arrived while it was registered: then it is this caller's to act on.
+        private bool LeaveStop(string jobId, HarborPendingStop stop)
+        {
+            lock (_StopLock)
+            {
+                stop.Waiters--;
+                if (stop.ExitClaimed) return true;
+                if (stop.Waiters == 0 && !stop.IntentNoted && _PendingStops.TryGetValue(jobId, out HarborPendingStop? current) && ReferenceEquals(current, stop))
+                    _PendingStops.Remove(jobId);
+                return false;
+            }
+        }
+
+        private async Task SendStopAsync(string harborId, string jobId, HarborPendingStop stop, CancellationToken token)
+        {
+            if (!_Connections.TryGetValue(harborId, out HarborConnection? connection)) throw NoLinkForStop();
+            bool sent = false;
+            try
+            {
+                await connection.SendAsync(new HarborKillRequest { JobId = jobId, GracefulTimeoutMs = _StopGraceMs }, token).ConfigureAwait(false);
+                sent = true;
+            }
+            catch (Exception e) when (!(e is OperationCanceledException))
+            {
+                throw new HarborStopNotSentException("Cannot confirm stop: the request could not be sent to Harbor " + Describe(harborId) + ": " + e.Message, e);
+            }
+            catch (OperationCanceledException)
+            {
+                // Given up in the middle: the Harbor may have it.
+                sent = true;
+                throw;
+            }
+            finally
+            {
+                if (sent)
+                {
+                    lock (_StopLock)
+                    {
+                        stop.Sent = true;
+                        stop.SentUtc = _Clock();
+                        stop.SentOver = connection;
+                    }
+                }
+            }
+        }
+
+        private static HarborStopNotSentException NoLinkForStop()
+        {
+            return new HarborStopNotSentException("Cannot confirm stop: Harbor is disconnected. Reconnect the Harbor before recovery.");
+        }
+
+        private void ForgetStop(string jobId)
+        {
+            lock (_StopLock) _PendingStops.Remove(jobId);
+        }
+
         private void ForgetJob(string jobId)
         {
             if (String.IsNullOrEmpty(jobId)) return;
@@ -1910,6 +2145,8 @@ namespace Armada.Core.Services
                 {
                     _Logging.Warn(_Header + "listener of vanished job " + jobId + " failed: " + e.Message);
                 }
+
+                ForgetStop(jobId);
 
                 reported++;
             }
