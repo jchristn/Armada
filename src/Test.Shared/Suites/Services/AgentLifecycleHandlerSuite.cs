@@ -1729,6 +1729,91 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(0, (await run.EventsAsync("captain.stop_unconfirmed").ConfigureAwait(false)).Count, "nothing waits for a run that is over");
             }));
 
+            cases.Add(CaseAsync("sent_stop_over_an_open_link_is_cancelled_for_a_working_agent", "An agent that works on after a stop was sent over an unbroken link keeps the stop until the Harbor had its 10 seconds and lists the job again; then nothing is left and it completes", TestTags.Reliability, async () =>
+            {
+                using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                HarborStopScenario run = await HarborStopScenario.StartAsync(db).ConfigureAwait(false);
+                await run.FailSentStopAsync().ConfigureAwait(false);
+                await run.WorkAsync().ConfigureAwait(false);
+                await run.TickAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false);
+                AssertEqual(0, (await run.EventsAsync("captain.reconciled").ConfigureAwait(false)).Count, "the Harbor may still stop the agent");
+                AssertTrue((await run.ReadJobAsync().ConfigureAwait(false)).StopRequested, "so the intent stands on the row");
+                await run.TickAsync(TimeSpan.FromSeconds(6)).ConfigureAwait(false);
+                AssertEqual(0, (await run.EventsAsync("captain.reconciled").ConfigureAwait(false)).Count, "no heartbeat after the 10 seconds listed the job");
+                await run.HeartbeatAsync(true).ConfigureAwait(false);
+                await run.TickAsync(TimeSpan.FromSeconds(1)).ConfigureAwait(false);
+                AssertContains("Resumed", (await run.EventsAsync("captain.reconciled").ConfigureAwait(false)).Single().Message);
+                AssertEqual(0, (await run.ReadAsync().ConfigureAwait(false)).StallRecoveryAttempts, "the attempt is given back");
+                await run.AssertNoTraceAsync().ConfigureAwait(false);
+                await run.SubmitAsync().ConfigureAwait(false);
+                await run.ExitAsync(0).ConfigureAwait(false);
+                await run.AssertCompletedOnceAsync().ConfigureAwait(false);
+                AssertEqual(1, run.Admiral.Kills.Count, "the stop was not sent again");
+                AssertEqual(HarborJobOutcomeEnum.Succeeded, (await run.ReadJobAsync().ConfigureAwait(false)).Outcome);
+            }));
+
+            cases.Add(CaseAsync("crash_after_a_cancelled_stop_is_a_crash", "An agent that crashes after its stop was cancelled is recovered as a process exit: the withdrawn stop does not hide it", TestTags.Negative, async () =>
+            {
+                using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                HarborStopScenario run = await HarborStopScenario.StartAsync(db).ConfigureAwait(false);
+                await run.FailSentStopAsync().ConfigureAwait(false);
+                await run.DisconnectAsync().ConfigureAwait(false);
+                await run.ReconnectAsync(true).ConfigureAwait(false);
+                await run.WorkAsync().ConfigureAwait(false);
+                await run.TickAsync(TimeSpan.FromSeconds(1)).ConfigureAwait(false);
+                await run.AssertNoTraceAsync().ConfigureAwait(false);
+                await run.ExitAsync(1).ConfigureAwait(false);
+                await HarborStopScenario.WaitAsync(() => Task.FromResult(run.Launches == 2)).ConfigureAwait(false);
+                AssertEqual(HarborJobOutcomeEnum.Failed, (await run.ReadJobAsync().ConfigureAwait(false)).Outcome, "the row says failed, not stopped");
+                await HarborStopScenario.WaitAsync(async () => (await run.EventsAsync("captain.process_exited").ConfigureAwait(false)).Count == 1).ConfigureAwait(false);
+                AssertEqual(MissionStatusEnum.InProgress, (await run.ReadAsync().ConfigureAwait(false)).Status, "resumed");
+            }));
+
+            cases.Add(CaseAsync("confirmed_stop_keeps_a_clean_exit", "An agent that answers a stop somebody waits for with exit 0 was stopped: its token ends, the mission does not complete, and it is recovered once", TestTags.Negative, async () =>
+            {
+                using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                HarborStopScenario run = await HarborStopScenario.StartAsync(db).ConfigureAwait(false);
+                run.Admiral.KillExitCode = 0;
+                await run.StallAsync().ConfigureAwait(false);
+                for (int i = 0; i < 3; i++) await run.TickAsync(TimeSpan.FromSeconds(1)).ConfigureAwait(false);
+                AssertEqual(1, run.Admiral.Kills.Count, "one stop");
+                AssertEqual(2, run.Launches, "one recovery");
+                AssertEqual(0, (await run.EventsAsync("captain.process_exited").ConfigureAwait(false)).Count, "the exit belongs to the stop");
+                AssertEqual(MissionStatusEnum.InProgress, (await run.ReadAsync().ConfigureAwait(false)).Status);
+                await run.AssertTokenAsync(false, "a confirmed stop ends the token").ConfigureAwait(false);
+            }));
+
+            cases.Add(CaseAsync("stored_exit_of_a_stopped_job_is_recovered_once_after_restart", "An Admiral that ends after it stored exit 137 of a stopped agent: the next one does not replay a crash, recovers the mission once, and the old token ends", TestTags.Reliability, async () =>
+            {
+                using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                HarborStopScenario run = await HarborStopScenario.StartAsync(db).ConfigureAwait(false);
+                await run.FailSentStopAsync().ConfigureAwait(false);
+                await run.Admiral.Manager.Metrics!.JobRecords.StoreExitAsync(HarborJobAdmiral.HarborId, null, new HarborExited { JobId = run.JobId, ExitCode = 137 }).ConfigureAwait(false);
+                AssertEqual(0, await run.RestartAsync().ConfigureAwait(false), "the exit is the one the stop waited for");
+                await run.Admiral.LinkAsync(true).ConfigureAwait(false);
+                await run.Admiral.Admiral.CleanupStaleCaptainsAsync().ConfigureAwait(false);
+                await HarborStopScenario.WaitAsync(() => Task.FromResult(run.Launches == 2)).ConfigureAwait(false);
+                for (int i = 0; i < 3; i++) await run.TickAsync(TimeSpan.FromSeconds(1)).ConfigureAwait(false);
+                AssertEqual(2, run.Launches, "one recovery");
+                AssertEqual(0, (await run.ReadAsync().ConfigureAwait(false)).ProcessExitRecoveries, "no crash is charged");
+                await run.AssertTokenAsync(false, "the token of the stopped run is over").ConfigureAwait(false);
+            }));
+
+            cases.Add(CaseAsync("unconfirmed_cancel_lets_agent_complete", "A person's cancel that was sent and not confirmed is refused: the agent keeps its token and its clean exit completes the mission once", TestTags.Negative, async () =>
+            {
+                using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                HarborStopScenario run = await HarborStopScenario.StartAsync(db).ConfigureAwait(false);
+                bool refused = false;
+                try { await run.Admiral.Admiral.CancelMissionAsync(await run.ReadAsync().ConfigureAwait(false)).ConfigureAwait(false); }
+                catch (Exception ex) when (ex is TimeoutException || ex is InvalidOperationException) { refused = true; }
+                AssertTrue(refused, "nothing was confirmed");
+                AssertEqual(1, run.Admiral.Kills.Count, "the stop was sent");
+                AssertEqual(MissionStatusEnum.InProgress, (await run.ReadAsync().ConfigureAwait(false)).Status);
+                await run.SubmitAsync().ConfigureAwait(false);
+                await run.ExitAsync(0).ConfigureAwait(false);
+                await run.AssertCompletedOnceAsync().ConfigureAwait(false);
+            }));
+
             cases.Add(CaseAsync("restore_colliding_harbor_pids_persists_unique_assignment", "Restart remaps legacy colliding Harbor PIDs, persists both assignments, and preserves output ownership", TestTags.Reliability, async () =>
             {
                 using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
