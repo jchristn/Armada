@@ -833,6 +833,68 @@ namespace Test.Shared.Suites.Services
                 AssertEqual((int?)0, (await testDb.Driver.HarborJobs.ReadByJobIdAsync("job-again").ConfigureAwait(false))!.ExitCode);
             }));
 
+            cases.Add(CaseAsync("refused_exit_when_the_same_process_turns_heartbeats_off", "A Harbor process that reconnects with heartbeats off while its exit is being written still has its outbox: the exit is not kept for the earlier link, and the replay that the new link does not confirm is kept and ends the job once", TestTags.Reliability, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                HarborConnectionManager manager = NewRetryingManager(testDb, out Task retrying);
+                HarborSendDelegate old = Recorder(new List<HarborMessage>());
+                HarborSendDelegate current = Recorder(new List<HarborMessage>());
+                CountingListener listener = new CountingListener();
+                HarborExited exited = new HarborExited { JobId = "job-off", ExitCode = 0, OutboxSequence = 2 };
+                HarborHandshake one = Unconfirmed("hbr_off");
+                one.HeartbeatIntervalMs = 15000;
+                await manager.OnHandshakeAsync(one, null, null, old).ConfigureAwait(false);
+                await manager.LaunchAsync("hbr_off", new HarborLaunchRequest { JobId = "job-off", Runtime = "ClaudeCode" }, listener).ConfigureAwait(false);
+                Exception? thrown = null;
+                await using (HarborJobTableFault fault = await HarborJobTableFault.StartAsync(testDb, "UPDATE").ConfigureAwait(false))
+                {
+                    Task writing = Task.Run(() => manager.OnMessageAsync("hbr_off", exited, default, old));
+                    await retrying.WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(false);
+                    await manager.OnHandshakeAsync(Unconfirmed("hbr_off"), null, null, current).ConfigureAwait(false);
+                    try { await writing.WaitAsync(TimeSpan.FromSeconds(20)).ConfigureAwait(false); }
+                    catch (Exception e) { thrown = e; }
+                    AssertContains("harbor job refused", thrown?.Message ?? "", "the earlier link is judged by its own handshake, and its outbox still exists");
+                    AssertEqual(0, await manager.SweepAsync().ConfigureAwait(false), "nothing was kept for the earlier link");
+
+                    await manager.OnMessageAsync("hbr_off", exited, default, current).ConfigureAwait(false);
+                    AssertEqual(0, listener.Exits.Count, "the replay cannot be stored yet");
+                    await fault.LiftAsync().ConfigureAwait(false);
+                }
+
+                AssertEqual(1, await manager.SweepAsync().ConfigureAwait(false), "the replay was kept and is stored once");
+                AssertEqual(0, await manager.SweepAsync().ConfigureAwait(false));
+                AssertEqual("exits 0; failures 0", "exits " + String.Join(",", listener.Exits) + "; failures " + listener.Failures.Count);
+                AssertEqual((int?)0, (await testDb.Driver.HarborJobs.ReadByJobIdAsync("job-off").ConfigureAwait(false))!.ExitCode);
+            }));
+
+            cases.Add(CaseAsync("kept_exit_of_a_replaced_harbor_needs_its_owner", "An exit kept because its confirming Harbor was replaced is still no authority: when the owner can be read again, a job of another Harbor is left alone and nothing stays in memory", TestTags.Negative, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                await testDb.Driver.HarborJobs.CreateAsync(new HarborJobRecord { JobId = "job-theirs", HarborId = "hbr_owner" }).ConfigureAwait(false);
+                List<string> log = new List<string>();
+                LoggingModule logging = Logging();
+                logging.MessageLogged += entry => { lock (log) log.Add(entry.Message); };
+                HarborConnectionManager manager = NewRecordingManager(testDb, logging);
+                HarborSendDelegate old = Recorder(new List<HarborMessage>());
+                HarborHandshake two = Confirming("hbr_other");
+                two.JobOutboxEpoch = "epoch-two";
+                await manager.OnHandshakeAsync(Confirming("hbr_other"), null, null, old).ConfigureAwait(false);
+                await manager.OnHandshakeAsync(two, null, null, Recorder(new List<HarborMessage>())).ConfigureAwait(false);
+                await using (HarborJobTableFault fault = await HarborJobTableFault.StartAsync(testDb, "SELECT").ConfigureAwait(false))
+                {
+                    await manager.OnMessageAsync("hbr_other", new HarborExited { JobId = "job-theirs", ExitCode = 0, OutboxSequence = 2 }, default, old).ConfigureAwait(false);
+                    await fault.LiftAsync().ConfigureAwait(false);
+                }
+
+                lock (log) AssertEqual(1, log.Count(line => line.Contains("keeping the exit in memory", StringComparison.Ordinal)), "the exit was kept while the owner could not be read");
+                AssertEqual(0, await manager.SweepAsync().ConfigureAwait(false), "the exit of a foreign job is not stored");
+                AssertEqual(0, await manager.SweepAsync().ConfigureAwait(false));
+                lock (log) AssertEqual(1, log.Count(line => line.Contains("does not own the referenced job", StringComparison.Ordinal)), "it is dropped once, not tried again");
+                HarborJobRecord row = (await testDb.Driver.HarborJobs.ReadByJobIdAsync("job-theirs").ConfigureAwait(false))!;
+                AssertNull(row.ExitCode);
+                AssertEqual("hbr_owner", row.HarborId);
+            }));
+
             cases.Add(CaseAsync("same_epoch_while_an_exit_is_written", "A Harbor that only reconnects while its exit is being written gets that exit confirmed on the new link, and its replay is dropped", TestTags.Reliability, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
