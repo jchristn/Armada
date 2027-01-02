@@ -3,6 +3,7 @@ namespace Test.Shared.Suites.Database
     using System;
     using System.Collections.Generic;
     using System.Data.Common;
+    using System.Text.Json;
     using System.Threading;
     using System.Threading.Tasks;
     using Microsoft.Data.Sqlite;
@@ -24,6 +25,7 @@ namespace Test.Shared.Suites.Database
 
         private const string SuiteId = "Database.StoredJson";
         private const string _UnreadableFlag = "not-a-flag";
+        private const string _StoredSecretName = "stored-private-name";
 
         private static readonly string[] _VesselFlagColumns = new string[]
         {
@@ -259,6 +261,75 @@ namespace Test.Shared.Suites.Database
                     }
                 })));
 
+            foreach (string column in _VesselPatternColumns)
+            {
+                cases.Add(CaseAsync("vessel_wrong_shape_" + column + "_fails", "A vessel whose " + column + " is JSON but not a list of text fails to load", TestTags.Negative, () =>
+                    WithVesselAsync(async (testDb, vessel) =>
+                    {
+                        // Valid JSON of another shape, a list of numbers, and a list cut off in the middle.
+                        foreach (string stored in new string[] { "{}", "true", "\"main\"", "[1]", "[\"" + _StoredSecretName + "\"" })
+                        {
+                            await SetStoredTextAsync(testDb, "vessels", column, stored, vessel.Id);
+                            InvalidOperationException failure = await ReadFailureAsync(() => testDb.Driver.Vessels.ReadAsync(vessel.Id), column, vessel.Id);
+                            AssertEqual("Invalid JSON in " + column + " for vessel " + vessel.Id + ".", failure.Message, "the existing error for " + stored);
+                            AssertTrue(failure.InnerException is JsonException, "the cause is the JSON error for " + stored);
+                            AssertFalse(failure.ToString().Contains(_StoredSecretName, StringComparison.Ordinal), "the error does not repeat the stored pattern");
+                        }
+                    })));
+            }
+
+            List<string> safetyColumns = new List<string>(vesselColumns);
+            safetyColumns.Add("requires_review");
+            foreach (string column in safetyColumns)
+            {
+                bool flag = !column.EndsWith("_json", StringComparison.Ordinal);
+                bool onMission = column == "requires_review";
+
+                // Dispatch and landing load rows through the lists too, not only through the read by id.
+                cases.Add(CaseAsync("every_read_fails_for_unreadable_" + column, "Every way to load a row fails when its " + column + " cannot be read, and works again once it is repaired", TestTags.Negative, () =>
+                    WithOwnedMissionAsync((testDb, vessel, mission) =>
+                    {
+                        string table = onMission ? "missions" : "vessels";
+                        string id = onMission ? mission.Id : vessel.Id;
+                        return AssertEveryReadFailsAsync(testDb, table, column, flag, id, onMission ? MissionReads(testDb, mission) : VesselReads(testDb, vessel));
+                    })));
+            }
+
+            foreach (string column in safetyColumns)
+            {
+                if (column.EndsWith("_json", StringComparison.Ordinal)) continue;
+                bool onMission = column == "requires_review";
+                cases.Add(CaseAsync("sqlite_odd_values_in_" + column + "_fail", "SQLite values in " + column + " that are neither 0 nor 1 fail to load", TestTags.Negative, () =>
+                    WithOwnedMissionAsync(async (testDb, vessel, mission) =>
+                    {
+                        string table = onMission ? "missions" : "vessels";
+                        string id = onMission ? mission.Id : vessel.Id;
+                        foreach (string stored in new string[] { "''", "'true'", "'yes'", "-1", "256", "9223372036854775807", "1e300", "X'01'" })
+                        {
+                            AssertEqual(1, await ExecuteAsync(testDb, "UPDATE " + table + " SET " + column + " = " + stored + " WHERE id = '" + id + "'"), "one row holds " + stored);
+                            InvalidOperationException failure = onMission
+                                ? await ReadFailureAsync(() => testDb.Driver.Missions.ReadAsync(id), column, id)
+                                : await ReadFailureAsync(() => testDb.Driver.Vessels.ReadAsync(id), column, id);
+                            AssertEqual("Cannot read " + column + " for " + (onMission ? "mission " : "vessel ") + id + ".", failure.Message, "the error for " + stored);
+                        }
+                    }),
+                    skip: TestDatabaseConfig.Type != DatabaseTypeEnum.Sqlite,
+                    skipReason: "A PostgreSQL BOOLEAN column holds only true and false."));
+            }
+
+            cases.Add(CaseAsync("other_vessel_column_still_keeps_default", "A vessel column that protects nothing keeps its default when it cannot be read", TestTags.Positive, () =>
+                WithVesselAsync(async (testDb, vessel) =>
+                {
+                    vessel.SecretScanEnabled = true;
+                    await testDb.Driver.Vessels.UpdateAsync(vessel);
+                    await WithColumnAsideAsync(testDb, "vessels", "auto_land_max_files", null, async () =>
+                    {
+                        Vessel read = (await testDb.Driver.Vessels.ReadAsync(vessel.Id))!;
+                        AssertEqual(new Vessel().AutoLandMaxFiles, read.AutoLandMaxFiles, "the default of the other column");
+                        AssertTrue(read.SecretScanEnabled, "the protection is still read");
+                    });
+                })));
+
             return new TestSuiteDescriptor(SuiteId, "Stored JSON persistence", cases);
         }
 
@@ -290,6 +361,104 @@ namespace Test.Shared.Suites.Database
                 await testDb.Driver.Missions.CreateAsync(mission);
                 await body(testDb, mission);
             }
+        }
+
+        private static Task WithOwnedMissionAsync(Func<TestDatabase, Vessel, Mission, Task> body)
+        {
+            return WithVesselAsync(async (testDb, vessel) =>
+            {
+                vessel.TenantId = Armada.Core.Constants.DefaultTenantId;
+                vessel.UserId = Armada.Core.Constants.DefaultUserId;
+                await testDb.Driver.Vessels.UpdateAsync(vessel);
+                Mission mission = new Mission { Title = UniqueName("stored-safety-mission"), VesselId = vessel.Id, TenantId = vessel.TenantId, UserId = vessel.UserId };
+                await testDb.Driver.Missions.CreateAsync(mission);
+                await body(testDb, vessel, mission);
+            });
+        }
+
+        /// <summary>
+        /// The ways to load a vessel. Each answers whether the vessel was among the rows.
+        /// </summary>
+        private static Dictionary<string, Func<Task<bool>>> VesselReads(TestDatabase testDb, Vessel vessel)
+        {
+            string tenant = vessel.TenantId!;
+            string user = vessel.UserId!;
+            return new Dictionary<string, Func<Task<bool>>>
+            {
+                ["by id"] = async () => await testDb.Driver.Vessels.ReadAsync(vessel.Id) != null,
+                ["by tenant and id"] = async () => await testDb.Driver.Vessels.ReadAsync(tenant, vessel.Id) != null,
+                ["by tenant, user and id"] = async () => await testDb.Driver.Vessels.ReadAsync(tenant, user, vessel.Id) != null,
+                ["by name"] = async () => await testDb.Driver.Vessels.ReadByNameAsync(vessel.Name) != null,
+                ["list"] = async () => (await testDb.Driver.Vessels.EnumerateAsync()).Exists(v => v.Id == vessel.Id),
+                ["tenant list"] = async () => (await testDb.Driver.Vessels.EnumerateAsync(tenant)).Exists(v => v.Id == vessel.Id),
+                ["page"] = async () => (await testDb.Driver.Vessels.EnumerateAsync(new EnumerationQuery())).Objects.Exists(v => v.Id == vessel.Id)
+            };
+        }
+
+        /// <summary>
+        /// The ways to load a mission. Each answers whether the mission was among the rows.
+        /// </summary>
+        private static Dictionary<string, Func<Task<bool>>> MissionReads(TestDatabase testDb, Mission mission)
+        {
+            string tenant = mission.TenantId!;
+            return new Dictionary<string, Func<Task<bool>>>
+            {
+                ["by id"] = async () => await testDb.Driver.Missions.ReadAsync(mission.Id) != null,
+                ["by tenant and id"] = async () => await testDb.Driver.Missions.ReadAsync(tenant, mission.Id) != null,
+                ["list"] = async () => (await testDb.Driver.Missions.EnumerateAsync()).Exists(m => m.Id == mission.Id),
+                ["by vessel"] = async () => (await testDb.Driver.Missions.EnumerateByVesselAsync(mission.VesselId!)).Exists(m => m.Id == mission.Id),
+                ["by status"] = async () => (await testDb.Driver.Missions.EnumerateByStatusAsync(mission.Status)).Exists(m => m.Id == mission.Id),
+                ["page"] = async () => (await testDb.Driver.Missions.EnumerateAsync(new EnumerationQuery())).Objects.Exists(m => m.Id == mission.Id)
+            };
+        }
+
+        private static async Task AssertEveryReadFailsAsync(TestDatabase testDb, string table, string column, bool flag, string id, Dictionary<string, Func<Task<bool>>> reads)
+        {
+            // Each way finds the row while it is readable, so a later failure is about the column.
+            foreach (KeyValuePair<string, Func<Task<bool>>> read in reads)
+                AssertTrue(await read.Value(), read.Key + " finds the readable row");
+
+            Func<Task> allFail = async () =>
+            {
+                foreach (KeyValuePair<string, Func<Task<bool>>> read in reads)
+                {
+                    bool? found = null;
+                    try { found = await read.Value(); }
+                    catch (InvalidOperationException exception)
+                    {
+                        AssertContains(column, exception.Message, read.Key + " names the column");
+                        AssertContains(id, exception.Message, read.Key + " names the row id");
+                        AssertNotNull(exception.InnerException, read.Key + " keeps the cause");
+                    }
+
+                    AssertTrue(found == null, read.Key + " must fail for an unreadable " + column);
+                }
+            };
+
+            if (!flag)
+            {
+                await SetInvalidJsonAsync(testDb, table, column, id);
+                await allFail();
+                await SetStoredTextAsync(testDb, table, column, "[]", id);
+            }
+            else if (TestDatabaseConfig.Type == DatabaseTypeEnum.Postgresql)
+            {
+                // Only the row under test holds the bad value; the other rows say false.
+                await WithColumnAsideAsync(testDb, table, column, "TEXT DEFAULT 'false'", async () =>
+                {
+                    AssertEqual(1, await ExecuteAsync(testDb, "UPDATE " + table + " SET " + column + " = '" + _UnreadableFlag + "' WHERE id = '" + id + "'"), "one row was corrupted for the test");
+                    await allFail();
+                });
+            }
+            else
+            {
+                AssertEqual(1, await ExecuteAsync(testDb, "UPDATE " + table + " SET " + column + " = '" + _UnreadableFlag + "' WHERE id = '" + id + "'"), "one row was corrupted for the test");
+                await allFail();
+                AssertEqual(1, await ExecuteAsync(testDb, "UPDATE " + table + " SET " + column + " = 0 WHERE id = '" + id + "'"), "the row was repaired");
+            }
+
+            foreach (KeyValuePair<string, Func<Task<bool>>> read in reads)
+                AssertTrue(await read.Value(), read.Key + " finds the repaired row");
         }
 
         /// <summary>
@@ -361,7 +530,12 @@ namespace Test.Shared.Suites.Database
             }
         }
 
-        private static async Task SetInvalidJsonAsync(TestDatabase testDb, string table, string column, string id)
+        private static Task SetInvalidJsonAsync(TestDatabase testDb, string table, string column, string id)
+        {
+            return SetStoredTextAsync(testDb, table, column, "{invalid", id);
+        }
+
+        private static async Task SetStoredTextAsync(TestDatabase testDb, string table, string column, string stored, string id)
         {
             using (DbConnection connection = CreateConnection(testDb))
             {
@@ -369,9 +543,9 @@ namespace Test.Shared.Suites.Database
                 using (DbCommand command = connection.CreateCommand())
                 {
                     command.CommandText = "UPDATE " + table + " SET " + column + " = @value WHERE id = @id";
-                    AddParameter(command, "@value", "{invalid");
+                    AddParameter(command, "@value", stored);
                     AddParameter(command, "@id", id);
-                    AssertEqual(1, await command.ExecuteNonQueryAsync(), "one row was corrupted for the test");
+                    AssertEqual(1, await command.ExecuteNonQueryAsync(), "one row was changed for the test");
                 }
             }
         }
@@ -414,6 +588,11 @@ namespace Test.Shared.Suites.Database
 
         private static async Task AssertReadFailsAsync<T>(Func<Task<T?>> read, string column, string id)
         {
+            await ReadFailureAsync(read, column, id);
+        }
+
+        private static async Task<InvalidOperationException> ReadFailureAsync<T>(Func<Task<T?>> read, string column, string id)
+        {
             try
             {
                 await read();
@@ -423,7 +602,7 @@ namespace Test.Shared.Suites.Database
                 AssertContains(column, exception.Message, "exception names the column");
                 AssertContains(id, exception.Message, "exception names the row id");
                 AssertNotNull(exception.InnerException, "exception keeps its cause");
-                return;
+                return exception;
             }
 
             throw new InvalidOperationException("Expected the read to fail for " + column + " on " + id + ".");
