@@ -547,7 +547,9 @@ Job messages survive a drop. The Harbor keeps one job outbox for the life of the
 `activity`, `exited`, and job-scoped `error` carries a rising `outboxSequence`, and is kept until the Admiral
 acknowledges it (`lastJobSequence` on `handshakeAck`, on heartbeat acks and, without heartbeats, on `jobAck`). After the next handshake the Harbor replays,
 in order, everything not yet acknowledged; the Admiral drops duplicates per Harbor by sequence. The handshake carries a
-`jobOutboxEpoch` that changes when the Harbor process restarts, which resets the sequence. The outbox holds at most
+`jobOutboxEpoch` that changes when the Harbor process restarts, which resets the sequence. A message counts in the
+outbox of the link it arrived on: one that an earlier Harbor process sent, and that the Admiral finishes after the restarted
+Harbor linked, is handled but neither acknowledged to the new process nor counted in its sequence. The outbox holds at most
 20000 messages or 32 MiB; when full it drops the oldest `output` first and keeps `started` and `exited`. All of these
 fields are optional, so an older Harbor or Admiral keeps the earlier behavior.
 

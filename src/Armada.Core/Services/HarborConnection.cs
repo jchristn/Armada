@@ -53,6 +53,12 @@ namespace Armada.Core.Services
         public bool SendsJobAcks { get; set; } = false;
 
         /// <summary>
+        /// What the Admiral has received from the job outbox this link named in its handshake, or null when the Harbor does not
+        /// number its job messages. Links of one Harbor process share it; a restarted Harbor has another.
+        /// </summary>
+        public HarborJobSequenceState? JobSequences { get; set; } = null;
+
+        /// <summary>
         /// When the last heartbeat arrived on this link (UTC), or null before the first.
         /// </summary>
         public DateTime? LastHeartbeatUtc { get; private set; } = null;

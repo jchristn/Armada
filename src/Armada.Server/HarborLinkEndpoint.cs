@@ -146,7 +146,7 @@ namespace Armada.Server
                         continue;
                     }
 
-                    await _Manager.OnMessageAsync(harborId, parsed, ctx.Token).ConfigureAwait(false);
+                    await _Manager.OnMessageAsync(harborId, parsed, ctx.Token, link).ConfigureAwait(false);
                 }
             }
             catch (OperationCanceledException)
