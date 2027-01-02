@@ -31,6 +31,7 @@ namespace Test.Shared.Suites.Services
                 Case("review_waits_upheld", "A review whose blocking finding is in dispute waits instead of failing, the voyage stays open, and an upheld finding sends the work back to its builder", TestTags.Positive, WaitsUpheldAsync),
                 Case("review_waits_overruled", "A review that waits on a dispute runs again when the finding is overruled, and no longer blocks", TestTags.Positive, WaitsOverruledAsync),
                 Case("review_waits_undecided", "A dispute nobody decides moves up the manager line to a person at each service time, while the review waits and the voyage stays open", TestTags.Negative, WaitsUndecidedAsync),
+                Case("review_waits_through_sweeps", "The sweep of escalations leaves a review that waits on an undecided dispute alone, also when it reached a person, and the decision starts it", TestTags.Negative, WaitsThroughSweepsAsync),
                 Case("review_waits_amend_plan", "A review that waits on a dispute decided as the plan's fault runs again, while the planner amends the plan", TestTags.Positive, WaitsAmendPlanAsync),
                 Case("review_waits_cannot_go_on", "A waiting review whose work cannot go on after the decision fails then, with the reason", TestTags.Negative, WaitsStuckAsync),
                 Case("held_not_failed", "Needs You says which manager decides a dispute that stopped a review, not that the review failed", TestTags.Negative, HeldAsync),
@@ -117,6 +118,41 @@ namespace Test.Shared.Suites.Services
             AssertEqual(VoyageStatusEnum.InProgress, (await rig.Db.Voyages.ReadAsync(rig.Base.Voyage.Id))!.Status);
             await rig.Disputes.DecideAsync(rig.Fx.Admin, finding.Id, new DisputeDecisionRequest { Decision = DisputeDecisionEnum.Overrule, Reason = "AC-2 allows it." });
             AssertEqual(MissionStatusEnum.Pending, (await rig.Db.Missions.ReadAsync(chain[3].Id))!.Status, "the person's decision starts it again");
+        }
+
+        private static async Task WaitsThroughSweepsAsync(Rig rig)
+        {
+            List<Mission> chain = await rig.ChainAsync(running: true);
+            Finding finding = await rig.RejectedAsync(chain);
+            AssertEqual(MissionStatusEnum.AwaitingAnswer, (await rig.CompleteReviewAsync(chain[3], finding)).Status);
+            StubGitService git = new StubGitService();
+            DockService docks = new DockService(rig.Logging, rig.Db, rig.Base.Settings, git);
+            AdmiralService admiral = new AdmiralService(rig.Logging, rig.Db, rig.Base.Settings, new CaptainService(rig.Logging, rig.Db, rig.Base.Settings, git, docks), rig.Base.Missions, new VoyageService(rig.Logging, rig.Db), docks);
+            ManagerEscalationService escalations = new ManagerEscalationService(rig.Db, admiral.Waiting, rig.Base.Missions.Lineages.Guard, rig.Logging) { Turns = rig.Disputes.Turns };
+
+            async Task StillWaitsAsync(string when)
+            {
+                int missions = (await rig.Db.Missions.EnumerateByVoyageAsync(rig.Base.Voyage.Id)).Count;
+                AssertEqual(0, await escalations.SweepAsync(), "the sweep changes nothing " + when);
+                AssertEqual(MissionStatusEnum.AwaitingAnswer, (await rig.Db.Missions.ReadAsync(chain[3].Id))!.Status, "the review waits " + when);
+                AssertEqual(finding.Id, (await rig.Db.MissionWaits.ReadAsync(chain[3].Id))?.ReferenceId, "for that dispute " + when);
+                AssertEqual(FindingStateEnum.Disputed, (await rig.Db.Findings.ReadAsync(finding.Id))!.State);
+                AssertEqual(missions, (await rig.Db.Missions.EnumerateByVoyageAsync(rig.Base.Voyage.Id)).Count, "no work is added " + when);
+            }
+
+            await StillWaitsAsync("while a manager holds the dispute");
+            for (int step = 0; step < 10 && (await rig.Db.Disputes.ReadAsync(finding.Id))!.HolderEmployeeId is string holder; step++)
+            {
+                AuthContext manager = rig.Fx.RunOf((await rig.Db.Employees.ReadAsync(holder))!);
+                await rig.Disputes.DecideAsync(manager, finding.Id, new DisputeDecisionRequest { Decision = DisputeDecisionEnum.Escalate, Reason = "I cannot tell who is right." });
+            }
+
+            AssertEqual(EscalationLevelEnum.Person, (await rig.Db.Disputes.ReadAsync(finding.Id))!.Level, "it reached a person");
+            await StillWaitsAsync("for a person");
+            await rig.Disputes.DecideAsync(rig.Fx.Admin, finding.Id, new DisputeDecisionRequest { Decision = DisputeDecisionEnum.Overrule, Reason = "AC-2 allows it." });
+            AssertEqual(MissionStatusEnum.Pending, (await rig.Db.Missions.ReadAsync(chain[3].Id))!.Status, "the decision starts it again");
+            AssertNull(await rig.Db.MissionWaits.ReadAsync(chain[3].Id));
+            AssertEqual(0, await escalations.SweepAsync(), "once");
         }
 
         private static async Task WaitsAmendPlanAsync(Rig rig)
