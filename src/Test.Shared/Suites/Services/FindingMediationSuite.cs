@@ -37,6 +37,9 @@ namespace Test.Shared.Suites.Services
                 Case("held_not_failed", "Needs You says which manager decides a dispute that stopped a review, not that the review failed", TestTags.Negative, HeldAsync),
                 Case("overruled_review", "Overruled over a failed review: the review runs again and reads the decision", TestTags.Positive, OverruledAsync),
                 Case("decided_early", "A decision made while the review still completes is carried out when the completion ends", TestTags.Positive, EarlyAsync),
+                Case("decided_early_cut_off_overruled", "Overruled while the review still completes, then the Admiral stops: after the restart the review runs again", TestTags.Negative, rig => EarlyCutOffAsync(rig, DisputeDecisionEnum.Overrule)),
+                Case("decided_early_cut_off_upheld", "Upheld while the review still completes, then the Admiral stops: after the restart the work goes back to its builder", TestTags.Negative, rig => EarlyCutOffAsync(rig, DisputeDecisionEnum.Uphold)),
+                Case("decided_early_once", "Decisions made while the review still completes are carried out once: no sweep starts a later attempt again over them", TestTags.Negative, EarlyOnceAsync),
                 Case("last_dispute_first", "Work goes on only when no other finding of the review is in dispute", TestTags.Negative, LastAsync),
                 Case("amend_plan", "A decision that the plan is at fault files a blocking finding about the plan and starts its amendment", TestTags.Positive, AmendPlanAsync),
                 Case("amend_without_plan", "Without a plan that decision is refused before it is stored", TestTags.Negative, AmendNothingAsync),
@@ -288,6 +291,61 @@ namespace Test.Shared.Suites.Services
             rig.Base.Missions.CompletionRuns.Exit(chain[3].Id);
             await rig.Base.Missions.HandleCompletionAsync(new Captain("reviewer"), chain[3].Id);
             AssertEqual(MissionStatusEnum.Pending, (await rig.Db.Missions.ReadAsync(chain[3].Id))!.Status, "the review runs again");
+        }
+
+        private static async Task EarlyCutOffAsync(Rig rig, DisputeDecisionEnum decision)
+        {
+            List<Mission> chain = await rig.ChainAsync(running: true);
+            Finding finding = await rig.RejectedAsync(chain);
+            AssertEqual(MissionStatusEnum.AwaitingAnswer, (await rig.CompleteReviewAsync(chain[3], finding)).Status);
+            rig.Base.Missions.CompletionRuns.Enter(chain[3].Id);
+            await rig.Disputes.DecideAsync(rig.Fx.Admin, finding.Id, new DisputeDecisionRequest { Decision = decision, Reason = "AC-2 says so." });
+            AssertEqual(0, await rig.Mediation.SweepAsync(), "a sweep during the completion finishes nothing");
+            AssertEqual(MissionStatusEnum.AwaitingAnswer, (await rig.Db.Missions.ReadAsync(chain[3].Id))!.Status, "the completion still runs");
+
+            // The completion never ends: new services over the same database are the Admiral after its restart.
+            StubGitService git = new StubGitService();
+            DockService docks = new DockService(rig.Logging, rig.Db, rig.Base.Settings, git);
+            CaptainService captains = new CaptainService(rig.Logging, rig.Db, rig.Base.Settings, git, docks);
+            MissionService missions = new MissionService(rig.Logging, rig.Db, rig.Base.Settings, docks, captains);
+            AdmiralService admiral = new AdmiralService(rig.Logging, rig.Db, rig.Base.Settings, captains, missions, new VoyageService(rig.Logging, rig.Db), docks);
+            ManagerEscalationService escalations = new ManagerEscalationService(rig.Db, admiral.Waiting, missions.Lineages.Guard, rig.Logging) { Turns = rig.Disputes.Turns };
+            DisputeService disputes = new DisputeService(rig.Db, missions.Lineages.Guard, rig.Logging) { Turns = rig.Disputes.Turns };
+            FindingMediation mediation = new FindingMediation(rig.Db, missions.Findings, disputes, escalations, rig.Logging) { Reviews = missions.ReviewResumption };
+            await escalations.SweepAsync();
+            AssertEqual(1, await mediation.SweepAsync(), "the decision is carried out after the restart");
+
+            List<Mission> all = await rig.Db.Missions.EnumerateByVoyageAsync(rig.Base.Voyage.Id);
+            List<Mission> next = all.Where(m => m.DependsOnMissionId == chain[3].Id).ToList();
+            bool upheld = decision == DisputeDecisionEnum.Uphold;
+            AssertEqual(upheld ? MissionStatusEnum.WorkProduced : MissionStatusEnum.Pending, all.Single(m => m.Id == chain[3].Id).Status);
+            AssertEqual(upheld ? 1 : 0, next.Count, "a rework only for a finding that stands");
+            if (upheld) AssertEqual(DutyEnum.Build, DutyResolver.Of(next[0]));
+            AssertNull(await rig.Db.MissionWaits.ReadAsync(chain[3].Id), "it waits no more");
+            AssertEqual(0, await mediation.SweepAsync(), "once");
+            AssertEqual(all.Count, (await rig.Db.Missions.EnumerateByVoyageAsync(rig.Base.Voyage.Id)).Count, "no work is added twice");
+        }
+
+        private static async Task EarlyOnceAsync(Rig rig)
+        {
+            List<Mission> chain = await rig.ChainAsync();
+            Finding first = await rig.DisputedAsync(chain);
+            Finding second = await rig.DisputedAsync(chain, "The message is wrong.");
+            rig.Base.Missions.CompletionRuns.Enter(chain[3].Id);
+            foreach (Finding finding in new[] { first, second })
+                await rig.Disputes.DecideAsync(rig.Fx.Admin, finding.Id, new DisputeDecisionRequest { Decision = DisputeDecisionEnum.Overrule, Reason = "AC-2 allows it." });
+            AssertEqual(2, (await rig.Db.RecoveryState.EnumerateAsync(RecoveryStateKinds.DecidedReview)).Count, "both decisions survive a stop");
+            rig.Base.Missions.CompletionRuns.Exit(chain[3].Id);
+            await rig.Base.Missions.HandleCompletionAsync(new Captain("reviewer"), chain[3].Id);
+            Mission review = (await rig.Db.Missions.ReadAsync(chain[3].Id))!;
+            AssertEqual(MissionStatusEnum.Pending, review.Status, "the review runs again");
+            AssertEqual(0, (await rig.Db.RecoveryState.EnumerateAsync(RecoveryStateKinds.DecidedReview)).Count, "nothing is left to carry out");
+
+            review.Status = MissionStatusEnum.Failed;
+            review.FailureKind = MissionFailureKindEnum.JudgeRejected;
+            await rig.Db.Missions.UpdateAsync(review);
+            AssertEqual(0, await rig.Mediation.SweepAsync());
+            AssertEqual(MissionStatusEnum.Failed, (await rig.Db.Missions.ReadAsync(review.Id))!.Status, "its next rejection stands");
         }
 
         private static async Task LastAsync(Rig rig)

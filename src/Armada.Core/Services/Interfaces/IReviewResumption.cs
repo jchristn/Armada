@@ -16,5 +16,12 @@ namespace Armada.Core.Services.Interfaces
         /// <param name="token">Cancellation token.</param>
         /// <returns>True when work started again.</returns>
         Task<bool> ResumeAsync(string findingId, CancellationToken token = default);
+
+        /// <summary>
+        /// Whether the decision of a finding still waits, only in memory, for the end of a completion.
+        /// </summary>
+        /// <param name="findingId">The decided finding.</param>
+        /// <returns>True when its work has yet to go on.</returns>
+        bool IsDeferred(string findingId);
     }
 }
