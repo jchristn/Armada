@@ -1531,6 +1531,61 @@ namespace Test.Shared.Suites.Services
                 second.Handler.DetachHarborMissions();
             }));
 
+            cases.Add(CaseAsync("legacy_link_exit_row_failure_c_completes_once", "With heartbeats off and jobAck on both sides, a mission whose exit was refused until the Admiral restarted completes once from the Harbor's outbox, without a relaunch", TestTags.Reliability, async () =>
+            {
+                using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                HarborJobAdmiral first = new HarborJobAdmiral(db);
+                first.Settings.RequireHarborForLaunch = true;
+                Mission mission = await first.CreateMissionAsync(DutyEnum.Build).ConfigureAwait(false);
+                ControlledHarborJobRunner runner = new ControlledHarborJobRunner();
+                HarborJobState jobs = new HarborJobState();
+                using CancellationTokenSource stop = new CancellationTokenSource();
+                Func<HarborQueuedTransport, Task> run = transport => new HarborLinkClient(HarborJobAdmiral.HarborId, "Job rows rig", new List<HarborCapability> { new HarborCapability { Name = "ClaudeCode", Available = true } }, 4,
+                    new StubHostCommandExecutor(new HostCommandResult { ExitCode = 0 }), CreateLogging(), 0, null, runner) { JobState = jobs }.RunSessionAsync(transport, stop.Token);
+
+                Task session = run(new HarborQueuedTransport(first.Manager, HarborJobAdmiral.HarborId, false, false, Constants.DefaultUserId));
+                await WaitForConditionAsync(() => Task.FromResult(jobs.Outbox.Mode == HarborJobOutboxModeEnum.Acknowledged)).ConfigureAwait(false);
+                Task<bool> launch = first.TryLaunchAsync(mission.Id);
+                await WaitForConditionAsync(() => Task.FromResult(first.Manager.OwnedJobIds(HarborJobAdmiral.HarborId).Exists(runner.Launched))).ConfigureAwait(false);
+                string jobId = first.Manager.OwnedJobIds(HarborJobAdmiral.HarborId).Single();
+                runner.Start(jobId, 7001);
+                AssertTrue(await launch.ConfigureAwait(false));
+                await WaitForConditionAsync(() => Task.FromResult(jobs.Outbox.Count == 0)).ConfigureAwait(false);
+
+                StageSubmitResult submitted = await new StageSubmissionService(db.Driver, CreateLogging()).SubmitAsync(await first.ReadAsync(mission.Id).ConfigureAwait(false), StageSubmissionKindEnum.Result,
+                    "{\"status\":\"complete\",\"summary\":\"Done before the outage.\"}", StageSubmissionSourceEnum.Mcp).ConfigureAwait(false);
+                AssertTrue(submitted.Accepted, String.Join("; ", submitted.Errors));
+
+                await using HarborJobTableFault fault = await HarborJobTableFault.StartAsync(db, "UPDATE").ConfigureAwait(false);
+                runner.Exit(jobId, 0);
+                await session.WaitAsync(TimeSpan.FromSeconds(20)).ConfigureAwait(false);
+                AssertEqual(1, jobs.Outbox.Snapshot().OfType<HarborExited>().Count(), "the Harbor still holds the exit");
+                AssertEqual(MissionStatusEnum.InProgress, (await first.ReadAsync(mission.Id).ConfigureAwait(false)).Status, "not completed before its end is stored");
+                first.Handler.DetachHarborMissions();
+                await fault.LiftAsync().ConfigureAwait(false);
+
+                HarborJobAdmiral second = new HarborJobAdmiral(db, first.Settings);
+                AssertEqual(1, await second.Handler.RestoreHarborMissionsAsync().ConfigureAwait(false));
+                Task again = run(new HarborQueuedTransport(second.Manager, HarborJobAdmiral.HarborId, false, false, Constants.DefaultUserId));
+                await WaitForConditionAsync(async () => MissionStateMachine.IsTerminalOrPostWork((await second.ReadAsync(mission.Id).ConfigureAwait(false)).Status)).ConfigureAwait(false);
+                await WaitForConditionAsync(() => Task.FromResult(jobs.Outbox.Count == 0)).ConfigureAwait(false);
+                second.Manager.VanishedJobGrace = TimeSpan.Zero;
+                await second.Manager.SweepAsync().ConfigureAwait(false);
+                await Task.Delay(300).ConfigureAwait(false);
+
+                Mission done = await second.ReadAsync(mission.Id).ConfigureAwait(false);
+                AssertEqual(MissionStatusEnum.WorkProduced, done.Status, done.FailureReason);
+                AssertEqual(0, done.RedispatchAttempts + done.ProcessExitRecoveries + done.HostLostRecoveries + done.AdmiralRestartRecoveries, "no allowance spent");
+                AssertEqual(1, (await db.Driver.Events.EnumerateByMissionAsync(mission.Id, 1000).ConfigureAwait(false)).Count(e => e.EventType == "captain.process_exited"), "one completion");
+                HarborJobRecord row = (await db.Driver.HarborJobs.EnumerateAsync(HarborJobAdmiral.HarborId, DateTime.UtcNow.AddHours(-1), DateTime.UtcNow.AddHours(1)).ConfigureAwait(false)).Single();
+                AssertEqual(jobId, row.JobId, "no relaunch: the mission has one job");
+                AssertEqual((int?)0, row.ExitCode, "one stored end");
+                AssertEqual(0, first.LocalLaunches + second.LocalLaunches);
+                stop.Cancel();
+                try { await again.ConfigureAwait(false); } catch (OperationCanceledException) { }
+                second.Handler.DetachHarborMissions();
+            }));
+
             cases.Add(CaseAsync("cancelled_stop_lets_agent_submit_and_complete", "An agent that works on after a stop that could not be delivered keeps its token, submits its result, and its exit completes the mission once", TestTags.Reliability, async () =>
             {
                 using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);

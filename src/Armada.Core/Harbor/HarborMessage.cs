@@ -22,6 +22,7 @@ namespace Armada.Core.Harbor
     [JsonDerivedType(typeof(HarborGitResult), "gitResult")]
     [JsonDerivedType(typeof(HarborHeartbeat), "heartbeat")]
     [JsonDerivedType(typeof(HarborHeartbeatAck), "heartbeatAck")]
+    [JsonDerivedType(typeof(HarborJobAck), "jobAck")]
     [JsonDerivedType(typeof(HarborError), "error")]
     [JsonDerivedType(typeof(HarborDeferredLaunchRequest), "deferredLaunch")]
     [JsonDerivedType(typeof(HarborDeferredLaunchAck), "deferredLaunchAck")]
@@ -71,8 +72,8 @@ namespace Armada.Core.Harbor
         /// or null on every other message and from a Harbor that predates the outbox. Sequences start at 1 and increase
         /// within one outbox (see <see cref="HarborHandshake.JobOutboxEpoch"/>), so the Admiral can drop a job message
         /// the Harbor replays after a reconnect when it already received it, and acknowledge what it has received
-        /// (<see cref="HarborHandshakeAck.LastJobSequence"/>, <see cref="HarborHeartbeatAck.LastJobSequence"/>). An Admiral
-        /// that predates the outbox ignores the field.
+        /// (<see cref="HarborHandshakeAck.LastJobSequence"/>, <see cref="HarborHeartbeatAck.LastJobSequence"/>,
+        /// <see cref="HarborJobAck.LastJobSequence"/>). An Admiral that predates the outbox ignores the field.
         /// </summary>
         public long? OutboxSequence { get; set; } = null;
 

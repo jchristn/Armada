@@ -14,13 +14,14 @@ namespace Armada.Core.Harbor
         Pending,
 
         /// <summary>
-        /// The Admiral acknowledges job messages: sent messages are kept until it acknowledges them, and replayed on the
-        /// next link when it does not.
+        /// The Admiral acknowledges job messages, in its heartbeat answers or with <see cref="HarborJobAck"/>: sent
+        /// messages are kept until it acknowledges them, and replayed on the next link when it does not.
         /// </summary>
         Acknowledged,
 
         /// <summary>
-        /// The Admiral predates job acknowledgements: a message is dropped once it is written to the link, and only
+        /// Nothing acknowledges job messages on this link: the Admiral predates acknowledgements, or heartbeats are off and one
+        /// side does not know <see cref="HarborJobAck"/>. A message is dropped once it is written to the link, and only
         /// messages never written are replayed.
         /// </summary>
         Legacy

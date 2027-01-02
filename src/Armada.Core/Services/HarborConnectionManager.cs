@@ -3,6 +3,7 @@ namespace Armada.Core.Services
     using System;
     using System.Collections.Concurrent;
     using System.Collections.Generic;
+    using System.Runtime.CompilerServices;
     using Armada.Core.Enums;
     using Armada.Core.Harbor;
     using Armada.Core.Models;
@@ -17,8 +18,9 @@ namespace Armada.Core.Services
     /// (the Harbor stops the rest), and the Harbor replays the job messages it could not deliver, which are deduplicated
     /// by their outbox sequence. A job the Harbor no longer lists (in its handshake or a heartbeat) and whose exit does
     /// not arrive within <see cref="VanishedJobGrace"/> is reported to its listener as failed, so its mission is recovered
-    /// at once. A launch is sent only after its job row is stored, and an exit is acknowledged only after its end is stored: on
-    /// a link that acknowledges job messages a refused write ends the link and the Harbor sends the exit again, on any other
+    /// at once. A launch is sent only after its job row is stored, and an exit is acknowledged (in the answer to a
+    /// heartbeat, or with <see cref="HarborJobAck"/> when the Harbor's heartbeats are off) only after its end is stored:
+    /// on a link that acknowledges job messages a refused write ends the link and the Harbor sends the exit again, on any other
     /// link the exit is kept here and written again by the sweep. A periodic sweep (<see cref="SweepAsync"/>) also drops
     /// links that have gone silent for about three heartbeat intervals. The manager is deliberately independent of the web-server transport, so the WebSocket handler
     /// simply feeds it typed messages and supplies a send channel.
@@ -126,6 +128,8 @@ namespace Armada.Core.Services
         private readonly ConcurrentDictionary<string, HarborUnstoredExit> _UnstoredExits = new ConcurrentDictionary<string, HarborUnstoredExit>(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, string> _UnconfirmedLinks = new ConcurrentDictionary<string, string>(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, HarborJobSequenceState> _JobSequences = new ConcurrentDictionary<string, HarborJobSequenceState>(StringComparer.Ordinal);
+        // Every accepted link for as long as its transport lives, also after a newer one replaced it.
+        private readonly ConditionalWeakTable<HarborSendDelegate, HarborConnection> _Links = new ConditionalWeakTable<HarborSendDelegate, HarborConnection>();
         private readonly ConcurrentDictionary<string, DateTime> _UnlinkedUtc = new ConcurrentDictionary<string, DateTime>(StringComparer.Ordinal);
         private TaskCompletionSource<bool> _NextLink = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         private Func<DateTime> _Clock = () => DateTime.UtcNow;
@@ -272,6 +276,8 @@ namespace Armada.Core.Services
             connection.Name = handshake.Name;
             connection.Host = handshake.Host;
             connection.HeartbeatIntervalMs = handshake.HeartbeatIntervalMs;
+            bool jobAcks = !String.IsNullOrWhiteSpace(handshake.JobOutboxEpoch) && HasAvailableCapability(handshake.Capabilities, HarborCapabilityFlags.JobAck);
+            connection.SendsJobAcks = jobAcks && !(handshake.HeartbeatIntervalMs > 0);
             connection.LastSeenUtc = now;
             connection.LinkedUtc = now;
             connection.CloseLink = closeLink;
@@ -285,6 +291,23 @@ namespace Armada.Core.Services
                 if (superseded > 0) _Logging.Info(_Header + "failed " + superseded + " pending request(s) of Harbor " + handshake.HarborId + " whose link was replaced");
             }
 
+            long? lastJobSequence = null;
+            if (!String.IsNullOrWhiteSpace(handshake.JobOutboxEpoch))
+            {
+                // A new epoch is a new Harbor process, whose outbox counts from 1 again. It gets a state of its own, so a message of
+                // the earlier process that is still being handled cannot count in it.
+                connection.JobSequences = _JobSequences.AddOrUpdate(
+                    handshake.HarborId,
+                    _ => new HarborJobSequenceState { Epoch = handshake.JobOutboxEpoch },
+                    (_, state) => String.Equals(state.Epoch, handshake.JobOutboxEpoch, StringComparison.Ordinal) ? state : new HarborJobSequenceState { Epoch = handshake.JobOutboxEpoch });
+                lastJobSequence = LastJobSequence(connection.JobSequences);
+            }
+            else
+            {
+                _JobSequences.TryRemove(handshake.HarborId, out HarborJobSequenceState? _);
+            }
+
+            _Links.AddOrUpdate(send, connection);
             _Connections[handshake.HarborId] = connection;
 
             // A job marked missing on the earlier link starts its grace again: the new link replays the outbox (which
@@ -295,31 +318,11 @@ namespace Armada.Core.Services
                     _VanishedSince.TryRemove(owner.Key, out DateTime _);
             }
 
-            long? lastJobSequence = null;
             List<string> missingCapabilities = HarborCapabilityFlags.Missing(handshake.Capabilities);
-            if (!String.IsNullOrWhiteSpace(handshake.JobOutboxEpoch))
-            {
-                HarborJobSequenceState state = _JobSequences.GetOrAdd(handshake.HarborId, _ => new HarborJobSequenceState());
-                lock (state)
-                {
-                    // A new epoch is a new Harbor process: its outbox counts from 1 again.
-                    if (!String.Equals(state.Epoch, handshake.JobOutboxEpoch, StringComparison.Ordinal))
-                    {
-                        state.Epoch = handshake.JobOutboxEpoch;
-                        state.LastSequence = 0;
-                    }
 
-                    lastJobSequence = state.LastSequence;
-                }
-            }
-            else
-            {
-                _JobSequences.TryRemove(handshake.HarborId, out HarborJobSequenceState? _);
-            }
-
-            // The Harbor keeps a sent exit only when heartbeat answers confirm it. Without them the Admiral has the only copy.
+            // The Harbor keeps a sent exit only when heartbeat answers or jobAck confirm it. Without them the Admiral has the only copy.
             string? unconfirmed = lastJobSequence == null ? "the Harbor does not number its job messages (an older version)"
-                : handshake.HeartbeatIntervalMs == 0 ? "the Harbor's heartbeats are off" : null;
+                : handshake.HeartbeatIntervalMs == 0 && !jobAcks ? "the Harbor's heartbeats are off" : null;
             if (unconfirmed == null)
             {
                 _UnconfirmedLinks.TryRemove(handshake.HarborId, out string? _);
@@ -350,6 +353,7 @@ namespace Armada.Core.Services
                 McpBaseUrl = _AdvertisedMcpBaseUrl,
                 OwnedJobIds = owned,
                 LastJobSequence = lastJobSequence,
+                JobAcks = jobAcks ? true : null,
                 MissingCapabilities = missingCapabilities.Count > 0 ? missingCapabilities : null
             };
         }
@@ -409,10 +413,17 @@ namespace Armada.Core.Services
         /// <param name="harborId">Harbor identifier.</param>
         /// <param name="message">Inbound message.</param>
         /// <param name="token">Cancellation token.</param>
-        public async Task OnMessageAsync(string harborId, HarborMessage message, CancellationToken token = default)
+        /// <param name="link">Send delegate of the link the message arrived on, as given to the handshake, so that its sequence
+        /// counts in the outbox that link named even when a restarted Harbor has linked since. Null takes the latest link.</param>
+        public async Task OnMessageAsync(string harborId, HarborMessage message, CancellationToken token = default, HarborSendDelegate? link = null)
         {
             if (String.IsNullOrWhiteSpace(harborId)) throw new ArgumentNullException(nameof(harborId));
             if (message == null) throw new ArgumentNullException(nameof(message));
+
+            // Settled before anything is awaited: a Harbor that restarts meanwhile has another outbox.
+            HarborJobSequenceState? sequences;
+            if (link != null && _Links.TryGetValue(link, out HarborConnection? origin)) sequences = origin.JobSequences;
+            else _JobSequences.TryGetValue(harborId, out sequences);
 
             // Any message shows the link is alive.
             if (_Connections.TryGetValue(harborId, out HarborConnection? seen)) seen!.LastSeenUtc = _Clock();
@@ -448,7 +459,7 @@ namespace Armada.Core.Services
                 {
                     // Deliberately discarded obsolete/unauthorized frames may drain from this sender's outbox.
                     // A failed ownership lookup throws before acknowledgement, so a valid exit is not lost on a DB fault.
-                    if (message.OutboxSequence.HasValue) AcceptJobSequence(harborId, message.OutboxSequence.Value);
+                    await AcceptJobMessageAsync(harborId, sequences, message, token).ConfigureAwait(false);
                     _Logging.Warn(_Header + "ignored " + message.GetType().Name + " from Harbor " + harborId + " because it does not own the referenced job");
                     return;
                 }
@@ -477,19 +488,20 @@ namespace Armada.Core.Services
             if (referencedRequest != null && (!_PendingOwners.TryGetValue(referencedRequest, out string? requestedHarbor)
                 || !String.Equals(requestedHarbor, harborId, StringComparison.Ordinal)))
             {
-                if (message.OutboxSequence.HasValue) AcceptJobSequence(harborId, message.OutboxSequence.Value);
+                await AcceptJobMessageAsync(harborId, sequences, message, token).ConfigureAwait(false);
                 _Logging.Warn(_Header + "ignored " + message.GetType().Name + " from Harbor " + harborId + " because it does not own the pending request");
                 return;
             }
 
             // A job message the Harbor replays after a reconnect may have arrived over the earlier link already.
-            if (message.OutboxSequence.HasValue && IsReplayedJobSequence(harborId, message.OutboxSequence.Value))
+            if (message.OutboxSequence.HasValue && IsReplayedJobSequence(sequences, message.OutboxSequence.Value))
             {
                 _Logging.Debug(_Header + "harbor " + harborId + " replayed job message " + message.OutboxSequence.Value + " already received; dropped");
+                await ConfirmJobMessagesAsync(harborId, sequences, token).ConfigureAwait(false);
                 return;
             }
 
-            // The sequence is acknowledged (through the next heartbeat's LastJobSequence) only after its handler finished.
+            // The sequence is acknowledged (through the next heartbeat's LastJobSequence, or a jobAck) only after its handler finished.
             // A handler that throws leaves it unacknowledged and ends the link, so the Harbor replays it on reconnect
             // instead of dropping it from its outbox: an exit is never lost to a database fault.
             if (message is HarborExited exited)
@@ -501,7 +513,7 @@ namespace Armada.Core.Services
                 await ApplyMessageAsync(harborId, message, token).ConfigureAwait(false);
             }
 
-            if (message.OutboxSequence.HasValue) AcceptJobSequence(harborId, message.OutboxSequence.Value);
+            await AcceptJobMessageAsync(harborId, sequences, message, token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -1695,7 +1707,7 @@ namespace Armada.Core.Services
                     {
                         try
                         {
-                            await connection!.SendAsync(new HarborHeartbeatAck { Sequence = heartbeat.Sequence.Value, LastJobSequence = LastJobSequence(harborId), HeldJobIds = HeldJobs?.Current(harborId), AllWorkHeld = HeldJobs?.AllHeld(harborId) }, token).ConfigureAwait(false);
+                            await connection!.SendAsync(new HarborHeartbeatAck { Sequence = heartbeat.Sequence.Value, LastJobSequence = LastJobSequence(connection.JobSequences), HeldJobIds = HeldJobs?.Current(harborId), AllWorkHeld = HeldJobs?.AllHeld(harborId) }, token).ConfigureAwait(false);
                         }
                         catch (Exception e) when (!(e is OperationCanceledException))
                         {
@@ -1973,27 +1985,45 @@ namespace Armada.Core.Services
             return stored;
         }
 
-        private bool IsReplayedJobSequence(string harborId, long sequence)
+        private static bool IsReplayedJobSequence(HarborJobSequenceState? state, long sequence)
         {
-            if (!_JobSequences.TryGetValue(harborId, out HarborJobSequenceState? state)) return false;
-            lock (state!) return sequence <= state.LastSequence;
+            if (state == null) return false;
+            lock (state) return sequence <= state.LastSequence;
         }
 
-        private bool AcceptJobSequence(string harborId, long sequence)
+        // The message is handled, and the end of a job in it is stored: count it as received and tell a Harbor without heartbeats.
+        private async Task AcceptJobMessageAsync(string harborId, HarborJobSequenceState? state, HarborMessage message, CancellationToken token)
         {
-            if (!_JobSequences.TryGetValue(harborId, out HarborJobSequenceState? state)) return true;
-            lock (state!)
+            if (!message.OutboxSequence.HasValue) return;
+            if (state != null)
             {
-                if (sequence <= state.LastSequence) return false;
-                state.LastSequence = sequence;
-                return true;
+                lock (state) state.LastSequence = Math.Max(state.LastSequence, message.OutboxSequence.Value);
+            }
+
+            await ConfirmJobMessagesAsync(harborId, state, token).ConfigureAwait(false);
+        }
+
+        // A confirmation that is lost costs nothing: the next one, or the next handshake, carries the same or a higher sequence.
+        // Nothing is sent when the Harbor restarted since: the open link then belongs to another outbox.
+        private async Task ConfirmJobMessagesAsync(string harborId, HarborJobSequenceState? state, CancellationToken token)
+        {
+            if (!_Connections.TryGetValue(harborId, out HarborConnection? connection) || !connection.SendsJobAcks || !ReferenceEquals(connection.JobSequences, state)) return;
+            long? sequence = LastJobSequence(state);
+            if (!sequence.HasValue) return;
+            try
+            {
+                await connection.SendAsync(new HarborJobAck { LastJobSequence = sequence.Value }, token).ConfigureAwait(false);
+            }
+            catch (Exception e) when (!(e is OperationCanceledException && token.IsCancellationRequested))
+            {
+                _Logging.Debug(_Header + "could not confirm job messages of harbor " + harborId + ": " + e.Message);
             }
         }
 
-        private long? LastJobSequence(string harborId)
+        private static long? LastJobSequence(HarborJobSequenceState? state)
         {
-            if (!_JobSequences.TryGetValue(harborId, out HarborJobSequenceState? state)) return null;
-            lock (state!) return state.LastSequence;
+            if (state == null) return null;
+            lock (state) return state.LastSequence;
         }
 
         // From here on a stop that was sent can no longer be taken back. A withdrawal that runs now began while the job was still

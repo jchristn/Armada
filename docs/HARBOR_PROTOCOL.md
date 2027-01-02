@@ -88,6 +88,7 @@ Server to Harbor:
 | `file` | `HarborFileRequest` | stat, read, or write a file in one of the Harbor's docks, or add a git exclude entry; with a `root`, list, read, save, create, rename, delete, or search in a vessel's checkout |
 | `deferredLaunch` | `HarborDeferredLaunchRequest` | arm a one-shot cutover: after the Admiral exits, launch a new slot, health-check it, and roll back on failure |
 | `heartbeatAck` | `HarborHeartbeatAck` | acknowledge a heartbeat that carries a `sequence`, so the Harbor can time the link's round trip |
+| `jobAck` | `HarborJobAck` | confirm job messages on a link without heartbeats: every message up to `lastJobSequence` is handled, and the end of a job among them is stored (2.2.0, only to a Harbor that advertises `job-ack-v1`), see [Reconnection](#reconnection) |
 | `runtimeLoginSetSecret` | `HarborRuntimeLoginSetSecretRequest` | store (or, with a null `apiKey`, remove) an API-key runtime login's key in the login directory on the Harbor host, owner-only (1.6.0, only to a Harbor that advertises `runtime-logins`) |
 | `heldSecretList` | `HarborHeldSecretList` | the secrets whose values belong on the Harbor's computer (id, name, kind, description), the ones a person deleted, and the reveals that were recorded; never a value (2.0.0, `held-secrets-v1`) |
 | `registryProbe` | `HarborRegistryProbeRequest` | ask a package registry about a version with a key the Harbor holds: the registry's kind and address, package, version and a reference to the secret; never a value (2.0.0, `registry-probe-v1`) |
@@ -379,9 +380,10 @@ the Admiral falls back to it: the launch still goes to that Harbor and nothing n
 | `release-publish-v1` | carries out the steps of a release, also the push, with a key only it can read. An Admiral refuses a release on a Harbor without it and says to update | 2.0.0 |
 | `secret-delivery-v1` | takes `secrets` on `launch` and on a command request: each names a grant and says variable or file, with a reference that the Harbor reads from its own store, or a value when the grant names this Harbor. It hands them to that process alone, removes files at its end, takes the values out of everything it sends and logs, and reports the ids of the grants it used. A run whose secrets a Harbor without this flag cannot take starts without them | 2.0.0 |
 | `runtime-login-terminal` | accepts `runtimeLoginOpenTerminal` and opens a sign-in terminal on the Harbor's desktop with the launcher the Logins tab uses. Advertised only by a Harbor with a desktop session (not a container, a Windows service, or Linux without `DISPLAY` or `WAYLAND_DISPLAY`), so it is not expected of every Harbor and its absence is not "update recommended"; a login's sign-in guidance reports `CanOpenTerminal` only when its Harbor advertises it (the checkout `open-terminal` capability does not count) | 1.6.0 |
+| `job-ack-v1` | takes `jobAck`, so with heartbeats off it also keeps its job messages until the Admiral confirms them, see [Reconnection](#reconnection). It is not expected of every Harbor: an older one is not "update recommended" because of it, and the Harbor app does not list it | 2.2.0 |
 
-Reserved flags are declared but not advertised until their behavior ships. The Admiral expects every flag its own
-Harbor build advertises. For a Harbor that lacks one, `handshakeAck.missingCapabilities` lists the missing names (null
+Reserved flags are declared but not advertised until their behavior ships. Apart from `runtime-login-terminal` and
+`job-ack-v1`, the Admiral expects every flag its own Harbor build advertises. For a Harbor that lacks one, `handshakeAck.missingCapabilities` lists the missing names (null
 when none are missing; an older Harbor ignores the field), the Harbor record's `missingCapabilities` and
 `updateRecommended` (computed, not stored) report it on REST, and a captain whose exclusive session or active mission
 runs on such a Harbor reads `harborUpdateRecommended: true`. The dashboard, TUI, and mobile app show "Harbor update
@@ -543,11 +545,39 @@ newer link.
 
 Job messages survive a drop. The Harbor keeps one job outbox for the life of the process: every `started`, `output`,
 `activity`, `exited`, and job-scoped `error` carries a rising `outboxSequence`, and is kept until the Admiral
-acknowledges it (`lastJobSequence` on `handshakeAck` and on heartbeat acks). After the next handshake the Harbor replays,
+acknowledges it (`lastJobSequence` on `handshakeAck`, on heartbeat acks and, without heartbeats, on `jobAck`). After the next handshake the Harbor replays,
 in order, everything not yet acknowledged; the Admiral drops duplicates per Harbor by sequence. The handshake carries a
-`jobOutboxEpoch` that changes when the Harbor process restarts, which resets the sequence. The outbox holds at most
+`jobOutboxEpoch` that changes when the Harbor process restarts, which resets the sequence. A message counts in the
+outbox of the link it arrived on: one that an earlier Harbor process sent, and that the Admiral finishes after the restarted
+Harbor linked, is handled but neither acknowledged to the new process nor counted in its sequence. The outbox holds at most
 20000 messages or 32 MiB; when full it drops the oldest `output` first and keeps `started` and `exited`. All of these
 fields are optional, so an older Harbor or Admiral keeps the earlier behavior.
+
+Confirmed results: an acknowledged sequence means that the Admiral handled every message up to it, and that the end of a
+job among them is in its database. When the database refuses the end of a job, the Admiral does not acknowledge the
+`exited`, does not complete the job, and closes the link; the Harbor reconnects and sends the `exited` again, also to an
+Admiral that restarted meanwhile. How the acknowledgement travels depends on the link:
+
+| Link | Acknowledged by | The Harbor keeps a sent message | Exit refused by the database |
+|---|---|---|---|
+| Heartbeats on | `heartbeatAck` | until acknowledged | sent again |
+| Heartbeats off (`heartbeatIntervalMs` 0), `job-ack-v1` in the handshake and `jobAcks: true` in the answer (2.2.0) | `jobAck`, after each job message | until acknowledged | sent again |
+| Heartbeats off and one side without `jobAck` | nothing | until it is written to the link | the Admiral keeps it in memory and writes it again until it is stored; lost when the Admiral restarts before that |
+| A Harbor without `jobOutboxEpoch`, or an Admiral without `lastJobSequence` | nothing | until it is written to the link | as above |
+
+The Admiral logs a warning, "does not confirm results", for the last two kinds. It answers `jobAcks: true` to every Harbor
+that advertises `job-ack-v1` and sends `jobOutboxEpoch`, and leaves the field out for any other. It sends `jobAck` only when
+`jobAcks` was true and the Harbor does not send heartbeats: with heartbeats on, their answers go on carrying the sequence. A
+Harbor that did not advertise the capability never receives a `jobAck`, since it may not know the message type.
+
+```
+Harbor  -> handshake    { heartbeatIntervalMs: 0, jobOutboxEpoch: "e1", capabilities: [ { name: "job-ack-v1", available: true } ] }
+Admiral -> handshakeAck { accepted: true, lastJobSequence: 0, jobAcks: true }
+Harbor  -> exited       { jobId, exitCode: 0, outboxSequence: 7 }
+                                            (the Admiral stores the end of the job and completes it)
+Admiral -> jobAck       { lastJobSequence: 7 }
+                                            (the Harbor drops everything up to 7 from its outbox)
+```
 
 Reconciliation: the handshake lists the Harbor's running jobs (`liveJobIds`) and its `heartbeatIntervalMs`. A job the
 Admiral tracks that has started but is missing from a handshake or heartbeat, and whose `exited` does not arrive within

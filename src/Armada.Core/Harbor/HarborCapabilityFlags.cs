@@ -108,7 +108,15 @@ namespace Armada.Core.Harbor
         public const string CommitCheck = "commit-check-v1";
 
         /// <summary>
-        /// Every flag name this class declares, whether or not this build implements it yet.
+        /// The Harbor takes <see cref="HarborJobAck"/>, so without heartbeats it also keeps its job messages until the Admiral
+        /// confirms them. A Harbor that runs jobs advertises it. It is not in <see cref="All"/> or <see cref="Advertised"/>: with
+        /// heartbeats on nothing is missing without it, so an older Harbor is not told to update because of it.
+        /// </summary>
+        public const string JobAck = "job-ack-v1";
+
+        /// <summary>
+        /// Every flag the Harbor app lists as a feature, whether or not this build implements it yet: all flags this class
+        /// declares except <see cref="JobAck"/>.
         /// </summary>
         public static IReadOnlyList<string> All { get; } = new List<string>
         {

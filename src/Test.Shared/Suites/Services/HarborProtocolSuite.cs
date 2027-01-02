@@ -61,6 +61,17 @@ namespace Test.Shared.Suites.Services
                 AssertEqual("http://127.0.0.1:7891/mcp", typed.McpBaseUrl);
             }));
 
+            cases.Add(Case("job_ack_wire_shape", "jobAck carries the last job sequence, and the handshake answer names it only when it is used", TestTags.Positive, () =>
+            {
+                AssertEqual("{\"type\":\"jobAck\",\"lastJobSequence\":42}", HarborProtocol.Serialize(new HarborJobAck { LastJobSequence = 42 }));
+                AssertEqual(42L, AssertType<HarborJobAck>(RoundTrip(new HarborJobAck { LastJobSequence = 42 })).LastJobSequence);
+                AssertEqual(true, AssertType<HarborHandshakeAck>(RoundTrip(new HarborHandshakeAck { Accepted = true, JobAcks = true })).JobAcks);
+                AssertFalse(HarborProtocol.Serialize(new HarborHandshakeAck { Accepted = true }).Contains("jobAck", StringComparison.Ordinal), "an older Harbor gets the answer it got before");
+                AssertNull(AssertType<HarborHandshakeAck>(HarborProtocol.Deserialize("{\"type\":\"handshakeAck\",\"accepted\":true,\"lastJobSequence\":3}")).JobAcks, "an older Admiral says nothing");
+                AssertEqual("job-ack-v1", HarborCapabilityFlags.JobAck);
+                AssertEqual("confirmed job results without heartbeats", HarborCapabilityCatalog.Describe(HarborCapabilityFlags.JobAck));
+            }));
+
             cases.Add(Case("launch_roundtrips", "Launch round-trips with args and environment", TestTags.Positive, () =>
             {
                 HarborLaunchRequest message = new HarborLaunchRequest
