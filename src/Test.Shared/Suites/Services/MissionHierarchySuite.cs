@@ -262,7 +262,7 @@ namespace Test.Shared.Suites.Services
                 CaptainService captainService = new CaptainService(logging, h.Db, h.Settings, h.Git, docks);
                 int pid = 5000;
                 captainService.OnLaunchAgent = (_, _, _) => Task.FromResult(Interlocked.Increment(ref pid));
-                h.Missions = new MissionService(logging, h.Db, h.Settings, docks, captainService);
+                h.Missions = new MissionService(logging, h.Db, h.Settings, docks, captainService, git: h.Git);
                 h.Admiral = new AdmiralService(logging, h.Db, h.Settings, captainService, h.Missions, new VoyageService(logging, h.Db), docks);
                 h.Vessel = await h.Db.Vessels.CreateAsync(new Vessel("hierarchy", "https://github.com/test/repo") { MaxParallelVoyages = 0, MaxParallelMissionsPerVoyage = 0 }).ConfigureAwait(false);
                 h.Voyage = await h.Db.Voyages.CreateAsync(new Voyage("hierarchy") { Status = VoyageStatusEnum.InProgress }).ConfigureAwait(false);

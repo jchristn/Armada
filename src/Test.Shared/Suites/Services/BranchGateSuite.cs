@@ -55,6 +55,9 @@ namespace Test.Shared.Suites.Services
                 Case("other_failure_still_fails", "A provisioning failure with another cause is no wait for the branch and still ends at the limit, and an earlier wait does not count toward it", OtherFailureStillFailsAsync),
                 Case("shared_repository_and_tenants", "A dock of another vessel holds the branch in the same repository only, another organization's holder is not described or released, and a cancelled pass changes nothing", SharedRepositoryAsync),
                 Case("handed_on_work_releases", "Work still to land gives its dock to a child only when a later stage that did not fail took the branch over", HandedOnAsync),
+                Case("failed_record_is_counted", "A provision that fails after the worktree was made leaves no holder: the mission starts on the next attempt, and a lasting failure ends at the limit with its real cause", FailedRecordAsync),
+                Case("registration_without_folder_holds_nothing", "A worktree whose folder somebody deleted does not keep its branch, whoever made it; a locked one does until it is unlocked", DeletedFolderAsync),
+                Case("finished_work_with_changes_is_kept", "A child and a pipeline stage wait for finished work whose worktree has uncommitted changes, and delete nothing", FinishedWithChangesAsync),
                 Case("harbor_away_keeps_waiting", "While its Harbor is away, a mission keeps waiting for the branch and is not failed", HarborAwayAsync)
             };
             return new TestSuiteDescriptor(SuiteId, "Branch gate", cases);
@@ -548,6 +551,127 @@ namespace Test.Shared.Suites.Services
             AssertEqual(Held, await rig.ReasonAsync(mission).ConfigureAwait(false), "and its silence does not free the branch");
         }
 
+        private static async Task FailedRecordAsync(CancellationToken token)
+        {
+            await FailedRecordOnAsync(false, token).ConfigureAwait(false);
+            await FailedRecordOnAsync(true, token).ConfigureAwait(false);
+        }
+
+        private static async Task FailedRecordOnAsync(bool harbor, CancellationToken token)
+        {
+            string host = harbor ? "Harbor: " : "Admiral: ";
+            using Rig rig = await Rig.CreateAsync(harbor: harbor, failureLimit: 3).ConfigureAwait(false);
+            string branch = "armada/gate/free";
+            await HarborDockGitFixture.GitAsync(rig.Repository, "branch", branch, "main").ConfigureAwait(false);
+            Mission once = await rig.MissionAsync("once", branch: branch).ConfigureAwait(false);
+            rig.Docks.FailRecord = n => n == 1;
+            AssertFalse(await rig.AssignAsync(once).ConfigureAwait(false), host + "the docks insert fails");
+            AssertTrue(await rig.ReasonAsync(once).ConfigureAwait(false) != Held, host + "nothing else has the branch");
+            AssertFalse((await HarborDockGitFixture.GitAsync(rig.Repository, "worktree", "list", "--porcelain").ConfigureAwait(false)).Contains(branch, StringComparison.Ordinal), host + "the failed attempt leaves no registration");
+            AssertTrue(await rig.AssignAsync(once).ConfigureAwait(false), host + "it starts on the next attempt");
+            AssertEqual(2, rig.Docks.Provisions, host + "two attempts");
+
+            using Rig broken = await Rig.CreateAsync(harbor: harbor, failureLimit: 3).ConfigureAwait(false);
+            await HarborDockGitFixture.GitAsync(broken.Repository, "branch", branch, "main").ConfigureAwait(false);
+            Mission lasting = await broken.MissionAsync("lasting", branch: branch).ConfigureAwait(false);
+            broken.Docks.FailRecord = _ => true;
+            for (int i = 0; i < 3; i++) AssertFalse(await broken.AssignAsync(lasting).ConfigureAwait(false));
+            lasting = await broken.ReadAsync(lasting).ConfigureAwait(false);
+            AssertEqual(MissionStatusEnum.Failed, lasting.Status, host + "a lasting failure ends at the limit");
+            AssertContains("foreign key", (lasting.FailureReason ?? "").ToLowerInvariant(), host + "with its real cause");
+            AssertEqual(3, broken.Docks.Provisions, host + "one request for each attempt");
+        }
+
+        private static async Task DeletedFolderAsync(CancellationToken token)
+        {
+            await DeletedFolderOnAsync(false, token).ConfigureAwait(false);
+            await DeletedFolderOnAsync(true, token).ConfigureAwait(false);
+        }
+
+        private static async Task DeletedFolderOnAsync(bool harbor, CancellationToken token)
+        {
+            string host = harbor ? "Harbor: " : "Admiral: ";
+            string? harborId = harbor ? HarborId : null;
+            using Rig rig = await Rig.CreateAsync(harbor: harbor, failureLimit: 1).ConfigureAwait(false);
+            MissionBranchHolds holds = rig.Missions.Context.BranchHolds;
+
+            // A worktree of a person, found as the holder first and deleted afterwards.
+            string branch = "armada/person/deleted";
+            string manual = Path.Combine(rig.Git.Root, "deleted");
+            await HarborDockGitFixture.GitAsync(rig.Repository, "worktree", "add", "-b", branch, manual, "main").ConfigureAwait(false);
+            Mission waiting = await rig.MissionAsync("waiting", branch: branch).ConfigureAwait(false);
+            AssertFalse(await rig.AssignAsync(waiting).ConfigureAwait(false));
+            AssertEqual(Held, await rig.ReasonAsync(waiting).ConfigureAwait(false));
+            await HarborDockGitFixture.GitAsync(rig.Repository, "worktree", "lock", manual).ConfigureAwait(false);
+            Directory.Delete(manual, true);
+            AssertFalse(await rig.AssignAsync(waiting).ConfigureAwait(false), host + "git keeps the branch for a locked worktree, for example one on a disk that is not connected");
+            AssertEqual(Held, await rig.ReasonAsync(waiting).ConfigureAwait(false));
+            await HarborDockGitFixture.GitAsync(rig.Repository, "worktree", "unlock", manual).ConfigureAwait(false);
+            AssertTrue(await rig.AssignAsync(waiting).ConfigureAwait(false), host + "a deleted folder holds nothing");
+
+            // The refusal itself: a stale registration is cleared and is no holder.
+            Dock gone = await rig.AbandonedDockAsync().ConfigureAwait(false);
+            Directory.Delete(gone.WorktreePath!, true);
+            Mission next = await rig.MissionAsync("next", branch: gone.BranchName).ConfigureAwait(false);
+            AssertTrue(await holds.FindAfterRefusalAsync(next, rig.Vessel, gone.BranchName!, harborId, new IOException("disk full"), token).ConfigureAwait(false) == null, host + "a failure with another cause keeps that cause");
+
+            gone = await rig.AbandonedDockAsync().ConfigureAwait(false);
+            Directory.Delete(gone.WorktreePath!, true);
+            GitCommandException refusal = new GitCommandException("git", new List<string> { "worktree", "add" }, 128, "", "fatal: '" + gone.BranchName + "' is already used by worktree at '" + gone.WorktreePath + "'");
+            next = await rig.MissionAsync("after", branch: gone.BranchName).ConfigureAwait(false);
+            AssertTrue((await holds.FindAfterRefusalAsync(next, rig.Vessel, gone.BranchName!, harborId, refusal, token).ConfigureAwait(false))!.Released, host + "a refusal for the registration is repeated");
+            AssertTrue(await rig.AssignAsync(next).ConfigureAwait(false), host + "and the branch is free");
+
+            // Its own earlier dock, which is still recorded as active.
+            Mission own = await rig.MissionAsync("own").ConfigureAwait(false);
+            Dock kept = await rig.DockForAsync(own, MissionStatusEnum.Pending).ConfigureAwait(false);
+            Directory.Delete(kept.WorktreePath!, true);
+            AssertTrue(await rig.AssignAsync(own).ConfigureAwait(false), host + "a mission does not wait for its own deleted worktree");
+        }
+
+        private static async Task FinishedWithChangesAsync(CancellationToken token)
+        {
+            foreach (bool harbor in new[] { false, true })
+            {
+                await FinishedWithChangesOnAsync(harbor, false).ConfigureAwait(false);
+                await FinishedWithChangesOnAsync(harbor, true).ConfigureAwait(false);
+            }
+
+            // Finished work whose folder is gone has nothing left to keep.
+            using Rig gone = await Rig.CreateAsync(harbor: true, failureLimit: 1).ConfigureAwait(false);
+            Mission parent = await gone.MissionAsync("parent").ConfigureAwait(false);
+            Dock deleted = await gone.DockForAsync(parent, MissionStatusEnum.Complete).ConfigureAwait(false);
+            Directory.Delete(deleted.WorktreePath!, true);
+            Mission child = await gone.MissionAsync("child", branch: deleted.BranchName, parent: parent).ConfigureAwait(false);
+            AssertTrue(await gone.AssignAsync(child).ConfigureAwait(false), "a deleted worktree keeps nobody waiting");
+        }
+
+        private static async Task FinishedWithChangesOnAsync(bool harbor, bool pipeline)
+        {
+            string row = (harbor ? "Harbor, " : "Admiral, ") + (pipeline ? "pipeline stage: " : "child: ");
+            using Rig rig = await Rig.CreateAsync(harbor: harbor, failureLimit: 1).ConfigureAwait(false);
+            Voyage voyage = await rig.Db.Voyages.CreateAsync(new Voyage("changes") { Status = VoyageStatusEnum.InProgress }).ConfigureAwait(false);
+            Mission finished = await rig.MissionAsync("finished", voyage: voyage).ConfigureAwait(false);
+            Dock dock = await rig.DockForAsync(finished, MissionStatusEnum.Complete).ConfigureAwait(false);
+            string only = Path.Combine(dock.WorktreePath!, "only-copy.txt");
+            await File.WriteAllTextAsync(only, "not committed\n").ConfigureAwait(false);
+            Mission next = await rig.MissionAsync("next", branch: dock.BranchName, voyage: voyage, dependsOn: pipeline ? finished : null, parent: pipeline ? null : finished).ConfigureAwait(false);
+
+            int provisions = rig.Docks.Provisions;
+            for (int i = 0; i < 2; i++) AssertFalse(await rig.AssignAsync(next).ConfigureAwait(false), row + "it waits");
+            AssertEqual("not committed\n", await File.ReadAllTextAsync(only).ConfigureAwait(false), row + "the only copy is kept");
+            AssertEqual(provisions, rig.Docks.Provisions, row + "no dock is asked for");
+            MissionAssignmentBlocker blocker = (await rig.Missions.GetAssignmentBlockerAsync(await rig.ReadAsync(next).ConfigureAwait(false)).ConfigureAwait(false))!;
+            AssertEqual(Held, blocker.Reason.ToString(), row);
+            AssertContains(dock.Id, blocker.Summary ?? "", row);
+            AssertContains("uncommitted", blocker.Summary ?? "", row + "the wait says why the dock is kept");
+
+            await HarborDockGitFixture.CommitFileAsync(dock.WorktreePath!, "only-copy.txt", "committed\n", "Keep it").ConfigureAwait(false);
+            AssertTrue(await rig.AssignAsync(next).ConfigureAwait(false), row + "it starts once the changes are committed");
+            Dock continued = (await rig.Db.Docks.ReadAsync((await rig.ReadAsync(next).ConfigureAwait(false)).DockId!).ConfigureAwait(false))!;
+            AssertEqual("committed\n", await File.ReadAllTextAsync(Path.Combine(continued.WorktreePath!, "only-copy.txt")).ConfigureAwait(false), row + "with them");
+        }
+
         private static TestCaseDescriptor Case(string caseId, string displayName, Func<CancellationToken, Task> body)
         {
             return new TestCaseDescriptor(suiteId: SuiteId, caseId: caseId, displayName: displayName, executeAsync: body, tags: new List<string> { TestTags.Reliability });
@@ -562,6 +686,7 @@ namespace Test.Shared.Suites.Services
             internal HookedDocks Docks = null!;
             internal InProcessHarbor? Harbor;
             internal Vessel Vessel = null!;
+            internal string Repository => Harbor != null ? Git.Checkout : Vessel.LocalPath!;
             private TestDatabase _Fixture = null!;
 
             internal static async Task<Rig> CreateAsync(bool harbor, int failureLimit = 8)
@@ -662,6 +787,8 @@ namespace Test.Shared.Suites.Services
             internal DockService Inner { get; }
             internal Func<string, Task>? BeforeReclaim { get; set; }
             internal Func<int, Task>? BeforeProvision { get; set; }
+            /// <summary>Attempts whose dock record the database refuses, after the worktree was made.</summary>
+            internal Func<int, bool>? FailRecord { get; set; }
             internal int Provisions => _Provisions;
             private int _Provisions;
 
@@ -674,7 +801,7 @@ namespace Test.Shared.Suites.Services
             {
                 int number = Interlocked.Increment(ref _Provisions);
                 if (BeforeProvision != null) await BeforeProvision(number).ConfigureAwait(false);
-                return await Inner.ProvisionAsync(vessel, captain, branchName, missionId, baseBranch, token).ConfigureAwait(false);
+                return await Inner.ProvisionAsync(vessel, Recorded(captain, number), branchName, missionId, baseBranch, token).ConfigureAwait(false);
             }
 
             public Task<Dock> ProvisionOnHarborAsync(Vessel vessel, Captain captain, string branchName, string missionId, string harborId, CancellationToken token = default)
@@ -684,7 +811,7 @@ namespace Test.Shared.Suites.Services
             {
                 int number = Interlocked.Increment(ref _Provisions);
                 if (BeforeProvision != null) await BeforeProvision(number).ConfigureAwait(false);
-                return await Inner.ProvisionOnHarborAsync(vessel, captain, branchName, missionId, harborId, baseBranch, token).ConfigureAwait(false);
+                return await Inner.ProvisionOnHarborAsync(vessel, Recorded(captain, number), branchName, missionId, harborId, baseBranch, token).ConfigureAwait(false);
             }
 
             public async Task<bool> ReclaimAsync(string dockId, string? tenantId = null, CancellationToken token = default, string? forceReason = null, [CallerMemberName] string caller = "")
@@ -692,6 +819,9 @@ namespace Test.Shared.Suites.Services
                 if (BeforeReclaim != null) await BeforeReclaim(dockId).ConfigureAwait(false);
                 return await Inner.ReclaimAsync(dockId, tenantId, token, forceReason, caller).ConfigureAwait(false);
             }
+
+            // The docks table refers to the captain, so one that was never stored fails the insert on every provider.
+            private Captain Recorded(Captain captain, int number) => FailRecord?.Invoke(number) == true ? new Captain(captain.Name) : captain;
 
             public Task<int> RetryPendingReclaimsAsync(string? harborId = null, CancellationToken token = default) => Inner.RetryPendingReclaimsAsync(harborId, token);
             public Task<bool?> WorktreeExistsAsync(Dock dock, CancellationToken token = default) => Inner.WorktreeExistsAsync(dock, token);

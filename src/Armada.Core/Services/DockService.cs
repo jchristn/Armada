@@ -352,6 +352,13 @@ namespace Armada.Core.Services
                     await ForceRemoveDirectoryAsync(worktreePath, CancellationToken.None).ConfigureAwait(false);
                 }
 
+                // Git keeps the registration of a removed folder, and refuses its branch to the next attempt.
+                if (repoLockAcquired && Directory.Exists(repoPath))
+                {
+                    try { await _Git.PruneWorktreesAsync(repoPath, CancellationToken.None).ConfigureAwait(false); }
+                    catch (Exception pruneEx) { _Logging.Debug(_Header + "could not prune worktrees in " + repoPath + ": " + pruneEx.Message); }
+                }
+
                 return null;
             }
             finally
@@ -407,7 +414,19 @@ namespace Armada.Core.Services
             dock.CheckoutPath = result.CheckoutPath;
             dock.BranchName = branchName;
             if (!String.IsNullOrEmpty(result.HeadCommit)) DockStartCommit.Write(dock, result.HeadCommit, vessel.DefaultBranch);
-            dock = await _Database.Docks.CreateAsync(dock, token).ConfigureAwait(false);
+            try
+            {
+                dock = await _Database.Docks.CreateAsync(dock, token).ConfigureAwait(false);
+            }
+            catch
+            {
+                // Without a row nobody would ever remove this worktree, and it would hold the branch for good.
+                client.ReclaimTimeoutMs = _RetryTimeoutMs;
+                DockRemovalResult removal = await client.RemoveAsync(dock, vessel, CancellationToken.None).ConfigureAwait(false);
+                if (removal.Outcome != DockRemovalOutcomeEnum.Removed)
+                    _Logging.Warn(_Header + "worktree " + dock.WorktreePath + " on Harbor " + harbor + " has no record and was not removed: " + removal.Message);
+                throw;
+            }
 
             if (!String.IsNullOrEmpty(result.HeadCommit))
             {

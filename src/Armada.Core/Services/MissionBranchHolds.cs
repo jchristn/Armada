@@ -13,7 +13,8 @@ namespace Armada.Core.Services
     /// <summary>
     /// Which worktree has the branch a mission needs. The dock rows answer first. When git refuses a branch that no row shows as
     /// held, git's own worktree list names the holder; a dock that was recorded as released although its worktree stayed is then
-    /// released, and only when it is clean, has no process and all its commits are on the branch. Thread safe.
+    /// released, and only when it is clean, has no process and all its commits are on the branch. A registration whose folder is
+    /// gone holds nothing: it is pruned wherever it is met. Thread safe.
     /// </summary>
     internal sealed class MissionBranchHolds
     {
@@ -98,7 +99,13 @@ namespace Armada.Core.Services
                 if (!await IsSameRepositoryAsync(dock, vessel, docks, token).ConfigureAwait(false)) continue;
                 if (await IsBranchFreedAsync(dock, vessel, dock.Id == mission.DockId, true, token).ConfigureAwait(false)) continue;
                 BranchHolder holder = await DescribeAsync(mission, dock, token).ConfigureAwait(false);
-                if (dock.Id != mission.DockId || dock.State == DockStateEnum.Reclaiming) return Remember(mission.Id, new RememberedBranchHold { HarborId = harborId, Holder = holder, FromRow = true });
+                if (dock.Id != mission.DockId || dock.State == DockStateEnum.Reclaiming)
+                {
+                    // Finished work the mission may release, and did not: say what its worktree still holds.
+                    if (dock.State != DockStateEnum.Reclaiming && (await _Context.MissionHierarchyService.FinishedHoldersAsync(mission, token).ConfigureAwait(false)).Any(d => d.Id == dock.Id))
+                        holder.KeptBecause = await UnsavedWorkAsync(dock, vessel, token).ConfigureAwait(false);
+                    return Remember(mission.Id, new RememberedBranchHold { HarborId = harborId, Holder = holder, FromRow = true });
+                }
 
                 // Its own dock, kept when the run before was interrupted: nobody else will ever release it.
                 holder.KeptBecause = await ReleaseUnusedAsync(mission, dock, vessel, branch, token).ConfigureAwait(false);
@@ -118,7 +125,7 @@ namespace Armada.Core.Services
 
         /// <summary>
         /// Ask git whether another worktree has the branch of a dock that could not be made. Null when none does, so the failure
-        /// has another cause. A holder that could be released comes back as Released.
+        /// has another cause. A holder that could be released, or was only a registration without a folder, comes back as Released.
         /// </summary>
         internal async Task<BranchHolder?> FindAfterRefusalAsync(Mission mission, Vessel vessel, string branch, string? harborId, Exception? refusal, CancellationToken token)
         {
@@ -130,6 +137,28 @@ namespace Armada.Core.Services
             }
 
             return Remember(mission.Id, hold);
+        }
+
+        /// <summary>
+        /// Why the worktree of a dock must not be removed: it holds the only copy of something, or nobody can tell. Null when
+        /// everything in it is committed, or when it is gone.
+        /// </summary>
+        internal async Task<string?> UnsavedWorkAsync(Dock dock, Vessel vessel, CancellationToken token)
+        {
+            DockHost? host = Host(HostOf(dock));
+            if (host == null) return "its host is not connected";
+            try
+            {
+                using CancellationTokenSource limited = Limit(token);
+                if (await IsGoneAsync(host, dock, vessel, limited.Token).ConfigureAwait(false)) return null;
+                GitWorkingTreeStatus status = await host.Git.GetWorkingTreeStatusAsync(dock.WorktreePath!, limited.Token).ConfigureAwait(false);
+                return status.IsClean ? null : "it has uncommitted changes. Commit or remove them there";
+            }
+            catch (Exception ex) when (!token.IsCancellationRequested)
+            {
+                _Context.Logging.Warn(_Header + "could not look into the worktree of dock " + dock.Id + ": " + ex.Message);
+                return "it could not be inspected";
+            }
         }
 
         /// <summary>The mission got its dock, or waits for something else.</summary>
@@ -191,6 +220,7 @@ namespace Armada.Core.Services
         {
             string? path = null;
             string? docksRoot = null;
+            bool pruned = false;
             List<Dock> docks = (await _Context.Database.Docks.EnumerateAsync(token).ConfigureAwait(false)).Where(d => HostOf(d) == harborId).ToList();
             DockHost? host = Host(harborId);
             if (host != null)
@@ -199,7 +229,8 @@ namespace Armada.Core.Services
                 {
                     using CancellationTokenSource limited = Limit(token);
                     string? repository = await RepositoryPathAsync(vessel, harborId, docks, limited.Token).ConfigureAwait(false);
-                    path = (await EntriesAsync(host, repository, limited.Token).ConfigureAwait(false))?.FirstOrDefault(e => !e.IsBare && e.BranchRef == "refs/heads/" + branch)?.Path;
+                    IReadOnlyList<GitWorktreeEntry>? entries = await EntriesAsync(host, repository, limited.Token, () => pruned = true).ConfigureAwait(false);
+                    path = entries?.FirstOrDefault(e => !e.IsBare && e.BranchRef == "refs/heads/" + branch)?.Path;
                 }
                 catch (Exception ex) when (!token.IsCancellationRequested)
                 {
@@ -208,6 +239,8 @@ namespace Armada.Core.Services
             }
 
             bool listed = path != null;
+            // Git refused the branch for a worktree without a folder. That is cleared now, so the request can be repeated.
+            if (!listed && named != null && pruned) return new RememberedBranchHold { HarborId = harborId, Holder = new BranchHolder { BranchName = branch, HarborName = HarborName(harborId), Released = true } };
             path ??= named;
             if (path == null) return null;
 
@@ -243,19 +276,20 @@ namespace Armada.Core.Services
             try
             {
                 using CancellationTokenSource limited = Limit(token);
-                string? repository = harborId != null ? dock.RepositoryPath : await RepositoryPathAsync(vessel, null, new List<Dock>(), limited.Token).ConfigureAwait(false);
-                IReadOnlyList<GitWorktreeEntry>? entries = await EntriesAsync(host, repository, limited.Token).ConfigureAwait(false);
+                IReadOnlyList<GitWorktreeEntry>? entries = await EntriesAsync(host, await RepositoryOfAsync(dock, vessel, limited.Token).ConfigureAwait(false), limited.Token).ConfigureAwait(false);
                 if (entries == null) return "git does not say what is in it";
                 GitWorktreeEntry? entry = entries.FirstOrDefault(e => IsSameWorktree(dock, e.Path));
-                if (entry == null || entry.BranchRef != "refs/heads/" + branch) return "it is not on branch " + branch + " any more, and its commits may be nowhere else";
-                GitWorkingTreeStatus status = await host.Git.GetWorkingTreeStatusAsync(entry.Path, limited.Token).ConfigureAwait(false);
-                if (!status.IsClean) return "it has uncommitted changes. Commit or remove them there";
+                if ((entry == null || entry.BranchRef != "refs/heads/" + branch) && !await IsGoneAsync(host, dock, vessel, limited.Token).ConfigureAwait(false))
+                    return "it is not on branch " + branch + " any more, and its commits may be nowhere else";
             }
             catch (Exception ex) when (!token.IsCancellationRequested)
             {
                 _Context.Logging.Warn(_Header + "could not look into the worktree of dock " + dock.Id + ": " + ex.Message);
                 return "it could not be inspected";
             }
+
+            string? unsaved = await UnsavedWorkAsync(dock, vessel, token).ConfigureAwait(false);
+            if (unsaved != null) return unsaved;
 
             string reason = "mission " + mission.Id + " needs branch " + branch + ", which this unused worktree still had checked out";
             if (!dock.Active)
@@ -354,8 +388,7 @@ namespace Armada.Core.Services
             try
             {
                 using CancellationTokenSource limited = Limit(token);
-                string? repository = host.IsHarbor ? dock.RepositoryPath : await RepositoryPathAsync(vessel, null, new List<Dock>(), limited.Token).ConfigureAwait(false);
-                IReadOnlyList<GitWorktreeEntry>? entries = await EntriesAsync(host, repository, limited.Token).ConfigureAwait(false);
+                IReadOnlyList<GitWorktreeEntry>? entries = await EntriesAsync(host, await RepositoryOfAsync(dock, vessel, limited.Token).ConfigureAwait(false), limited.Token).ConfigureAwait(false);
                 if (entries == null || entries.Any(e => IsSameWorktree(dock, e.Path) && e.BranchRef == "refs/heads/" + dock.BranchName)) return false;
             }
             catch (Exception ex) when (!token.IsCancellationRequested)
@@ -370,10 +403,31 @@ namespace Armada.Core.Services
             return true;
         }
 
-        private static async Task<IReadOnlyList<GitWorktreeEntry>?> EntriesAsync(DockHost host, string? repository, CancellationToken token)
+        // The worktrees that exist. Git refuses a branch also for a registration whose folder is gone, and only a prune ends that,
+        // so such a registration is pruned here and never returned. Git itself keeps a locked one.
+        private static async Task<IReadOnlyList<GitWorktreeEntry>?> EntriesAsync(DockHost host, string? repository, CancellationToken token, Action? onPruned = null)
         {
             if (String.IsNullOrEmpty(repository) || !host.IsHarbor && !System.IO.Directory.Exists(repository)) return null;
-            return await host.Git.ListWorktreeEntriesAsync(repository, token).ConfigureAwait(false);
+            IReadOnlyList<GitWorktreeEntry>? entries = await host.Git.ListWorktreeEntriesAsync(repository, token).ConfigureAwait(false);
+            // Git before 2.31 does not mark them. On this host the folder itself tells.
+            if (entries == null || !entries.Any(e => e.IsPrunable || !host.IsHarbor && !e.IsBare && !System.IO.Directory.Exists(e.Path))) return entries;
+            await host.Git.PruneWorktreesAsync(repository, token).ConfigureAwait(false);
+            IReadOnlyList<GitWorktreeEntry>? left = await host.Git.ListWorktreeEntriesAsync(repository, token).ConfigureAwait(false);
+            if (left == null) return null;
+            if (left.Count < entries.Count) onPruned?.Invoke();
+            return left.Where(e => !e.IsPrunable).ToList();
+        }
+
+        private async Task<string?> RepositoryOfAsync(Dock dock, Vessel vessel, CancellationToken token)
+            => HostOf(dock) != null ? dock.RepositoryPath : await RepositoryPathAsync(vessel, null, new List<Dock>(), token).ConfigureAwait(false);
+
+        // Git and the file system must both say so: a Harbor answers a question about a folder it could not read with no.
+        private async Task<bool> IsGoneAsync(DockHost host, Dock dock, Vessel vessel, CancellationToken token)
+        {
+            if (String.IsNullOrEmpty(dock.WorktreePath)) return true;
+            if (await host.Files.DirectoryExistsAsync(dock.WorktreePath, token).ConfigureAwait(false)) return false;
+            IReadOnlyList<GitWorktreeEntry>? entries = await EntriesAsync(host, await RepositoryOfAsync(dock, vessel, token).ConfigureAwait(false), token).ConfigureAwait(false);
+            return entries != null && !entries.Any(e => IsSameWorktree(dock, e.Path));
         }
 
         private async Task<string?> RepositoryPathAsync(Vessel vessel, string? harborId, List<Dock> onHost, CancellationToken token)

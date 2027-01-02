@@ -119,12 +119,23 @@ namespace Armada.Core.Services
 
         // Git checks a branch out in one worktree only. A mission that continues finished work, a child on its parent's branch or
         // the next stage of a pipeline, cannot get a worktree while the finished work still keeps its dock on that branch. The
-        // commits are on the branch, so that worktree is released. Returns the number of docks released.
+        // commits are on the branch, so that worktree is released. One with uncommitted changes is kept and the mission waits,
+        // unless its release was decided before: then its files may be half removed. Returns the number of docks released.
         internal async Task<int> ReleaseContinuedBranchAsync(Mission mission, CancellationToken token)
         {
             int released = 0;
-            foreach (Dock dock in await FinishedHoldersAsync(mission, token).ConfigureAwait(false))
+            List<Dock> holders = await FinishedHoldersAsync(mission, token).ConfigureAwait(false);
+            Vessel? vessel = holders.Count == 0 || String.IsNullOrEmpty(mission.VesselId) ? null : await _Database.Vessels.ReadAsync(mission.VesselId!, token).ConfigureAwait(false);
+            if (vessel == null) return released;
+            foreach (Dock dock in holders)
             {
+                string? kept = dock.State == DockStateEnum.Reclaiming ? null : await _Context.BranchHolds.UnsavedWorkAsync(dock, vessel, token).ConfigureAwait(false);
+                if (kept != null)
+                {
+                    _Logging.Debug(_Header + "dock " + dock.Id + " of finished work keeps branch " + mission.BranchName + ": " + kept);
+                    continue;
+                }
+
                 if (await _Context.Docks.ReclaimAsync(dock.Id, token: token, forceReason: "mission " + mission.Id + " continues branch " + mission.BranchName).ConfigureAwait(false))
                 {
                     released++;

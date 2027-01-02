@@ -34,6 +34,11 @@ namespace Armada.Core.Models
         /// </summary>
         public bool IsDetached { get; set; } = false;
 
+        /// <summary>
+        /// True when git says the worktree's folder is gone, so that only its registration is left. Git before 2.31 does not say.
+        /// </summary>
+        public bool IsPrunable { get; set; } = false;
+
         #endregion
     }
 }

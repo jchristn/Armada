@@ -151,9 +151,10 @@ A mission that continues a branch gets no dock while another worktree on the sam
 waits with `BranchHeld` (gate `BranchLock`), holds no captain, and the wait never counts toward `MaxIdenticalProvisionFailures`.
 
 - **A dock that is in use or not released yet.** The mission starts when the release is confirmed, which asks for a dispatch at once. A dock whose folder cannot be deleted stays pending, but it stops holding the branch as soon as git has the branch out of it.
-- **Finished work the mission continues.** A child mission on its parent's branch and the next stage of a pipeline release the dock of the finished work themselves. One rule covers both: the work is Complete, or it is WorkProduced and nothing will land it from that dock (landing mode None, parked work, or a later stage took the branch over), and its checks have ended. A child of work that still has to land waits for the landing.
+- **Finished work the mission continues.** A child mission on its parent's branch and the next stage of a pipeline release the dock of the finished work themselves. One rule covers both: the work is Complete, or it is WorkProduced and nothing will land it from that dock (landing mode None, parked work, or a later stage took the branch over), and its checks have ended. A child of work that still has to land waits for the landing. A dock with uncommitted changes is kept and the summary says so: commit or remove the changes there, and the mission starts on the next dispatch pass.
 - **A dock recorded as released whose worktree stayed.** Armada releases it when nothing runs in it, it has no uncommitted changes and it is still on its branch, then asks for the new dock once more. With uncommitted changes the worktree is kept and the summary says so: commit or remove the changes there.
 - **Any other worktree.** Armada never changes it. Switch it to another branch, or remove it with `git worktree remove`. Armada looks again on every dispatch pass. A worktree in the middle of a rebase is looked at once a minute.
+- **A worktree whose folder is gone.** It holds nothing: Armada runs `git worktree prune`, and a provisioning failure with another cause is counted with that cause. Only a locked one keeps its branch, until `git worktree unlock`.
 
 ## Deadlocks and starvation
 

@@ -514,7 +514,17 @@ namespace Armada.Core.Services
                     await RemoveStaleWorktreeAsync(repositoryPath, worktreePath, settings, token).ConfigureAwait(false);
                     Directory.CreateDirectory(Path.GetDirectoryName(worktreePath)!);
                     await _Git.CreateWorktreeAsync(repositoryPath, worktreePath, request.BranchName!, defaultBranch, token).ConfigureAwait(false);
-                    headCommit = await _Git.GetHeadCommitHashAsync(worktreePath, token).ConfigureAwait(false) ?? String.Empty;
+                    try
+                    {
+                        headCommit = await _Git.GetHeadCommitHashAsync(worktreePath, token).ConfigureAwait(false) ?? String.Empty;
+                        if (headCommit.Length == 0) throw new InvalidOperationException("the new dock " + worktreePath + " has no HEAD commit");
+                    }
+                    catch
+                    {
+                        // Nobody knows this worktree, so nobody else would free its branch.
+                        await RemoveStaleWorktreeAsync(repositoryPath, worktreePath, settings, CancellationToken.None).ConfigureAwait(false);
+                        throw;
+                    }
                 }
                 else
                 {
