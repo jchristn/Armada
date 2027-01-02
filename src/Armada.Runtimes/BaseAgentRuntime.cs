@@ -252,6 +252,7 @@ namespace Armada.Runtimes
         private const int _DefaultMcpPort = 7891;
 
         private static int _GracefulStopTimeoutMs = 10000;
+        private const int _KillWaitMs = 5000;
         private static int _OutputDrainTimeoutMs = 5000;
 
         // UTF-8 without a byte order mark for the agent's stdin. Encoding.UTF8 emits a BOM preamble, and Process.Start
@@ -754,8 +755,11 @@ namespace Armada.Runtimes
         }
 
         /// <summary>
-        /// Stop an agent process gracefully.
+        /// Stop an agent process: ask it to exit, then kill it. Returns only when the process has ended.
         /// </summary>
+        /// <param name="processId">Process id.</param>
+        /// <param name="token">Ends the wait for a graceful exit early; the process is then killed at once.</param>
+        /// <exception cref="TimeoutException">Thrown when the process is still running after it was killed.</exception>
         public virtual async Task StopAsync(int processId, CancellationToken token = default)
         {
             Process process;
@@ -771,6 +775,7 @@ namespace Armada.Runtimes
 
             using (process)
             {
+                Exception? failure = null;
                 try
                 {
                     if (process.HasExited)
@@ -798,10 +803,8 @@ namespace Armada.Runtimes
                     if (!process.HasExited)
                     {
                         _Logging.Warn(_Header + "process " + processId + " did not exit gracefully, killing");
-                        process.Kill(entireProcessTree: true);
+                        ForceKill(process);
                     }
-
-                    _Logging.Info(_Header + "stopped process " + processId);
                 }
                 catch (InvalidOperationException)
                 {
@@ -809,9 +812,24 @@ namespace Armada.Runtimes
                 }
                 catch (Exception ex)
                 {
+                    failure = ex;
                     _Logging.Warn(_Header + "error stopping process " + processId + ": " + ex.ToString());
                 }
+
+                // The caller may start another agent in the same worktree, so a stop that did not end this one must not look done.
+                if (!await HasEndedAsync(process).ConfigureAwait(false))
+                    throw new TimeoutException("Agent process " + processId + " is still running after it was told to stop.", failure);
+                _Logging.Info(_Header + "stopped process " + processId);
             }
+        }
+
+        /// <summary>
+        /// Kill a process that did not exit when asked, with its children.
+        /// </summary>
+        /// <param name="process">The process.</param>
+        internal virtual void ForceKill(Process process)
+        {
+            process.Kill(entireProcessTree: true);
         }
 
         /// <summary>
@@ -924,6 +942,25 @@ namespace Armada.Runtimes
         #endregion
 
         #region Private-Methods
+
+        // A kill takes effect a moment after it is sent: wait for the end, for a bounded time.
+        private static async Task<bool> HasEndedAsync(Process process)
+        {
+            using CancellationTokenSource wait = new CancellationTokenSource(_KillWaitMs);
+            try
+            {
+                await process.WaitForExitAsync(wait.Token).ConfigureAwait(false);
+                return true;
+            }
+            catch (OperationCanceledException) { return false; }
+            catch (Exception ex) when (ex is InvalidOperationException || ex is System.ComponentModel.Win32Exception)
+            {
+                // The process cannot be watched (for example another user's): only its absence proves the end.
+                try { using Process remaining = Process.GetProcessById(process.Id); return false; }
+                catch (ArgumentException) { return true; }
+                catch (InvalidOperationException) { return true; }
+            }
+        }
 
         private void RequestGracefulExit(int processId)
         {

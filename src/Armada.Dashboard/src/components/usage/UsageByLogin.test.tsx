@@ -91,4 +91,16 @@ describe('usage grouped by runtime login', () => {
     render(<MemoryRouter><CaptainUsageCell captain={captain} views={[view('u1', ['cpt_w'])]} status="ready" /></MemoryRouter>);
     expect(screen.getByRole('link')).toHaveAttribute('title', expect.stringContaining('Login: work@example.net.'));
   });
+
+  it('judges an Antigravity captain by the limits of its own model group', () => {
+    const limit = (name: string, usedPercent: number) => ({ name, usedPercent, used: null, limit: null, unit: 'percent', windowMinutes: 10080, resetsUtc: null, model: null, scope: null, coverageNote: null });
+    const views = [{ ...view('u1', ['cpt_w']), runtime: 'Antigravity', windows: [limit('gemini-weekly', 30), limit('3p-weekly', 100)] } as UsageSnapshotView];
+    const cell = (model: string | null) => <MemoryRouter><CaptainUsageCell captain={{ id: 'cpt_w', name: 'w', runtime: 'Antigravity', model, usageCaptureActive: true } as unknown as Captain} views={views} status="ready" /></MemoryRouter>;
+    const { rerender } = render(cell('gemini-4-neon-high'));
+    expect(screen.getByRole('link')).toHaveTextContent('70% left · Weekly (Gemini Models)');
+    rerender(cell('claude-opus-5-5-high'));
+    expect(screen.getByRole('link')).toHaveTextContent('0% left · Weekly (Claude and GPT models)');
+    rerender(cell(null));
+    expect(screen.getByRole('link')).toHaveTextContent('0% left · Weekly (Claude and GPT models)');
+  });
 });

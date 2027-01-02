@@ -77,6 +77,11 @@ namespace Test.Shared.Suites.Services
             HarborLaunchRequest launch = scenario.Admiral.Launches.Single();
             scenario.JobId = launch.JobId;
             scenario.Token = launch.McpSessionToken ?? String.Empty;
+            // The agent has worked for a while: the silence that the cases add lies within its run, not before its launch.
+            Mission running = await scenario.ReadAsync().ConfigureAwait(false);
+            running.StartedUtc = scenario._Clock.GetUtcNow().UtcDateTime.AddMinutes(-20);
+            await database.Driver.Missions.UpdateAsync(running).ConfigureAwait(false);
+            await scenario.SetActivityAsync(TimeSpan.Zero).ConfigureAwait(false);
             await scenario.HeartbeatAsync(true).ConfigureAwait(false);
             await scenario.AssertTokenAsync(true, "the token works before anybody stops the agent").ConfigureAwait(false);
             return scenario;

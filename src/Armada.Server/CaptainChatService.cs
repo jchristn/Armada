@@ -649,6 +649,7 @@ namespace Armada.Server
                         // agy stream-json: agent_response text deltas are reply text; init, tool steps and the result
                         // record (which repeats the reply) are not shown, so the raw JSON envelope never leaks.
                         telemetry.ObserveLine(captain.Runtime, line);
+                        lock (outputLock) reportedModel = telemetry.Model;
                         string? antigravityText = AntigravityRuntime.TryExtractAssistantText(line);
                         if (!String.IsNullOrEmpty(antigravityText))
                         {

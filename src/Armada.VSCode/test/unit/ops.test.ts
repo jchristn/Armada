@@ -1,9 +1,10 @@
 import * as assert from 'assert';
-import { beforeEach, describe, it } from 'node:test';
+import { afterEach, beforeEach, describe, it } from 'node:test';
 import type { InboxItem, MissionAttempt, MissionAttemptHistory, MissionSummary } from 'armada-ai-client/types/models';
 import { nativeCommandForRoute } from '../../src/surfaces/blackbox/entryView';
 import { isDetailMessage, renderDetailHtml } from '../../src/surfaces/ops/detailHtml';
 import { attemptRow, dispositionTone, missionPage, statusTone, voyagePage } from '../../src/surfaces/ops/detailPages';
+import { useCatalog } from '../../src/i18n';
 import { renderFormHtml } from '../../src/surfaces/ops/formPanel';
 import { parseArmadaDocumentPath } from '../../src/surfaces/ops/opsDocuments';
 import { bringBack } from '../../src/surfaces/ops/inboxAside';
@@ -229,6 +230,68 @@ describe('ops detail pages and documents', () => {
     assert.strictEqual(section.tone, 'warn');
     const running = { ...pending, status: 'InProgress' } as typeof pending;
     assert.ok(!missionPage(running, store, undefined, NOW).sections.some((s) => s.kind === 'text' && s.title === 'Endpoint Mission Limit'), 'only waiting missions show a blocker');
+  });
+
+  describe('the reason and the next step (SU-3)', () => {
+    type Shown = Parameters<typeof missionPage>[0];
+    const store = new OpsStore({ isConnected: () => false });
+    const cancelled = {
+      reason: 'The stage after it was cancelled.', reasonKey: 'The stage after it was cancelled.', reasonParams: null,
+      nextStep: 'Restart that stage, or cancel this one', nextStepKey: 'Restart that stage, or cancel this one', nextStepParams: null, command: 'armada mission restart msn_judge',
+    };
+    const standing = (status: string, value: unknown, extra: Record<string, unknown> = {}): Shown => ({ ...mission(status), standing: value, ...extra }) as unknown as Shown;
+    const rows = (shown: Shown): string[] => missionPage(shown, store, undefined, NOW).sections.flatMap((s) => (s.kind === 'fields' ? s.rows : [])).filter((r) => ['Reason', 'Next step', 'Command'].includes(r.label)).map((r) => `${r.label}=${r.value}`);
+    const html = (shown: Shown): string => renderDetailHtml(missionPage(shown, store, undefined, NOW), 'n');
+    const count = (text: string, part: string): number => text.split(part).length - 1;
+    afterEach(() => useCatalog(null, 'en'));
+
+    it('says why a stage rests whose follower was cancelled, and the command for it', () => {
+      const shown = standing('WorkProduced', cancelled);
+      assert.deepStrictEqual(rows(shown), ['Reason=The stage after it was cancelled.', 'Next step=Restart that stage, or cancel this one', 'Command=armada mission restart msn_judge']);
+      assert.ok(html(shown).includes('<th scope="row">Command</th><td><code>armada mission restart msn_judge</code></td>'));
+      assert.deepStrictEqual(rows(standing('InProgress', { nextStep: 'The captain works on it' })), ['Next step=The captain works on it'], 'no reason and no command, no empty rows');
+    });
+
+    it('does not repeat an assignment blocker or a failure', () => {
+      const blocker = { reason: 'EndpointMissionLimit', summary: 'The endpoint is at its cap.', advice: [{ text: 'Raise the limit.' }], untilUtc: null, dependsOnMissionId: null, blockingMissionIds: [], captains: [], computedUtc: '' };
+      const advised = standing('Pending', { reason: blocker.summary, nextStep: 'Raise the limit.' }, { assignmentBlocker: blocker });
+      assert.deepStrictEqual(rows(advised), []);
+      assert.strictEqual(count(html(advised), blocker.summary), 1);
+      assert.strictEqual(count(html(advised), 'Raise the limit.'), 1);
+      const answer = standing('AwaitingAmendment', { reason: blocker.summary, nextStep: 'It goes on after the answer', command: 'armada inbox' }, { assignmentBlocker: { ...blocker, advice: [] } });
+      assert.deepStrictEqual(rows(answer), ['Next step=It goes on after the answer', 'Command=armada inbox'], 'what the blocker does not say stays');
+      const hidden = standing('InProgress', { reason: blocker.summary, nextStep: 'Raise the limit.' }, { assignmentBlocker: blocker });
+      assert.deepStrictEqual(rows(hidden), ['Reason=The endpoint is at its cap.', 'Next step=Raise the limit.'], 'a blocker that is not shown hides nothing');
+      const failed = standing('LandingFailed', { reason: 'merge conflict', nextStep: 'Retry the landing' }, { failureReason: 'merge conflict' });
+      assert.deepStrictEqual(rows(failed), ['Next step=Retry the landing']);
+      assert.strictEqual(count(html(failed), 'merge conflict'), 1);
+    });
+
+    it('changes nothing without a standing', () => {
+      for (const status of ['Complete', 'WorkProduced', 'Pending']) {
+        assert.deepStrictEqual(rows(mission(status)), []);
+        assert.strictEqual(html(standing(status, null)), html(mission(status)));
+        assert.strictEqual(missionPage(mission(status), store, undefined, NOW).sections.length, 2, 'the fields and the brief, as before');
+      }
+    });
+
+    it('translates by key with the values, and shows the English text for an unknown key', () => {
+      useCatalog({ defaultLocale: 'en', supportedLocales: [{ code: 'en', label: 'English', nativeLabel: 'English', dir: 'ltr' }, { code: 'de', label: 'German', nativeLabel: 'Deutsch', dir: 'ltr' }], locales: { de: { phrases: { 'Next step': 'Naechster Schritt', 'None of the {{count}} stages after it can run.': 'Keine der {{count}} Stufen danach kann laufen.' }, terms: {}, sections: {} } } }, 'de');
+      const shown = standing('WorkProduced', {
+        reason: 'None of the 2 stages after it can run.', reasonKey: 'None of the {{count}} stages after it can run.', reasonParams: { count: '2' },
+        nextStep: 'Do the new thing with msn_9', nextStepKey: 'standing.fromANewerServer', nextStepParams: { id: 'msn_9' },
+      });
+      assert.deepStrictEqual(rows(shown), ['Reason=Keine der 2 Stufen danach kann laufen.', 'Next step=Do the new thing with msn_9']);
+      assert.ok(html(shown).includes('<th scope="row">Naechster Schritt</th>'), 'the label is translated too');
+    });
+
+    it('escapes the text of the server', () => {
+      const text = html(standing('WorkProduced', { reason: '<img src=x onerror=alert(1)> & "why"', nextStep: '<b>next</b>', command: 'armada mission restart msn_1 --stage-budget <minutes>' }));
+      assert.ok(text.includes('&lt;img src=x onerror=alert(1)&gt; &amp; &quot;why&quot;'));
+      assert.ok(text.includes('&lt;b&gt;next&lt;/b&gt;'));
+      assert.ok(text.includes('<code>armada mission restart msn_1 --stage-budget &lt;minutes&gt;</code>'));
+      assert.ok(!text.includes('<img') && !text.includes('<b>next'));
+    });
   });
 
   it('humanizes statuses and times', () => {

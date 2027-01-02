@@ -1,0 +1,62 @@
+{
+  "conversation_id": "",
+  "status": "SUCCESS",
+  "response": "(sanitized)",
+  "duration_seconds": 0,
+  "num_turns": 0,
+  "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "thinking_tokens": 0,
+    "cache_read_tokens": 0,
+    "total_tokens": 0
+  },
+  "command": {
+    "name": "usage",
+    "data": {
+      "description": "(sanitized)",
+      "groups": [
+        {
+          "name": "Gemini Models",
+          "description": "Models within this group: (sanitized)",
+          "buckets": [
+            {
+              "id": "gemini-weekly",
+              "name": "Weekly Limit Remaining",
+              "description": "(sanitized)",
+              "window": "weekly",
+              "remaining_fraction": 0.7,
+              "reset_time": "2026-11-05T09:00:00Z"
+            },
+            {
+              "id": "gemini-5h",
+              "name": "Five Hour Limit Remaining",
+              "description": "(sanitized)",
+              "window": "5h",
+              "remaining_fraction": 0.25,
+              "reset_time": "2026-10-31T20:00:00Z"
+            }
+          ]
+        },
+        {
+          "name": "Claude and GPT models",
+          "description": "Models within this group: (sanitized)",
+          "buckets": [
+            {
+              "id": "3p-weekly",
+              "name": "Weekly Limit Remaining",
+              "window": "weekly",
+              "remaining_fraction": 1
+            },
+            {
+              "id": "3p-5h",
+              "name": "Five Hour Limit Remaining",
+              "window": "5h",
+              "remaining_fraction": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

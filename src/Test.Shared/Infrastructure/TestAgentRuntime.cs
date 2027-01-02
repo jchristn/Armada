@@ -1,6 +1,9 @@
 namespace Test.Shared.Infrastructure
 {
+    using System;
     using System.Collections.Generic;
+    using System.Diagnostics;
+    using System.Threading.Tasks;
     using Armada.Core.Models;
     using Armada.Runtimes;
     using SyslogLogging;
@@ -39,11 +42,47 @@ namespace Test.Shared.Infrastructure
         public bool PromptOnStdin { get; set; } = false;
 
         /// <summary>
+        /// Stands in for the forced kill, so a suite can have an agent that outlives it. Null kills for real.
+        /// </summary>
+        public Action<Process>? KillOverride { get; set; } = null;
+
+        /// <summary>
         /// Initialize the test runtime.
         /// </summary>
         /// <param name="logging">Logging module.</param>
         public TestAgentRuntime(LoggingModule logging) : base(logging)
         {
+        }
+
+        /// <summary>
+        /// Launch a process that ignores the request to exit, and wait until it does.
+        /// </summary>
+        /// <returns>Its process id. The caller kills it.</returns>
+        public async Task<int> StartStubbornAsync()
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                CommandOverride = "powershell";
+                ArgsOverride = new List<string> { "-NoProfile", "-Command", "'ready'; Start-Sleep 120" };
+            }
+            else
+            {
+                CommandOverride = "sh";
+                ArgsOverride = new List<string> { "-c", "trap '' TERM; echo ready; sleep 120; true" };
+            }
+
+            TaskCompletionSource ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            OnOutputReceived += (_, line) => { if (line.Contains("ready", StringComparison.Ordinal)) ready.TrySetResult(); };
+            int processId = await StartAsync(System.IO.Path.GetTempPath(), "stay").ConfigureAwait(false);
+            await ready.Task.WaitAsync(TimeSpan.FromSeconds(30)).ConfigureAwait(false);
+            return processId;
+        }
+
+        /// <inheritdoc />
+        internal override void ForceKill(Process process)
+        {
+            if (KillOverride != null) KillOverride(process);
+            else base.ForceKill(process);
         }
 
         /// <summary>

@@ -36,7 +36,6 @@ namespace Armada.Core.Services
         private readonly LoggingModule _Logging;
         private readonly IMissionService _Missions;
         private readonly IAgentProcessMonitor? _Processes;
-        private readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> _ResumingMissions;
         private readonly ArmadaSettings _Settings;
         private readonly TimeoutPolicyCache _Timeouts;
         private readonly ConcurrentDictionary<string, byte> _VerificationsInProgress;
@@ -61,7 +60,6 @@ namespace Armada.Core.Services
             _Logging = admiral.Logging;
             _Missions = admiral.Missions;
             _Processes = admiral.Processes;
-            _ResumingMissions = admiral.ResumingMissions;
             _Settings = admiral.Settings;
             _Timeouts = admiral.Timeouts;
             _VerificationsInProgress = admiral.VerificationsInProgress;
@@ -80,7 +78,7 @@ namespace Armada.Core.Services
         {
             // Exit handling owns stage checks and resume, including the period with no replacement PID.
             // Check before releasing a post-work captain, not only before probing its old process.
-            if ((!String.IsNullOrEmpty(captain.Assignment?.Id) && _ResumingMissions.ContainsKey(captain.Assignment!.Id!))
+            if (_Admiral.IsExitBeingHandled(captain.Assignment?.Id)
                 || (captain.ProcessId.HasValue && _ExitsInProgress.ContainsKey(captain.ProcessId.Value))) return;
 
             // Look up the mission carried by this explicit runtime context
@@ -90,11 +88,25 @@ namespace Armada.Core.Services
                 mission = await _Database.Missions.ReadAsync(captain.Assignment!.Id!, token).ConfigureAwait(false);
             }
 
+            // Asked again after the read: an exit claimed in between is why the row has no process id.
+            if (_Admiral.IsExitBeingHandled(mission?.Id)) return;
+
             if (mission?.Status == MissionStatusEnum.Verifying)
             {
                 if (captain.ProcessId.HasValue)
                     await _Admiral.HandleProcessExitAsync(captain.ProcessId.Value, 0, captain.Id, mission.Id, token).ConfigureAwait(false);
                 return;
+            }
+
+            if (mission != null)
+            {
+                // The captain's copy can be older than the row just read (a launch may have been stored in between). Everything
+                // below judges, and stops, the run in the row.
+                if (!String.IsNullOrEmpty(mission.CaptainId) && mission.CaptainId != captain.Id) return;
+                captain.Assignment = mission;
+                captain.ProcessId = mission.ProcessId ?? captain.ProcessId;
+                captain.RecoveryAttempts = mission.StallRecoveryAttempts;
+                captain.LastHeartbeatUtc = mission.LastHeartbeatUtc ?? mission.StartedUtc ?? mission.CreatedUtc;
             }
 
             if (mission != null && mission.Status == MissionStatusEnum.WorkProduced)
@@ -135,6 +147,8 @@ namespace Armada.Core.Services
             // Determine the process ID to check
             int? processId = captain.ProcessId ?? mission?.ProcessId;
             if (processId.HasValue && _Processes?.IsProcessAwaitingReconnect(processId.Value) == true) return;
+
+            if (processId == null && isActive && await HoldForLaunchAsync(captain, mission!, token).ConfigureAwait(false)) return;
 
             // A stall-recovery relaunch that was refused (requireHarborForLaunch with the user's Harbor offline) leaves
             // the captain Working on its active mission with no process and a spent recovery attempt. Treat it as a
@@ -306,6 +320,7 @@ namespace Armada.Core.Services
                 if (processId.HasValue && !awaitingRecoveryRelaunch)
                 {
                     CaptainLinkCheck link = await _LinkMonitor.CheckLinkEpisodeAsync(captain, mission, processId.Value, token).ConfigureAwait(false);
+                    if (_Admiral.IsExitBeingHandled(mission?.Id)) return;
                     if (link.ConfirmedStopPurpose.HasValue)
                         await ContinueAfterConfirmedStopAsync(captain, mission, link.ConfirmedStopPurpose.Value, token).ConfigureAwait(false);
                     if (link.Handled) return;
@@ -352,7 +367,7 @@ namespace Armada.Core.Services
 
                 // Check for stall (no output for too long). Until the mission's first output the first-output time
                 // applies instead of the stall threshold.
-                DateTime? outputHeartbeat = captain.LastHeartbeatUtc ?? mission?.StartedUtc;
+                DateTime? outputHeartbeat = LastRunActivityUtc(captain, mission);
                 if (outlived && outputHeartbeat < _StartedUtc) outputHeartbeat = _StartedUtc;
                 if (outputHeartbeat.HasValue)
                 {
@@ -374,6 +389,12 @@ namespace Armada.Core.Services
                     if (RuntimeToolWaitTracker.IsStalled(nowUtc, outputHeartbeat, toolStarted,
                         stallMinutes, timeouts.ToolWaitHardLimitMinutes))
                     {
+                        if (mission != null && !await IsStillThisRunAsync(mission, token).ConfigureAwait(false))
+                        {
+                            _Logging.Debug(_Header + "mission " + mission.Id + " moved on while it was judged; the next health check judges the run it has now");
+                            return;
+                        }
+
                         _Logging.Warn(_Header + "captain " + captain.Id + " appears stalled (" + elapsed.TotalMinutes.ToString("F1") + " min since "
                             + (awaitingFirstOutput ? "launch with no output" : "last heartbeat") + ")");
                         ArmadaMetrics.CaptainStalls.Add(1);
@@ -442,6 +463,7 @@ namespace Armada.Core.Services
                             }
 
                             await SettleConfirmedStopAsync(captain, mission, token).ConfigureAwait(false);
+                            if (_Admiral.IsExitBeingHandled(mission?.Id)) return; // it ended by itself before the stop
                             await SpendModelTimeoutAsync(mission, token).ConfigureAwait(false);
                             await _Captains.TryRecoverAsync(captain, RecoveryCauseEnum.ModelTimeout, token).ConfigureAwait(false);
                         }
@@ -458,6 +480,7 @@ namespace Armada.Core.Services
                             }
 
                             await SettleConfirmedStopAsync(captain, mission, token).ConfigureAwait(false);
+                            if (_Admiral.IsExitBeingHandled(mission?.Id)) return;
                             await FailStallRecoveryExhaustedAsync(captain, mission, stallReason, outputHeartbeat, token).ConfigureAwait(false);
                         }
                     }
@@ -620,9 +643,51 @@ namespace Armada.Core.Services
                 return;
             }
 
-            DateTime? heartbeat = captain.LastHeartbeatUtc ?? mission?.StartedUtc;
+            DateTime? heartbeat = LastRunActivityUtc(captain, mission);
             double idle = heartbeat.HasValue ? (_Admiral.UtcNow() - heartbeat.Value).TotalMinutes : 0;
             await FailStallRecoveryExhaustedAsync(captain, mission, StallReason(idle), heartbeat, token).ConfigureAwait(false);
+        }
+
+        // When the current run last showed activity. A mission keeps the heartbeat of its earlier run until the agent of the new one
+        // reports, so that one counts only when it is later than the launch.
+        private static DateTime? LastRunActivityUtc(Captain captain, Mission? mission)
+        {
+            DateTime? latest = captain.LastHeartbeatUtc;
+            foreach (DateTime? begun in new[] { mission?.LaunchIntentUtc, mission?.StartedUtc })
+                if (begun.HasValue && (!latest.HasValue || begun.Value > latest.Value)) latest = begun;
+            return latest;
+        }
+
+        // An active mission without a process id is either being launched, or it waits for a relaunch that was refused. Only the
+        // second has no agent. True while the first holds: nothing may be launched next to an agent that may be running.
+        private async Task<bool> HoldForLaunchAsync(Captain captain, Mission mission, CancellationToken token)
+        {
+            // The intent is stored before the process exists and cleared in the write that stores the process id.
+            bool mayRun = mission.Status == MissionStatusEnum.Assigned && mission.LaunchIntentUtc.HasValue;
+            if (!mayRun) return _Missions.IsLaunchInFlight(mission.Id);
+
+            TimeoutPolicy timeouts = await _Timeouts.ResolveAsync(captain, token).ConfigureAwait(false);
+            DateTime nowUtc = _Admiral.UtcNow();
+            int silentMinutes = Math.Max(timeouts.StallThresholdMinutes, timeouts.FirstOutputMinutes);
+            if (!RuntimeToolWaitTracker.IsStalled(nowUtc, LastRunActivityUtc(captain, mission), null, silentMinutes, timeouts.ToolWaitHardLimitMinutes)) return true;
+
+            CaptainLinkEpisode? pending = _LinkMonitor.PendingStopEpisode(captain);
+            if (pending != null && nowUtc < pending.NextStopRetryUtc) return true;
+            if (!await IsStillThisRunAsync(mission, token, duringLaunch: true).ConfigureAwait(false)) return true;
+
+            // Silent past the limit, with no process id to stop: its end cannot be confirmed, so the recovery waits.
+            await _LinkMonitor.RecordUnconfirmedStopAsync(captain, mission, CaptainStopPurposeEnum.Recovery,
+                new InvalidOperationException("The launch of the agent was requested at " + mission.LaunchIntentUtc!.Value.ToString("u") + " and its process id was never stored, so its end cannot be confirmed."), token).ConfigureAwait(false);
+            return true;
+        }
+
+        // Whether the stored mission still has the run that was judged, with no launch, exit or resume of it under way.
+        private async Task<bool> IsStillThisRunAsync(Mission judged, CancellationToken token, bool duringLaunch = false)
+        {
+            if (_Admiral.IsExitBeingHandled(judged.Id) || (!duringLaunch && _Missions.IsLaunchInFlight(judged.Id))) return false;
+            Mission? now = await _Database.Missions.ReadAsync(judged.Id, token).ConfigureAwait(false);
+            return now != null && now.CaptainId == judged.CaptainId && now.Status == judged.Status && now.ProcessId == judged.ProcessId
+                && now.StartedUtc == judged.StartedUtc && now.LaunchIntentUtc == judged.LaunchIntentUtc;
         }
 
         private async Task<bool> HandedInAsync(Mission mission, CancellationToken token)

@@ -727,13 +727,13 @@ out-of-range value with `400`; the others are clamped into range.
 
 | Setting | Default | Range | Effect |
 |---|---|---|---|
-| `UnclassifiedResumeLimit` | 1 | 0 to 3 | In-place resumes after an `Unclassified` exit (non-zero, no recognized provider error) before the mission tiers up. Never more than `MaxRecoveryAttempts` |
+| `UnclassifiedResumeLimit` | 1 | 0 to 3 | In-place resumes after an `Unclassified` exit (non-zero, no recognized provider error) before the mission tiers up. Cap: `MaxRecoveryAttempts` |
 | `JudgeReworkRounds` | 2 | 1 to 5 | Automatic rework rounds after a rejected review of one Build slice, before Armada tries another captain for the Build stage and then stops |
 | `MaxTierUps` | 2 | 0 to 5 | Hops one mission may take up its employee's ladder, or to a strictly higher tier without a ladder. 0 turns automatic tier-up off |
-| `MaxModelTimeoutRecoveries` | 3 | 0 to 10 | Recoveries for model timeouts (first-response timeout, a stall with no output, a transient provider timeout) before the stage tiers up or fails. Out of range is refused with `400` |
-| `MaxProcessExitRecoveries` | 3 | 0 to 10 | Recoveries for agent process exits or crashes without a result. Out of range is refused with `400` |
+| `MaxModelTimeoutRecoveries` | 3 | 0 to 10 | Times a stage is started again after its agent went silent (a stall) before it tiers up or fails. Cap: `MaxRecoveryAttempts`. Out of range is refused with `400` |
+| `MaxProcessExitRecoveries` | 3 | 0 to 10 | Times a stage is started again after its agent was interrupted, vanished or was signed out. An exit with an error code is not counted here. Out of range is refused with `400` |
 | `MaxAdmiralRestartRecoveries` | 5 | 1 to 20 | Recoveries for Admiral restarts that interrupt a stage or its landing. A restart never spends another cause's allowance. Out of range is refused with `400` |
-| `MaxHostLostRecoveries` | 3 | 0 to 10 | Recoveries for losing the Harbor that runs a stage. Out of range is refused with `400` |
+| `MaxHostLostRecoveries` | 3 | 0 to 10 | Times a stage waits for a Harbor that is away when its agent has to be started again. Cap: `MaxRecoveryAttempts`. Out of range is refused with `400` |
 | `TierUpOnOpenEndpointBreaker` | false | | Tiers up at once on a transient failure when the captain's endpoint circuit breaker is open, instead of riding out the outage on resumes |
 | `TimeoutScaleReferenceTokensPerSecond` | 30 | 0 to 1000 | Reference speed for scaling the timeouts of slow models; see [Per-model timeouts](#per-model-timeouts-and-endpoint-concurrency). 0 turns scaling off. Out of range is refused with `400` |
 | `PromptVariantCompactMaxContextTokens` | 32768 | 0 to 2097152 | Served context at or below which a mission gets the Compact prompt when nothing else picks a variant. 0 turns the automatic choice off. Out of range is refused with `400` |
@@ -747,6 +747,11 @@ out-of-range value with `400`; the others are clamped into range.
 | `RoutingData.MinimumSamples` | 20 | 5 to 1000 | Attempts a model needs for an employee before its results rank it or suggest a tier |
 | `RoutingData.HalfLifeDays` | 14 | 1 to 365 | Days after which an attempt counts half as much as a new one |
 | `Verification.MinDetectionRate.Economy`, `.Standard`, `.Premium` | unset | 0 to 1 | The share of seeded defects a reviewer must have found to meet the Judge strength rule for work of that tier. Unset refuses nothing. Only a person sets it. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md#do-the-reviewers-catch-defects) |
+
+`MaxRecoveryAttempts` (default 3, set in `settings.json` only) is the cap of three of these limits: a higher value of
+`MaxModelTimeoutRecoveries`, `MaxHostLostRecoveries` or `UnclassifiedResumeLimit` does nothing, and `armada doctor`, run on the
+Admiral's host, warns about it. [Which limit is which](RECOVERY.md#which-limit-is-which) lists every recovery limit with the
+question it answers.
 
 `RoutingData` is one object: a `PUT` that includes it replaces all four values, so send the whole object.
 
@@ -868,9 +873,9 @@ Armada 1.7.0 lets you say how long a stage may take and what happens when it run
 stage attempt:
 
 - **First-response timeout** (`FirstResponseTimeoutMs`, 1000 to 1800000 ms): how long an attempt may run before it
-  produces its first output. Missing it counts as a model timeout (it spends `MaxModelTimeoutRecoveries` once per
-  timeout, never twice). After `FirstResponseTimeoutsPerOverrun` misses (default 2) on the same captain, the stage
-  overruns.
+  produces its first output. Missing it ends the run, and the captain is resumed within `MaxRecoveryAttempts`. It
+  does not spend `MaxModelTimeoutRecoveries`, which counts stalls. After `FirstResponseTimeoutsPerOverrun` misses
+  (default 2) on the same captain, the stage overruns.
 - **Stage budget** (`StageBudgetMinutes`, 1 to 1440): total minutes the stage may spend in `Assigned`, `InProgress`,
   `Testing` or `Verifying`, summed across relaunches. Time spent waiting (Pending, in review, held for a person) does
   not count.

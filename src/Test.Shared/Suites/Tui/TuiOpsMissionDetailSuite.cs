@@ -4,6 +4,8 @@ namespace Test.Shared.Suites.Tui
     using System.Collections.Generic;
     using System.Linq;
     using System.Net;
+    using Armada.Client.Localization;
+    using Armada.Client.Models;
     using Armada.Tui.Screens.Operations;
     using Armada.Tui.Services;
     using Test.Shared.Infrastructure;
@@ -17,6 +19,7 @@ namespace Test.Shared.Suites.Tui
     public sealed class TuiOpsMissionDetailSuite : IArmadaTestSuite
     {
         private const string Suite = "Tui.Ops.MissionDetail";
+        private const string _FollowerCancelled = "\"Standing\":{\"Reason\":\"The stage after it was cancelled.\",\"ReasonKey\":\"The stage after it was cancelled.\",\"NextStep\":\"Restart that stage, or cancel this one\",\"NextStepKey\":\"Restart that stage, or cancel this one\",\"Command\":\"armada mission restart msn_next\"}";
 
         /// <inheritdoc />
         public TestSuiteDescriptor Build()
@@ -182,7 +185,118 @@ namespace Test.Shared.Suites.Tui
                 }
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "standing_follower_cancelled", "A finished stage whose next stage was cancelled shows the reason, the next step and the command above everything else, and nothing new without Standing (SU-3)", () =>
+            {
+                string plain = Overview(150, StandingMission("WorkProduced", null));
+                TuiCase.NotContains(plain, "Next step", "no standing, no next step");
+                TuiCase.NotContains(plain, "Command", "no standing, no command");
+                TuiCase.NotContains(plain, "Reason", "no standing, no reason");
+                AssertEqual(Row("Reason", "The stage after it was cancelled.") + "\n" + Row("Next step", "Restart that stage, or cancel this one") + "\n"
+                    + Row("Command", "armada mission restart msn_next") + "\n\n" + plain, Overview(150, StandingMission("WorkProduced", _FollowerCancelled)), "the rest of the screen is unchanged");
+
+                string working = Overview(150, StandingMission("InProgress", "\"Standing\":{\"NextStep\":\"The captain works on it\",\"NextStepKey\":\"The captain works on it\"}"));
+                AssertTrue(working.StartsWith(Row("Next step", "The captain works on it") + "\n\n", StringComparison.Ordinal), "no reason and no command\n" + working);
+
+                string failed = Overview(150, StandingMission("LandingFailed", "\"FailureReason\":\"Merge conflict in a.cs\",\"Standing\":{\"Reason\":\"Merge conflict in a.cs\",\"NextStep\":\"Retry the landing\",\"Command\":\"armada mission retry-landing msn_s\"}"));
+                AssertEqual(1, Count(failed, "Merge conflict in a.cs"), "the failure reason is said once\n" + failed);
+                TuiCase.Contains(failed, Row("Next step", "Retry the landing"), "next step of a failed landing");
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "standing_with_blocker", "Under an assignment blocker the standing adds only what the blocker does not say (SU-3)", () =>
+            {
+                const string blocker = "\"AssignmentBlocker\":{\"Reason\":\"NoIdleCaptain\",\"Summary\":\"Every captain is busy.\",\"Advice\":[{0}],\"BlockingMissionIds\":[],\"Captains\":[]},\"Standing\":{\"Reason\":\"Every captain is busy.\",\"NextStep\":\"{1}\"}";
+                string advised = Overview(150, StandingMission("Pending", blocker.Replace("{0}", "{\"Text\":\"Add a captain.\"},{\"Text\":\"Raise the limit.\"}").Replace("{1}", "Add a captain.")));
+                AssertEqual(1, Count(advised, "Why This Mission Is Waiting"), "blocker section\n" + advised);
+                AssertEqual(1, Count(advised, "Every captain is busy."), "the reason is said once\n" + advised);
+                AssertEqual(1, Count(advised, "Add a captain."), "the next step is said once\n" + advised);
+                TuiCase.Contains(advised, "Raise the limit.", "the other advice stays");
+                AssertEqual(1, Count(advised, "Next step"), "one label for the next steps\n" + advised);
+
+                string plain = Overview(150, StandingMission("Pending", blocker.Replace("{0}", "").Replace("{1}", "Starts when a captain takes it")));
+                AssertEqual(1, Count(plain, "Every captain is busy."), "the reason is said once without advice\n" + plain);
+                TuiCase.Contains(plain, "Every captain is busy.\n" + Row("Next step", "Starts when a captain takes it"), "the next step follows the blocker");
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "standing_translated", "The standing is worded from its keys and values, and an unknown key shows the English text (SU-3)", () =>
+            {
+                string standing = "\"Standing\":{\"Reason\":\"None of the 3 stages after it can run.\",\"ReasonKey\":\"None of the {{count}} stages after it can run.\",\"ReasonParams\":{\"count\":\"3\"},"
+                    + "\"NextStep\":\"Ask the new team\",\"NextStepKey\":\"standing.future_step\",\"Command\":\"armada inbox\"}";
+                I18nLocalePack pack = new I18nLocalePack();
+                pack.Phrases = new Dictionary<string, string>
+                {
+                    ["Reason"] = "Grund",
+                    ["Next step"] = "Weiter",
+                    ["Command"] = "Befehl",
+                    ["None of the {{count}} stages after it can run."] = "Keine der {{count}} Stages danach kann laufen."
+                };
+                I18nCatalog catalog = new I18nCatalog();
+                catalog.Locales["de"] = pack;
+                string german = Overview(150, StandingMission("WorkProduced", standing), catalog);
+                TuiCase.Contains(german, Row("Grund", "Keine der 3 Stages danach kann laufen."), "reason from its key and values");
+                TuiCase.Contains(german, Row("Weiter", "Ask the new team"), "unknown key");
+                TuiCase.Contains(german, Row("Befehl", "armada inbox"), "the command is never translated");
+                TuiCase.NotContains(german, "standing.future_step", "never the key");
+                TuiCase.Contains(Overview(150, StandingMission("WorkProduced", standing)), Row("Next step", "Ask the new team"), "unknown key in English");
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "standing_narrow", "A narrow terminal wraps the standing and cuts nothing (SU-3)", () =>
+            {
+                const string reason = "The stage after it was cancelled by a person who wanted another order of the work.";
+                const string next = "Restart that stage with a longer stage budget, or cancel this one and start again.";
+                const string command = "armada mission restart msn_next_with_a_long_id_0123456789 --stage-budget <minutes>";
+                StubHttpHandler stub = Stub();
+                stub.Json("GET", "/api/v1/missions/msn_s", StandingMission("WorkProduced", "\"Standing\":{\"Reason\":\"" + reason + "\",\"NextStep\":\"" + next + "\",\"Command\":\"" + command + "\"}"));
+                // The smallest terminal the TUI draws in.
+                using (TuiTestHost host = TuiCase.SignedIn(80, 24, "/missions/msn_s", stub))
+                {
+                    AssertTrue(host.WaitForText("Next step"), "next step\n" + host.Screen());
+                    string frame = host.Screen();
+                    TuiCase.NotContains(frame, reason, "too long for one line");
+                    string words = String.Join(" ", frame.Split(new[] { ' ', '\n', '\r', '\u2503', '|' }, StringSplitOptions.RemoveEmptyEntries));
+                    TuiCase.Contains(words, "Reason " + reason + " Next step " + next + " Command " + command, "every word is on the screen");
+                }
+            }));
+
             return new TestSuiteDescriptor(suiteId: Suite, displayName: "TUI mission detail", cases: cases);
+        }
+
+        private static string StandingMission(string status, string? more)
+        {
+            return "{\"Id\":\"msn_s\",\"Title\":\"Build it\",\"Status\":\"" + status + "\",\"VesselId\":\"vsl_demo\",\"Priority\":100,\"CreatedUtc\":\"2026-10-04T08:00:00Z\",\"LastUpdateUtc\":\"2026-10-04T08:00:00Z\""
+                + (more == null ? "" : "," + more) + "}";
+        }
+
+        // The overview panel of msn_s, once its landing preview has answered, in English or in the German of a catalog.
+        private static string Overview(int width, string mission, I18nCatalog? german = null)
+        {
+            StubHttpHandler stub = Stub();
+            stub.Json("GET", "/api/v1/missions/msn_s", mission);
+            stub.Json("GET", "/api/v1/missions/msn_s/landing-preview", "{\"VesselId\":\"vsl_demo\",\"SourceBranch\":\"armada/s\",\"TargetBranch\":\"main\",\"BranchCategory\":\"Feature\",\"IsReadyToLand\":true,\"Issues\":[]}");
+            using (TuiTestHost host = TuiCase.SignedIn(width, 50, "/missions/msn_s", stub))
+            {
+                if (german != null)
+                {
+                    LocalizationService loc = host.Tui.Context.Loc;
+                    loc.SetCatalog(german);
+                    loc.SetLocale("de");
+                }
+
+                AssertTrue(host.WaitForText("armada/s -> main"), "overview\n" + host.Screen());
+                MissionScreen screen = (MissionScreen)host.Tui.Shell.Screen!;
+                screen.Overview.Invalidate();
+                host.Screen();
+                return screen.Overview.PlainText;
+            }
+        }
+
+        private static string Row(string label, string value)
+        {
+            return label.PadRight(22) + value;
+        }
+
+        private static int Count(string text, string part)
+        {
+            return text.Split(part).Length - 1;
         }
 
         internal static StubHttpHandler Stub()

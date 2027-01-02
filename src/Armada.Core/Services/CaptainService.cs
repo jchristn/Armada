@@ -303,6 +303,12 @@ namespace Armada.Core.Services
             {
                 Mission? mission = await _Database.Missions.ReadAsync(assignmentId, token).ConfigureAwait(false);
                 if (mission != null && (mission.CaptainId != captain.Id || mission.Status == MissionStatusEnum.Verifying)) return;
+                if (mission?.ProcessId != null && mission.ProcessId != captain.ProcessId && (captain.ProcessId.HasValue || cause == RecoveryCauseEnum.ModelTimeout))
+                {
+                    // The caller vouches only for the end of the process it knew. This is another agent, and it may be running.
+                    _Logging.Info(_Header + "mission " + mission.Id + " has agent process " + mission.ProcessId + ", not " + (captain.ProcessId?.ToString() ?? "none") + "; not recovering it");
+                    return;
+                }
                 if (mission != null) captain.Assignment = mission;
                 // R17-2.5: an Admiral restart is not the captain's fault and spends only the restart allowance, which the
                 // recovery owner already counted; the captain's own relaunch allowance is left as it was.
@@ -453,6 +459,8 @@ namespace Armada.Core.Services
                 captain.LastHeartbeatUtc = DateTime.UtcNow;
                 captain.LastUpdateUtc = DateTime.UtcNow;
                 await _Database.Captains.UpdateAsync(captain, token).ConfigureAwait(false);
+                // The stall check reads the mission's heartbeat, and the time before this relaunch is not silence of the new agent.
+                await _Database.Missions.TryUpdateRuntimeContextAsync(mission.Id, captain.Id, mission.ProcessId, captain.LastHeartbeatUtc, captain.RecoveryAttempts, token).ConfigureAwait(false);
 
                 // Count every attempted recovery launch durably, including retries after a Harbor reconnect.
                 // Reattaching an existing Harbor process never enters this path and must not increment it.
@@ -476,6 +484,7 @@ namespace Armada.Core.Services
 
                         MissionStatusEnum relaunchedFrom = mission.Status;
                         mission.ProcessId = processId;
+                        mission.LaunchIntentUtc = null;
                         if (!await Transitions.TryTransitionAsync(mission, new[] { relaunchedFrom, MissionStatusEnum.Assigned, MissionStatusEnum.InProgress }, MissionStatusEnum.InProgress, null, token).ConfigureAwait(false))
                             _Logging.Info(_Header + "mission " + mission.Id + " moved on before relaunch process " + processId + " was recorded; keeping its newer state");
 
@@ -501,6 +510,7 @@ namespace Armada.Core.Services
                         await _Database.Captains.UpdateAsync(captain, token).ConfigureAwait(false);
 
                         mission.ProcessId = null;
+                        mission.LaunchIntentUtc = null; // refused: no agent started
                         mission.LastUpdateUtc = DateTime.UtcNow;
                         await _Database.Missions.UpdateAsync(mission, token).ConfigureAwait(false);
                     }

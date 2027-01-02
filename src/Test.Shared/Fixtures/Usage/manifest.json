@@ -120,6 +120,14 @@
       "provenance": "InstalledSchema",
       "verified": false,
       "notes": "Synthetic Node-generated scrypt/AES-256-GCM interoperability fixture. Fixed invented host, user and token; no real credential was captured."
+    },
+    {
+      "file": "antigravity-usage-v1.sanitized.json",
+      "runtime": "Antigravity",
+      "interface": "agy usage --json, CLI 1.6.7",
+      "provenance": "InstalledSchema",
+      "verified": true,
+      "notes": "Shape of a real answer read on 2027-01-02 without a model turn. Every percentage and reset time is invented and the descriptions are blanked; no account data is kept."
     }
   ],
   "unavailable": [

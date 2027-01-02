@@ -79,6 +79,32 @@ namespace Test.Shared.Suites.Runtimes
                 await runtime.StopAsync(99999999);
             }));
 
+            cases.Add(CaseAsync("stop_returns_only_after_the_process_ended", "A stop waits for the end of a process that takes a moment to die after the kill, and is refused while the process lives on", TestTags.Reliability, async () =>
+            {
+                // A cancelled wait skips the graceful period.
+                CancellationToken atOnce = new CancellationToken(true);
+                TestAgentRuntime slow = new TestAgentRuntime(CreateLogging());
+                int pid = await slow.StartStubbornAsync().ConfigureAwait(false);
+                slow.KillOverride = process => _ = Task.Run(async () => { await Task.Delay(700).ConfigureAwait(false); Kill(pid); });
+                await slow.StopAsync(pid, atOnce).ConfigureAwait(false);
+                AssertFalse(await slow.IsRunningAsync(pid).ConfigureAwait(false), "it has ended when the stop returns");
+
+                foreach (bool fails in new[] { false, true })
+                {
+                    TestAgentRuntime stuck = new TestAgentRuntime(CreateLogging());
+                    int alive = await stuck.StartStubbornAsync().ConfigureAwait(false);
+                    try
+                    {
+                        stuck.KillOverride = _ => { if (fails) throw new System.ComponentModel.Win32Exception("not permitted"); };
+                        await AssertThrowsAsync<TimeoutException>(() => stuck.StopAsync(alive, atOnce)).ConfigureAwait(false);
+                        stuck.KillOverride = null;
+                        await stuck.StopAsync(alive, atOnce).ConfigureAwait(false);
+                        AssertFalse(await stuck.IsRunningAsync(alive).ConfigureAwait(false), "a later stop that works is confirmed");
+                    }
+                    finally { Kill(alive); }
+                }
+            }));
+
             cases.Add(Case("name_returns_expected", "Name Returns Expected", TestTags.Positive, () =>
             {
                 TestAgentRuntime runtime = new TestAgentRuntime(CreateLogging());
@@ -352,6 +378,13 @@ namespace Test.Shared.Suites.Runtimes
         /// Replaces fixed sleeps that waited on subprocess output/exit, which arrives far sooner than the
         /// old fixed windows on any normal machine.
         /// </summary>
+        private static void Kill(int processId)
+        {
+            try { using System.Diagnostics.Process process = System.Diagnostics.Process.GetProcessById(processId); process.Kill(true); }
+            catch (ArgumentException) { }
+            catch (InvalidOperationException) { }
+        }
+
         private static async Task WaitForConditionAsync(Func<bool> condition, int timeoutMs, int pollMs = 25)
         {
             int waited = 0;

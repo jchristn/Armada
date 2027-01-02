@@ -513,10 +513,10 @@ namespace Test.Shared.Suites.Services
             cases.Add(CaseAsync("builtin_probes_never_prompt_and_unsupported_stays_unsupported", "Unsupported runtimes invent no quota and the active read-only adapters are registered", TestTags.Negative, async () =>
             {
                 UsageAccountResolver accounts = new UsageAccountResolver("host-parsers-5", new string('1', 64));
-                UsageProbeRegistry registry = new UsageProbeRegistry(CreateLogging(), accounts, "/nonexistent/armada-codex");
+                UsageProbeRegistry registry = new UsageProbeRegistry(CreateLogging(), accounts, "/nonexistent/armada-codex", antigravityExecutable: "/nonexistent/armada-agy");
                 foreach (AgentRuntimeEnum runtime in Enum.GetValues<AgentRuntimeEnum>())
                 {
-                    if (runtime == AgentRuntimeEnum.Codex || runtime == AgentRuntimeEnum.ClaudeCode || runtime == AgentRuntimeEnum.Gemini) continue;
+                    if (runtime == AgentRuntimeEnum.Codex || runtime == AgentRuntimeEnum.ClaudeCode || runtime == AgentRuntimeEnum.Gemini || runtime == AgentRuntimeEnum.Antigravity) continue;
                     foreach (bool pty in new[] { false, true })
                     {
                         UsageProbeHost host = Host(runtime);
@@ -532,6 +532,7 @@ namespace Test.Shared.Suites.Services
 
                 AssertTrue(registry.Resolve(AgentRuntimeEnum.ClaudeCode) is ClaudeUsageProbe, "Claude active reader registered");
                 AssertTrue(registry.Resolve(AgentRuntimeEnum.Gemini) is GeminiUsageProbe, "Gemini active reader registered");
+                AssertTrue(registry.Resolve(AgentRuntimeEnum.Antigravity) is AntigravityUsageProbe, "Antigravity active reader registered");
 
                 UsageProbeHostRunner runner = new UsageProbeHostRunner(CreateLogging(), accounts, registry.Resolve);
                 UsageProbeResult codexAbsent = await runner.CaptureAsync(Host(AgentRuntimeEnum.Codex)).ConfigureAwait(false);
@@ -545,6 +546,57 @@ namespace Test.Shared.Suites.Services
                     AssertContains("new Armada.Runtimes.Usage.UsageProbeRegistry(", source, path + " composes the production probe registry");
                     AssertContains("usageProbes.Resolve)", source, path + " hands the registry to the host runner");
                 }
+            }));
+
+            cases.Add(CaseAsync("antigravity_buckets_become_group_windows", "agy usage --json: every bucket becomes a window of its own model group; a missing reset or fraction stays unknown and an unknown bucket is skipped", TestTags.Positive, () =>
+            {
+                string json = Fixture("antigravity-usage-v1.sanitized.json");
+                UsageProbeResult result = UsageQuotaParsers.Antigravity(json, _CodexObserved);
+                AssertEqual(UsageSnapshotStatusEnum.Ok, result.Status, "the fixture parses: " + result.ErrorCode);
+                AssertEqual("google", result.Provider);
+                AssertEqual(_CodexObserved, result.CapturedUtc);
+                AssertEqual("gemini-weekly|model-group:gemini|10080|30,gemini-5h|model-group:gemini|300|75,3p-weekly|model-group:3p|10080|0,3p-5h|model-group:3p|300|0",
+                    String.Join(",", result.Windows.Select(w => w.Name + "|" + w.Scope + "|" + w.WindowMinutes + "|" + w.UsedPercent)), "four windows, each with its group");
+                AssertEqual(new DateTime(2026, 11, 5, 9, 0, 0, DateTimeKind.Utc), result.Windows[0].ResetsUtc!.Value);
+                AssertEqual(UsageWindowResetKindEnum.Fixed, result.Windows[0].ResetKind);
+                AssertNull(result.Windows[2].ResetsUtc, "an unused bucket has no reset time");
+                AssertEqual(4, result.Windows.Select(w => UsageBudgetIdentity.WindowKey(w)).Distinct().Count(), "two weekly windows never share a key");
+
+                UsageProbeResult partial = UsageQuotaParsers.Antigravity(json.Replace("\"remaining_fraction\": 0.7,", String.Empty)
+                    .Replace("\"id\": \"gemini-5h\"", "\"id\": \"gemini-monthly\"").Replace("\"id\": \"3p-5h\"", "\"id\": \"3p-weekly-extra\""), _CodexObserved);
+                AssertEqual("gemini-weekly,3p-weekly", String.Join(",", partial.Windows.Select(w => w.Name)), "unknown buckets are skipped, the known ones stay");
+                AssertNull(partial.Windows[0].UsedPercent, "a missing fraction is unknown, never zero");
+
+                UsageProbeResult moved = UsageQuotaParsers.Antigravity(json.Replace("\"window\": \"5h\"", "\"window\": \"monthly\""), _CodexObserved);
+                AssertEqual("gemini-weekly,3p-weekly", String.Join(",", moved.Windows.Select(w => w.Name)), "a known id with another window length is not taken for five hours");
+                return Task.CompletedTask;
+            }));
+
+            cases.Add(CaseAsync("antigravity_bad_output_is_refused", "agy usage --json: malformed, oversized, duplicate, out-of-range and empty answers give no windows", TestTags.Negative, () =>
+            {
+                string json = Fixture("antigravity-usage-v1.sanitized.json");
+                Dictionary<string, string> bad = new Dictionary<string, string>
+                {
+                    ["not json"] = "MalformedOutput", ["{}"] = "MalformedOutput", ["null"] = "MalformedOutput", [String.Empty] = "MalformedOutput",
+                    [json.Substring(0, json.Length / 2)] = "MalformedOutput",
+                    [json.Replace("\"name\": \"usage\"", "\"name\": \"models\"")] = "MalformedOutput",
+                    [json.Replace("0.25", "1.5")] = "MalformedOutput", [json.Replace("0.25", "-0.1")] = "MalformedOutput",
+                    [json.Replace("0.25", "\"a quarter\"")] = "MalformedOutput",
+                    [json.Replace("3p-weekly", "gemini-weekly")] = "MalformedOutput",
+                    [json + new string(' ', 70000)] = "OversizeOutput",
+                    ["{\"status\":\"ERROR\",\"error\":\"Please sign in to view account usage.\"}"] = "CredentialUnavailable",
+                    ["{\"status\":\"SUCCESS\",\"command\":{\"name\":\"usage\",\"data\":{\"groups\":[{\"name\":\"Gemini Models\"},null]}}}"] = "NoQuotaWindows"
+                };
+                foreach (KeyValuePair<string, string> entry in bad)
+                {
+                    UsageProbeResult result = UsageQuotaParsers.Antigravity(entry.Key, _CodexObserved);
+                    string shown = entry.Key.Length > 60 ? entry.Key.Substring(0, 60) : entry.Key;
+                    AssertEqual(entry.Value, result.ErrorCode, shown);
+                    AssertNotEqual(UsageSnapshotStatusEnum.Ok, result.Status, shown);
+                    AssertEqual(0, result.Windows.Count, shown);
+                }
+
+                return Task.CompletedTask;
             }));
 
             cases.Add(CaseAsync("rate_limit_handler_reports_headers_before_the_body_is_read", "The handler reports allowlisted headers once, before a single body byte is read, bounded by count and length; failures and cancellation report nothing", TestTags.Reliability, async () =>

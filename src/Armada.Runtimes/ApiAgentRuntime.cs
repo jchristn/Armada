@@ -177,7 +177,7 @@ namespace Armada.Runtimes
         private static readonly ConcurrentDictionary<int, Task> _Loops = new ConcurrentDictionary<int, Task>();
         // How long a stop waits for the run's loop to finish its current step, so a relaunch into the same dock never
         // overlaps a loop that is still writing files.
-        private static readonly TimeSpan _StopWaitLimit = TimeSpan.FromSeconds(15);
+        internal TimeSpan StopWaitLimit { get; set; } = TimeSpan.FromSeconds(15);
 
         private readonly ModelEndpoint? _Endpoint;
         private readonly Func<string, ModelEndpoint?>? _EndpointResolver;
@@ -343,6 +343,7 @@ namespace Armada.Runtimes
         }
 
         /// <inheritdoc />
+        /// <exception cref="TimeoutException">Thrown when the run did not end in time, so it may still write in its directory.</exception>
         public async Task StopAsync(int processId, CancellationToken token = default)
         {
             if (_Running.TryGetValue(processId, out CancellationTokenSource? cts))
@@ -354,8 +355,12 @@ namespace Armada.Runtimes
             // same working directory without two loops editing it at once.
             if (_Loops.TryGetValue(processId, out Task? loop))
             {
-                Task finished = await Task.WhenAny(loop, Task.Delay(_StopWaitLimit, token)).ConfigureAwait(false);
-                if (finished != loop) _Logging.Warn(_Header + "process " + processId + " did not finish within " + _StopWaitLimit.TotalSeconds + " s of the stop request");
+                Task finished = await Task.WhenAny(loop, Task.Delay(StopWaitLimit, token)).ConfigureAwait(false);
+                if (finished != loop)
+                {
+                    _Logging.Warn(_Header + "process " + processId + " did not finish within " + StopWaitLimit.TotalSeconds + " s of the stop request");
+                    throw new TimeoutException("Agent run " + processId + " is still running after it was told to stop.");
+                }
             }
         }
 

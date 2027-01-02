@@ -7,11 +7,13 @@ namespace Armada.Core.Services
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Protocol;
 
     /// <summary>
     /// When a captain bound to a runtime login hits its provider usage limit, the limit belongs to the login, not the
     /// captain: the login's other idle captains are quarantined with the same reset time, and captains on other logins (or
-    /// on the host default login) are untouched. Working siblings are never interrupted; they meet the limit themselves.
+    /// on the host default login) are untouched. On Antigravity, whose limits are per model group, captains known to draw on another group are untouched too.
+    /// Working siblings are never interrupted; they meet the limit themselves.
     /// Thread safe.
     /// </summary>
     public static class RuntimeLoginSiblingQuarantine
@@ -36,12 +38,16 @@ namespace Armada.Core.Services
             List<Captain> quarantined = new List<Captain>();
             if (String.IsNullOrEmpty(source.LoginId) || String.IsNullOrEmpty(source.TenantId)) return quarantined;
 
+            string? group = AntigravityModelGroups.OfModel(source.Model);
             List<Captain> idle = await database.Captains.EnumerateByStateAsync(source.TenantId, CaptainStateEnum.Idle, token).ConfigureAwait(false);
             foreach (Captain sibling in idle)
             {
                 token.ThrowIfCancellationRequested();
                 if (String.Equals(sibling.Id, source.Id, StringComparison.Ordinal)) continue;
                 if (!String.Equals(sibling.LoginId, source.LoginId, StringComparison.Ordinal) || sibling.Runtime != source.Runtime) continue;
+                // An Antigravity account has separate limits per model group: a captain known to draw on a group other than the
+                // one that was hit (or that may not be the one, when the source names no model) is untouched.
+                if (source.Runtime == AgentRuntimeEnum.Antigravity && AntigravityModelGroups.OfModel(sibling.Model) is string other && other != group) continue;
                 if (sibling.ActiveMissionCount > 0 || sibling.CurrentSessionId != null) continue;
                 if (!await database.Captains.TryReserveAsync(source.TenantId, sibling.Id, CaptainStateEnum.Quarantined, token).ConfigureAwait(false)) continue;
 
