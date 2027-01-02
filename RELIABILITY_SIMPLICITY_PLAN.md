@@ -1,16 +1,64 @@
 # Reliability and simplicity plan (after 2.1)
 
-Status: plan only. Nothing here is built. Written against commit `6a7e7ad79` on 2027-01-01.
+Status on 2027-01-02, branch `feature/v2.2.0` at `721a82afe`: phase 1 is partly built, phases 2 and 3 are not started. See
+[Progress](#progress). The plan was written against commit `6a7e7ad79` on 2027-01-01.
 
 The finished plan of 1.5.0, whose items are called RS, is
 [archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md](archive/V1_5_0_RELIABILITY_SIMPLICITY_PLAN.md).
 
-Contents: 1 Summary. 2 Scope and limits. 3 Findings. 4 Work planned elsewhere. 5 Work items. 6 Order and dispatch.
+Contents: Progress. 1 Summary. 2 Scope and limits. 3 Findings. 4 Work planned elsewhere. 5 Work items. 6 Order and dispatch.
 7 How to verify. 8 How we measure success. 9 Rejected ideas. 10 Open questions. 11 Open items of the 2.0.0 plan.
+
+## Progress
+
+FX items are in the [restart plan](RESTART_DURABILITY_PLAN.md).
+
+| Item | State | Commits, or what it waits for |
+|---|---|---|
+| FX-01 Truthful reclaim | Landed | `07ce1e6c2`, `f5df5e888`, `0e32664bd`, `c2647bd18`, `57c617e87` |
+| FX-28 Durable job rows, mission 1.9 | Landed | `6557fd0c7`, `2fe27c1cb`, `e403d52d0`, `973fe905b`, `b86ae7c62`, `2f4a9ee9b`, `0d8cb3484`, `d69ffbef9` |
+| SR-1 | Landed | `5470e3c52`, `9a61309f3`, `510756694`, `aa42d22cd` |
+| SU-8 | Landed | `8112c744d`, `83e44c703` |
+| SU-9 | Landed | `db8968b79`, `61a9f7faa` |
+| SU-10 | Landed | `712c0ef8c`, `5c5ae724c`, `d86247286`, `2eda19971` |
+| SU-11 | Landed | `5924e7ae8`, `fd017ed34` |
+| SU-12 | Landed | `4ec413651`, `737c3d5cc` |
+| SU-13 | Landed | `6fd356a68`, `ecbaa8e84`, `df68fe33c` |
+| SU-14 | Landed | `772504bab`, `ed7c66208` |
+| SU-15 | Landed | `c7f2eb622`, `5cdcccb6b` |
+| A mission's diff uses origin's branch when the checkout has no local base branch (not an item of a plan) | Landed | `5368f0b8c`, `1027cf599` |
+| SR-3, SR-4 | Under way | |
+| FX-02 Branch gate, mission 1.2 | Under way | |
+| FX-29 Stops that can be taken back, mission 1.10 | Under way | |
+| Repairs of `Upgrade.AtScale.killed_process_resumes` and of the end-to-end tests below | Under way | |
+| SR-2 | Open | FX-02 |
+| SR-5 | Open | FX-29 |
+| The held-branch rule of FX-08 | Open | FX-02 and SR-3, which change the same documents |
+| SU-1 | Open | SR-3 |
+| Phase 2 (SU-2 to SU-7) and phase 3 (SC-1 to SC-6) | Open | Not dispatched |
+| Every other FX item, and mission 1.11 of FX-28 | Open | Not dispatched |
+
+### Known open points
+
+- **Tests that fail on the branch:** `Upgrade.AtScale.killed_process_resumes` on both database providers;
+  `E2E.AdversarialOrganization` (`judge_never_passes`, `hired_judge_never_passes`, `raises_a_decided_dispute`);
+  `E2E.AuthorityFuzz.every_tool`; `E2E.ReferenceIsolation.every_field_is_known`. `E2E.CaptainConcurrency.one_captain_three_processes`
+  fails sometimes.
+- Two tests were reported to open a SQLite connection also when the suites run on PostgreSQL. The code has this in `ReviewGateSuite.cs`,
+  `BlackBoxGarbageCollectorSuite.cs` and `AdmiralServiceSuite.cs`.
+- The mobile parity check fails on `getVoyageFlow` (U5, SU-7).
+- `PipelineMethods.cs` of both providers hides a failed read of `requires_review`, so the stage loads without its review. SR-4 names only
+  the vessel and mission classes.
+- The Harbor page does not warn about a link that does not acknowledge results. Only the Admiral's log does (case A30).
+- A relaunch of a recovery is charged an allowance also when the database refuses its job row (`CaptainService.TryRecoverAsync`).
+- `HarborConnectionManager.StoreKeptExitsAsync` has no single deadline for its whole pass, only one for each kept exit.
+- No real Admiral has been restarted on the branch to check FX-01 and FX-28.
 
 ## 1. Summary
 
 ### What hurts most
+
+This is what was found before the work began. What has been solved since is marked.
 
 **The next stage starts while the last one still holds the branch.** Git allows a branch in one worktree only, so it refuses,
 and Armada tries again. This is the most frequent failure in the black box: 45 entries in eleven days. Armada decides that a branch
@@ -20,7 +68,7 @@ is free by looking at mission statuses. It never asks whether a worktree still h
 were read, the worktree belonged to a healthy earlier stage, and the right answer was to wait.
 
 **Old failures stay open and hide new ones.** An entry closes by itself only when one of two events is written. A pipeline stage
-that hands its work on becomes Complete without either, so its entries stay Open for ever.
+that hands its work on becomes Complete without either, so its entries stay Open for ever. **Solved by SR-1.**
 
 **Work stands still and the advice is wrong.** A finished stage whose next stage was cancelled keeps the status WorkProduced. The
 clients then suggest to land it. Landing was never its job.
@@ -29,21 +77,21 @@ clients then suggest to land it. Landing was never its job.
 requests through a helper of its own, next to two client libraries, of which one is 92 percent unused.
 
 **Questions come all at once.** When the model asks up to four questions, every client shows all of them together. The operator
-requires the opposite: questions are presented **one by one, never all at once, and the same way on every surface**. That is
-decided. U6 says what happens today, and SU-8 to SU-15 change it.
+requires the opposite: questions are presented **one by one, never all at once, and the same way on every surface**.
+**Solved by SU-8 to SU-15.** U6 says how it was before.
 
 ### The first five things to do
 
-| Order | What | Size | Why first |
-|---|---|---|---|
-| 1 | FX-01, truthful reclaim ([restart plan](RESTART_DURABILITY_PLAN.md)) | M | A gate that asks the dock rows needs rows that tell the truth |
-| 2 | FX-02, the branch gate, built once (section 4) | M | Ends the most frequent failure |
-| 3 | The held-branch rule of FX-08 | S | The black box stops proposing a repair for a healthy worktree |
-| 4 | SR-1, close entries of work that recovered | S | The open list shows real failures again |
-| 5 | SR-2, one lasting count of provisioning failures | S | The limit of 8 works, also after a restart. Only after FX-02 |
+| Order | What | Size | Why first | State |
+|---|---|---|---|---|
+| 1 | FX-01, truthful reclaim ([restart plan](RESTART_DURABILITY_PLAN.md)) | M | A gate that asks the dock rows needs rows that tell the truth | Landed |
+| 2 | FX-02, the branch gate, built once (section 4) | M | Ends the most frequent failure | Under way |
+| 3 | The held-branch rule of FX-08 | S | The black box stops proposing a repair for a healthy worktree | Open |
+| 4 | SR-1, close entries of work that recovered | S | The open list shows real failures again | Landed |
+| 5 | SR-2, one lasting count of provisioning failures | S | The limit of 8 works, also after a restart. Only after FX-02 | Open |
 
-SR-3 to SR-5 are small, independent of these five, and can run beside them. So can SU-8 to SU-15, the questions one by one. They are
-in phase 1 because the operator requires them. Of the five above only FX-02 shares files with them: the translation catalogs.
+SR-3 and SR-4 are small, independent of these five, and run beside them. SR-5 waits for FX-29, because both change `CaptainService.cs`.
+SU-8 to SU-15, the questions one by one, were in phase 1 because the operator requires them. They have landed.
 
 ### What we decided not to do
 
@@ -56,7 +104,7 @@ The operator's limit: no broad product changes. Only simplifications, refinement
 new concept, a new service or a breaking API change is out.
 
 Questions one by one (SU-8 to SU-15) are inside this limit. They refine cards, a form, a prompt and a chat thread that exist. The
-question set, the REST API and the maximum of four questions stay, and no screen is added.
+question set, the REST API and the maximum of four questions stay, and no screen was added.
 
 Every item also obeys these rules:
 
@@ -73,6 +121,9 @@ because a mission's tools do not include the black box or other missions. *Hypot
 Services are in `src/Armada.Core/Services` unless a path is given.
 
 ## 3. Findings
+
+The findings describe the code at `6a7e7ad79` and stay as they were written. A finding that has been solved since says so at its start.
+Solved: R4, R5 and U6. All others are open.
 
 ### 3.1 Reliability
 
@@ -109,11 +160,11 @@ mean many restarts of the count. Reported: mission `msn_myb3h3c9_t40DbYQkoAv`, 1
 "21 failed launch(es)", with waits that alternate between LaunchBackoff and Dependency. To settle it, compare the raw reasons of
 those entries and look for Admiral starts between them.
 
-**R4. A dock is recorded as reclaimed when it was not. Confirmed.**
+**R4. A dock is recorded as reclaimed when it was not. Confirmed. Solved by FX-01.**
 `DockService.RemoveHarborDockAsync` returns nothing. Its four failure branches only log. `ReclaimAsync` then sets `Active` to false
 and writes `dock.reclaimed`. The local path does the same after a caught exception. This is FX-01.
 
-**R5. Entries stay Open after the work recovered. Confirmed, with a cause.**
+**R5. Entries stay Open after the work recovered. Confirmed, with a cause. Solved by SR-1.**
 `BlackBoxCompletionResolver` closes entries, but it starts from the events `mission.completed` and `mission.landing_reconciled`.
 These paths reach Complete without writing either:
 
@@ -190,7 +241,8 @@ The counters on `Mission` are right and stay.
 **C4. Large files. Confirmed, corrected.**
 21 product files have more than 1,500 lines. The limit in `CLAUDE.md` names five classes (`AdmiralService`, `ArmadaServer`,
 `AgentLifecycleHandler`, `GitService`, `MergeQueueService`), and all five keep it: the largest has 1,417. Only one large file is in
-the way of a planned fix: `HarborConnectionManager.cs` with 1,965 lines, which FX-03, FX-28 and FX-29 all need.
+the way of a planned fix: `HarborConnectionManager.cs` with 1,965 lines, which FX-03, FX-28 and FX-29 all need. Mission 1.9 of FX-28
+landed without a split, and the file now has 2,125 lines.
 
 ### 3.3 User experience
 
@@ -234,7 +286,7 @@ certificates before the first command that does something.
   saw it because only `.github/workflows/full.yml` runs the check, and that is started by hand.
 - Reported: two draft objectives describe this fault (`obj_my9yrn2t_pZHenN4qwT5`, `obj_my9ye5tj_Uyq1wQgdr96`).
 
-**U6. Questions are shown all at once. Confirmed on every surface that shows them.**
+**U6. Questions are shown all at once. Confirmed on every surface that shows them. Solved by SU-8 to SU-15.**
 `ask_user` (`src/Armada.Server/Mcp/Tools/McpQuestionTools.cs`) takes 1 to 4 questions in one call. They become one
 `ConversationQuestionSet`, and the API takes one answer for each question in one request. No client has a current question: the
 table at the start of "Questions one by one" in section 5 has one row for each. What the table does not say:
@@ -257,8 +309,8 @@ table at the start of "Questions one by one" in section 5 has one row for each. 
 
 Do not write this work down again under an SR number.
 
-**[RESTART_DURABILITY_PLAN.md](RESTART_DURABILITY_PLAN.md), FX-01 to FX-29.** A plan, nothing built. This plan pulls three pieces
-forward: FX-01, FX-02, and the held-branch rule of FX-08. The rest keeps its order.
+**[RESTART_DURABILITY_PLAN.md](RESTART_DURABILITY_PLAN.md), FX-01 to FX-29.** FX-01 and mission 1.9 of FX-28 have landed. FX-02 and FX-29
+are under way, and the rest is open. This plan pulls three pieces forward: FX-01, FX-02, and the held-branch rule of FX-08.
 
 **Proposal `aap_myci7grm_amZUQkAdCg9`.** Six chained missions that wait for the operator. The contents are as given in the order for
 this plan.
@@ -273,19 +325,21 @@ this plan.
 | 6 | Show what a conversation is doing instead of Working | Independent. Same idea as SU-1, for conversations |
 
 **Where part 5 overlaps.** FX-02 is the gate, and case A24 (the next stage starts before the branch is free) is its reason. Part 5
-alone is not enough. It would read the dock rows, and after a failed reclaim those say "free" (FX-01, case E01), so the gate would
-open and git would refuse as before. G06, the wrong diagnosis, is the same failure seen in the black box. So: build FX-01, then
-FX-02 with the acceptance text of the restart plan, and let part 5 become that mission. A second gate beside `RunningLocks` would be
-the very thing that `CLAUDE.md` forbids.
+alone was not enough. It would read the dock rows, and before FX-01 those said "free" after a failed reclaim (case E01), so the gate
+would have opened and git would have refused as before. Since FX-01 the rows tell the truth. G06, the wrong diagnosis, is the same
+failure seen in the black box. So FX-02 follows with the acceptance text of the restart plan, and part 5 becomes that mission. A second
+gate beside `RunningLocks` would be the very thing that `CLAUDE.md` forbids.
 
 ## 5. Work items
 
 Sizes: S is a few files, M is one subsystem, L crosses projects. There is no L: split an item that grows to one. Tests are in
-`src/Test.Shared/Suites` unless a path is given.
+`src/Test.Shared/Suites` unless a path is given. A ticked item has landed. Its text is the plan it was built from, so "today" in it means
+before the item.
 
 ### Phase 1. Stop false failures, and ask one question at a time
 
-- [ ] **SR-1** Close the entries of work that recovered.
+- [x] **SR-1** Close the entries of work that recovered.
+  - Landed: `5470e3c52`, `9a61309f3`, `510756694`, `aa42d22cd`.
   - Problem: R5.
   - Change: the resolver also looks at Open entries directly, in pages, and closes those whose mission is Complete. It stops
     depending on an event. The note and the "captured before the completion" rule stay. No new events for stages: clients would
@@ -333,7 +387,7 @@ Sizes: S is a few files, M is one subsystem, L crosses projects. There is no L: 
     `VesselContextService.cs`, `MissionLandingHandler.cs` (the branch check).
   - Test: a case in the suite of each class that makes the inner call fail and finds the warning. At least `CaptainService` and
     `DockService`.
-  - Size S. Risk low. Depends on nothing; shares `DockService.cs` with FX-01.
+  - Size S. Risk low. Waits for FX-29, which also changes `CaptainService.cs`. FX-01, which shared `DockService.cs`, has landed.
 
 - [ ] **SU-1** The server says why a mission stands still and what comes next.
   - Problem: U2, R6.
@@ -349,7 +403,7 @@ Sizes: S is a few files, M is one subsystem, L crosses projects. There is no L: 
 
 #### Questions one by one
 
-This is a requirement of the operator, not an option. The design is the same everywhere:
+This is a requirement of the operator, not an option. SU-8 to SU-15 have landed. The design is the same everywhere:
 
 - The client shows the current question only, and its position: "Question 2 of 4". A set of one question shows no position.
 - **Next** works once the current question has an answer. **Back** returns to the question before and keeps every answer. On the last
@@ -361,7 +415,7 @@ This is a requirement of the operator, not an option. The design is the same eve
 - A set that is answered or closed may show all its questions. It is a record then.
 - A message written in Armada instead of an answer closes the set, as today.
 
-| Surface | Today | Planned | Files | Test | Item |
+| Surface | Before | Now | Files | Test | Item |
 |---|---|---|---|---|---|
 | Web dashboard | All questions in one form. Answers kept in `sessionStorage`, through a reload | One question, Back, Next | `components/ask/AskQuestionCard.tsx` | `components/ask/AskQuestionCard.test.tsx` | SU-9 |
 | Mobile | The same form. Answers kept in memory while the app runs | The same steps | `components/ask/QuestionCard.tsx` | `__tests__/questions.test.tsx`, `questionsFailures.test.tsx` | SU-10 |
@@ -375,7 +429,8 @@ This is a requirement of the operator, not an option. The design is the same eve
 
 Inbox and push need no change. Every surface passes the cases Q1 to Q6 of section 7.
 
-- [ ] **SU-8** Write the step rules once in TypeScript and once in C#.
+- [x] **SU-8** Write the step rules once in TypeScript and once in C#.
+  - Landed: `8112c744d`, `83e44c703`.
   - Problem: U6. Without this, every client would invent its own steps.
   - Change: functions without a user interface for: start, can go on, next, back, is last, and the position to restore. They take the
     set, the answers filled in and the step. In TypeScript they go into `conversationQuestions.ts`, which mobile and VS Code already
@@ -390,7 +445,8 @@ Inbox and push need no change. Every surface passes the cases Q1 to Q6 of sectio
     names.
   - Size S. Risk low. Depends on nothing.
 
-- [ ] **SU-9** One question at a time on the dashboard.
+- [x] **SU-9** One question at a time on the dashboard.
+  - Landed: `db8968b79`, `61a9f7faa`.
   - Problem: U6.
   - Change: `QuestionForm` draws the current `QuestionField` and the position. Next and Send share one button place. The step goes into
     the `sessionStorage` entry that holds the answers. After Next or Back the focus goes to the new question, whose name includes the
@@ -399,7 +455,8 @@ Inbox and push need no change. Every surface passes the cases Q1 to Q6 of sectio
   - Test: `AskQuestionCard.test.tsx` runs Q1 to Q6 and checks the focus. `AskArmadaQuestions.test.tsx` stays green.
   - Size S. Risk low. Depends on SU-8.
 
-- [ ] **SU-10** One question at a time on the phone.
+- [x] **SU-10** One question at a time on the phone.
+  - Landed: `712c0ef8c`, `5c5ae724c`, `d86247286`, `2eda19971`.
   - Problem: U6.
   - Change: the same in `QuestionCard.tsx`. The step joins the answers in `keptDrafts`, so it survives scrolling and leaving the
     screen. It does not survive a restart of the app, and neither do the answers. `focusElement` moves the screen reader to the new
@@ -408,7 +465,8 @@ Inbox and push need no change. Every surface passes the cases Q1 to Q6 of sectio
   - Test: `questions.test.tsx` runs Q1 to Q6, `questionsFailures.test.tsx` the failed request on the last question.
   - Size S. Risk low. Depends on SU-8.
 
-- [ ] **SU-11** One question at a time in VS Code.
+- [x] **SU-11** One question at a time in VS Code.
+  - Landed: `5924e7ae8`, `fd017ed34`.
   - Problem: U6.
   - Change: the script of the webview is text inside `askView.ts` and cannot import the rules. So Next and Back go to the extension as
     Send does today. `questionAnswers.ts` asks the rules of SU-8 and returns the current step. The page shows that field set and hides
@@ -417,7 +475,8 @@ Inbox and push need no change. Every surface passes the cases Q1 to Q6 of sectio
   - Test: `src/Armada.VSCode/test/unit/questions.test.ts` runs Q1 to Q6, with a new page over the kept state for Q6.
   - Size S. Risk low: a hidden field must not be read aloud or reached with Tab. Depends on SU-8.
 
-- [ ] **SU-12** One question at a time in the TUI and the CLI.
+- [x] **SU-12** One question at a time in the TUI and the CLI.
+  - Landed: `4ec413651`, `737c3d5cc`.
   - Problem: U6.
   - Change, TUI: while the set is open, the card shows the current question and the position. The form holds that question only. Its
     button is Next, then Send, and a Back button stands beside it. Answers and step are kept in `AskController` for the session, as
@@ -431,7 +490,8 @@ Inbox and push need no change. Every surface passes the cases Q1 to Q6 of sectio
   - Test: `Tui/TuiAskQuestionsSuite.cs` and `Client/ClientQuestionsCliSuite.cs` run Q1 to Q6.
   - Size M. Risk low: `FormModal` has many users, so Back is off unless a form asks for it. Depends on SU-8.
 
-- [ ] **SU-13** One question at a time in Slack and Teams.
+- [x] **SU-13** One question at a time in Slack and Teams.
+  - Landed: `6fd356a68`, `ecbaa8e84`, `df68fe33c`.
   - Problem: U6.
   - Change: `ChatAnswers` posts question 1 only. `ChatOfficeHandler` looks for an open set whose question was posted in the thread,
     before it passes a reply on. If there is one, the reply answers the current question: a valid option number, or several with
@@ -455,7 +515,8 @@ Inbox and push need no change. Every surface passes the cases Q1 to Q6 of sectio
     it only at the end. Two quick replies answer two questions; `back` corrects that. Chat texts are in English only, as all posts of
     Armada are today. Depends on SU-8.
 
-- [ ] **SU-14** The desktop app opens the questions at their card.
+- [x] **SU-14** The desktop app opens the questions at their card.
+  - Landed: `772504bab`, `ed7c66208`.
   - Problem: U6, first bullet.
   - Change: `HarborNeedsYouMonitor.HrefOf` adds `?question=` and the set id for a question, as `inboxItemHref` does in TypeScript. The
     tray item and the notification then lead to the card, and the dashboard shows one question at a time. Harbor gets no card of its
@@ -465,7 +526,8 @@ Inbox and push need no change. Every surface passes the cases Q1 to Q6 of sectio
     SU-9.
   - Size S. Risk low. Depends on nothing; the questions come one by one once SU-9 is in.
 
-- [ ] **SU-15** Tell the model to ask one question in plain text, then wait.
+- [x] **SU-15** Tell the model to ask one question in plain text, then wait.
+  - Landed: `c7f2eb622`, `5cdcccb6b`.
   - Problem: U6, last bullet.
   - Change: for a session without `ask_user`, `ConversationInstructions` and `executive.system` say: ask one question, with its
     options as a numbered list, then end your turn, and ask the next one after the answer. With `ask_user`, all questions that are
@@ -580,13 +642,14 @@ Inbox and push need no change. Every surface passes the cases Q1 to Q6 of sectio
   - Test: `Database/DeliveryEnumerationDatabaseSuite.cs` on SQLite and PostgreSQL (`scripts/common/run-db-parity-tests.sh`).
   - Size S. Risk low: reads only. Depends on nothing.
 
-- [ ] **SC-5** Split `HarborConnectionManager` before FX-28.
+- [ ] **SC-5** Split `HarborConnectionManager` before FX-03 and mission 1.11 of FX-28.
   - Problem: C4.
   - Change: move one group of methods to its own class: the requests that wait for an answer (dock, git and file). Jobs and
     ownership stay. Code moves and is not rewritten.
   - Files: `HarborConnectionManager.cs` and one new file.
   - Test: the existing Harbor suites, unchanged.
-  - Size M. Risk medium. Skip it when FX-28 can start without it. Depends on nothing; before FX-03, FX-28 and FX-29.
+  - Size M. Risk medium. Mission 1.9 of FX-28 was built without it. Not while FX-29 is under way, which changes the same
+    file. Skip it when FX-03 and mission 1.11 can start without it.
 
 - [ ] **SC-6** Correct the old path of the 2.0.0 plan in comments and messages.
   - Problem: the plan moved to `archive/AGENTS_PLAN.md`. Nothing breaks.
@@ -602,31 +665,30 @@ Inbox and push need no change. Every surface passes the cases Q1 to Q6 of sectio
 
 Each phase can ship alone. Nothing in phase 2 or 3 is needed for phase 1.
 
-| Wave | Run side by side | Then |
-|---|---|---|
-| 1a | FX-01, SR-1, SR-3, SR-4; part 1 of the proposal | FX-02, which is also part 5 of the proposal |
-| 1b | The held-branch rule of FX-08, SR-5 | SR-2, after FX-02 |
-| 1c | SU-1 | |
-| 1d | SU-8, SU-14. Can run beside 1a | SU-9 to SU-13 and SU-15, side by side |
-| 2a | SU-2, SU-4, SU-6, SU-7 | SU-3, SU-5 |
-| 3 | SC-1, SC-4, SC-5, SC-6 | SC-2, then SC-3 group by group |
+| Wave | Run side by side | Then | State |
+|---|---|---|---|
+| 1a | FX-01, SR-1, SR-3, SR-4; part 1 of the proposal | FX-02, which is also part 5 of the proposal | FX-01 and SR-1 landed. SR-3, SR-4 and FX-02 under way. The proposal waits for the operator |
+| 1b | The held-branch rule of FX-08, after FX-02 and SR-3; SR-5, after FX-29 | SR-2, after FX-02 | Open |
+| 1c | SU-1, after SR-3 | | Open |
+| 1d | SU-8, SU-14. Could run beside 1a | SU-9 to SU-13 and SU-15, side by side | Landed |
+| 2a | SU-2, SU-4, SU-6, SU-7 | SU-3, SU-5 | Open |
+| 3 | SC-1, SC-4, SC-5, SC-6 | SC-2, then SC-3 group by group | Open |
 
-**Items that share files and must not run side by side:**
+Beside these waves, mission 1.9 of FX-28 has landed and FX-29 is under way.
+
+**Items that share files and must not run side by side** (landed items are left out):
 
 | File | Items |
 |---|---|
-| `DockService.cs` | FX-01, SR-5 |
+| `CaptainService.cs` | FX-29, SR-5 |
+| `HarborConnectionManager.cs` | FX-29, SC-5, FX-03, mission 1.11 of FX-28 |
 | `MissionLauncher.cs` | FX-02, SR-2 |
-| `AdmiralRecoveryPhases.cs` | FX-01, SR-3. In wave 1a, run SR-3 after FX-01 or agree on the methods |
 | `BlackBoxRuleFacts.cs`, `BlackBoxRuleCatalog.cs` | FX-08 |
 | `SqliteDatabaseDriver.cs`, vessel and mission methods | SR-4, and any FX item with a schema change |
 | `docs/RECOVERY.md` | SR-3, SU-4, FX-08 |
 | `MissionLandingHandler.cs` | SR-5, FX-21 |
 | `BaseCommand.cs` | SC-2, SC-3 |
-| Translation catalogs | SU-2, SU-3, SU-5, SU-8, FX-02 |
-| `docs/EXECUTIVES.md` | SU-9 to SU-12. They may run side by side: the last of SU-9, SU-10 and SU-11 to land changes the common list, SU-12 its own paragraphs |
-| `ConversationQuestionsSuite.cs` | SU-8, SU-15 |
-| `src/Armada.Server/Ask/AskTurnCoordinator.cs` | SR-5, and SU-13 if the note of a closed set is built there |
+| Translation catalogs | SU-2, SU-3, SU-5, FX-02 |
 | `CHANGELOG.md` | All that a user can see |
 | `docs/API_SURFACE_2.0.md` and its JSON, `sdk/python` | SU-1, and every FX item with a route or tool |
 
@@ -659,7 +721,8 @@ For phase 1 as a whole, one run that imitates R1:
 
 Q6 keeps the answers on the dashboard, in VS Code, in Slack and in Teams. The phone and the TUI keep them when the person leaves the
 screen and comes back, but not through a restart of the app. The CLI starts again. The desktop app is tested through the dashboard.
-Then one person answers the same four questions on two surfaces, once with a screen reader, and says at each step where they are.
+The suites of the dashboard, the phone, VS Code, the TUI, the CLI, Slack and Teams have these cases. What is left is the check by hand:
+one person answers the same four questions on two surfaces, once with a screen reader, and says at each step where they are.
 
 A text is verified by someone who did not write it. Give them the status and ask what they would do next.
 
@@ -668,7 +731,7 @@ A text is verified by someone who did not write it. Give them the status and ask
 Measure before phase 1, two weeks after it, and after each later phase. Use the same query each time and write the number, the
 commit and the date here.
 
-| Measure | Today | Goal |
+| Measure | When the plan was written | Goal |
 |---|---|---|
 | Provisioning failures per 100 missions | Not measured. Reported: 45 entries of one fingerprint in eleven days | Under 1, and none for a held branch |
 | Most provisioning failures on one mission | Reported: 19 | At most `MaxIdenticalProvisionFailures` |
@@ -676,7 +739,7 @@ commit and the date here.
 | Unfinished missions without a next step | Not measured. Reported: 6 in one voyage | 0 |
 | Statuses without a description | 4 of 16 | 0 |
 | .NET ways to call the server | 3 | 2 after SC-2, 1 when SC-3 is done |
-| Surfaces that show an open set one question at a time | 0 of 8 (dashboard, mobile, VS Code, TUI, CLI, desktop, Slack, Teams) | 8 of 8, and Q1 to Q6 green on each |
+| Surfaces that show an open set one question at a time | 0 of 8 (dashboard, mobile, VS Code, TUI, CLI, desktop, Slack, Teams). Since SU-8 to SU-15: 8 of 8 in the code | 8 of 8, and Q1 to Q6 green on each |
 | Lines removed | | About 1,600 by SC-1 and 1,775 in all with SC-2; about 100 by SC-4 |
 | Empty catch blocks that hide a failure | The blocks listed in SR-4 and SR-5 | 0 of those. The total is not a goal |
 
@@ -704,16 +767,16 @@ Count entries of a fingerprint for each mission that *started* in the period. Ot
 
 ## 10. Open questions for the operator
 
-1. **Approve the proposal `aap_myci7grm_amZUQkAdCg9`?** Recommended: yes, with part 5 replaced by FX-01 and then FX-02. Part 1
-   can start at once.
+1. **Approve the proposal `aap_myci7grm_amZUQkAdCg9`?** Recommended: yes, with part 5 replaced by FX-01, which has landed, and
+   FX-02, which is under way. Part 1 can start at once.
 2. **What should happen to the six missions of R6?** Recommended: look at what follows each of them. Cancel them when the voyage is
    over, and restart the next stage when the work is still wanted. Their branches stay either way. Do not use retry-landing.
 3. **May `ArmadaApiClient` go in a minor release?** Recommended: yes. The project publishes the CLI tool and not
    Armada.Core as a package. Add a changelog line that names `ArmadaClient`.
 4. **Should the phone show the voyage flowchart?** Recommended: no, mark it as not applicable. The page that explains why a voyage
    is not finished is on the phone and answers the question a phone user has.
-5. **May SR-1 close the old entries in bulk?** Recommended: yes. Each gets a note, and closed entries can still be read until their
-   retention ends (30 days by default, unless pinned).
+5. **May SR-1 close the old entries in bulk?** Built that way: the first passes after the upgrade close them, 200 entries looked at in each
+   pass. Each gets a note, and closed entries can still be read until their retention ends (30 days by default, unless pinned).
 6. **Which of the two objectives of U5 stays?** Recommended: keep the older one and close the other as its duplicate. Ask agents
    to search the backlog before they file. Automatic matching is not worth building for one case.
 
