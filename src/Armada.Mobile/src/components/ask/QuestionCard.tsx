@@ -37,6 +37,9 @@ export interface QuestionCardProps {
 // the screen.
 const keptDrafts = new Map<string, QuestionProgress>();
 
+/** How long after a step a new height of the card still comes from that step. */
+const STEP_LAYOUT_MS = 1000;
+
 const STATE_TONES: Record<string, StatusTone> = { Open: 'warning', Answered: 'success' };
 
 /**
@@ -53,8 +56,8 @@ export function QuestionCard({ message, set, askedBy, me, highlighted, onChanged
   const wasOpenRef = useRef(open);
   const filledInRef = useRef(false);
   const cardRef = useRef<View>(null);
-  // A step changed the card, and the list has not seen its new height yet.
-  const steppedRef = useRef(false);
+  // When a step changed the card (ms), until the list has seen its new height. 0 for none.
+  const steppedAtRef = useRef(0);
 
   // A link points here: the screen reader starts at the card.
   useEffect(() => { if (highlighted) focusElement(titleRef); }, [highlighted]);
@@ -70,19 +73,21 @@ export function QuestionCard({ message, set, askedBy, me, highlighted, onChanged
 
   function edit(field: QuestionTextField | null) {
     filledInRef.current = true;
-    steppedRef.current = false;
+    steppedAtRef.current = 0;
     onEdit?.(field, set.id);
   }
 
   // Another question has another height: the list brings the card into view now, and once more when the height is laid out.
-  // After that it lets go, so that it does not pull back a reader who scrolls away.
+  // It lets go each time, so that it does not pull back a reader who scrolls away: a card whose height stays the same
+  // sends no layout event, and a layout long after the step has another cause, such as a turn of the phone.
   function stepped() {
     edit(cardRef.current);
-    steppedRef.current = true;
+    edit(null);
+    steppedAtRef.current = Date.now();
   }
 
   function laidOut() {
-    if (!steppedRef.current) return;
+    if (Date.now() - steppedAtRef.current > STEP_LAYOUT_MS) return;
     edit(cardRef.current);
     edit(null);
   }

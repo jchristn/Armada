@@ -573,6 +573,52 @@ describe('one question at a time', () => {
       scroll.mockRestore();
     }
   });
+
+  // React Native sends no layout event for a card whose height stays the same.
+  it('the transcript lets go of the card after Next and Back between questions of the same height', async () => {
+    const nativeMethods = jest.requireActual('@react-native/jest-preset/jest/MockNativeMethods').default as { measureInWindow: jest.Mock };
+    const scroll = jest.spyOn(FlatList.prototype, 'scrollToOffset').mockImplementation(() => undefined);
+    // The pane is 100 to 700. The card is where `at` says.
+    let at = { y: 300, height: 500 };
+    nativeMethods.measureInWindow.mockImplementation(function measure(this: { props: { testID?: string } }, callback: (x: number, y: number, w: number, h: number) => void) {
+      if (this.props.testID === `questions-${id}`) callback(0, at.y, 400, at.height);
+      else callback(0, 100, 400, 600);
+    });
+    try {
+      const set = setOf([NAME, { ...NAME, question: 'Who owns it?' }]);
+      serve([messageOf(set)], set);
+      await show();
+      const shownCard = await card();
+      const transcript = screen.getByTestId('ask-transcript');
+      const scrollTo = (y: number) => act(async () => { await fireEvent.scroll(transcript, { nativeEvent: { contentOffset: { x: 0, y }, contentSize: { width: 400, height: 5000 }, layoutMeasurement: { width: 400, height: 600 } } }); });
+      await scrollTo(3000);
+      await write(1, 'Harbor');
+
+      for (const [step, grown] of [[next, 5200], [back, 5400]] as const) {
+        // The step itself brings the card into view.
+        at = { y: 300, height: 500 };
+        scroll.mockClear();
+        await step();
+        expect(scroll).toHaveBeenLastCalledWith({ offset: expect.any(Number), animated: false });
+
+        // The reader scrolls up, which moves the card below the pane, and older messages load.
+        await scrollTo(1000);
+        at = { y: 2300, height: 500 };
+        scroll.mockClear();
+        await act(async () => { await fireEvent(transcript, 'contentSizeChange', 400, grown); });
+        expect(scroll).not.toHaveBeenCalled();
+
+        // Much later the card gets another height for another reason, such as a turn of the phone.
+        jest.setSystemTime(Date.now() + 60_000); // renderRouter uses fake timers
+        await act(async () => { await fireEvent(shownCard, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 800, height: grown / 10 } } }); });
+        expect(scroll).not.toHaveBeenCalled();
+        await scrollTo(3000);
+      }
+    } finally {
+      nativeMethods.measureInWindow.mockReset();
+      scroll.mockRestore();
+    }
+  });
 });
 
 describe('the way to the card', () => {
