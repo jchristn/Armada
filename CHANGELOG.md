@@ -40,6 +40,29 @@ All notable changes to Armada are documented in this file.
 - A worktree whose folder was deleted holds nothing, unless it is locked. Uncommitted work is never removed to free a branch: the mission
   waits and says where it is. See [SCHEDULING.md](docs/SCHEDULING.md#waiting-for-a-held-branch).
 - With a new Harbor build, a dock folder that cannot be deleted no longer keeps its branch.
+- **The black box has its own rule for a held branch, BBX-PROV-005.** It names the branch and the worktree when git does, and says how to free
+  the branch. Before, it called this a stale worktree and proposed a dock repair that cannot help. Stored entries are analyzed again. See
+  [BLACKBOX.md](docs/BLACKBOX.md).
+
+### Equal provisioning failures are counted across restarts
+
+- **`MaxIdenticalProvisionFailures` is now reached also when the Admiral restarts in between.** The count is stored with the mission's launch
+  backoff. Messages that differ only in paths or ids count as the same failure. Before, a mission that could never get its dock could be
+  tried for hours.
+- A Harbor that is away, a wait for a held branch and an attempt that a shutdown stopped do not count, and do not end the count. A dock that
+  is made ends it, and another cause starts a new one.
+- When Armada cannot prune or remove an old worktree before it makes a dock on its own host, its log now says so.
+
+### A finished stage says what it waits for
+
+- **When every stage after a finished one is Cancelled, Blocked or Failed, one `mission.resting` event names them**, with title, id and
+  status. Nothing lands and the status does not change. See [RECOVERY.md](docs/RECOVERY.md).
+
+### A review waits until its dispute is decided
+
+- **A review that waits for the decision of a dispute is no longer started again before that decision.** Before, the next sweep started it
+  while a person still had to decide.
+- A decision made while that review still completes is no longer lost when the Admiral stops. It is carried out after the restart.
 
 ### A stop that is taken back leaves no marks
 

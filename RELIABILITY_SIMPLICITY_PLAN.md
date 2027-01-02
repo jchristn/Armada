@@ -1,6 +1,6 @@
 # Reliability and simplicity plan (after 2.1)
 
-Status on 2027-01-02, branch `feature/v2.2.0` at `a8ed1cb00`: phase 1 is partly built, phases 2 and 3 are not started. See
+Status on 2027-01-02, branch `feature/v2.2.0` at `3b270c925`: phase 1 is built except SR-5 and SU-1, phases 2 and 3 are not started. See
 [Progress](#progress). The plan was written against commit `6a7e7ad79` on 2027-01-01.
 
 The finished plan of 1.5.0, whose items are called RS, is
@@ -31,20 +31,34 @@ FX items are in the [restart plan](RESTART_DURABILITY_PLAN.md).
 | FX-02 Branch gate, mission 1.2 | Landed | `fb9b36ea7`, `64645fcf5`, `eeacdc7a5`, `1747657ec` |
 | FX-29 Stops that can be taken back, mission 1.10 | Landed | `4b43268f9`, `8303b2067`, `518d57a76`, `251f22713` |
 | Repair of `Upgrade.AtScale.killed_process_resumes` (not an item of a plan). The Admiral printed no log lines when its output was redirected | Landed | `1912d9bdb`, `50e6c6b91` |
-| SR-5 | Under way | |
-| Repair of the end-to-end tests below | Under way | |
-| SR-2, SR-3 | Dispatched | They waited for FX-02, which has landed |
-| Mission 1.11 of FX-28 | Dispatched | |
-| The held-branch rule of FX-08 | Open | SR-3, which changes the same documents |
-| SU-1 | Open | SR-3 |
+| SR-3 | Landed | `c291bca69`, `05d600b60` |
+| Repair of the end-to-end tests (not an item of a plan). It also fixed two defects of reviews that wait for a dispute | Landed | `e66cecb3e`, `cf814d1c8`, `038176698`, `d81d92379`, `5ae2de850`, `016eb06d3`, `b8ed14c56` |
+| SR-2, with the `DockService.cs` part of SR-5 | Landed | `17f3d1d42`, `6e1a8cf63`, `2e20ee641`, `a4c945600`, `f483c0f33`, `aa3199a80`, `3964dfa1c`, `c2e2dceec` |
+| The held-branch rule of FX-08 | Landed | `50f023a26`, `3b270c925` |
+| SR-5, the rest | Finished, not landed | A decision of the operator on `GitService.cs` |
+| Mission 1.11 of FX-28 | Built, not landed | A last fix, for an exit of an older Harbor that was replaced, is dispatched |
+| SU-1 | Dispatched | |
 | Phase 2 (SU-2 to SU-7) and phase 3 (SC-1 to SC-6) | Open | Not dispatched |
 | Every other FX item | Open | Not dispatched |
 
 ### Known open points
 
-- **Tests that fail on the branch:** `E2E.AdversarialOrganization` (`judge_never_passes`, `hired_judge_never_passes`, `raises_a_decided_dispute`);
-  `E2E.AuthorityFuzz.every_tool`; `E2E.ReferenceIsolation.every_field_is_known`. `E2E.CaptainConcurrency.one_captain_three_processes`
-  fails sometimes.
+- **A test that fails on the branch:** `Services.ProvisionFailureLimit.year_long_branch_wait_keeps_count_after_restart`. The count of SR-2 is
+  stored for 365 days after it was last saved. When a mission waits longer than that and the Admiral then restarts, the count starts
+  again. The limit of a year was accepted; the test is still red.
+- **A landing that failed before its diff was recorded cannot be repaired by a retry.** In the modes LocalMerge and MergeAndPush,
+  `MissionLandingHandler` refuses with "the mission diff snapshot is unavailable" and "the mission has no recorded commit", although branch
+  and worktree are intact and the verification passes. Reported: four times on `msn_mye7sph9_WwDBzHBhLnE`. A retry should record both again
+  from the worktree. To be fixed after SR-5, which changes the same files.
+- **The same case is explained wrongly.** The event says that an Admiral restart loses the landing, and the run is charged to the allowance
+  for Admiral restarts, whatever the cause was (`AdmiralRecoveryPhases.ResumeLostLandingAsync`). Reported: the Admiral had not restarted,
+  and the black box blamed a moved target (BBX-LAND-011).
+- **The Harbor lost its link five times** on 2027-01-02 between 08:29 and 11:41 UTC (reported: no heartbeat answer for 45 seconds), and
+  reconnected each time. A landing check in flight then fails instead of waiting. The reason for the drops is not known.
+- **A mission that waits for a stage of another voyage can wait long after the change has landed.** A finished stage that is not the last
+  of its voyage stays WorkProduced until the whole voyage ends. `MissionHandoffService.IsPipelineHandoffPrepared` then compares branch names, and
+  a handoff never crosses voyages, so only Complete lets the mission start. Meanwhile its blocker wrongly says "Armada is preparing the handoff
+  to this stage". Reported: `msn_myeek5mf_H8JAaA3hGoz` waited for SR-2, which had landed, while the voyage stayed open for SR-5.
 - Two tests were reported to open a SQLite connection also when the suites run on PostgreSQL. The code has this in `ReviewGateSuite.cs`,
   `BlackBoxGarbageCollectorSuite.cs` and `AdmiralServiceSuite.cs`.
 - The mobile parity check fails on `getVoyageFlow` (U5, SU-7).
@@ -80,13 +94,14 @@ and Armada tries again. This is the most frequent failure in the black box: 45 e
 is free by looking at mission statuses. It never asks whether a worktree still has it. **Solved by FX-02.**
 
 **Armada then explains the failure wrongly.** It says "stale worktree" with high confidence and offers a repair. In the cases that
-were read, the worktree belonged to a healthy earlier stage, and the right answer was to wait.
+were read, the worktree belonged to a healthy earlier stage, and the right answer was to wait. **Solved by the held-branch rule of FX-08.**
 
 **Old failures stay open and hide new ones.** An entry closes by itself only when one of two events is written. A pipeline stage
 that hands its work on becomes Complete without either, so its entries stay Open for ever. **Solved by SR-1.**
 
 **Work stands still and the advice is wrong.** A finished stage whose next stage was cancelled keeps the status WorkProduced. The
-clients then suggest to land it. Landing was never its job.
+clients then suggest to land it. Landing was never its job. **Partly solved by SR-3:** an event names what the stage waits for. The
+advice of the clients is SU-1.
 
 **The same thing is said in several places.** Status words exist in five tables that disagree. The command line sends most of its
 requests through a helper of its own, next to two client libraries, of which one is 92 percent unused.
@@ -101,12 +116,12 @@ requires the opposite: questions are presented **one by one, never all at once, 
 |---|---|---|---|---|
 | 1 | FX-01, truthful reclaim ([restart plan](RESTART_DURABILITY_PLAN.md)) | M | A gate that asks the dock rows needs rows that tell the truth | Landed |
 | 2 | FX-02, the branch gate, built once (section 4) | M | Ends the most frequent failure | Landed |
-| 3 | The held-branch rule of FX-08 | S | The black box stops proposing a repair for a healthy worktree | Open |
+| 3 | The held-branch rule of FX-08 | S | The black box stops proposing a repair for a healthy worktree | Landed |
 | 4 | SR-1, close entries of work that recovered | S | The open list shows real failures again | Landed |
-| 5 | SR-2, one lasting count of provisioning failures | S | The limit of 8 works, also after a restart. Only after FX-02 | Dispatched |
+| 5 | SR-2, one lasting count of provisioning failures | S | The limit of 8 works, also after a restart. Only after FX-02 | Landed |
 
-SR-3, SR-4 and SR-5 are small and run beside these five. SR-4 has landed. SR-5 waited for FX-29, which also changed `CaptainService.cs` and
-has landed.
+SR-3, SR-4 and SR-5 are small and run beside these five. SR-3 and SR-4 have landed. Of SR-5 the `DockService.cs` part has landed with SR-2; the
+rest is finished and waits for a decision of the operator.
 SU-8 to SU-15, the questions one by one, were in phase 1 because the operator requires them. They have landed.
 
 ### What we decided not to do
@@ -139,7 +154,7 @@ Services are in `src/Armada.Core/Services` unless a path is given.
 ## 3. Findings
 
 The findings describe the code at `6a7e7ad79` and stay as they were written. A finding that has been solved since says so at its start.
-Solved: R1, R4, R5, U6, and the first bullet of R7. All others are open.
+Solved: R1 to R5, U6, and the first bullet of R7. R6 is partly solved. All others are open.
 
 ### 3.1 Reliability
 
@@ -152,13 +167,14 @@ read. A stage that has moved to WorkProduced, Review or Complete no longer count
 `DependsOnMissionId`, which means for every later pipeline stage. Reported: fingerprint `2d8d07d8...`, 45 entries from 2026-12-21
 to 2027-01-01.
 
-**R2. The black box explains it wrongly. Confirmed.**
+**R2. The black box explains it wrongly. Confirmed. Solved by the held-branch rule of FX-08 (BBX-PROV-005).**
 In `src/Armada.Core/BlackBox/BlackBoxRuleFacts.cs`, `_WorktreeRegistration` contains "is already used by worktree" among the texts
 for stale registrations. So BBX-PROV-002 in `BlackBoxRuleCatalog.cs` fires with High confidence and votes ArmadaDefect. Its
 recovery paths are "repair the dock, then restart" and "restart". The prune stands in its proposal for a change to Armada, not in
 those paths. This is case G06 of the restart plan, and FX-08 fixes it.
 
-**R3. The limit of 8 identical failures can be missed. The weakness is Confirmed; which trigger acted is a Hypothesis.**
+**R3. The limit of 8 identical failures can be missed. The weakness is Confirmed; which trigger acted is a Hypothesis.
+Solved by SR-2.**
 Two counters describe the same failure and are kept differently:
 
 | | Identical failures | Failed launches |
@@ -193,7 +209,8 @@ These paths reach Complete without writing either:
 Later stages are exactly the ones that meet R1. [docs/BLACKBOX.md](docs/BLACKBOX.md) promises the closing for any landing path, so
 the document is wrong as well. Reported: 40 of the 45 entries of R1 are Open, for example `bbx_myd7f9j1_UtErG6bktrb`.
 
-**R6. A stage without a next stage rests for ever. The gap is Confirmed; that it explains the six missions is a Hypothesis.**
+**R6. A stage without a next stage rests for ever. The gap is Confirmed; that it explains the six missions is a Hypothesis.
+Partly solved by SR-3:** one event now names the stages that cannot run. The stage still rests, and SU-1 brings the next step.
 `AdmiralRecoveryPhases.FlagMissingLandingHandoffsAsync` skips a mission when another one depends on it, whatever became of that
 other one. `VoyageSettlement` settles stages only when the voyage is Complete. So a WorkProduced stage before a cancelled or blocked
 one stays as it is, and nothing is written. [docs/RECOVERY.md](docs/RECOVERY.md#gaps) lists this as gap 3 and `docs/BACKLOG.md`
@@ -326,16 +343,16 @@ table at the start of "Questions one by one" in section 5 has one row for each. 
 
 Do not write this work down again under an SR number.
 
-**[RESTART_DURABILITY_PLAN.md](RESTART_DURABILITY_PLAN.md), FX-01 to FX-29.** FX-01, FX-02, FX-29 and mission 1.9 of FX-28 have
-landed. Mission 1.11 of FX-28 is dispatched, and the rest is open. This plan pulls three pieces forward: FX-01,
-FX-02, and the held-branch rule of FX-08.
+**[RESTART_DURABILITY_PLAN.md](RESTART_DURABILITY_PLAN.md), FX-01 to FX-29.** FX-01, FX-02, FX-29, mission 1.9 of FX-28 and
+the held-branch rule of FX-08 have landed. Mission 1.11 of FX-28 is built and has a last fix dispatched. The rest is open. This plan pulled
+three pieces forward: FX-01, FX-02, and the held-branch rule.
 
 **Proposal `aap_myci7grm_amZUQkAdCg9`.** Six chained missions that wait for the operator. The contents are as given in the order for
 this plan.
 
 | Part | What | How it fits |
 |---|---|---|
-| 1 | Stop the restart loop of reviews that wait for a dispute | Independent. Early: it stops a loop |
+| 1 | Stop the restart loop of reviews that wait for a dispute | **Landed** with the repair of the end-to-end tests: `d81d92379`, `016eb06d3`. Compare the proposal's text with them before you approve it |
 | 2 | One conversation owns the recovery of a failure | Independent |
 | 3 | Overlap detection for vessels whose repository is on a Harbor | Independent |
 | 4 | Resolve a landing conflict once automatically | Closes part of gap 6 in RECOVERY.md. After part 2 |
@@ -366,7 +383,9 @@ before the item.
   - Test: `Services/BlackBoxAutoResolveSuite.cs`: a stage settled by `PipelineStageSettler` gets its entry closed. Fails today.
   - Size S. Risk low: the first run closes old entries in bulk, so keep a limit for each pass. Depends on nothing.
 
-- [ ] **SR-2** One lasting count of identical provisioning failures.
+- [x] **SR-2** One lasting count of identical provisioning failures.
+  - Landed: `17f3d1d42`, `6e1a8cf63`, `2e20ee641`, `a4c945600`, `f483c0f33`, `aa3199a80`, `3964dfa1c`, `c2e2dceec`. Beyond the plan, an attempt that a
+    shutdown stopped is not counted, and the count is kept for 365 days after it was last saved (see Known open points).
   - Problem: R3.
   - Change: keep the signature and the count in `MissionLaunchFailure`, which is already stored and survives a restart. Compare the
     text after `BlackBoxFingerprint.NormalizeReason`. Remove the two dictionaries. "Harbor not connected" neither counts nor
@@ -375,9 +394,11 @@ before the item.
   - Test: `Services/ProvisionFailureLimitSuite.cs`: the count survives a new service over the same database, and two messages that
     differ only in the holder's path count as the same.
   - Size S. Risk medium: a working limit fails missions that today get through after many tries. **Depends on FX-02**, which turns
-    a held branch into a wait that is not counted. Shipped earlier, SR-2 would have made R1 worse. FX-02 has landed.
+    a held branch into a wait that is not counted. Shipped earlier, SR-2 would have made R1 worse.
 
-- [ ] **SR-3** Say what a resting stage waits for.
+- [x] **SR-3** Say what a resting stage waits for.
+  - Landed: `c291bca69`, `05d600b60`. The event is `mission.resting`. It is written once, five minutes or more after the stage finished, and
+    again only for another set of stages or after a new run.
   - Problem: R6.
   - Change: where the sweep skips a stage because others depend on it, and all of those are Cancelled, Blocked or Failed, write one
     event that names them. SU-1 turns the same rule into the reason and next step: "The stage after it was cancelled. Restart that
@@ -399,6 +420,8 @@ before the item.
   - Size S. Risk medium: a broken row fails loudly and blocks that vessel. Depends on nothing.
 
 - [ ] **SR-5** Log the failures that are swallowed today.
+  - State: the `DockService.cs` part landed with SR-2 (`17f3d1d42`). The rest is finished, and waits for a decision of the operator on
+    `GitService.cs`.
   - Problem: R7, second bullet.
   - Change: a warning with the id and the error in each block listed here. No behavior changes.
   - Files: `CaptainService.cs` (`TryRecoverAsync`), `DockService.cs` (prune and stale worktree removal before provisioning),
@@ -686,14 +709,14 @@ Each phase can ship alone. Nothing in phase 2 or 3 is needed for phase 1.
 
 | Wave | Run side by side | Then | State |
 |---|---|---|---|
-| 1a | FX-01, SR-1, SR-3, SR-4; part 1 of the proposal | FX-02, which is also part 5 of the proposal | FX-01, SR-1, SR-4 and FX-02 landed. SR-3 dispatched. The proposal waits for the operator |
-| 1b | The held-branch rule of FX-08, after FX-02 and SR-3; SR-5, after FX-29 | SR-2, after FX-02 | SR-5 under way, SR-2 dispatched. The held-branch rule is open and waits for SR-3 |
-| 1c | SU-1, after SR-3 | | Open |
+| 1a | FX-01, SR-1, SR-3, SR-4; part 1 of the proposal | FX-02, which is also part 5 of the proposal | Landed, part 1 of the proposal included. The rest of the proposal waits for the operator |
+| 1b | The held-branch rule of FX-08, after FX-02 and SR-3; SR-5, after FX-29 | SR-2, after FX-02 | The held-branch rule and SR-2 landed. SR-5 is finished and waits for the operator |
+| 1c | SU-1, after SR-3 | | Dispatched |
 | 1d | SU-8, SU-14. Could run beside 1a | SU-9 to SU-13 and SU-15, side by side | Landed |
 | 2a | SU-2, SU-4, SU-6, SU-7 | SU-3, SU-5 | Open |
 | 3 | SC-1, SC-4, SC-5, SC-6 | SC-2, then SC-3 group by group | Open |
 
-Beside these waves, mission 1.9 of FX-28 and FX-29 have landed, and mission 1.11 of FX-28 is dispatched.
+Beside these waves, mission 1.9 of FX-28 and FX-29 have landed, and mission 1.11 of FX-28 is built, with a last fix dispatched.
 
 **Items that share files and must not run side by side** (landed items are left out):
 
@@ -701,11 +724,9 @@ Beside these waves, mission 1.9 of FX-28 and FX-29 have landed, and mission 1.11
 |---|---|
 | `CaptainService.cs` | SR-5, FX-05 |
 | `HarborConnectionManager.cs` | SC-5, FX-03, FX-04, mission 1.11 of FX-28 |
-| `MissionLauncher.cs` | SR-2, FX-03 |
-| `BlackBoxRuleFacts.cs`, `BlackBoxRuleCatalog.cs` | FX-08 |
 | `SqliteDatabaseDriver.cs`, vessel and mission methods | Any FX item with a schema change |
-| `docs/RECOVERY.md` | SR-3, SU-4, FX-08 |
-| `MissionLandingHandler.cs` | SR-5, FX-21 |
+| `docs/RECOVERY.md` | SU-4, FX-08 |
+| `MissionLandingHandler.cs` | SR-5, FX-21, the repair of a retry without a recorded diff (Known open points) |
 | `BaseCommand.cs` | SC-2, SC-3 |
 | Translation catalogs | SU-2, SU-3, SU-5, FX-08 |
 | `CHANGELOG.md` | All that a user can see |
@@ -760,7 +781,7 @@ commit and the date here.
 | .NET ways to call the server | 3 | 2 after SC-2, 1 when SC-3 is done |
 | Surfaces that show an open set one question at a time | 0 of 8 (dashboard, mobile, VS Code, TUI, CLI, desktop, Slack, Teams). Since SU-8 to SU-15: 8 of 8 in the code | 8 of 8, and Q1 to Q6 green on each |
 | Lines removed | | About 1,600 by SC-1 and 1,775 in all with SC-2; about 100 by SC-4 |
-| Empty catch blocks that hide a failure | The blocks listed in SR-4 and SR-5. Since SR-4: those of SR-5 | 0 of those. The total is not a goal |
+| Empty catch blocks that hide a failure | The blocks listed in SR-4 and SR-5. Since SR-4 and SR-2: those of SR-5 without `DockService.cs` | 0 of those. The total is not a goal |
 
 Count entries of a fingerprint for each mission that *started* in the period. Otherwise a quiet week looks like a success.
 
@@ -787,9 +808,10 @@ Count entries of a fingerprint for each mission that *started* in the period. Ot
 ## 10. Open questions for the operator
 
 1. **Approve the proposal `aap_myci7grm_amZUQkAdCg9`?** Recommended: yes, with part 5 replaced by FX-01 and FX-02, which have
-   both landed. Part 1 can start at once.
+   both landed, and without part 1, which has landed too (section 4).
 2. **What should happen to the six missions of R6?** Recommended: look at what follows each of them. Cancel them when the voyage is
-   over, and restart the next stage when the work is still wanted. Their branches stay either way. Do not use retry-landing.
+   over, and restart the next stage when the work is still wanted. Since SR-3 the event
+   `mission.resting` names what follows. Their branches stay either way. Do not use retry-landing.
 3. **May `ArmadaApiClient` go in a minor release?** Recommended: yes. The project publishes the CLI tool and not
    Armada.Core as a package. Add a changelog line that names `ArmadaClient`.
 4. **Should the phone show the voyage flowchart?** Recommended: no, mark it as not applicable. The page that explains why a voyage
