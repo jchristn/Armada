@@ -24,7 +24,8 @@ import {
   type ReviewVerdict,
 } from '@dashboard/lib/missionActions';
 import { loadPullRequestEvidence } from '@dashboard/lib/pullRequestEvidence';
-import type { Mission } from 'armada-ai-client/types/models';
+import { serverWords, type ServerWords } from '@dashboard/lib/serverWords';
+import type { Mission, MissionAssignmentBlocker, MissionStanding } from 'armada-ai-client/types/models';
 import { CliPermissionCountdown } from '../../components/cliPermissions/CliPermissionCountdown';
 import { EntityStatusBadge } from '../../components/app/EntityStatusBadge';
 import { JsonSheet } from '../../components/app/JsonSheet';
@@ -91,7 +92,34 @@ export interface MissionDetailProps extends OperationsDetailProps {
 }
 
 /**
- * Mission detail, at parity with the dashboard's MissionDetail page: status and review gate, assignment blocker,
+ * Why an unfinished mission stands still, what comes next and the command for it, in the server's words. What the
+ * assignment blocker card above already says is left out. Nothing for a finished mission or an older server.
+ */
+function MissionStandingCard({ standing, blocker }: { standing: MissionStanding | null | undefined; blocker: MissionAssignmentBlocker | null }) {
+  const { t } = useLocale();
+  if (!standing) return null;
+  // A key this app has no translation for shows the server's English sentence, never the key.
+  const words = (sent: ServerWords, english: string) => (sent.key && t(sent.key) !== sent.key ? serverWords(t, sent, english) : english);
+  const reason = standing.reason && standing.reason !== blocker?.summary
+    ? words({ key: standing.reasonKey, params: standing.reasonParams }, standing.reason) : null;
+  const nextStep = standing.nextStep && !blocker?.advice?.some((advice) => advice.text === standing.nextStep)
+    ? words({ key: standing.nextStepKey, params: standing.nextStepParams }, standing.nextStep) : null;
+  if (!reason && !nextStep && !standing.command) return null;
+  return (
+    <View testID="mission-standing">
+      <Section>
+        {reason ? <KeyValueRow label={t('Reason')} value={reason} testID="mission-standing-reason" /> : null}
+        {nextStep ? <KeyValueRow label={t('Next step')} value={nextStep} testID="mission-standing-next" /> : null}
+        {standing.command ? (
+          <KeyValueRow label={t('Command')}><CodeBlock wrap text={standing.command} testID="mission-standing-command" /></KeyValueRow>
+        ) : null}
+      </Section>
+    </View>
+  );
+}
+
+/**
+ * Mission detail, at parity with the dashboard's MissionDetail page: status and review gate, assignment blocker, reason and next step,
  * landing preview, GitHub pull request evidence, every field and link, linked checks and deployments, description,
  * playbooks, and the flow of the whole journey, the diff, log, and instructions (as tabs, each with its own scroll). Actions: resolve review,
  * mark complete, land / retry landing, manual merge (Landing Mode None), run check, transition, edit, restart,
@@ -298,6 +326,8 @@ export function MissionDetail({ id, embedded, initialTab = 'overview', onDeleted
   );
   const preferredFellBack = !!mission.requestedCaptainId && !!mission.captainId && mission.captainId !== mission.requestedCaptainId;
 
+  const shownBlocker = (mission.status === 'Pending' || mission.status === 'AwaitingAmendment') && mission.assignmentBlocker ? mission.assignmentBlocker : null;
+
   const failureReason = mission.failureReason ? (
     <Section title={t('Failure Reason')}>
       <View style={styles.pad}><CodeBlock wrap text={mission.failureReason} testID="mission-failure-reason" /></View>
@@ -334,7 +364,8 @@ export function MissionDetail({ id, embedded, initialTab = 'overview', onDeleted
         ) : null}
       </View>
 
-      {(mission.status === 'Pending' || mission.status === 'AwaitingAmendment') && mission.assignmentBlocker ? <AssignmentBlockerCard blocker={mission.assignmentBlocker} onOpen={open} /> : null}
+      {shownBlocker ? <AssignmentBlockerCard blocker={shownBlocker} onOpen={open} /> : null}
+      <MissionStandingCard standing={mission.standing} blocker={shownBlocker} />
 
       {state.canResolveReview ? <CliPermissionCountdown expiresUtc={mission.reviewDeadlineUtc} active /> : null}
       {mission.duty === 'Plan' ? <PlanSlices missionId={mission.id} style="section" /> : null}

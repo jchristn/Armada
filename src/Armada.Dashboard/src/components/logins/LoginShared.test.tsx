@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import LoginStatusBadge from './LoginStatusBadge';
 import LoginUsageBars from './LoginUsageBars';
 import LoginIdentity from './LoginIdentity';
-import { loginUsageHeadline } from '../../lib/runtimeLogins';
+import { loginUsageHeadline, usageSummaryHeadline } from '../../lib/runtimeLogins';
 import type { UsageSnapshotView } from 'armada-ai-client/types/models';
 
 vi.mock('../../context/LocaleContext', async () => {
@@ -90,5 +90,36 @@ describe('LoginIdentity', () => {
     render(<LoginIdentity login={{ id: 'rlg_1', name: 'Personal', accountEmail: null }} />);
     expect(screen.getByText('Personal')).toHaveClass('login-identity-account');
     expect(screen.queryByRole('button')).toBeNull();
+  });
+});
+
+describe('LoginUsageBars with model groups', () => {
+  const g = (name: string, usedPercent: number | null, windowMinutes: number) => ({ ...w(name, usedPercent), windowMinutes });
+  const windows = [g('gemini-weekly', 30, 10080), g('gemini-5h', 75, 300), g('3p-weekly', 100, 10080), g('3p-5h', null, 300)];
+
+  it('shows the pair of each group under its name and never mixes two weekly windows', () => {
+    render(<LoginUsageBars headline={loginUsageHeadline([snap(windows)])} />);
+    expect(screen.getByText('Gemini Models')).toBeInTheDocument();
+    expect(screen.getByText('Claude and GPT models')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Weekly (Gemini Models) usage' })).toHaveAttribute('aria-valuenow', '30');
+    expect(screen.getByRole('progressbar', { name: '5-hour (Gemini Models) usage' })).toHaveAttribute('aria-valuenow', '75');
+    expect(screen.getByRole('progressbar', { name: 'Weekly (Claude and GPT models) usage' })).toHaveAttribute('aria-valuenow', '100');
+    expect(screen.getAllByText('Unknown')).toHaveLength(1);
+  });
+
+  it('draws the same bars from the compact summary of the login list, and the fullest window stands for the login', () => {
+    const headline = usageSummaryHeadline({
+      fiveHourUsedPercent: 75, weeklyUsedPercent: 100, status: 'Ok', snapshotCount: 1,
+      groups: [{ key: 'gemini', name: 'Gemini Models', fiveHourUsedPercent: 75, weeklyUsedPercent: 30 }, { key: '3p', name: 'Claude and GPT models', weeklyUsedPercent: 100 }],
+    });
+    render(<LoginUsageBars headline={headline} compact />);
+    expect(screen.getAllByRole('progressbar')).toHaveLength(3);
+    expect(screen.getByRole('progressbar', { name: 'Weekly (Claude and GPT models) usage' })).toHaveAttribute('aria-valuenow', '100');
+    const live = loginUsageHeadline([snap(windows)]);
+    expect([live.fiveHour?.name, live.weekly?.name]).toEqual(['gemini-5h', '3p-weekly']);
+  });
+
+  it('adds no group heading for an account without groups', () => {
+    expect(loginUsageHeadline([snap([w('five_hour', 1)])])).not.toHaveProperty('groups');
   });
 });

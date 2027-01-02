@@ -206,6 +206,7 @@ namespace Armada.Helm.Commands
                 {
                     ArmadaSettings loaded = ArmadaSettings.LoadAsync().GetAwaiter().GetResult();
                     Pass("Settings file is valid JSON");
+                    foreach (string finding in RecoveryLimitFindings(loaded)) Warn(Markup.Escape(finding));
                     return 0;
                 }
                 catch (Exception ex)
@@ -220,6 +221,28 @@ namespace Armada.Helm.Commands
                 Warn("No settings file (will be auto-created on first use)");
                 return 0;
             }
+        }
+
+        /// <summary>
+        /// One line per recovery limit that is set above its cap, MaxRecoveryAttempts, and so does less than it says.
+        /// </summary>
+        /// <param name="settings">Settings.</param>
+        /// <returns>The lines. Empty when every limit is within the cap.</returns>
+        internal static List<string> RecoveryLimitFindings(ArmadaSettings settings)
+        {
+            List<string> findings = new List<string>();
+            AddAboveCap(findings, nameof(ArmadaSettings.MaxModelTimeoutRecoveries), settings.MaxModelTimeoutRecoveries, settings.MaxRecoveryAttempts, "");
+            AddAboveCap(findings, nameof(ArmadaSettings.MaxHostLostRecoveries), settings.MaxHostLostRecoveries, settings.MaxRecoveryAttempts, "");
+            // A model profile with its own MaxResumes has that number as the cap instead.
+            AddAboveCap(findings, nameof(ArmadaSettings.UnclassifiedResumeLimit), settings.UnclassifiedResumeLimit, settings.MaxRecoveryAttempts, " for captains whose model profile sets no MaxResumes");
+            return findings;
+        }
+
+        private static void AddAboveCap(List<string> findings, string name, int limit, int cap, string scope)
+        {
+            if (limit <= cap) return;
+            findings.Add(name + " is " + limit + ", above its cap: MaxRecoveryAttempts is " + cap + ", so Armada uses " + cap + scope
+                + ". Raise MaxRecoveryAttempts to " + limit + " or lower " + name + " to " + cap + " in settings.json.");
         }
 
         private int CheckGit()

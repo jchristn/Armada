@@ -2,6 +2,7 @@ namespace Test.Shared.Suites.Services
 {
     using System;
     using System.Collections.Generic;
+    using System.Globalization;
     using System.IO;
     using System.Linq;
     using System.Text.RegularExpressions;
@@ -13,7 +14,8 @@ namespace Test.Shared.Suites.Services
 
     /// <summary>
     /// How long each platform lets the Admiral finish after asking it to stop (restart plan 1.6): 120 seconds in the compose
-    /// files, the systemd unit and the launchd agent, 150 in Kubernetes, and no update script that cuts it short.
+    /// files, the systemd unit and the launchd agent (built in or written by a startup script), 150 in Kubernetes, and no update
+    /// script that cuts it short.
     /// </summary>
     public sealed class StopTimesSuite : IArmadaTestSuite
     {
@@ -68,6 +70,25 @@ namespace Test.Shared.Suites.Services
                 AssertContains("    <key>ExitTimeOut</key>\n    <integer>120</integer>\n", LaunchdPlistBuilder.BuildServiceAgent(context), "launchd");
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "startup_scripts_give_the_same_time", "The systemd unit and the launchd agent that the startup scripts write wait as long as the built-in ones", () =>
+            {
+                string seconds = SystemdUnitBuilder.StopTimeoutSeconds.ToString(CultureInfo.InvariantCulture);
+                foreach (string name in new[] { "install-startup.sh", "update-startup.sh" })
+                {
+                    string linux = "scripts/linux/" + name;
+                    string script = Read(linux);
+                    Match service = Regex.Match(HereDocument(script, "UNIT", linux), @"^\[Service\]\n(?<body>(?:[^\[\n].*\n|\n)*)", RegexOptions.Multiline);
+                    AssertTrue(service.Success, linux + " writes a [Service] section");
+                    AssertEqual(seconds, OnlyValue(service.Groups["body"].Value, "^TimeoutStopSec=(.*)$", linux), linux + " TimeoutStopSec");
+                    AssertEqual(1, Regex.Matches(script, "TimeoutStopSec").Count, linux + " sets the stop time in the [Service] section only");
+
+                    // Four spaces: a key of the agent itself, not of a dictionary inside it.
+                    string macos = "scripts/macos/" + name;
+                    string plist = HereDocument(Read(macos), "PLIST", macos);
+                    AssertEqual(seconds, OnlyValue(plist, "^    <key>ExitTimeOut</key>\n    <integer>(.*)</integer>$", macos), macos + " ExitTimeOut");
+                }
+            }));
+
             cases.Add(TuiCase.Sync(Suite, "update_scripts_keep_the_stop_time", "The update scripts pass no shorter time, kill nothing, and give a container from before the setting its 120 seconds before down", () =>
             {
                 foreach (string file in new[] { "docker/update.sh", "docker/update.bat" })
@@ -93,6 +114,20 @@ namespace Test.Shared.Suites.Services
             Match match = Regex.Match(compose, "^  " + Regex.Escape(name) + @":\n(?<body>(?:(?:    .*|\s*|\s*#.*)\n)+)", RegexOptions.Multiline);
             AssertTrue(match.Success, "service " + name);
             return match.Groups["body"].Value;
+        }
+
+        private static string HereDocument(string script, string marker, string file)
+        {
+            Match match = Regex.Match(script, "<<" + marker + @"\n(?<body>(?:.*\n)*?)" + marker + @"\n");
+            AssertTrue(match.Success, file + " writes a " + marker + " document");
+            return match.Groups["body"].Value;
+        }
+
+        private static string OnlyValue(string text, string pattern, string file)
+        {
+            MatchCollection matches = Regex.Matches(text, pattern, RegexOptions.Multiline);
+            AssertEqual(1, matches.Count, file + " lines that match " + pattern);
+            return matches[0].Groups[1].Value;
         }
 
         private static string Read(string path)
