@@ -565,6 +565,9 @@ Admiral that restarted meanwhile. How the acknowledgement travels depends on the
 | Heartbeats off and one side without `jobAck` | nothing | until it is written to the link | the Admiral keeps it in memory and writes it again until it is stored; lost when the Admiral restarts before that |
 | A Harbor without `jobOutboxEpoch`, or an Admiral without `lastJobSequence` | nothing | until it is written to the link | as above |
 
+"Sent again" holds while the Harbor process that sent the exit is the one linked. Once a restarted one has linked with another
+`jobOutboxEpoch`, or with none, the outbox that held the exit is gone, and the Admiral keeps a refused exit as in the last two rows.
+
 The Admiral logs a warning, "does not confirm results", for the last two kinds. It answers `jobAcks: true` to every Harbor
 that advertises `job-ack-v1` and sends `jobOutboxEpoch`, and leaves the field out for any other. It sends `jobAck` only when
 `jobAcks` was true and the Harbor does not send heartbeats: with heartbeats on, their answers go on carrying the sequence. A
