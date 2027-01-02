@@ -716,6 +716,64 @@ namespace Test.Shared.Suites.Services
                     AssertTrue(f.Repos.OriginHasFile("main", file), file + " is on origin main");
             }));
 
+            cases.Add(CaseAsync("unreadable_conflict_list_is_logged", "When the conflicted files of a failed landing retry cannot be listed, a warning names the mission and the error, and the landing failure is still recorded", TestTags.Negative, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync();
+                LoggingModule logging = VaultFixtures.Logging(out string log);
+                UnreadableGitService git = new UnreadableGitService { ConflictsUnreadable = true };
+                git.ExistingBranches.Add("feature/retry");
+                Mission mission = await CreateRetryMissionAsync(testDb.Driver, TestTemp.NewDirectory("landing"), null, null);
+                Vessel vessel = (await testDb.Driver.Vessels.ReadAsync(mission.VesselId!))!;
+                vessel.WorkingDirectory = TestTemp.NewDirectory("landing_work");
+                await testDb.Driver.Vessels.UpdateAsync(vessel);
+                LandingService landing = new LandingService(logging, testDb.Driver, CreateSettings(), git);
+                landing.OnPerformLanding = (m, d) => throw new InvalidOperationException("merge failed");
+
+                AssertFalse(await landing.RetryLandingAsync(mission.Id), "the retry fails");
+
+                string text = await File.ReadAllTextAsync(log);
+                string warning = "unable to list conflicted files of mission " + mission.Id + " in " + vessel.WorkingDirectory + ": ";
+                AssertContains(warning, text);
+                string line = Array.Find(text.Split('\n'), l => l.Contains(warning))!;
+                AssertContains("synthetic conflict listing failure", line, "the warning carries the error");
+                AssertContains("warn", line.ToLowerInvariant(), "it is a warning");
+                Mission stored = (await testDb.Driver.Missions.ReadAsync(mission.Id))!;
+                AssertEqual(MissionStatusEnum.LandingFailed, stored.Status);
+                AssertEqual("Landing retry failed: merge failed", stored.FailureReason, "the reason stays the landing's own error");
+            }));
+
+            cases.Add(CaseAsync("failed_branch_check_is_logged", "When a landing cannot check its branch, a warning names the mission, the branch and the error, and the landing goes on as if the branch were absent", TestTags.Negative, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync();
+                DatabaseDriver db = testDb.Driver;
+                LoggingModule logging = VaultFixtures.Logging(out string log);
+                ArmadaSettings settings = CreateSettings();
+                UnreadableGitService git = new UnreadableGitService { HeadCommitResult = "abc123" };
+                MissionLandingHandler handler = new MissionLandingHandler(logging, db, settings, git, new RecordingMergeQueueService(),
+                    new MessageTemplateService(logging), null, new DockService(logging, db, settings, git), null);
+                Vessel vessel = await db.Vessels.CreateAsync(new Vessel("Unreadable Branch", "https://github.com/test/unreadable")
+                {
+                    LocalPath = TestTemp.NewDirectory("unreadable_bare"),
+                    WorkingDirectory = TestTemp.NewDirectory("unreadable_work"),
+                    LandingMode = LandingModeEnum.LocalMerge
+                });
+                git.UnreadableRepository = vessel.LocalPath;
+                Dock dock = await db.Docks.CreateAsync(new Dock(vessel.Id) { Active = true, BranchName = "armada/unreadable", WorktreePath = TestTemp.NewDirectory("unreadable_dock") });
+                Mission mission = await db.Missions.CreateAsync(new Mission("Unreadable")
+                {
+                    Status = MissionStatusEnum.WorkProduced, VesselId = vessel.Id, DockId = dock.Id, BranchName = dock.BranchName
+                });
+
+                await handler.HandleMissionCompleteAsync(mission, dock);
+
+                string text = await File.ReadAllTextAsync(log);
+                AssertContains("could not check whether branch " + dock.BranchName + " of mission " + mission.Id + " exists: ", text);
+                AssertContains("synthetic branch check failure", text, "the warning carries the error");
+                Mission stored = (await db.Missions.ReadAsync(mission.Id))!;
+                AssertEqual(MissionStatusEnum.WorkProduced, stored.Status, stored.FailureReason);
+                AssertContains("Landing was not attempted", stored.FailureReason ?? "", "the outcome is the one of an absent branch");
+            }));
+
             return new TestSuiteDescriptor(
                 suiteId: SuiteId,
                 displayName: "Landing Conflict",
@@ -740,6 +798,28 @@ namespace Test.Shared.Suites.Services
             ArmadaSettings settings = CreateSettings();
             return new MissionLandingHandler(logging, db, settings, git, new RecordingMergeQueueService(),
                 new MessageTemplateService(logging), null, new DockService(logging, db, settings, git), null);
+        }
+
+        /// <summary>
+        /// Git stub whose chosen reads fail.
+        /// </summary>
+        private sealed class UnreadableGitService : StubGitService, IGitService
+        {
+            public bool ConflictsUnreadable { get; set; } = false;
+
+            public string? UnreadableRepository { get; set; } = null;
+
+            public new Task<IReadOnlyList<string>> GetConflictedFilesAsync(string worktreePath, CancellationToken token = default)
+            {
+                if (ConflictsUnreadable) throw new InvalidOperationException("synthetic conflict listing failure");
+                return base.GetConflictedFilesAsync(worktreePath, token);
+            }
+
+            public new Task<bool> BranchExistsAsync(string repoPath, string branchName, CancellationToken token = default)
+            {
+                if (repoPath == UnreadableRepository) throw new InvalidOperationException("synthetic branch check failure");
+                return base.BranchExistsAsync(repoPath, branchName, token);
+            }
         }
 
         private sealed class ProcessStartFailureExecutor : IHostCommandExecutor

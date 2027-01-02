@@ -12,6 +12,8 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
     using Armada.Core.Settings;
+    using Armada.Runtimes;
+    using Armada.Server;
     using SyslogLogging;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
@@ -542,6 +544,56 @@ namespace Test.Shared.Suites.Services
                 AssertFalse(events.Exists(e => e.EventType == "mission.stopped_by_operator"), "no operator-stop event for a mission that was not running");
             }));
 
+            cases.Add(CaseAsync("failed_recovery_cleanup_is_logged", "When failing the mission after a broken recovery fails too, a warning names the captain, the mission and the error", TestTags.Negative, async () =>
+            {
+                using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                LoggingModule logging = VaultFixtures.Logging(out string log);
+                StubGitService git = new StubGitService { IsRepositoryResult = true };
+                CaptainService service = new CaptainService(logging, db.Driver, CreateSettings(), git, new StubDockService());
+                StopFixture fixture = await CreateStopFixtureAsync(db, Path.Combine(Path.GetTempPath(), "armada_test_recover_" + Guid.NewGuid().ToString("N")), "Software Engineer").ConfigureAwait(false);
+                using CancellationTokenSource stopping = new CancellationTokenSource();
+                int launches = 0;
+                service.OnLaunchAgent = (_, _, _) =>
+                {
+                    // Every write after this one is refused, so neither attempt to fail the mission can succeed.
+                    launches++;
+                    stopping.Cancel();
+                    throw new InvalidOperationException("synthetic relaunch failure");
+                };
+
+                await service.TryRecoverAsync(fixture.Captain, token: stopping.Token).ConfigureAwait(false);
+
+                AssertEqual(1, launches, "the recovery reached the relaunch");
+                string text = await File.ReadAllTextAsync(log).ConfigureAwait(false);
+                AssertContains("recovery launch failed for captain " + fixture.Captain.Id, text, "the log file records warnings");
+                string warning = text.Substring(Math.Max(0, text.IndexOf("could not finish the failed recovery", StringComparison.Ordinal)));
+                AssertContains("could not finish the failed recovery of captain " + fixture.Captain.Id + " and mission " + fixture.Mission.Id + ": ", warning);
+                AssertContains("CanceledException", warning, "the warning carries the error");
+                AssertEqual(MissionStatusEnum.InProgress, (await db.Driver.Missions.ReadAsync(fixture.Mission.Id).ConfigureAwait(false))!.Status, "the mission is left as it was");
+            }));
+
+            cases.Add(CaseAsync("failed_context_dock_removal_is_logged", "When the broken dock of a Model Context build cannot be removed, a warning names the dock, the vessel and the error, and the build still reports the missing worktree", TestTags.Negative, async () =>
+            {
+                using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                LoggingModule logging = VaultFixtures.Logging(out string log);
+                logging.Warn("capture probe");
+                Vessel vessel = await db.Driver.Vessels.CreateAsync(new Vessel("context-vessel", "https://github.com/test/repo.git")).ConfigureAwait(false);
+                Captain captain = await db.Driver.Captains.CreateAsync(new Captain("context-captain")).ConfigureAwait(false);
+                Dock dock = new Dock(vessel.Id) { WorktreePath = Path.Combine(Path.GetTempPath(), "armada_test_missing_" + Guid.NewGuid().ToString("N")) };
+                StubDockService docks = new StubDockService { ProvisionResult = dock, OnReclaim = () => throw new InvalidOperationException("synthetic reclaim failure") };
+                VesselContextService service = new VesselContextService(db.Driver, new AgentRuntimeFactory(logging), docks, new PromptTemplateService(db.Driver, logging), logging);
+
+                string? failure = null;
+                try { await service.BuildAsync(vessel.Id, captain.Id, null).ConfigureAwait(false); }
+                catch (InvalidOperationException ex) { failure = ex.Message; }
+
+                AssertEqual("The provisioned worktree is missing on disk.", failure, "the caller hears the same error as before");
+                string text = await File.ReadAllTextAsync(log).ConfigureAwait(false);
+                AssertContains("capture probe", text, "the log file records warnings");
+                AssertContains("failed to reclaim broken context dock " + dock.Id + " of vessel " + vessel.Id + ": ", text);
+                AssertContains("synthetic reclaim failure", text, "the warning carries the error");
+            }));
+
             return new TestSuiteDescriptor(
                 suiteId: SuiteId,
                 displayName: "Captain Service",
@@ -622,8 +674,11 @@ namespace Test.Shared.Suites.Services
 
             public Action? OnReclaim { get; set; } = null;
 
+            public Dock? ProvisionResult { get; set; } = null;
+
             public Task<Dock?> ProvisionAsync(Vessel vessel, Captain captain, string branchName, string? missionId = null, CancellationToken token = default)
             {
+                if (ProvisionResult != null) return Task.FromResult<Dock?>(ProvisionResult);
                 throw new NotImplementedException();
             }
 

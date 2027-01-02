@@ -629,7 +629,10 @@ namespace Armada.Server
                         {
                             branchExists = await git.BranchExistsAsync(sourceRepoPath, dock.BranchName).ConfigureAwait(false);
                         }
-                        catch { }
+                        catch (Exception ex)
+                        {
+                            _Logging.Warn(_Header + "could not check whether branch " + dock.BranchName + " of mission " + mission.Id + " exists: " + ex.ToString());
+                        }
                     }
 
                     string? unprovenReason = null;
