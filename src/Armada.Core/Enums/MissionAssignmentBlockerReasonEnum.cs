@@ -186,6 +186,12 @@ namespace Armada.Core.Enums
         /// The employee that dispatched the mission already runs as many voyages and missions as its Dispatch authority allows at
         /// once (AG-6.12). It starts when one of them finishes.
         /// </summary>
-        DispatchParallelLimit
+        DispatchParallelLimit,
+
+        /// <summary>
+        /// Another worktree on the host still has the branch this mission continues: a dock that is in use or not released yet,
+        /// or a checkout of a person (2.2.0). Git checks a branch out in one worktree only. It starts when the branch is free.
+        /// </summary>
+        BranchHeld
     }
 }

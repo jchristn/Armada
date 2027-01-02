@@ -6,6 +6,7 @@ namespace Armada.Core.BlackBox
     using System.Text.RegularExpressions;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services;
 
     /// <summary>
     /// Facts derived from a black box record that rule predicates and placeholders share: failure kind and step, the
@@ -27,7 +28,11 @@ namespace Armada.Core.BlackBox
         private static readonly Regex _AuthRefused = new Regex(@"Authentication failed|Permission denied \(publickey|could not read Username|HTTP Basic: Access denied|Bad credentials|invalid credentials|requested URL returned error: 40[13]|gh auth login|denied to |not authorized|token (?:has )?expired", RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
         private static readonly Regex _TargetMovedText = new Regex(@"not possible to fast-forward|cannot fast-forward|diverged|target (?:branch )?(?:advanced|moved)|landing_target_advanced|is not an ancestor", RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
         private static readonly Regex _BranchMissingText = new Regex(@"couldn't find remote ref|invalid reference|not a valid (?:object name|branch name)|unknown revision or path|branch .{0,120} (?:not found|does not exist|is missing)", RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase | RegexOptions.Singleline);
-        private static readonly Regex _WorktreeRegistration = new Regex(@"is not a working tree|is a missing but (?:already registered|locked) worktree|already registered worktree|already checked out at|is already used by worktree|use 'add -f' to override|worktree .{0,200}(?:locked|already exists|not registered)|git worktree prune", RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase | RegexOptions.Singleline);
+        private static readonly Regex _WorktreeRegistration = new Regex(@"is not a working tree|is a missing but (?:already registered|locked) worktree|already registered worktree|use 'add -f' to override|worktree .{0,200}(?:locked|already exists|not registered)|git worktree prune", RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase | RegexOptions.Singleline);
+        // Git 2.42 and later say "used by worktree", earlier versions "checked out". The text may be cut before the path.
+        private static readonly Regex _BranchHeld = new Regex(@"is already used by worktree|is already checked out at|'[^'\s]+' is already checked out", RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+        // No branch name has a space or one of these characters.
+        private static readonly Regex _HeldBranchName = new Regex(@"(?<![^\s:(])'(?<branch>[^\s~^:?*\[\\]{1,250})' is already (?:used by worktree|checked out)", RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
         private static readonly Regex _StaleEntry = new Regex(@"\blease\b|stale|expired|abandoned|timed out waiting|stuck in|no longer (?:held|owned)", RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
         private static readonly Regex _RetriesExhausted = new Regex(@"retries exhausted|retry budget|gave up after|landing_retries_exhausted|exhausted (?:its|the) (?:landing )?retries", RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
         private static readonly string[] _GeneratedFileNames = new string[] { "CHANGELOG.md", "package-lock.json", "yarn.lock", "pnpm-lock.yaml", "packages.lock.json" };
@@ -252,13 +257,48 @@ namespace Armada.Core.BlackBox
             return text.Length > 0 && _BranchMissingText.IsMatch(text);
         }
 
-        /// <summary>Whether git reported a stale or unregistered worktree (not a working tree, already registered, locked).</summary>
+        /// <summary>Whether git reported a stale or unregistered worktree (not a working tree, already registered, locked). False
+        /// when git names another worktree that has the branch (<see cref="BranchHeldByWorktree"/>).</summary>
         /// <param name="r">Record.</param>
         /// <returns>True for a worktree registration error.</returns>
         public static bool WorktreeRegistrationError(BlackBoxRecord r)
         {
+            // The paths and the command in a held branch's text can hold words such as "locked".
+            if (BranchHeldByWorktree(r)) return false;
             string text = AllText(r);
             return text.Length > 0 && _WorktreeRegistration.IsMatch(text);
+        }
+
+        /// <summary>Whether git refused to check a branch out because another worktree has it. Read from Armada's own reason,
+        /// the exception message and git's stderr only: a test or an agent can print the same words.</summary>
+        /// <param name="r">Record.</param>
+        /// <returns>True when another worktree has the branch.</returns>
+        public static bool BranchHeldByWorktree(BlackBoxRecord r)
+        {
+            return GitTexts(r).Any(t => _BranchHeld.IsMatch(t));
+        }
+
+        /// <summary>The branch that another worktree has: the one git names, else, while a dock is provisioned, the mission's
+        /// branch, which is the only one checked out then.</summary>
+        /// <param name="r">Record.</param>
+        /// <returns>The branch, or null when it is not known or no branch is held.</returns>
+        public static string? HeldBranch(BlackBoxRecord r)
+        {
+            if (!BranchHeldByWorktree(r)) return null;
+            string? named = GitTexts(r).Select(t => _HeldBranchName.Match(t)).Where(m => m.Success).Select(m => m.Groups["branch"].Value).FirstOrDefault();
+            if (named != null) return named;
+            string? own = Phase(r) == BlackBoxPhaseEnum.Provision ? r.Workspace?.BranchName ?? r.Subject?.BranchName : null;
+            return String.IsNullOrWhiteSpace(own) ? null : own!.Trim();
+        }
+
+        /// <summary>The path of the worktree that has the branch, as git or the Harbor named it (a Harbor names it relative to
+        /// its docks folder).</summary>
+        /// <param name="r">Record.</param>
+        /// <returns>The path, or null when the text names none.</returns>
+        public static string? BranchHolderPath(BlackBoxRecord r)
+        {
+            // GitCommandException joins git's lines with " | ", and a later line can hold quotes of its own.
+            return GitTexts(r).SelectMany(t => t.Split(" | ")).Select(GitWorktreeProvisioner.ParseBranchHolder).FirstOrDefault(p => !String.IsNullOrWhiteSpace(p));
         }
 
         /// <summary>Whether the failure text reports a stale merge entry or an expired lease.</summary>
@@ -321,6 +361,11 @@ namespace Armada.Core.BlackBox
         #endregion
 
         #region Private-Methods
+
+        private static IEnumerable<string> GitTexts(BlackBoxRecord r)
+        {
+            return new[] { r?.Classification?.RawReason, r?.Mechanism?.ExceptionMessage, r?.Mechanism?.GitStderrTail }.Where(t => !String.IsNullOrWhiteSpace(t)).Select(t => t!);
+        }
 
         private static string NormalizePath(string path)
         {

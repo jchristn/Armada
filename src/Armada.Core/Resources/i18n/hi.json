@@ -16857,6 +16857,7 @@
     "Deployments, Environments, Releases, Registries, Incidents, Checks, and Runbooks": "डिप्लॉयमेंट, एनवायरनमेंट, रिलीज़, रजिस्ट्री, घटनाएँ, चेक और रनबुक",
     "A secret is never shown in the editor. Open this page in the browser to see it.": "सीक्रेट एडिटर में कभी नहीं दिखाया जाता। उसे देखने के लिए यह पेज ब्राउज़र में खोलें।",
     "Consult": "परामर्श",
+    "Waiting for its branch to be free": "अपनी ब्रांच के खाली होने की प्रतीक्षा में",
     "Waiting for the plan to be changed": "प्लान बदले जाने की प्रतीक्षा में",
     "No work waits for this.": "कोई काम इसकी प्रतीक्षा में नहीं।",
     "The mission waits until this is answered.": "इसका जवाब मिलने तक मिशन प्रतीक्षा करता है।",

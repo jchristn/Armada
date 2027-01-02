@@ -23,6 +23,9 @@ namespace Armada.Core.Services
         /// <summary>Shared BackgroundLaunches.</summary>
         internal BackgroundLaunchSet BackgroundLaunches { get; set; } = default!;
 
+        /// <summary>Finds the worktree that has the branch of a mission.</summary>
+        internal MissionBranchHolds BranchHolds { get; set; } = default!;
+
         /// <summary>Shared CapacityLock.</summary>
         internal SemaphoreSlim CapacityLock { get; set; } = default!;
 

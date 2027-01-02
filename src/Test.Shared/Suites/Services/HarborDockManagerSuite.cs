@@ -314,6 +314,144 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(7, errors.Count, "one message per problem: " + String.Join(" | ", errors));
             }));
 
+            cases.Add(CaseAsync("parallel_provision_and_reclaim_pairs", "50 docks of one repository are made while 50 others are removed, and none of it fails", TestTags.Reliability, async () =>
+            {
+                using HarborDockGitFixture git = await HarborDockGitFixture.CreateAsync().ConfigureAwait(false);
+                git.Settings.Repositories.Add(new HarborRepositoryMapping("app", git.Checkout));
+                HarborDockManager manager = NewManager(git);
+                List<HarborDockResult> old = new List<HarborDockResult>();
+                for (int i = 0; i < 50; i++)
+                {
+                    HarborDockResult made = new HarborDockResult { RepositoryPath = git.Checkout, WorktreePath = Path.Combine(git.Settings.DocksDirectory, "app", "old_" + i) };
+                    await HarborDockGitFixture.GitAsync(git.Checkout, "worktree", "add", "-b", "armada/pair/" + i, made.WorktreePath, "main").ConfigureAwait(false);
+                    old.Add(made);
+                }
+
+                // Each pair hands one branch on: the old dock goes, and the new one takes the branch as soon as it is gone.
+                List<Task<HarborDockResult>> removals = new List<Task<HarborDockResult>>();
+                List<Task<HarborDockResult>> created = new List<Task<HarborDockResult>>();
+                for (int i = 0; i < 50; i++)
+                {
+                    int pair = i;
+                    Task<HarborDockResult> removal = Task.Run(() => manager.HandleAsync(Reclaim(old[pair])));
+                    removals.Add(removal);
+                    created.Add(Task.Run(async () =>
+                    {
+                        await removal.ConfigureAwait(false);
+                        return await manager.HandleAsync(Provision(git.Origin, "armada/pair/" + pair, "next_" + pair)).ConfigureAwait(false);
+                    }));
+                }
+
+                foreach (HarborDockResult result in await Task.WhenAll(removals).ConfigureAwait(false)) AssertTrue(result.Success, "reclaim: " + result.Message);
+                foreach (HarborDockResult result in await Task.WhenAll(created).ConfigureAwait(false)) AssertTrue(result.Success, "provision: " + result.Message);
+            }));
+
+            foreach (bool namesRepository in new[] { true, false })
+            {
+                cases.Add(CaseAsync("reclaim_waits_for_the_repository_lock" + (namesRepository ? "" : "_found_from_worktree"), "A reclaim does not touch the repository while a dock is being made in it" + (namesRepository ? "" : ", also when the request does not name the repository"), TestTags.Reliability, async () =>
+                {
+                    using HarborDockGitFixture git = await HarborDockGitFixture.CreateAsync().ConfigureAwait(false);
+                    git.Settings.Repositories.Add(new HarborRepositoryMapping("app", git.Checkout));
+                    BlockingCommands commands = new BlockingCommands();
+                    HarborDockManager manager = new HarborDockManager(() => git.Settings, LocalLogging.Create(), commands);
+                    HarborDockResult old = await manager.HandleAsync(Provision(git.Origin, "armada/old", "old")).ConfigureAwait(false);
+                    AssertTrue(old.Success, old.Message);
+
+                    // The fetch of the next dock stands still. It holds the repository's lock, and not the one of its git process.
+                    commands.BlockOn = "remote";
+                    Task<HarborDockResult> making = manager.HandleAsync(Provision(git.Origin, "armada/new", "new"));
+                    await commands.Blocked.Task.WaitAsync(TimeSpan.FromSeconds(30)).ConfigureAwait(false);
+                    HarborDockRequest request = Reclaim(old);
+                    if (!namesRepository) request.RepositoryPath = null;
+                    Task<HarborDockResult> removing = manager.HandleAsync(request);
+                    await Task.WhenAny(removing, Task.Delay(1500)).ConfigureAwait(false);
+                    AssertFalse(removing.IsCompleted, "the reclaim waits");
+                    AssertEqual("armada/old", await HarborDockGitFixture.GitAsync(old.WorktreePath!, "branch", "--show-current").ConfigureAwait(false), "and has neither detached nor removed the worktree");
+                    commands.Release.SetResult();
+                    AssertTrue((await making.ConfigureAwait(false)).Success, "the dock is made");
+                    HarborDockResult removed = await removing.ConfigureAwait(false);
+                    AssertTrue(removed.Success, removed.Message);
+                }));
+            }
+
+            cases.Add(CaseAsync("reclaim_frees_the_branch_before_the_folder", "A worktree that cannot be removed gives its branch back, and keeps its files as they are", TestTags.Reliability, async () =>
+            {
+                using HarborDockGitFixture git = await HarborDockGitFixture.CreateAsync().ConfigureAwait(false);
+                git.Settings.Repositories.Add(new HarborRepositoryMapping("app", git.Checkout));
+                HarborDockManager manager = NewManager(git);
+                HarborDockResult dock = await manager.HandleAsync(Provision(git.Origin, "armada/locked", "msn_locked")).ConfigureAwait(false);
+                string commit = await HarborDockGitFixture.CommitFileAsync(dock.WorktreePath!, "a.txt", "a\n", "A").ConfigureAwait(false);
+                await HarborDockGitFixture.GitAsync(git.Checkout, "worktree", "lock", dock.WorktreePath!).ConfigureAwait(false);
+                AssertFalse((await manager.HandleAsync(Reclaim(dock)).ConfigureAwait(false)).Success, "git keeps a locked worktree");
+
+                HarborDockResult next = await manager.HandleAsync(Provision(git.Origin, "armada/locked", "msn_next")).ConfigureAwait(false);
+                AssertTrue(next.Success, "the branch is free: " + next.Message);
+                AssertEqual(commit, next.HeadCommit, "with its commits");
+                AssertEqual("main", await HarborDockGitFixture.GitAsync(git.Checkout, "branch", "--show-current").ConfigureAwait(false), "the person's checkout stays on its branch");
+            }));
+
+            cases.Add(CaseAsync("reclaim_never_detaches_a_surrounding_repository", "A dock folder that is no worktree any more, inside another repository, leaves that repository on its branch", TestTags.Negative, async () =>
+            {
+                using HarborDockGitFixture git = await HarborDockGitFixture.CreateAsync().ConfigureAwait(false);
+                Directory.CreateDirectory(git.HarborDocks);
+                await HarborDockGitFixture.GitAsync(git.HarborDocks, "init", "--initial-branch=main").ConfigureAwait(false);
+                string folder = Path.Combine(git.HarborDocks, "app", "msn_plain");
+                Directory.CreateDirectory(folder);
+                await File.WriteAllTextAsync(Path.Combine(folder, "left.txt"), "left\n").ConfigureAwait(false);
+                HarborDockResult result = await NewManager(git).HandleAsync(Reclaim(new HarborDockResult { WorktreePath = folder })).ConfigureAwait(false);
+                AssertTrue(result.Success, result.Message);
+                AssertEqual("main", await HarborDockGitFixture.GitAsync(git.HarborDocks, "branch", "--show-current").ConfigureAwait(false));
+            }));
+
+            foreach (bool mapped in new[] { true, false })
+            {
+                cases.Add(CaseAsync("held_branch_names_holder_" + (mapped ? "checkout" : "clone"), "A branch held elsewhere is refused with the holder's path relative to the docks folder, from a " + (mapped ? "checkout" : "clone"), TestTags.Negative, async () =>
+                {
+                    using HarborDockGitFixture git = await HarborDockGitFixture.CreateAsync().ConfigureAwait(false);
+                    if (mapped) git.Settings.Repositories.Add(new HarborRepositoryMapping("app", git.Checkout));
+                    HarborDockManager manager = NewManager(git);
+                    HarborDockResult holder = await manager.HandleAsync(Provision(git.Origin, "armada/held", "msn_holder")).ConfigureAwait(false);
+                    AssertTrue(holder.Success, holder.Message);
+                    HarborDockResult refused = await manager.HandleAsync(Provision(git.Origin, "armada/held", "msn_second")).ConfigureAwait(false);
+                    AssertFalse(refused.Success);
+                    AssertContains("is already used by worktree at 'app/msn_holder'", refused.Message ?? "");
+                    AssertFalse((refused.Message ?? "").Contains(git.Root, StringComparison.Ordinal), "no absolute path: " + refused.Message);
+                    AssertEqual("armada/held", await HarborDockGitFixture.GitAsync(holder.WorktreePath!, "branch", "--show-current").ConfigureAwait(false), "the holder is not touched");
+                }));
+            }
+
+            foreach (bool mapped in new[] { true, false })
+            {
+                cases.Add(CaseAsync("failed_checkout_holds_no_branch_" + (mapped ? "checkout" : "clone"), "A dock whose checkout hook fails after git made the worktree leaves no holder of an existing branch, from a " + (mapped ? "checkout" : "clone"), TestTags.Negative, async () =>
+                {
+                    using HarborDockGitFixture git = await HarborDockGitFixture.CreateAsync().ConfigureAwait(false);
+                    if (mapped) git.Settings.Repositories.Add(new HarborRepositoryMapping("app", git.Checkout));
+                    HarborDockManager manager = NewManager(git);
+                    HarborDockResult first = await manager.HandleAsync(Provision(git.Origin, "armada/hook", "msn_first")).ConfigureAwait(false);
+                    AssertTrue(first.Success, first.Message);
+                    string commit = await HarborDockGitFixture.CommitFileAsync(first.WorktreePath!, "a.txt", "a\n", "A").ConfigureAwait(false);
+                    AssertTrue((await manager.HandleAsync(Reclaim(first)).ConfigureAwait(false)).Success);
+
+                    string hooks = Path.Combine(git.Root, "hooks");
+                    Directory.CreateDirectory(hooks);
+                    string hook = Path.Combine(hooks, "post-checkout");
+                    string ran = Path.Combine(git.Root, "hook-ran");
+                    await File.WriteAllTextAsync(hook, "#!/bin/sh\n: > '" + ran.Replace('\\', '/') + "'\nexit 1\n").ConfigureAwait(false);
+                    if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(hook, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+                    await HarborDockGitFixture.GitAsync(first.RepositoryPath!, "config", "core.hooksPath", hooks).ConfigureAwait(false);
+                    HarborDockResult failed = await manager.HandleAsync(Provision(git.Origin, "armada/hook", "msn_second")).ConfigureAwait(false);
+                    AssertFalse(failed.Success, "the hook fails the request");
+                    AssertTrue(File.Exists(ran), "after git made the worktree");
+                    AssertFalse((failed.Message ?? "").Contains("already used", StringComparison.Ordinal), "and it is no held branch: " + failed.Message);
+                    AssertFalse((await HarborDockGitFixture.GitAsync(first.RepositoryPath!, "worktree", "list", "--porcelain").ConfigureAwait(false)).Contains("armada/hook", StringComparison.Ordinal), "no registration is left");
+
+                    await HarborDockGitFixture.GitAsync(first.RepositoryPath!, "config", "--unset", "core.hooksPath").ConfigureAwait(false);
+                    HarborDockResult next = await manager.HandleAsync(Provision(git.Origin, "armada/hook", "msn_third")).ConfigureAwait(false);
+                    AssertTrue(next.Success, "the next request gets the branch: " + next.Message);
+                    AssertEqual(commit, next.HeadCommit, "with its commits");
+                }));
+            }
+
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Harbor Dock Manager", cases: cases);
         }
 
@@ -368,6 +506,31 @@ namespace Test.Shared.Suites.Services
                 displayName: displayName,
                 executeAsync: (CancellationToken ct) => body(),
                 tags: new List<string> { tag });
+        }
+
+        #endregion
+
+        #region Private-Types
+
+        /// <summary>Runs commands on this machine, and makes the first one with the given git subcommand stand still.</summary>
+        private sealed class BlockingCommands : IHostCommandExecutor
+        {
+            internal string? BlockOn { get; set; } = null;
+            internal TaskCompletionSource Blocked { get; } = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            internal TaskCompletionSource Release { get; } = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            private readonly LocalHostCommandExecutor _Inner = new LocalHostCommandExecutor();
+            private int _Used = 0;
+
+            public async Task<HostCommandResult> RunAsync(HostCommandRequest request, CancellationToken token = default)
+            {
+                if (BlockOn != null && request.Arguments.Count > 0 && request.Arguments[0] == BlockOn && Interlocked.Exchange(ref _Used, 1) == 0)
+                {
+                    Blocked.SetResult();
+                    await Release.Task.ConfigureAwait(false);
+                }
+
+                return await _Inner.RunAsync(request, token).ConfigureAwait(false);
+            }
         }
 
         #endregion

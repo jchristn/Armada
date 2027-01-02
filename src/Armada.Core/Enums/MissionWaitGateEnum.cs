@@ -13,7 +13,7 @@ namespace Armada.Core.Enums
         IntegrationBarrier,
         /// <summary>A broad scope conflicts with another mission.</summary>
         BroadScope,
-        /// <summary>The branch is held by another mission.</summary>
+        /// <summary>The branch is held by another mission, by a dock that is not released yet, or by another worktree.</summary>
         BranchLock,
         /// <summary>The vessel has reached its voyage limit.</summary>
         VesselVoyageSlot,

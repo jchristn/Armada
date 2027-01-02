@@ -117,38 +117,65 @@ namespace Armada.Core.Services
             else mission.BaseBranchName = parentTerminal.BranchName;
         }
 
-        // Git checks a branch out in one worktree only. A child that continues its parent's branch cannot get a worktree
-        // while the parent's finished last stage still keeps its dock on that branch (landing mode None keeps it for
-        // inspection or grading). Its commits are on the branch the child continues, so that worktree is released.
-        // Returns the number of docks released.
+        // Git checks a branch out in one worktree only. A mission that continues finished work, a child on its parent's branch or
+        // the next stage of a pipeline, cannot get a worktree while the finished work still keeps its dock on that branch. The
+        // commits are on the branch, so that worktree is released. One with uncommitted changes is kept and the mission waits,
+        // unless its release was decided before: then its files may be half removed. Returns the number of docks released.
         internal async Task<int> ReleaseContinuedBranchAsync(Mission mission, CancellationToken token)
         {
-            if (mission.BranchStrategy != MissionBranchStrategyEnum.ContinueParent || String.IsNullOrEmpty(mission.ParentMissionId)
-                || !String.IsNullOrEmpty(mission.DependsOnMissionId) || String.IsNullOrEmpty(mission.BranchName)) return 0;
-            List<Mission> scope = !String.IsNullOrEmpty(mission.VoyageId)
-                ? await _Database.Missions.EnumerateByVoyageAsync(mission.VoyageId!, token).ConfigureAwait(false)
-                : await _Database.Missions.EnumerateByVesselAsync(mission.VesselId!, token).ConfigureAwait(false);
-            // WorkProduced work may still be landing from its worktree, now or when somebody allows it; only with landing mode
-            // None is nothing waiting on it.
-            Vessel? vessel = String.IsNullOrEmpty(mission.VesselId) ? null : await _Database.Vessels.ReadAsync(mission.VesselId!, token).ConfigureAwait(false);
-            Voyage? voyage = String.IsNullOrEmpty(mission.VoyageId) ? null : await _Database.Voyages.ReadAsync(mission.VoyageId!, token).ConfigureAwait(false);
-            bool landsNothing = EffectiveLanding.Configured(voyage, vessel, _Context.Settings) == LandingModeEnum.None;
             int released = 0;
-            foreach (Mission holder in scope.Where(m => m.Id != mission.Id && !String.IsNullOrEmpty(m.DockId)
-                && String.Equals(m.BranchName, mission.BranchName, StringComparison.Ordinal)
-                && (m.Status == MissionStatusEnum.Complete || m.Status == MissionStatusEnum.WorkProduced)))
+            List<Dock> holders = await FinishedHoldersAsync(mission, token).ConfigureAwait(false);
+            Vessel? vessel = holders.Count == 0 || String.IsNullOrEmpty(mission.VesselId) ? null : await _Database.Vessels.ReadAsync(mission.VesselId!, token).ConfigureAwait(false);
+            if (vessel == null) return released;
+            foreach (Dock dock in holders)
             {
-                if (holder.Status == MissionStatusEnum.WorkProduced && !landsNothing && !await ParkedWork.IsParkedAsync(_Database, holder, token).ConfigureAwait(false)) continue;
-                Dock? dock = await _Database.Docks.ReadAsync(holder.DockId!, token).ConfigureAwait(false);
-                if (dock == null || !dock.Active) continue;
-                if (await _Context.Docks.ReclaimAsync(dock.Id, token: token, forceReason: "child mission " + mission.Id + " continues branch " + mission.BranchName).ConfigureAwait(false))
+                string? kept = dock.State == DockStateEnum.Reclaiming ? null : await _Context.BranchHolds.UnsavedWorkAsync(dock, vessel, token).ConfigureAwait(false);
+                if (kept != null)
+                {
+                    _Logging.Debug(_Header + "dock " + dock.Id + " of finished work keeps branch " + mission.BranchName + ": " + kept);
+                    continue;
+                }
+
+                if (await _Context.Docks.ReclaimAsync(dock.Id, token: token, forceReason: "mission " + mission.Id + " continues branch " + mission.BranchName).ConfigureAwait(false))
                 {
                     released++;
-                    _Logging.Info(_Header + "released dock " + dock.Id + " of finished mission " + holder.Id + " so child mission " + mission.Id + " can continue branch " + mission.BranchName);
+                    _Logging.Info(_Header + "released dock " + dock.Id + " of finished work so mission " + mission.Id + " can continue branch " + mission.BranchName);
                 }
             }
 
             return released;
+        }
+
+        // The docks a mission may release because it continues the finished work in them: one rule for a child and for a
+        // pipeline stage, read by the release and by the gate that waits for everything else.
+        internal async Task<List<Dock>> FinishedHoldersAsync(Mission mission, CancellationToken token)
+        {
+            List<Dock> docks = new List<Dock>();
+            bool continues = !String.IsNullOrEmpty(mission.DependsOnMissionId)
+                || mission.BranchStrategy == MissionBranchStrategyEnum.ContinueParent && !String.IsNullOrEmpty(mission.ParentMissionId);
+            if (!continues || String.IsNullOrEmpty(mission.BranchName)) return docks;
+            List<Mission> scope = !String.IsNullOrEmpty(mission.VoyageId)
+                ? await _Database.Missions.EnumerateByVoyageAsync(mission.VoyageId!, token).ConfigureAwait(false)
+                : await _Database.Missions.EnumerateByVesselAsync(mission.VesselId!, token).ConfigureAwait(false);
+            List<Mission> onBranch = scope.Where(m => String.Equals(m.BranchName, mission.BranchName, StringComparison.Ordinal)).ToList();
+            // WorkProduced work may still be landing from its worktree, now or when somebody allows it. Nothing waits on it with
+            // landing mode None, or when a later stage took the branch over, which lands the work of all of them.
+            Vessel? vessel = String.IsNullOrEmpty(mission.VesselId) ? null : await _Database.Vessels.ReadAsync(mission.VesselId!, token).ConfigureAwait(false);
+            Voyage? voyage = String.IsNullOrEmpty(mission.VoyageId) ? null : await _Database.Voyages.ReadAsync(mission.VoyageId!, token).ConfigureAwait(false);
+            bool landsNothing = EffectiveLanding.Configured(voyage, vessel, _Context.Settings) == LandingModeEnum.None;
+            foreach (Mission holder in onBranch.Where(m => m.Id != mission.Id && !String.IsNullOrEmpty(m.DockId)
+                && (m.Status == MissionStatusEnum.Complete || m.Status == MissionStatusEnum.WorkProduced)))
+            {
+                bool handedOn = onBranch.Any(m => m.DependsOnMissionId == holder.Id && !_ParentFailureStatuses.Contains(m.Status));
+                if (holder.Status == MissionStatusEnum.WorkProduced && !landsNothing && !handedOn && !await ParkedWork.IsParkedAsync(_Database, holder, token).ConfigureAwait(false)) continue;
+                Dock? dock = await _Database.Docks.ReadAsync(holder.DockId!, token).ConfigureAwait(false);
+                if (dock == null || !dock.Active) continue;
+                // The checks of the finished work read its worktree until they end.
+                if (await _Context.InterruptedCompletions.IsOpenAsync(holder.Id, token).ConfigureAwait(false)) continue;
+                docks.Add(dock);
+            }
+
+            return docks;
         }
 
         // D18: a failed, cancelled or unlanded parent cancels every Pending descendant with ParentFailed, breadth-first.

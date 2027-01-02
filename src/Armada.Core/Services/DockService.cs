@@ -27,6 +27,12 @@ namespace Armada.Core.Services
         /// </summary>
         public Func<DateTime> UtcNow { get; set; } = () => DateTime.UtcNow;
 
+        /// <summary>
+        /// Runs after a dock is confirmed released, because a mission may wait for its branch. Not for a release that is still
+        /// pending.
+        /// </summary>
+        public Action? ReleaseConfirmed { get; set; } = null;
+
         #endregion
 
         #region Private-Members
@@ -179,7 +185,10 @@ namespace Armada.Core.Services
                     {
                         await _Git.PruneWorktreesAsync(repoPath, token).ConfigureAwait(false);
                     }
-                    catch { }
+                    catch (Exception pruneEx)
+                    {
+                        _Logging.Warn(_Header + "could not prune worktrees of vessel " + vessel.Id + " in " + repoPath + " before provisioning: " + pruneEx.Message);
+                    }
                     timings.PruneMs = phase.ElapsedMilliseconds; phase.Restart();
                     _RecentPreparations[preparationKey] = DateTime.UtcNow;
                 }
@@ -224,6 +233,13 @@ namespace Armada.Core.Services
                         {
                             // Only attempt git worktree remove if the path is actually registered
                             bool isRegistered = await _Git.IsWorktreeRegisteredAsync(repoPath, existingDir, token).ConfigureAwait(false);
+                            if (isRegistered && !await IsCleanAsync(existingDir, token).ConfigureAwait(false))
+                            {
+                                // The only copy of somebody's changes. When it has the branch a mission needs, the mission waits and names it.
+                                _Logging.Warn(_Header + "keeping stale worktree " + existingDir + ": it has uncommitted changes, or git could not read it");
+                                continue;
+                            }
+
                             if (isRegistered)
                             {
                                 _Logging.Debug(_Header + "cleaning up stale worktree from previous captain: " + existingDir);
@@ -231,7 +247,10 @@ namespace Armada.Core.Services
                                 {
                                     await _Git.RemoveWorktreeAsync(existingDir, token).ConfigureAwait(false);
                                 }
-                                catch { }
+                                catch (Exception removeEx)
+                                {
+                                    _Logging.Warn(_Header + "could not remove stale worktree " + existingDir + " of vessel " + vessel.Id + ": " + removeEx.Message);
+                                }
                             }
                             else
                             {
@@ -248,7 +267,10 @@ namespace Armada.Core.Services
                             {
                                 await _Git.PruneWorktreesAsync(repoPath, token).ConfigureAwait(false);
                             }
-                            catch { }
+                            catch (Exception pruneEx)
+                            {
+                                _Logging.Warn(_Header + "could not prune worktrees of vessel " + vessel.Id + " in " + repoPath + " after removing " + existingDir + ": " + pruneEx.Message);
+                            }
                         }
                     }
                 }
@@ -339,6 +361,13 @@ namespace Armada.Core.Services
                     await ForceRemoveDirectoryAsync(worktreePath, CancellationToken.None).ConfigureAwait(false);
                 }
 
+                // Git keeps the registration of a removed folder, and refuses its branch to the next attempt.
+                if (repoLockAcquired && Directory.Exists(repoPath))
+                {
+                    try { await _Git.PruneWorktreesAsync(repoPath, CancellationToken.None).ConfigureAwait(false); }
+                    catch (Exception pruneEx) { _Logging.Debug(_Header + "could not prune worktrees in " + repoPath + ": " + pruneEx.Message); }
+                }
+
                 return null;
             }
             finally
@@ -394,7 +423,19 @@ namespace Armada.Core.Services
             dock.CheckoutPath = result.CheckoutPath;
             dock.BranchName = branchName;
             if (!String.IsNullOrEmpty(result.HeadCommit)) DockStartCommit.Write(dock, result.HeadCommit, vessel.DefaultBranch);
-            dock = await _Database.Docks.CreateAsync(dock, token).ConfigureAwait(false);
+            try
+            {
+                dock = await _Database.Docks.CreateAsync(dock, token).ConfigureAwait(false);
+            }
+            catch
+            {
+                // Without a row nobody would ever remove this worktree, and it would hold the branch for good.
+                client.ReclaimTimeoutMs = _RetryTimeoutMs;
+                DockRemovalResult removal = await client.RemoveAsync(dock, vessel, CancellationToken.None).ConfigureAwait(false);
+                if (removal.Outcome != DockRemovalOutcomeEnum.Removed)
+                    _Logging.Warn(_Header + "worktree " + dock.WorktreePath + " on Harbor " + harbor + " has no record and was not removed: " + removal.Message);
+                throw;
+            }
 
             if (!String.IsNullOrEmpty(result.HeadCommit))
             {
@@ -636,6 +677,18 @@ namespace Armada.Core.Services
             return taken ? Path.Combine(_Settings.ReposDirectory, vessel.Name + "-" + vessel.Id + ".git") : byName;
         }
 
+        private async Task<bool> IsCleanAsync(string worktreePath, CancellationToken token)
+        {
+            try
+            {
+                return (await _Git.GetWorkingTreeStatusAsync(worktreePath, token).ConfigureAwait(false)).IsClean;
+            }
+            catch (Exception ex) when (ex is InvalidOperationException || ex is TimeoutException)
+            {
+                return false;
+            }
+        }
+
         private static bool RecentlyPrepared(string key)
             => _RecentPreparations.TryGetValue(key, out DateTime prepared) && DateTime.UtcNow - prepared < _PreparationReuse;
 
@@ -814,6 +867,7 @@ namespace Armada.Core.Services
             _Logging.Info(_Header + "dock " + dock.Id + " reclaimed by " + caller + mission + (String.IsNullOrWhiteSpace(reason) ? "" : "; forced: " + reason));
             await EmitReclaimEventAsync("dock.reclaimed", "Reclaimed dock " + dock.Id + " for " + caller + mission,
                 dock, lease, caller, reason, false, token).ConfigureAwait(false);
+            ReleaseConfirmed?.Invoke();
             return removal;
         }
 
@@ -872,6 +926,7 @@ namespace Armada.Core.Services
             if (!String.IsNullOrEmpty(tenantId)) await _Database.Docks.DeleteAsync(tenantId, dock.Id, token).ConfigureAwait(false);
             else await _Database.Docks.DeleteAsync(dock.Id, token).ConfigureAwait(false);
             _ReleaseLocks.TryRemove(dock.Id, out SemaphoreSlim? _);
+            ReleaseConfirmed?.Invoke();
         }
 
         private static DockReleasePendingException StillPending(Dock dock, DockRemovalResult removal)

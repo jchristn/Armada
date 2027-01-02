@@ -212,7 +212,7 @@ There is no `Landing` mission status. A landing in flight, or one cut off by a r
 |---|---|---|---|---|---|---|---|
 | D1 | `SCH` landing handoff | completion | WorkProduced with a dock, no dependents | all; MergeQueue must show a durable entry | none | exception: LandingFailed | "Landing handoff failed: ..." |
 | D2 | `MLH.HandleMissionCompleteAsync` | D1, D4b, D10 | WorkProduced (owner checks); review employees have untracked scratch removed | PR: PullRequestOpen; MergeAndPush/LocalMerge: Complete or LandingFailed; no snapshot: Complete when git proves that the target has the same content, else stays WorkProduced; no branch: stays WorkProduced; MergeQueue: enqueue (failure only logged); None or Harbor without checkout: stays WorkProduced | none | as listed | `mission.completed`, `mission.landing_failed`, `mission.pull_request_open`, `merge_queue.enqueued`, `mission.landing_target_advanced`, `mission.review_scratch_removed`, `mission.landing_deferred` |
-| D3 | `ARP.FlagMissingLandingHandoffsAsync` | health phase "missing landing handoff recovery" | WorkProduced over 5 min, completion not in flight, no review required, **no dependents**, latest stage check non-blocking and of this run | **None skipped**, also work that finished under None before the mode changed (`ParkedWork`); MergeQueue with a live or Landed entry skipped, with a cancelled latest entry held for a person | `MergeQueueRequeueLimit` | D4a or D4b; neither ran: LandingFailed | `mission.landing_handoff_missing` |
+| D3 | `ARP.FlagMissingLandingHandoffsAsync` | health phase "missing landing handoff recovery" | WorkProduced over 5 min, completion not in flight, no review required, **no dependents**, latest stage check non-blocking and of this run | **None skipped**, also work that finished under None before the mode changed (`ParkedWork`); MergeQueue with a live or Landed entry skipped, with a cancelled latest entry held for a person | `MergeQueueRequeueLimit` | D4a or D4b; neither ran: LandingFailed | `mission.landing_handoff_missing`; `mission.resting` when every dependent is Cancelled, Blocked or Failed |
 | D4a | `ARP.RequeueLostMergeHandoffAsync` | D3 | | MergeQueue | requeue events vs limit | new Queued merge entry | `mission.landing_handoff_requeued` |
 | D4b | `ARP.ResumeLostLandingAsync` to `LandingService.RetryLandingAsync` | D3 | | MergeAndPush, LocalMerge, PullRequest | resume events vs limit | D10; "ran" means **Complete only** | `mission.landing_handoff_resumed` |
 | D5 | `ARP.ReconcilePullRequestMissionsAsync` to `MLH.HandleReconcilePullRequestAsync` | health phase | PullRequestOpen, merged | PullRequest | 10 per tick | Complete; Harbor offline skipped | log only |
@@ -258,8 +258,9 @@ There is no `Landing` mission status. A landing in flight, or one cut off by a r
    resumed through D10, which counts only Complete as "ran". A PullRequest resume that opens a PR is reported as not
    run; a retry that returns early without writing flags LandingFailed after one attempt.
 2. A MergeQueue mission with any entry is never flagged, so an operator-cancelled entry left it WorkProduced forever (closed, see "Changed in 2.0.0").
-3. WorkProduced with any dependent is never landed or flagged; if the dependent is Cancelled or Blocked, or the Judge
-   output is not a substantiated PASS, the mission rests in WorkProduced with no event.
+3. WorkProduced with any dependent is never landed or flagged. When every dependent is Cancelled, Blocked or Failed, the
+   mission still rests in WorkProduced, and since 2.2.0 one `mission.resting` event names those dependents (see
+   "Changed in 2.2.0"). A stage whose dependent ended in another way, for example LandingFailed, rests without an event.
 4. Closed in 2.0.0: orphan recovery (A15) held the work as WorkProduced, and D11 handed it on without any check.
 5. A PullRequestOpen mission whose PR was closed without merging, or whose Harbor never returns, stays open forever
    (the closed pull request is handled since 2.0.0).
@@ -353,8 +354,8 @@ Lost landings (D3) use `UnlandedWorkRecovery.DecideLostLanding`: the restart all
 (`MergeQueueRequeueLimit` runs, counted from `mission.landing_handoff_resumed` / `_requeued` events). Each resume or
 requeue spends one Admiral restart; used up, the work is held (LandingFailed, kind Infra, branch kept) with a reason
 naming the cause. A resume that moved the mission out of WorkProduced (a pull request opened) counts as run, and a
-MergeQueue mission whose entries all failed is enqueued again (gaps 1 and 2; a cancelled entry since 2.0.0 is not). Dependents (gap 3)
-and the reconcilers in D5 to D11 keep their behavior.
+MergeQueue mission whose entries all failed is enqueued again (gaps 1 and 2; a cancelled entry since 2.0.0 is not). A stage with
+dependents is never landed here (gap 3), and the reconcilers in D5 to D11 keep their behavior.
 
 `Mission.RedispatchAttempts` is now history (every relaunch and requeue) and no longer a budget. A restart relaunch
 (`ICaptainService.TryRecoverAsync(captain, RecoveryCauseEnum.AdmiralRestart)`) does not spend the captain's
@@ -397,3 +398,13 @@ for a work stage first). The others are unchanged in 1.7.0 and are tracked in [B
 - **A pull request closed without merging (gap 5).** The check of open pull requests moves the mission to LandingFailed
   with kind OperatorAction and the reason "closed without merging". Retry landing uses the pull request when it was
   opened again, and opens a new one otherwise. When the git host does not answer, nothing changes.
+
+### Changed in 2.2.0
+
+- **A stage that rests says what it waits for (gap 3).** A finished stage hands its work to the stages that depend on it
+  and does not land itself. When all of those are Cancelled, Blocked or Failed, the check for lost landings (D3) writes one
+  `mission.resting` event, five minutes or more after the stage finished. Its message gives the title, id and status of each
+  of those stages, and its payload lists their ids in `DependentMissionIds`. The status of the stage does not change and nothing lands.
+  The event is written once, also across restarts of Armada. It is written again only when the stage or one of those stages
+  ran again, when the set of dependent stages changed, or when event retention deleted the earlier event. Read-only stages and stages
+  that wait for a review are not part of this check.

@@ -75,6 +75,12 @@ namespace Test.Shared.Infrastructure
         /// <summary>Tokens by principal. Anonymous has none.</summary>
         public Dictionary<FuzzPrincipalEnum, string> Tokens { get; } = new Dictionary<FuzzPrincipalEnum, string>();
 
+        // The text that stands for every required text argument. It names nothing, except the secret that the turn may fetch.
+        private const string NoName = "none";
+
+        // What the Admiral prepared for the turn. While it is held, the Admiral knows on which host the turn runs.
+        private IAsyncDisposable? _TurnSecrets = null;
+
         private AuthorityFuzzWorld(SecurityTestServer server)
         {
             Server = server;
@@ -252,6 +258,7 @@ namespace Test.Shared.Infrastructure
         /// <inheritdoc />
         public void Dispose()
         {
+            _TurnSecrets?.DisposeAsync().AsTask().GetAwaiter().GetResult();
             Server.Dispose();
         }
 
@@ -260,20 +267,34 @@ namespace Test.Shared.Infrastructure
             JsonObject arguments = new JsonObject();
             foreach (JsonNode? name in schema?["required"] as JsonArray ?? new JsonArray())
             {
-                JsonNode? property = schema!["properties"]?[name!.GetValue<string>()];
-                JsonNode? declared = property?["type"] is JsonArray kinds ? kinds[0] : property?["type"];
-                string type = declared is JsonValue value ? value.GetValue<string>() : "string";
-                arguments[name!.GetValue<string>()] = type switch
-                {
-                    "array" => new JsonArray(),
-                    "object" => RequiredArguments(property as JsonObject),
-                    "boolean" => JsonValue.Create(false),
-                    "integer" or "number" => JsonValue.Create(1),
-                    _ => property?["enum"] is JsonArray choices && choices.Count > 0 ? choices[0]!.DeepClone() : JsonValue.Create("none")
-                };
+                arguments[name!.GetValue<string>()] = Sample(schema!["properties"]?[name!.GetValue<string>()]);
             }
 
             return arguments;
+        }
+
+        // The smallest value that a schema takes.
+        private static JsonNode? Sample(JsonNode? property)
+        {
+            JsonNode? declared = property?["type"] is JsonArray kinds ? kinds[0] : property?["type"];
+            string type = declared is JsonValue value ? value.GetValue<string>() : "string";
+            return type switch
+            {
+                "array" => SampleList(property!),
+                "object" => RequiredArguments(property as JsonObject),
+                "boolean" => JsonValue.Create(false),
+                "integer" or "number" => JsonValue.Create(1),
+                _ => property?["enum"] is JsonArray choices && choices.Count > 0 ? choices[0]!.DeepClone() : JsonValue.Create(NoName)
+            };
+        }
+
+        // A list shorter than its schema allows is refused before the gate, which then is not tested.
+        private static JsonArray SampleList(JsonNode property)
+        {
+            JsonArray list = new JsonArray();
+            int least = property["minItems"] is JsonValue count ? count.GetValue<int>() : 0;
+            for (int i = 0; i < least; i++) list.Add(Sample(property["items"]));
+            return list;
         }
 
         private async Task PrepareAsync()
@@ -344,7 +365,37 @@ namespace Test.Shared.Infrastructure
             Turn turn = await new TurnService(db, quiet).CreateAsync(new Turn { TenantId = TenantId, UserId = OwnerId, ConversationId = conversation.Id, CaptainId = captain.Id, EmployeeId = Executive.Id }).ConfigureAwait(false);
             AssertTrue(await db.Turns.TryClaimAsync(turn.Id, captain.Id, 32, 64).ConfigureAwait(false), "the turn runs");
             turn = (await db.Turns.ReadAsync(turn.Id).ConfigureAwait(false))!;
-            Tokens[FuzzPrincipalEnum.TurnRun] = (await new RunTokenService(db, quiet).MintForTurnAsync(turn, TimeSpan.FromMinutes(30)).ConfigureAwait(false)).Value;
+            MintedRunToken run = await new RunTokenService(db, quiet).MintForTurnAsync(turn, TimeSpan.FromMinutes(30)).ConfigureAwait(false);
+            Tokens[FuzzPrincipalEnum.TurnRun] = run.Value;
+            await AskAsync(db, turn).ConfigureAwait(false);
+            await GiveSecretAsync().ConfigureAwait(false);
+            // As CaptainChatService does before it starts the runtime of a turn.
+            _TurnSecrets = await Server.Server.Components.TurnSecrets.PrepareAsync(run.Token, new StubCaptainRuntime(quiet, new StubCaptainBehavior())).ConfigureAwait(false);
+            AssertNotNull(_TurnSecrets, "the Admiral knows the host of the turn");
+        }
+
+        // The message of the owner that the turn answers: only a turn that a person started may fetch a secret.
+        private async Task AskAsync(DatabaseDriver db, Turn turn)
+        {
+            ConversationMessage message = await db.ConversationMessages.CreateAsync(new ConversationMessage
+            {
+                TenantId = TenantId, UserId = OwnerId, ConversationId = ConversationId, Role = ConversationMessageRoleEnum.User, ContentText = "fuzz question " + HomeMarker
+            }, false).ConfigureAwait(false);
+            EmployeeInboxItem item = new EmployeeInboxItem { TenantId = TenantId, EmployeeId = Executive.Id, ConversationId = ConversationId, Kind = InboxItemKindEnum.Message, MessageId = message.Id, SenderUserId = OwnerId };
+            AssertTrue(await db.EmployeeInbox.TryCreateAsync(item).ConfigureAwait(false), "the message is filed");
+            AssertTrue(await db.EmployeeInbox.TryBindAsync(item.Id, turn.Id).ConfigureAwait(false), "the turn answers it");
+        }
+
+        // A secret the executive holds a grant of, so that get_secret is a read its turn may make.
+        private async Task GiveSecretAsync()
+        {
+            using HttpClient owner = Server.CreateRestClient(false);
+            Owner.SignIn(owner);
+            using HttpResponseMessage stored = await owner.PostAsync("/api/v1/secrets", JsonHelper.ToJsonContent(new { Name = NoName, Value = "fuzz value " + HomeMarker })).ConfigureAwait(false);
+            AssertTrue(stored.IsSuccessStatusCode, "secret: " + await stored.Content.ReadAsStringAsync().ConfigureAwait(false));
+            SecretGrantRequest request = new SecretGrantRequest { Secret = NoName, Employee = Executive.Id, VariableName = "FUZZ_KEY", Scopes = new List<SecretGrantScope> { new SecretGrantScope(SecretGrantScopeKindEnum.Vessel, SecretGrantScope.Any) } };
+            using HttpResponseMessage granted = await owner.PostAsync("/api/v1/secret-grants", JsonHelper.ToJsonContent(request)).ConfigureAwait(false);
+            AssertTrue(granted.IsSuccessStatusCode, "secret grant: " + await granted.Content.ReadAsStringAsync().ConfigureAwait(false));
         }
     }
 }

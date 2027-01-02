@@ -16857,6 +16857,7 @@
     "Deployments, Environments, Releases, Registries, Incidents, Checks, and Runbooks": "Развертывания, окружения, релизы, реестры, инциденты, проверки и ранбуки",
     "A secret is never shown in the editor. Open this page in the browser to see it.": "Секрет никогда не показывается в редакторе. Откройте эту страницу в браузере, чтобы увидеть его.",
     "Consult": "Консультация",
+    "Waiting for its branch to be free": "Ожидание освобождения ветки",
     "Waiting for the plan to be changed": "Ждет изменения плана",
     "No work waits for this.": "Этого не ждет никакая работа.",
     "The mission waits until this is answered.": "Миссия ждет, пока на это не ответят.",

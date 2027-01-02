@@ -135,6 +135,7 @@ export const ASSIGNMENT_BLOCKER_TITLES: Record<MissionAssignmentBlockerReason, s
   LaunchFailing: 'Captain launch is failing; retrying automatically',
   PlacementWaiting: 'Waiting for a host to run the mission',
   BranchInUse: 'Its branch is in use by another mission',
+  BranchHeld: 'Waiting for its branch to be free',
   ParentNotFinished: 'Waiting for the parent mission to finish',
   SliceParallelLimit: 'Waiting for a parallel slot in its plan',
   SliceOverlap: 'Waiting for an overlapping slice to finish',

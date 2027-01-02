@@ -28,6 +28,9 @@ namespace Armada.Core.Services
     {
         #region Private-Members
 
+        // Not "mission.landing...": the black box counts those events as landing attempts.
+        private const string _RestingEventType = "mission.resting";
+
         private readonly string _Header = "[AdmiralRecoveryPhases] ";
         private readonly AdmiralService _Admiral;
         private readonly ICaptainService _Captains;
@@ -165,8 +168,12 @@ namespace Armada.Core.Services
                 LandingModeEnum landingMode = EffectiveLanding.Configured(voyage, vessel, _Settings);
                 bool mergeQueue = landingMode == LandingModeEnum.MergeQueue;
                 // A stage with a downstream stage hands off instead of landing (StageCompletionHandler); it rests here.
-                if (voyage != null && (await _Database.Missions.EnumerateByVoyageAsync(voyage.Id, token).ConfigureAwait(false))
-                    .Any(m => m.DependsOnMissionId == mission.Id)) continue;
+                List<Mission> stages = voyage == null ? new List<Mission>() : await _Database.Missions.EnumerateByVoyageAsync(voyage.Id, token).ConfigureAwait(false);
+                if (stages.Any(m => m.DependsOnMissionId == mission.Id))
+                {
+                    await RecordRestingStageAsync(mission.Id, stages, token).ConfigureAwait(false);
+                    continue;
+                }
                 if (mission.WorkspaceKind != WorkspaceKindEnum.Dock)
                 {
                     // AG-6.7: nothing to land, so nothing was lost but the last step. The recovery owner says to finish it.
@@ -236,6 +243,35 @@ namespace Armada.Core.Services
             }
 
             await ParkedWork.ForgetEndedAsync(_Database, produced, token).ConfigureAwait(false);
+        }
+
+        // SR-3 (gap 3): a finished stage rests for ever when every stage that depends on it is Cancelled, Blocked or Failed.
+        // One event names them. The stored event is what stops a second one, so a restart does not repeat it; only another
+        // set of stages, or a new run of this stage or of one of them, is a new rest.
+        private async Task RecordRestingStageAsync(string missionId, List<Mission> stages, CancellationToken token)
+        {
+            // The sweep may have spent minutes on an earlier mission; the stages were read just now.
+            Mission? mission = stages.FirstOrDefault(m => m.Id == missionId);
+            if (mission == null || mission.Status != MissionStatusEnum.WorkProduced) return;
+            List<Mission> dependents = stages.Where(m => m.DependsOnMissionId == missionId).OrderBy(m => m.Id, StringComparer.Ordinal).ToList();
+            if (dependents.Any(m => m.Status != MissionStatusEnum.Cancelled && m.Status != MissionStatusEnum.Blocked && m.Status != MissionStatusEnum.Failed)) return;
+
+            string payload = JsonSerializer.Serialize(new { DependentMissionIds = dependents.Select(m => m.Id).ToList() });
+            EnumerationResult<ArmadaEvent> recorded = await _Database.Events.EnumerateAsync(new EnumerationQuery
+            {
+                MissionId = missionId, EventType = _RestingEventType, MaxResults = 1,
+                Order = EnumerationOrderEnum.CreatedDescending
+            }, token).ConfigureAwait(false);
+            ArmadaEvent? last = recorded.Objects.FirstOrDefault();
+            if (last != null && last.Payload == payload
+                && !dependents.Append(mission).Any(m => m.StartedUtc.HasValue && m.StartedUtc.Value > last.CreatedUtc)) return;
+
+            string message = "The stage is finished but rests: no stage that depends on it can run. "
+                + String.Join("; ", dependents.Select(m => m.Title + " (" + m.Id + ") is " + m.Status)) + ".";
+            _Logging.Info(_Header + "mission " + missionId + ": " + message);
+            await _Admiral.EmitEventAsync(_RestingEventType, message,
+                entityType: "mission", entityId: missionId, missionId: missionId, vesselId: mission.VesselId,
+                voyageId: mission.VoyageId, tenantId: mission.TenantId, userId: mission.UserId, payload: payload, token: token).ConfigureAwait(false);
         }
 
         // Run the landing of a mission whose handoff was lost again, unless it has been run again MergeQueueRequeueLimit

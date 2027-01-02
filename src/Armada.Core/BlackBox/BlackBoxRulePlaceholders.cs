@@ -27,14 +27,15 @@ namespace Armada.Core.BlackBox
             "failingCommand", "commandExitCode", "exitCode", "phase", "step", "kind", "reason", "exceptionMessage",
             "gitStderr", "outOfScopeCount", "outOfScopeFiles", "blankCount", "prerequisite", "sourceFile", "method", "site",
             "armadaVersion", "landingMode", "stallThresholdMinutes", "maxMissionRuntimeMinutes", "runtimeFailureKind",
-            "cascadeRootMission", "haltReason", "harborLinkState", "targetTipAtStart", "targetTipAtFailure", "dockState"
+            "cascadeRootMission", "haltReason", "harborLinkState", "targetTipAtStart", "targetTipAtFailure", "dockState",
+            "heldBranch", "branchHolder"
         };
 
         /// <summary>
         /// The placeholders whose value is raw text from outside Armada (a failure reason, an exception message, git's
-        /// stderr, a halt reason). A brief that shows rule text marks their values as untrusted.
+        /// stderr, a halt reason, the branch and worktree named in git's text). A brief that shows rule text marks their values as untrusted.
         /// </summary>
-        public static IReadOnlyList<string> RawTextNames { get; } = new List<string> { "reason", "exceptionMessage", "gitStderr", "haltReason" };
+        public static IReadOnlyList<string> RawTextNames { get; } = new List<string> { "reason", "exceptionMessage", "gitStderr", "haltReason", "heldBranch", "branchHolder" };
 
         #endregion
 
@@ -137,6 +138,9 @@ namespace Armada.Core.BlackBox
                 case "targetTipAtStart": return Blank(w?.TargetTipAtStart ?? record.Handoff?.TargetTipAtStart);
                 case "targetTipAtFailure": return Blank(w?.TargetTipAtFailure ?? record.Handoff?.TargetTipAtFailure);
                 case "dockState": return Blank(w?.DockState ?? record.Handoff?.DockStateAtFailure);
+                // In git's quotes, so that a brief marks these values and not every use of a word such as main.
+                case "heldBranch": return Quoted(BlackBoxRuleFacts.HeldBranch(record));
+                case "branchHolder": return Quoted(BlackBoxRuleFacts.BranchHolderPath(record));
                 default: return null;
             }
         }
@@ -148,6 +152,11 @@ namespace Armada.Core.BlackBox
         private static string? Blank(string? value)
         {
             return String.IsNullOrWhiteSpace(value) ? null : value!.Trim();
+        }
+
+        private static string? Quoted(string? value)
+        {
+            return String.IsNullOrWhiteSpace(value) ? null : "'" + BlackBoxLimits.Clip(OneLine(value), 300) + "'";
         }
 
         private static string? Count(int value)

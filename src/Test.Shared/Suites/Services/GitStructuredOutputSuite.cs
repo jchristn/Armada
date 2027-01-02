@@ -185,6 +185,10 @@ namespace Test.Shared.Suites.Services
                 AssertEqual("/docks/a b", entries[1].Path);
                 AssertEqual("refs/heads/armada/x", entries[1].BranchRef);
                 AssertTrue(entries[2].IsDetached, "detached entry");
+                AssertTrue(entries.All(e => !e.IsPrunable), "every folder exists");
+                List<GitWorktreeEntry> gone = GitMachineOutputParser.ParseWorktreeList("worktree /docks/d\0HEAD abc\0branch refs/heads/armada/y\0prunable gitdir file points to non-existent location\0\0worktree /docks/e\0HEAD abc\0detached\0prunable\0\0", true);
+                AssertTrue(gone.Count == 2 && gone.All(e => e.IsPrunable), "folders that are gone, with and without a reason");
+                AssertEqual("refs/heads/armada/y", gone[0].BranchRef);
 
                 string lines = "worktree /repo\nHEAD abc\nbranch refs/heads/main\n\nworktree /docks/a\nHEAD def\nbranch refs/heads/feature\n";
                 List<GitWorktreeEntry> fromLines = GitMachineOutputParser.ParseWorktreeList(lines, false);

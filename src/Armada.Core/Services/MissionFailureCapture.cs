@@ -1,6 +1,5 @@
 namespace Armada.Core.Services
 {
-    using System.Collections.Concurrent;
     using System.Runtime.CompilerServices;
     using System.Text;
     using System.Text.Json;
@@ -21,10 +20,7 @@ namespace Armada.Core.Services
         #region Private-Members
 
         private readonly MissionService _Service;
-        private readonly IDockService _Docks;
-
-        private readonly ConcurrentDictionary<string, string> _ProvisionFailureCaptures = new ConcurrentDictionary<string, string>(StringComparer.Ordinal);
-        private readonly ConcurrentDictionary<string, int> _ProvisionFailureStreaks = new ConcurrentDictionary<string, int>(StringComparer.Ordinal);
+        private readonly MissionLaunchBackoff _LaunchBackoff;
 
         #endregion
 
@@ -40,19 +36,12 @@ namespace Armada.Core.Services
         {
             _Service = service ?? throw new ArgumentNullException(nameof(service));
             if (context == null) throw new ArgumentNullException(nameof(context));
-            _Docks = context.Docks;
+            _LaunchBackoff = context.LaunchBackoff;
         }
 
         #endregion
 
         #region Internal-Methods
-
-        // A provisioned dock ends the failure streak, so the next provision failure is captured again.
-        internal void ForgetProvisionFailureCapture(string missionId)
-        {
-            _ProvisionFailureCaptures.TryRemove(missionId, out string? _);
-            _ProvisionFailureStreaks.TryRemove(missionId, out int _);
-        }
 
         internal Task<string?> RecordFailureAsync(
             Mission mission,
@@ -73,30 +62,20 @@ namespace Armada.Core.Services
         }
 
         // Count a provisioning failure: how many consecutive failures of this mission had this same cause, this one
-        // included. Called before the rollback; the black box capture follows it (CaptureProvisionFailureAsync).
-        internal ProvisionFailureRecord TrackProvisionFailure(Mission mission, string? harborId, Exception? exception)
+        // included. A Harbor that is away is a wait: it neither counts nor ends the count. Called before the rollback; the
+        // black box capture follows it (CaptureProvisionFailureAsync).
+        internal ProvisionFailureRecord TrackProvisionFailure(Mission mission, string? harborId, bool harborAway, Exception? exception, DockProvisionFailure? failure)
         {
-            DockProvisionFailure? failure = _Docks.TakeProvisionFailure(mission.Id);
             Exception? cause = exception ?? failure?.Exception;
             BlackBoxStepEnum step = failure?.Step ?? BlackBoxStepEnum.DockProvision;
-            string signature = step + "|" + (harborId ?? "") + "|" + (cause?.GetType().Name ?? "") + "|" + (cause?.Message ?? "");
             string reason = "Dock provisioning failed" + (harborId != null ? " on Harbor " + harborId : "") + " at " + step
                 + (cause != null ? ": " + cause.Message : ".");
-            if (_ProvisionFailureCaptures.TryGetValue(mission.Id, out string? previous) && String.Equals(previous, signature, StringComparison.Ordinal))
-            {
-                int repeated = _ProvisionFailureStreaks.AddOrUpdate(mission.Id, 2, (key, count) => count + 1);
-                return new ProvisionFailureRecord(repeated, reason, step, cause, failure);
-            }
+            if (harborAway) return new ProvisionFailureRecord(0, !_LaunchBackoff.IsLastReason(mission.Id, reason), reason, step, cause, failure);
 
-            _ProvisionFailureCaptures[mission.Id] = signature;
-            _ProvisionFailureStreaks[mission.Id] = 1;
-            if (_ProvisionFailureCaptures.Count > 10000)
-            {
-                _ProvisionFailureCaptures.Clear();
-                _ProvisionFailureStreaks.Clear();
-            }
-
-            return new ProvisionFailureRecord(1, reason, step, cause, failure);
+            // Paths and ids in the message change from attempt to attempt while the cause stays the same.
+            string signature = step + "|" + (harborId ?? "") + "|" + (cause?.GetType().Name ?? "") + "|" + BlackBoxFingerprint.NormalizeReason(cause?.Message);
+            int count = _LaunchBackoff.CountProvisionFailure(mission.Id, signature);
+            return new ProvisionFailureRecord(count, count == 1, reason, step, cause, failure);
         }
 
         // Provisioning failures send the mission back to Pending and are retried: record one black box entry per mission
@@ -106,7 +85,7 @@ namespace Armada.Core.Services
             [CallerFilePath] string callerFile = "",
             [CallerLineNumber] int callerLine = 0)
         {
-            if (record.ConsecutiveIdentical != 1) return;
+            if (!record.IsNewCause) return;
             DockProvisionFailure? failure = record.Failure;
             await _Service.BlackBox.RecordMissionFailureAsync(mission, MissionStatusEnum.Assigned, record.Step, context =>
             {

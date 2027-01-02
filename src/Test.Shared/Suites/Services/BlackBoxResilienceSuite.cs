@@ -186,6 +186,21 @@ namespace Test.Shared.Suites.Services
                 return Task.CompletedTask;
             }));
 
+            cases.Add(Case("held_branch_proposes_a_wait", "A held branch that reached the black box is an Armada defect because the branch gate should have made it a wait; the proposal says so and is not the one of a stale registration", TestTags.Positive, () =>
+            {
+                BlackBoxAnalysis held = Analyze(Rec(BlackBoxStepEnum.WorktreeCreate, MissionFailureKindEnum.Infra, "fatal: 'armada/held' is already used by worktree at '/work/docks/msn_holder'"));
+                AssertEqual(BlackBoxTriageEnum.ArmadaDefect, held.Triage!.Verdict);
+                AssertFalse(held.Triage.Suspected, "a rule votes for it, not only the prior");
+                AssertEqual("BBX-PROV-005," + BlackBoxResilienceScope.PriorRuleId, String.Join(",", held.Resilience!.RuleIds), "the rules behind the section");
+                AssertContains("BranchHeld", held.Resilience.DetectionGap ?? "", "the reason of the vote");
+                AssertContains("BranchHeld", held.Resilience.ProposedChanges[0].Change, "the proposed change");
+
+                BlackBoxAnalysis stale = Analyze(Rec(BlackBoxStepEnum.WorktreeCreate, MissionFailureKindEnum.Infra, "fatal: '/work/docks/msn_t' is a missing but already registered worktree"));
+                AssertContains("Reconcile worktree registrations", stale.Resilience!.ProposedChanges[0].Title, "the stale registration keeps its own proposal");
+                AssertFalse(held.Resilience.ProposedChanges.Any(c => stale.Resilience.ProposedChanges.Any(o => o.Title == c.Title)), "no proposal is shared");
+                return Task.CompletedTask;
+            }));
+
             cases.Add(Case("severity_escalation", "Severity escalates with recurrence: 1 occurrence Medium, 3 High, 5 or 2 Armada versions Critical; a higher base severity is kept", TestTags.Positive, () =>
             {
                 AssertEqual(BlackBoxSeverityEnum.Medium, BlackBoxResilienceSeverity.FromRecurrence(1, 1));

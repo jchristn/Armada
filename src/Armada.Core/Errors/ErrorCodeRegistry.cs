@@ -153,6 +153,7 @@ namespace Armada.Core.Errors
             Wait("LaunchFailing", "The captain could not be started. It is tried again after a backoff.", "Read the reason on the mission and fix the host."),
             Wait("PlacementWaiting", "No host can take the work tree yet.", "Connect a Harbor with what the mission needs, or wait."),
             Wait("BranchInUse", "Another mission works on the same branch.", "Wait. It starts by itself."),
+            Wait("BranchHeld", "Another worktree on the host still has the branch.", "Wait. If the summary names a path and not a dock that is being released, switch that worktree to another branch."),
             Wait("VesselVoyageLimit", "The vessel runs its limit of voyages.", "Wait. It starts by itself."),
             Wait("VoyageMissionLimit", "The voyage runs its limit of missions.", "Wait. It starts by itself."),
             Wait("GlobalMissionLimit", "The Admiral runs its limit of missions.", "Wait. It starts by itself."),

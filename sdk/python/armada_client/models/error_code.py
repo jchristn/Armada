@@ -23,6 +23,7 @@ class ErrorCode(OpenStrEnum):
     BLACK_BOX_OBJECT_CORRUPT = "BlackBoxObjectCorrupt"
     BLACK_BOX_OBJECT_MISSING = "BlackBoxObjectMissing"
     BLACK_BOX_STORE_UNAVAILABLE = "BlackBoxStoreUnavailable"
+    BRANCH_HELD = "BranchHeld"
     BRANCH_IN_USE = "BranchInUse"
     BROAD_SCOPE_WAITING_FOR_VESSEL = "BroadScopeWaitingForVessel"
     CANCELLED = "Cancelled"

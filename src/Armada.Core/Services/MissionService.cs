@@ -423,6 +423,7 @@ namespace Armada.Core.Services
             _Context.WaitTracker = _WaitTracker;
             _Context.ArchitectFanOutService = new ArchitectFanOutService(this, _Context);
             _Context.BranchDurabilityService = new BranchDurabilityService(this, _Context);
+            _Context.BranchHolds = new MissionBranchHolds(this, _Context);
             _Context.IntegrationBarrierService = new IntegrationBarrierService(this, _Context);
             _Context.MissionAdmissionPipeline = new MissionAdmissionPipeline(this, _Context);
             _Context.MissionCaptainRouter = new MissionCaptainRouter(this, _Context);

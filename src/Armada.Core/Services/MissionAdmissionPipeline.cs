@@ -252,7 +252,7 @@ namespace Armada.Core.Services
             return await _TenantAdmission.EvaluateAsync(mission, captains, token).ConfigureAwait(false);
         }
 
-        internal async Task<MissionAssignmentBlocker?> EvaluateSafetyAdmissionAsync(Mission mission, Vessel vessel, CancellationToken token)
+        internal async Task<MissionAssignmentBlocker?> EvaluateSafetyAdmissionAsync(Mission mission, Vessel vessel, CancellationToken token, bool dispatching = false)
         {
             MissionAssignmentBlocker? tenantBlocker = await EvaluateTenantAdmissionAsync(mission, token).ConfigureAwait(false);
             if (tenantBlocker != null) return tenantBlocker;
@@ -262,8 +262,9 @@ namespace Armada.Core.Services
             if (mission.WorkspaceKind != WorkspaceKindEnum.Dock) return null;
             List<Mission> running = (await _Context.MissionCaptainRouter.ActiveMissionsOnVesselAsync(vessel.Id, token).ConfigureAwait(false))
                 .Where(m => m.WorkspaceKind == WorkspaceKindEnum.Dock && m.Id != mission.Id && (m.Status == MissionStatusEnum.Assigned || m.Status == MissionStatusEnum.InProgress || m.Status == MissionStatusEnum.Verifying)).ToList();
+            BranchHolder? held = await _Context.BranchHolds.FindAsync(mission, vessel, dispatching, token).ConfigureAwait(false);
             MissionAssignmentBlocker? safety = MissionAdmissionEvaluator.RunningLocks(mission, vessel, running,
-                running.Where(_Context.MissionScopeGuard.IsBroadScope).ToList(), _Context.MissionScopeGuard.IsBroadScope(mission));
+                running.Where(_Context.MissionScopeGuard.IsBroadScope).ToList(), _Context.MissionScopeGuard.IsBroadScope(mission), held);
             return safety ?? await _Context.MissionCaptainRouter.EvaluateVesselAdmissionAsync(mission, vessel, token).ConfigureAwait(false);
         }
 

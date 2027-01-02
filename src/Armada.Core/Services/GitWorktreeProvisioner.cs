@@ -26,6 +26,9 @@ namespace Armada.Core.Services
         private readonly string _Header = "[GitWorktreeProvisioner] ";
         private readonly GitService _Git;
 
+        // Git 2.42 and later say the first.
+        private static readonly string[] _HolderPhrases = new[] { "is already used by worktree at '", "is already checked out at '" };
+
         #endregion
 
         #region Constructors-and-Factories
@@ -333,6 +336,26 @@ namespace Armada.Core.Services
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// The worktree git names when it refuses a branch because another worktree has it, also one that only an unfinished
+        /// rebase or bisect ties to the branch, which git's worktree list does not show. Null when the text is another failure.
+        /// </summary>
+        internal static string? ParseBranchHolder(string? text)
+        {
+            foreach (string phrase in _HolderPhrases)
+            {
+                int at = (text ?? String.Empty).IndexOf(phrase, StringComparison.Ordinal);
+                if (at < 0) continue;
+                int start = at + phrase.Length;
+                // A path may hold a quote itself, so the closing one is the last of the line.
+                int line = text!.IndexOfAny(new[] { '\r', '\n' }, start);
+                int end = text.LastIndexOf('\'', (line < 0 ? text.Length : line) - 1);
+                if (end > start) return text.Substring(start, end - start);
+            }
+
+            return null;
         }
 
         internal async Task<bool> TryEnsureLocalBranchAsync(string repoPath, string branchName, CancellationToken token)

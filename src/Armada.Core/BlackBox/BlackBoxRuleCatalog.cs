@@ -25,7 +25,7 @@ namespace Armada.Core.BlackBox
         /// <summary>
         /// Version of the built-in rules. Bump on every rule change.
         /// </summary>
-        public const int CurrentRulesVersion = 3;
+        public const int CurrentRulesVersion = 4;
 
         /// <summary>
         /// The built-in catalog.
@@ -179,6 +179,7 @@ namespace Armada.Core.BlackBox
                     BlackBoxRuleFacts.Phase(r) == BlackBoxPhaseEnum.Landing
                     && (r.Workspace?.WorktreeExists == false || BlackBoxRuleFacts.Step(r) == BlackBoxStepEnum.DockMissing || BlackBoxRuleFacts.MissingWorkingDirectory(r)))
                 .In(BlackBoxPhaseEnum.Landing)
+                .YieldsTo("BBX-PROV-005")
                 .Because("The dock directory {worktreePath|of this mission} was removed before landing, so git could not start in it.", BlackBoxConfidenceEnum.High, "workspace.worktreeExists", "mechanism.exceptionMessage", "classification.rawReason")
                 .Votes(BlackBoxTriageEnum.ArmadaDefect, 3)
                 .Improve(new BlackBoxRuleImprovement
@@ -395,7 +396,7 @@ namespace Armada.Core.BlackBox
 
             rules.Add(new BlackBoxRule("BBX-LAND-007", "Landing failed", r => BlackBoxRuleFacts.Phase(r) == BlackBoxPhaseEnum.Landing)
                 .In(BlackBoxPhaseEnum.Landing)
-                .YieldsTo("BBX-LAND-001", "BBX-LAND-002", "BBX-LAND-003", "BBX-LAND-004", "BBX-LAND-005", "BBX-LAND-006", "BBX-INFRA-001", "BBX-LAND-008", "BBX-LAND-009", "BBX-LAND-010", "BBX-LAND-011", "BBX-LAND-012", "BBX-LAND-013", "BBX-LAND-014", "BBX-LAND-015", "BBX-CHECK-002", "BBX-CHECK-003", "BBX-PROV-002")
+                .YieldsTo("BBX-LAND-001", "BBX-LAND-002", "BBX-LAND-003", "BBX-LAND-004", "BBX-LAND-005", "BBX-LAND-006", "BBX-INFRA-001", "BBX-LAND-008", "BBX-LAND-009", "BBX-LAND-010", "BBX-LAND-011", "BBX-LAND-012", "BBX-LAND-013", "BBX-LAND-014", "BBX-LAND-015", "BBX-CHECK-002", "BBX-CHECK-003", "BBX-PROV-002", "BBX-PROV-005")
                 .Because("The landing failed at step {step}: {reason|no reason recorded}.", BlackBoxConfidenceEnum.Low, "classification.rawReason", "mechanism")
                 .Votes(BlackBoxTriageEnum.Unknown, 0)
                 .Recover(new BlackBoxRulePath { Key = "retry-landing", Title = "Retry the landing", Steps = { RetryLandingStep() }, Risk = BlackBoxSeverityEnum.Low, ExpectedOutcome = "The landing is attempted again on the current target." })
@@ -457,7 +458,7 @@ namespace Armada.Core.BlackBox
 
             rules.Add(new BlackBoxRule("BBX-LAND-011", "Target moved during integration", r => (BlackBoxRuleFacts.Step(r) == BlackBoxStepEnum.TargetIntegration || BlackBoxRuleFacts.Step(r) == BlackBoxStepEnum.FastForward || BlackBoxRuleFacts.Step(r) == BlackBoxStepEnum.LocalMerge) && BlackBoxRuleFacts.ConflictCount(r) == 0 && BlackBoxRuleFacts.TargetMoved(r))
                 .In(BlackBoxPhaseEnum.Landing)
-                .YieldsTo("BBX-LAND-002", "BBX-LAND-008")
+                .YieldsTo("BBX-LAND-002", "BBX-LAND-008", "BBX-PROV-005")
                 .Because("{targetBranch|The target branch} moved from {targetTipAtStart|its tip at start} to {targetTipAtFailure|a newer tip} while Armada integrated {branchName|the mission branch}, and the integration did not recover from it.", BlackBoxConfidenceEnum.Medium, "workspace.targetTipAtStart", "workspace.targetTipAtFailure", "handoff.targetMoved")
                 .Votes(BlackBoxTriageEnum.ArmadaDefect, 3)
                 .Recover(new BlackBoxRulePath { Key = "retry-landing", Title = "Retry the landing", Steps = { RetryLandingStep() }, Risk = BlackBoxSeverityEnum.Low, ExpectedOutcome = "The landing is attempted again on the current target." })
@@ -1022,7 +1023,7 @@ namespace Armada.Core.BlackBox
 
             rules.Add(new BlackBoxRule("BBX-PROV-001", "Provisioning failed", r => BlackBoxRuleFacts.Phase(r) == BlackBoxPhaseEnum.Provision)
                 .In(BlackBoxPhaseEnum.Provision)
-                .YieldsTo("BBX-INFRA-001", "BBX-PROV-002", "BBX-PROV-003", "BBX-PROV-004")
+                .YieldsTo("BBX-INFRA-001", "BBX-PROV-002", "BBX-PROV-003", "BBX-PROV-004", "BBX-PROV-005")
                 .Because("Armada could not provision the mission's dock at step {step}: {reason|no reason recorded}.", BlackBoxConfidenceEnum.Medium, "classification.rawReason", "mechanism.gitStderrTail")
                 .Votes(BlackBoxTriageEnum.Transient, 1)
                 .Improve(new BlackBoxRuleImprovement
@@ -1062,7 +1063,7 @@ namespace Armada.Core.BlackBox
 
             rules.Add(new BlackBoxRule("BBX-PROV-003", "Branch creation failed", r => BlackBoxRuleFacts.Step(r) == BlackBoxStepEnum.BranchCreate)
                 .In(BlackBoxPhaseEnum.Provision)
-                .YieldsTo("BBX-PROV-002")
+                .YieldsTo("BBX-PROV-002", "BBX-PROV-005")
                 .Because("Armada could not create the mission branch {branchName|for this mission}: {reason|no reason recorded}.", BlackBoxConfidenceEnum.Medium, "classification.rawReason", "mechanism.gitStderrTail")
                 .Votes(BlackBoxTriageEnum.ArmadaDefect, 2)
                 .Recover(new BlackBoxRulePath { Key = "repair-restart", Title = "Repair the dock, then restart", Optional = true, Steps = { BlackBoxRuleStep.Run("Repair the dock's worktree registration.", "repair_dock", "dockId", "{dockId}"), RestartStep() }, Risk = BlackBoxSeverityEnum.Low, ExpectedOutcome = "The dock is repaired and the mission runs." })
@@ -1079,6 +1080,7 @@ namespace Armada.Core.BlackBox
 
             rules.Add(new BlackBoxRule("BBX-PROV-004", "Start commit not recorded", r => BlackBoxRuleFacts.Step(r) == BlackBoxStepEnum.StartCommitRecord)
                 .In(BlackBoxPhaseEnum.Provision)
+                .YieldsTo("BBX-PROV-002", "BBX-PROV-005")
                 .Because("Armada could not record the start commit of the mission's dock: {reason|no reason recorded}.", BlackBoxConfidenceEnum.Medium, "workspace.startCommit", "classification.rawReason")
                 .Votes(BlackBoxTriageEnum.ArmadaDefect, 2)
                 .Recover(new BlackBoxRulePath { Key = "restart", Title = "Restart the mission", Steps = { RestartStep() }, Risk = BlackBoxSeverityEnum.Low, ExpectedOutcome = "The mission runs again." })
@@ -1091,6 +1093,25 @@ namespace Armada.Core.BlackBox
                     "Make the first start commit write fail and assert Armada retries it before starting the captain.",
                     new[] { "src/Armada.Core/Services/DockService.cs:PersistDockStartCommitAsync", D.Provision },
                     BlackBoxRuleChange.Of("Persist the start commit before the captain starts", "DockService should retry PersistDockStartCommitAsync and fall back to the dock's HEAD or the target tip it was provisioned from, and block the captain's start until a start commit is recorded.", "Services.DockService: a transient start commit write failure is retried and the captain starts with a recorded start commit.", BlackBoxSeverityEnum.Medium, "src/Armada.Core/Services/DockService.cs:PersistDockStartCommitAsync"))));
+
+            // ArmadaDefect: a held branch is a wait (BranchHeld), both before a dock is asked for and when git refuses one, so an
+            // entry that still has git's refusal got past that gate, whoever has the branch.
+            rules.Add(new BlackBoxRule("BBX-PROV-005", "Branch held by another worktree", r => (BlackBoxRuleFacts.Phase(r) == BlackBoxPhaseEnum.Provision || BlackBoxRuleFacts.Phase(r) == BlackBoxPhaseEnum.Landing) && BlackBoxRuleFacts.BranchHeldByWorktree(r))
+                .In(BlackBoxPhaseEnum.Provision)
+                .Because("Git refused to check out the branch {heldBranch|(the evidence does not name it)} because another worktree has it: {branchHolder|the evidence does not say which one}.", BlackBoxConfidenceEnum.High, "classification.rawReason", "mechanism.gitStderrTail", "workspace.branchName")
+                .Votes(BlackBoxTriageEnum.ArmadaDefect, 3)
+                .Recover(FinishHolderPath(false)).Recover(FinishHolderPath(true))
+                .Recover(SwitchHolderPath(false)).Recover(SwitchHolderPath(true))
+                .Recover(ReclaimHolderPath(false)).Recover(ReclaimHolderPath(true))
+                .Heals(Heal(BlackBoxSelfHealableEnum.Yes,
+                    "waited until the branch was free (BranchHeld) and then gone on, instead of recording a failure",
+                    BlackBoxDetectionGapEnum.MissingInvariant,
+                    "A branch that another worktree has is a wait (BranchHeld), not a failure. This attempt got past that gate: the check before it did not see the worktree, and git's refusal was not turned into the wait.",
+                    "Git's refusal of a branch that another worktree has always becomes a wait that names the holder, and never counts as a failure.",
+                    "Services.BranchGate",
+                    "Let another worktree take {heldBranch|the branch} after the check and before git checks it out, and assert the mission waits with BranchHeld and starts when the branch is free.",
+                    new[] { "src/Armada.Core/Services/MissionBranchHolds.cs:FindOnHostAsync", "src/Armada.Core/Services/MissionLauncher.cs:WaitForBranchAsync", "src/Armada.Core/Services/GitWorktreeProvisioner.cs:ParseBranchHolder", D.Provision },
+                    BlackBoxRuleChange.Of("Turn every refusal of a held branch into a wait", "Find the path by which git's refusal of {heldBranch|the branch} became a {phase} failure at {step}, and make it the BranchHeld wait that names the worktree and ends when the branch is free, as the branch gate does for a dock that is not asked for yet.", "Services.BranchGate: a worktree that takes the branch after the check makes the mission wait with BranchHeld, without a counted failure, and the mission goes on when the branch is free.", BlackBoxSeverityEnum.High, "src/Armada.Core/Services/MissionBranchHolds.cs:FindOnHostAsync", "src/Armada.Core/Services/MissionLauncher.cs:WaitForBranchAsync"))));
 
             rules.Add(new BlackBoxRule("BBX-DOCK-001", "Dock worktree missing", r => BlackBoxRuleFacts.IsMission(r) && (r.Workspace?.WorktreeExists == false || BlackBoxRuleFacts.MissingWorkingDirectory(r)) && BlackBoxRuleFacts.Phase(r) != BlackBoxPhaseEnum.Landing && BlackBoxRuleFacts.Phase(r) != BlackBoxPhaseEnum.Review && BlackBoxRuleFacts.Phase(r) != BlackBoxPhaseEnum.Provision)
                 .In(BlackBoxPhaseEnum.Provision)
@@ -1371,6 +1392,48 @@ namespace Armada.Core.BlackBox
             r.CodePointers.AddRange(codePointers);
             r.Changes.AddRange(changes);
             return r;
+        }
+
+        private static BlackBoxRulePath FinishHolderPath(bool landing)
+        {
+            return HeldBranchPath("finish", "Finish the mission that has the branch", landing, BlackBoxSeverityEnum.Low,
+                "The worktree that has the branch is the dock of another mission.",
+                BlackBoxRuleStep.Manual("Find the mission whose dock has the branch ({branchHolder|look for the branch among the docks}) and let it finish and land. Armada then releases its dock and the branch."));
+        }
+
+        private static BlackBoxRulePath SwitchHolderPath(bool landing)
+        {
+            return HeldBranchPath("switch", "Switch the checkout that has the branch to another one", landing, BlackBoxSeverityEnum.Low,
+                "The worktree that has the branch is a person's own checkout, and that person agrees.",
+                BlackBoxRuleStep.Manual("Let the person who owns the checkout ({branchHolder|git worktree list names it}) finish any rebase or bisect there and leave the branch. This keeps the branch and uncommitted changes.", "git -C <the worktree that has the branch> switch --detach"));
+        }
+
+        private static BlackBoxRulePath ReclaimHolderPath(bool landing)
+        {
+            BlackBoxRuleStep reclaim = BlackBoxRuleStep.Manual("Reclaim that dock: unstick_dock with the id of the dock that has the branch, or POST /api/v1/docks/<dock id>/unstick. Its committed work stays on the branch; uncommitted changes are lost.");
+            reclaim.DataLossRisk = true;
+            return HeldBranchPath("reclaim", "Reclaim the dock that has the branch", landing, BlackBoxSeverityEnum.High,
+                "The worktree that has the branch is the dock of a mission that has ended, and nobody needs that dock.",
+                BlackBoxRuleStep.Manual("Look for uncommitted work in the worktree that has the branch ({branchHolder|git worktree list names it}). When there is any, stop here and have it committed first.", "git -C <the worktree that has the branch> status --short"),
+                reclaim);
+        }
+
+        // Frees the branch where it is held, then goes on: a dock that was refused needs a restart, produced work its landing.
+        private static BlackBoxRulePath HeldBranchPath(string key, string title, bool landing, BlackBoxSeverityEnum risk, string precondition, params BlackBoxRuleStep[] free)
+        {
+            BlackBoxRulePath path = new BlackBoxRulePath
+            {
+                Key = key + (landing ? "-retry-landing" : "-restart"),
+                Title = title + (landing ? ", then retry the landing" : ", then restart"),
+                When = r => landing == (BlackBoxRuleFacts.Phase(r) == BlackBoxPhaseEnum.Landing),
+                Preconditions = { precondition },
+                Risk = risk,
+                ExpectedOutcome = landing ? "The branch is free and the landing goes on." : "The branch is free, and the mission gets its dock and runs."
+            };
+            if (!landing) path.Preconditions.Add("{missionId} has ended. While it is Pending it needs no restart: it starts when the branch is free.");
+            path.Steps.AddRange(free);
+            path.Steps.Add(landing ? RetryLandingStep() : RestartStep());
+            return path;
         }
 
         private static BlackBoxRuleStep RetryLandingStep()
