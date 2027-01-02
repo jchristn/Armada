@@ -362,7 +362,7 @@ Stop all answered `409` when a captain did not confirm its stop. A freeze answer
 | 1.x | 2.0.0 |
 |---|---|
 | `ArmadaClientOptions.ApiKey`, `X-Api-Key` | Removed. `BearerToken` for a token, `Token` for the session of `client.Auth.AuthenticateAsync` |
-| `ArmadaApiClient(baseUrl, apiKey)` | `ArmadaApiClient(baseUrl, token)`, sent as `Authorization: Bearer` |
+| `ArmadaApiClient(baseUrl, apiKey)` in `Armada.Core` | `ArmadaClient` in `Armada.Client`, with `BearerToken`. 2.0 and 2.1 still have the class, with `ArmadaApiClient(baseUrl, token)`; 2.2.0 removes it |
 | `armada_client` (Python): `api_key`, `renew_session` | Removed. `token`, or a new sign-in when the session ends |
 | `Credential.BearerToken`, masked to its last characters | The value where a token is made or replaced, `********` elsewhere |
 | `client.Users.CreateAsync` also made a token | It does not. The person makes one, or an administrator does with `client.Credentials.CreateAsync` |

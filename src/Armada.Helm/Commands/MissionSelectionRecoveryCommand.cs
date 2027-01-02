@@ -28,7 +28,7 @@ namespace Armada.Helm.Commands
             }
             else
             {
-                CaptainSelectionSummary? summary = await GetApiClient().GetCaptainSelectionAsync(settings.MissionId, cancellationToken).ConfigureAwait(false);
+                CaptainSelectionSummary? summary = await CallAsync(client => client.CaptainSelection.GetAsync(settings.MissionId, cancellationToken)).ConfigureAwait(false);
                 if (summary == null) return 1;
                 if (!summary.CanManageRecovery)
                 {
@@ -52,7 +52,7 @@ namespace Armada.Helm.Commands
                 ReserveException = settings.ReserveException,
                 Reason = settings.Reason!.Trim()
             };
-            UsageSelectionRecovery? saved = await GetApiClient().AuthorizeCaptainSelectionRecoveryAsync(settings.MissionId, request, cancellationToken).ConfigureAwait(false);
+            UsageSelectionRecovery? saved = await CallAsync(client => client.CaptainSelection.AuthorizeRecoveryAsync(settings.MissionId, request, cancellationToken)).ConfigureAwait(false);
             if (IsJsonMode(settings)) { WriteJson(saved); return saved == null ? 1 : 0; }
             if (saved == null) return 1;
             AnsiConsole.MarkupLine("[green]Saved recovery revision " + saved.Revision.ToString(CultureInfo.InvariantCulture) + ".[/] "

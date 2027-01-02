@@ -38,7 +38,7 @@ namespace Armada.Helm.Commands
         public override async Task<int> ExecuteAsync(CommandContext context, Settings settings, CancellationToken cancellationToken)
         {
             await EnsureServerAsync().ConfigureAwait(false);
-            Objective? objective = await BacklogCommandSupport.ResolveBacklogItemAsync(GetApiClient(), settings.Backlog, cancellationToken).ConfigureAwait(false);
+            Objective? objective = await CallAsync(client => BacklogCommandSupport.ResolveBacklogItemAsync(client, settings.Backlog, cancellationToken)).ConfigureAwait(false);
             if (objective == null)
             {
                 HelmConsole.Error.MarkupLine("[red]Backlog item not found:[/] " + Markup.Escape(settings.Backlog));
@@ -48,7 +48,7 @@ namespace Armada.Helm.Commands
             if (!HelmConfirmation.Ask(settings.Yes, IsJsonMode(settings), "Delete backlog item " + objective.Title + "?",
                 "Its description and its links to voyages and missions go with it. The voyages and missions stay.")) return 1;
 
-            await GetApiClient().DeleteObjectiveAsync(objective.Id, cancellationToken).ConfigureAwait(false);
+            await CallAsync(client => client.Objectives.DeleteAsync(objective.Id, cancellationToken)).ConfigureAwait(false);
             if (IsJsonMode(settings))
             {
                 WriteJson(new { deleted = objective.Id });
