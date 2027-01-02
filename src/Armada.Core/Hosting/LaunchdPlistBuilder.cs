@@ -15,7 +15,8 @@ namespace Armada.Core.Hosting
 
         /// <summary>
         /// Build the Admiral's launchd agent plist: RunAtLoad, restarted when it exits unsuccessfully, background
-        /// process type, limited to the user's GUI (Aqua) session so captains get the user's keychain and logins.
+        /// process type, limited to the user's GUI (Aqua) session so captains get the user's keychain and logins. When
+        /// launchd stops it, it has <see cref="SystemdUnitBuilder.StopTimeoutSeconds"/> to finish before it is killed.
         /// </summary>
         /// <param name="context">Registration context (label, program arguments, working directory).</param>
         /// <returns>Plist XML with LF line endings.</returns>
@@ -28,6 +29,7 @@ namespace Armada.Core.Hosting
             plist.Append("    <key>WorkingDirectory</key>\n    <string>").Append(Escape(context.WorkingDirectory)).Append("</string>\n");
             plist.Append("    <key>RunAtLoad</key>\n    <true/>\n");
             plist.Append("    <key>KeepAlive</key>\n    <dict>\n        <key>SuccessfulExit</key>\n        <false/>\n    </dict>\n");
+            plist.Append("    <key>ExitTimeOut</key>\n    <integer>").Append(SystemdUnitBuilder.StopTimeoutSeconds).Append("</integer>\n");
             plist.Append("    <key>ProcessType</key>\n    <string>Background</string>\n");
             plist.Append("    <key>LimitLoadToSessionType</key>\n    <string>Aqua</string>\n");
             plist.Append("</dict>\n</plist>\n");

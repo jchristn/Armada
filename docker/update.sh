@@ -48,6 +48,16 @@ docker compose -f "$COMPOSE_FILE" pull
 
 echo
 echo "[2/4] Stopping the stack (volumes are preserved)..."
+# Never pass --timeout to "down": each container has its own stop time (stop_grace_period in the compose file), stored when
+# it was created. An Admiral container from before that setting has none and would be killed after Docker's 10 seconds, so
+# it is stopped here first, with the same 120 seconds.
+for SERVICE in armada-server armada-demo; do
+  for CONTAINER in $(docker compose -f "$COMPOSE_FILE" ps -q "$SERVICE" 2>/dev/null || true); do
+    if [ "$(docker inspect -f '{{if not .Config.StopTimeout}}unset{{end}}' "$CONTAINER")" = "unset" ]; then
+      docker stop -t 120 "$CONTAINER"
+    fi
+  done
+done
 docker compose -f "$COMPOSE_FILE" down
 
 echo

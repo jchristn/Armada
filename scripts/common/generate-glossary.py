@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate docs/GLOSSARY.md from the Definitions section of AGENTS_PLAN.md and the catalog of the clients.
+"""Generate docs/GLOSSARY.md from the Definitions section of archive/AGENTS_PLAN.md and the catalog of the clients.
 
 Usage: generate-glossary.py [--check]
 

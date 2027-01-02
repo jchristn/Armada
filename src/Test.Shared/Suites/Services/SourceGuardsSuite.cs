@@ -115,7 +115,7 @@ namespace Test.Shared.Suites.Services
                 foreach (KeyValuePair<string, SortedSet<string>> prefix in declared)
                     if (prefix.Value.Count > 1 && !_SharedIdPrefixes.Contains(prefix.Key)) offenders.Add(prefix.Key + " in " + String.Join(", ", prefix.Value));
 
-                AssertEqual(0, offenders.Count, "id prefixes declared in more than one file (choose another, from the name table in AGENTS_PLAN.md):\n" + String.Join("\n", offenders));
+                AssertEqual(0, offenders.Count, "id prefixes declared in more than one file (choose another, from the name table in archive/AGENTS_PLAN.md):\n" + String.Join("\n", offenders));
                 foreach (string known in new[] { "msn_", "emp_", "csc_", "trn_", "sto_", "art_" })
                     AssertTrue(declared.ContainsKey(known), "the scan finds " + known);
                 foreach (string shared in _SharedIdPrefixes)

@@ -45,6 +45,9 @@ services:
       timeout: 3s
       retries: 2
       start_period: 30s
+    # Docker stops a container after 10 seconds by default, in the middle of writes. The Admiral gets time to finish.
+    stop_grace_period: 120s
+    restart: unless-stopped
     depends_on:
       loki:
         condition: service_healthy

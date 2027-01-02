@@ -4,6 +4,7 @@ namespace Armada.Harbor
     using System.Runtime.InteropServices;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core.Harbor;
     using SyslogLogging;
 
     /// <summary>
@@ -32,11 +33,15 @@ namespace Armada.Harbor
             LoggingModule logging = MainWindow.CreateLogging();
             logging.Info("[Harbor] running headless: " + reason);
 
-            using CancellationTokenSource stop = new CancellationTokenSource();
-            Console.CancelKeyPress += (sender, args) => { args.Cancel = true; stop.Cancel(); };
-            using PosixSignalRegistration term = PosixSignalRegistration.Create(PosixSignal.SIGTERM, context => { context.Cancel = true; stop.Cancel(); });
+            HarborStopRecord? previous = HarborStopRecord.Take(HarborAppSettings.SettingsDirectory(), logging);
+            if (previous != null) logging.Info("[Harbor] the last headless run was stopped by " + previous.Reason + " at " + previous.StoppedUtc.ToString("u") + " with " + previous.Jobs.Count + " running job(s)");
 
-            HarborLinkHost host = new HarborLinkHost(settings, logging);
+            using CancellationTokenSource stop = new CancellationTokenSource();
+            HarborJobState jobs = new HarborJobState();
+            Console.CancelKeyPress += (sender, args) => { args.Cancel = true; Stop("Ctrl-C", jobs, logging, HarborAppSettings.SettingsDirectory(), stop); };
+            using PosixSignalRegistration term = PosixSignalRegistration.Create(PosixSignal.SIGTERM, context => { context.Cancel = true; Stop("SIGTERM", jobs, logging, HarborAppSettings.SettingsDirectory(), stop); });
+
+            HarborLinkHost host = new HarborLinkHost(settings, logging, jobs);
             host.OnLinkState = state => logging.Info("[Harbor] link " + state);
             host.OnDetail = detail => logging.Info("[Harbor] " + detail);
 
@@ -56,6 +61,37 @@ namespace Armada.Harbor
 
             logging.Info("[Harbor] headless run stopped");
             return 0;
+        }
+
+        /// <summary>
+        /// Answer a stop signal: log it with the number of running jobs, store the <see cref="HarborStopRecord"/>, and end
+        /// the link. The jobs are read and stored before the link closes. A second signal does nothing.
+        /// </summary>
+        /// <param name="reason">The signal, for example SIGTERM.</param>
+        /// <param name="jobs">What Harbor knows about its jobs.</param>
+        /// <param name="logging">Harbor log.</param>
+        /// <param name="directory">The Harbor settings folder, where the record is stored.</param>
+        /// <param name="stop">Cancelled to end the link, also when the record could not be stored.</param>
+        /// <exception cref="ArgumentNullException">An argument is null.</exception>
+        public static void Stop(string reason, HarborJobState jobs, LoggingModule logging, string directory, CancellationTokenSource stop)
+        {
+            if (reason == null) throw new ArgumentNullException(nameof(reason));
+            if (jobs == null) throw new ArgumentNullException(nameof(jobs));
+            if (logging == null) throw new ArgumentNullException(nameof(logging));
+            if (directory == null) throw new ArgumentNullException(nameof(directory));
+            if (stop == null) throw new ArgumentNullException(nameof(stop));
+            if (stop.IsCancellationRequested) return;
+
+            try
+            {
+                HarborStopRecord record = HarborStopRecord.Create(reason, jobs.LiveJobs(), DateTime.UtcNow);
+                logging.Info("[Harbor] stopping on " + reason + " with " + record.Jobs.Count + " running job(s)");
+                record.Save(directory, logging);
+            }
+            finally
+            {
+                stop.Cancel();
+            }
         }
     }
 }

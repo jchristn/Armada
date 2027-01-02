@@ -85,6 +85,7 @@ namespace Armada.Harbor
         private TrayIcon? _TrayIcon;
         private HarborMenuBuilder? _Menus;
         private IClassicDesktopStyleApplicationLifetime? _Desktop;
+        private HarborQuitPrompt? _QuitPrompt;
 
         #endregion
 
@@ -143,6 +144,12 @@ namespace Armada.Harbor
                     MacActivationPolicy.ShowInDock();
                     _Window.Show();
                 }
+
+                _QuitPrompt = new HarborQuitPrompt(() => _Window.LiveJobIds().Count, AskToQuitAsync, () => desktop.Shutdown());
+                // On macOS the application menu's Quit (Command-Q) and the Dock icon's Quit arrive here, not as a menu command,
+                // and so does a log-out, which Avalonia does not tell apart. On Windows and Linux only the end of the
+                // session arrives here.
+                desktop.ShutdownRequested += (sender, args) => args.Cancel = !_QuitPrompt.AllowShutdown(!OperatingSystem.IsMacOS());
 
                 ApplyDockIcon();
                 InstallTray();
@@ -360,7 +367,7 @@ namespace Armada.Harbor
                     SetAppearance(AppearanceFor(command)!.Value);
                     break;
                 case HarborMenuCommandEnum.Quit:
-                    _Desktop?.Shutdown();
+                    _ = _QuitPrompt?.RequestAsync();
                     break;
             }
 
@@ -699,6 +706,12 @@ namespace Armada.Harbor
             _Window?.ReportActivity(english);
             // Seen even when the command came from the tray with every window closed.
             _ = HarborDialog.ShowMessageAsync(ActiveWindow(), "Armada Harbor", message);
+        }
+
+        private async Task<bool> AskToQuitAsync(int jobs)
+        {
+            string message = HarborText.T("{count, plural, one {One job is running on this computer and would stop.} other {# jobs are running on this computer and would stop.}} Work that is not finished may be lost or repeated.", "count", jobs);
+            return await HarborDialog.ConfirmAsync(ActiveWindow(), "Quit Armada Harbor?", message, "Quit Anyway").ConfigureAwait(true);
         }
 
         private static string DescribeServer(string url)
