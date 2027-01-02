@@ -186,6 +186,45 @@ namespace Test.Shared.Suites.Services
                 AssertFalse(HarborCapabilityFlags.Missing(new List<HarborCapability>()).Contains(HarborCapabilityFlags.JobAck), "an older Harbor is not told to update because of it");
             }));
 
+            cases.Add(CaseAsync("job_ack_reads_the_handshake_as_written", "A handshake as it is on the wire turns jobAck on only with a usable outbox epoch and an available job-ack-v1; omitted, null, empty and blank values leave it off", TestTags.Negative, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                HarborConnectionManager manager = new HarborConnectionManager(new HarborService(testDb.Driver, CreateLogging()), CreateLogging(), null) { SweepInterval = TimeSpan.Zero };
+                const string epoch = ",\"jobOutboxEpoch\":\"e1\"";
+                const string capability = ",\"capabilities\":[{\"name\":\"job-ack-v1\",\"available\":true}]";
+                const string off = ",\"heartbeatIntervalMs\":0";
+                Dictionary<string, int> expected = new Dictionary<string, int>
+                {
+                    [epoch + capability + off] = 1,
+                    [epoch + ",\"capabilities\":[{\"name\":\" JOB-ACK-V1 \"}]" + off] = 1,
+                    [epoch + capability] = 1,
+                    [epoch + capability + ",\"heartbeatIntervalMs\":null"] = 1,
+                    [epoch + capability + ",\"heartbeatIntervalMs\":15000"] = 0,
+                    [epoch + off] = 0,
+                    [epoch + ",\"capabilities\":null" + off] = 0,
+                    [epoch + ",\"capabilities\":[]" + off] = 0,
+                    [epoch + ",\"capabilities\":[{\"name\":\"job-ack-v1\",\"available\":false}]" + off] = 0,
+                    [epoch + ",\"capabilities\":[{\"name\":\"job-ack-v2\",\"available\":true}]" + off] = 0,
+                    [capability + off] = 0,
+                    [",\"jobOutboxEpoch\":null" + capability + off] = 0,
+                    [",\"jobOutboxEpoch\":\"\"" + capability + off] = 0,
+                    [",\"jobOutboxEpoch\":\"  \"" + capability + off] = 0
+                };
+                int number = 0;
+                foreach (KeyValuePair<string, int> row in expected)
+                {
+                    string harborId = "hbr_raw_" + number++;
+                    List<HarborMessage> sent = new List<HarborMessage>();
+                    HarborHandshake handshake = (HarborHandshake)HarborProtocol.Deserialize("{\"type\":\"handshake\",\"harborId\":\"" + harborId + "\",\"name\":\"Rig\",\"protocolVersion\":\"" + HarborProtocol.Version + "\"" + row.Key + "}");
+                    HarborHandshakeAck ack = await manager.OnHandshakeAsync(handshake, null, null, (message, _) => { sent.Add(message); return Task.CompletedTask; }).ConfigureAwait(false);
+                    AssertTrue(ack.Accepted, row.Key);
+                    await manager.OnMessageAsync(harborId, new HarborOutput { JobId = "unknown", Data = "x", OutboxSequence = 1 }).ConfigureAwait(false);
+                    AssertEqual(row.Value, sent.OfType<HarborJobAck>().Count(), row.Key);
+                    await manager.OnMessageAsync(harborId, new HarborOutput { JobId = "unknown", Data = "x" }).ConfigureAwait(false);
+                    AssertEqual(row.Value, sent.OfType<HarborJobAck>().Count(), row.Key + ": a message without a sequence has nothing to confirm");
+                }
+            }));
+
             cases.Add(CaseAsync("link_client_advertises_capability_flags", "A Harbor link client with a job runner advertises the expected flags; one without is told it is missing them", TestTags.Positive, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);

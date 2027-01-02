@@ -14,6 +14,8 @@ namespace Test.Shared.Suites.Services
     using SyslogLogging;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
+    using WatsonWebserver;
+    using WatsonWebserver.Core;
     using static Test.Shared.Infrastructure.Asserts;
 
     /// <summary>
@@ -340,7 +342,13 @@ namespace Test.Shared.Suites.Services
                     cases.Add(CaseAsync("legacy_link_exit_row_failure_" + (restart ? "b_" : "a_") + link, "On a link that does not confirm results (" + link + ") a refused exit is " + (restart ? "lost by a restart before it is stored, and reported lost once" : "kept, and stored later with one completion"), TestTags.Reliability, async () =>
                     {
                         using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
-                        HarborConnectionManager manager = NewRecordingManager(testDb);
+                        int kept = 0;
+                        LoggingModule logging = Logging();
+                        logging.MessageLogged += entry =>
+                        {
+                            if (entry.Message.Contains("keeping the exit in memory", StringComparison.Ordinal)) Interlocked.Increment(ref kept);
+                        };
+                        HarborConnectionManager manager = NewRecordingManager(testDb, logging);
                         ControlledHarborJobRunner runner = new ControlledHarborJobRunner();
                         HarborJobState jobs = new HarborJobState();
                         CountingListener listener = new CountingListener();
@@ -353,7 +361,8 @@ namespace Test.Shared.Suites.Services
                         await using HarborJobTableFault fault = await HarborJobTableFault.StartAsync(testDb, "UPDATE").ConfigureAwait(false);
                         runner.Exit("job-a30", 6);
                         await WaitUntilAsync(() => jobs.Outbox.Count == 0).ConfigureAwait(false);
-                        await Task.Delay(1800).ConfigureAwait(false);
+                        // The three tries of the link are over when the Admiral says that it keeps the exit.
+                        await WaitUntilAsync(() => Volatile.Read(ref kept) > 0).ConfigureAwait(false);
                         AssertFalse(transport.EndedByAdmiral, "ending the link would not bring the exit back");
                         AssertFalse(transport.Received.Any(text => text.Contains("jobAck", StringComparison.Ordinal)), "neither a jobAck nor the promise of one is sent to a side that does not know it");
                         if (link == "heartbeats_off_old_admiral") AssertTrue(transport.JobAckAdvertised, "the Harbor is a current one; the Admiral does not know the flag");
@@ -520,6 +529,128 @@ namespace Test.Shared.Suites.Services
                     try { await session.ConfigureAwait(false); } catch (OperationCanceledException) { }
                 }));
             }
+
+            cases.Add(CaseAsync("job_ack_waits_for_a_slow_write", "While the database holds an exit's row back, no jobAck is sent: not before a slow write ends, and not after the deadline passed", TestTags.Reliability, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                HarborConnectionManager manager = NewRecordingManager(testDb);
+                manager.Metrics!.JobRecords.ExitDeadline = TimeSpan.FromSeconds(1);
+                List<HarborMessage> sent = new List<HarborMessage>();
+                CountingListener listener = new CountingListener();
+                await manager.OnHandshakeAsync(Confirming("hbr_slow"), null, null, Recorder(sent)).ConfigureAwait(false);
+                await manager.LaunchAsync("hbr_slow", new HarborLaunchRequest { JobId = "job-slow", Runtime = "ClaudeCode" }, listener).ConfigureAwait(false);
+                await manager.OnMessageAsync("hbr_slow", new HarborStarted { JobId = "job-slow", ProcessId = 1, OutboxSequence = 1 }).ConfigureAwait(false);
+                AssertEqual("1", Confirmed(sent), "the capture sees the confirmation of the start");
+                HarborExited exited = new HarborExited { JobId = "job-slow", ExitCode = 3, OutboxSequence = 2 };
+
+                Task slow;
+                await using (HarborJobTableLock held = await HarborJobTableLock.StartOutsideAsync(testDb).ConfigureAwait(false))
+                {
+                    Exception? error = null;
+                    try { await manager.OnMessageAsync("hbr_slow", exited).ConfigureAwait(false); }
+                    catch (Exception e) { error = e; }
+                    AssertTrue(error is TimeoutException, "the deadline ends the link, got " + error);
+                    AssertEqual("1", Confirmed(sent), "an exit past its deadline is not confirmed");
+                    AssertEqual(0, listener.Exits.Count + listener.Failures.Count);
+
+                    manager.Metrics.JobRecords.ExitDeadline = TimeSpan.FromSeconds(10);
+                    slow = Task.Run(() => manager.OnMessageAsync("hbr_slow", exited));
+                    await Task.Delay(500).ConfigureAwait(false);
+                    AssertFalse(slow.IsCompleted, "the write waits for the lock");
+                    AssertEqual("1", Confirmed(sent), "a write under way is not confirmed");
+                }
+
+                await slow.WaitAsync(TimeSpan.FromSeconds(20)).ConfigureAwait(false);
+                AssertEqual("1,2", Confirmed(sent), "confirmed once stored");
+                AssertEqual("3", String.Join(",", listener.Exits), "one completion");
+                AssertEqual((int?)3, (await testDb.Driver.HarborJobs.ReadByJobIdAsync("job-slow").ConfigureAwait(false))!.ExitCode);
+            }));
+
+            cases.Add(CaseAsync("job_ack_over_a_real_websocket", "Over the real link endpoint with heartbeats off, jobAck empties the outbox; a refused exit closes the socket, and the Harbor sends it again to the restarted Admiral", TestTags.Reliability, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                HarborConnectionManager manager = NewRecordingManager(testDb);
+                ControlledHarborJobRunner runner = new ControlledHarborJobRunner();
+                HarborJobState jobs = new HarborJobState();
+                CountingListener listener = new CountingListener();
+                using CancellationTokenSource stop = new CancellationTokenSource();
+                using (Webserver server = StartLinkServer(manager, out Uri address))
+                {
+                    using WebSocketHarborTransport socket = new WebSocketHarborTransport(address);
+                    Task session = NewClient("hbr_ws", runner, jobs, 0).RunSessionAsync(socket, stop.Token);
+                    await WaitUntilAsync(() => jobs.Outbox.Mode != HarborJobOutboxModeEnum.Pending).ConfigureAwait(false);
+                    AssertEqual(HarborJobOutboxModeEnum.Acknowledged, jobs.Outbox.Mode);
+                    await LaunchAndStartAsync(manager, "hbr_ws", "job-ws", runner, listener).ConfigureAwait(false);
+                    for (int i = 0; i < 200; i++) runner.Output("job-ws", "line " + i);
+                    await WaitUntilAsync(() => listener.Lines.Count == 200 && jobs.Outbox.Count == 0).ConfigureAwait(false);
+
+                    await using (HarborJobTableFault fault = await HarborJobTableFault.StartAsync(testDb, "UPDATE").ConfigureAwait(false))
+                    {
+                        runner.Exit("job-ws", 6);
+                        // Without heartbeats only the closed socket tells the Harbor to connect again.
+                        try { await session.WaitAsync(TimeSpan.FromSeconds(20)).ConfigureAwait(false); }
+                        catch (System.Net.WebSockets.WebSocketException) { }
+                        AssertEqual(1, jobs.Outbox.Snapshot().OfType<HarborExited>().Count(), "the Harbor still holds the exit");
+                        AssertEqual(0, listener.Exits.Count + listener.Failures.Count);
+                        server.Stop();
+                    }
+                }
+
+                HarborConnectionManager restarted = NewRecordingManager(testDb);
+                CountingListener restored = new CountingListener();
+                restarted.RestoreJob("hbr_ws", "job-ws", 4300, restored);
+                using (Webserver server = StartLinkServer(restarted, out Uri address))
+                {
+                    using WebSocketHarborTransport socket = new WebSocketHarborTransport(address);
+                    Task again = NewClient("hbr_ws", runner, jobs, 0).RunSessionAsync(socket, stop.Token);
+                    await WaitUntilAsync(() => restored.Exits.Count > 0 && jobs.Outbox.Count == 0).ConfigureAwait(false);
+                    restarted.VanishedJobGrace = TimeSpan.Zero;
+                    await restarted.SweepAsync().ConfigureAwait(false);
+                    AssertEqual("6", String.Join(",", restored.Exits), "one completion, with the real exit code");
+                    AssertEqual(0, restored.Failures.Count + listener.Exits.Count + listener.Failures.Count);
+                    AssertEqual((int?)6, (await testDb.Driver.HarborJobs.ReadByJobIdAsync("job-ws").ConfigureAwait(false))!.ExitCode, "the end is stored");
+                    stop.Cancel();
+                    try { await again.WaitAsync(TimeSpan.FromSeconds(20)).ConfigureAwait(false); }
+                    catch (Exception e) when (e is OperationCanceledException || e is System.Net.WebSockets.WebSocketException) { }
+                    server.Stop();
+                }
+            }));
+
+            cases.Add(CaseAsync("outbox_follows_an_admiral_upgrade_and_downgrade", "One Harbor without heartbeats keeps what it sent only while its Admiral knows jobAck, and nothing is lost, repeated or left behind when that changes", TestTags.Reliability, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                ControlledHarborJobRunner runner = new ControlledHarborJobRunner();
+                HarborJobState jobs = new HarborJobState();
+                CountingListener listener = new CountingListener();
+                HarborConnectionManager? earlier = null;
+                int line = 0;
+                foreach (bool older in new[] { true, false, true })
+                {
+                    HarborConnectionManager manager = NewRecordingManager(testDb);
+                    if (earlier != null) manager.RestoreJob("hbr_roll", "job-roll", 4300, listener);
+                    using CancellationTokenSource stop = new CancellationTokenSource();
+                    HarborQueuedTransport transport = new HarborQueuedTransport(manager, "hbr_roll", false, older);
+                    Task session = NewClient("hbr_roll", runner, jobs, 0).RunSessionAsync(transport, stop.Token);
+                    await WaitUntilAsync(() => jobs.Outbox.Mode == (older ? HarborJobOutboxModeEnum.Legacy : HarborJobOutboxModeEnum.Acknowledged)).ConfigureAwait(false);
+                    if (earlier == null) await LaunchAndStartAsync(manager, "hbr_roll", "job-roll", runner, listener).ConfigureAwait(false);
+                    int expected = line + 2;
+                    runner.Output("job-roll", "line " + expected);
+                    await WaitUntilAsync(() => listener.Lines.LastOrDefault() == "line " + expected && jobs.Outbox.Count == 0).ConfigureAwait(false);
+                    AssertEqual(!older, Acks(transport).Count > 0, "jobAck only from the Admiral that knows it");
+                    stop.Cancel();
+                    try { await session.ConfigureAwait(false); } catch (OperationCanceledException) { }
+
+                    // Produced while no Admiral is there; the next one gets it first.
+                    line = expected + 1;
+                    runner.Output("job-roll", "line " + line);
+                    AssertEqual(1, jobs.Outbox.Count);
+                    earlier = manager;
+                }
+
+                AssertEqual("line 2,line 3,line 5,line 6,line 8", String.Join(",", listener.Lines), "every line once, in order");
+                AssertEqual(0L, jobs.Outbox.DroppedCount);
+                AssertEqual(0, listener.Exits.Count + listener.Failures.Count);
+            }));
 
             cases.Add(CaseAsync("legacy_link_keeps_an_exit_whose_owner_cannot_be_read", "On a link that does not confirm results, the exit of a job that is only in the database is kept while the database refuses to say who owns it; a job of another Harbor is then ignored", TestTags.Reliability, async () =>
             {
@@ -788,16 +919,16 @@ namespace Test.Shared.Suites.Services
             return client;
         }
 
-        private static HarborConnectionManager NewManager(TestDatabase testDb)
+        private static HarborConnectionManager NewManager(TestDatabase testDb, LoggingModule? logging = null)
         {
-            HarborConnectionManager manager = new HarborConnectionManager(new HarborService(testDb.Driver, Logging()), Logging(), null);
+            HarborConnectionManager manager = new HarborConnectionManager(new HarborService(testDb.Driver, Logging()), logging ?? Logging(), null);
             manager.SweepInterval = TimeSpan.Zero;
             return manager;
         }
 
-        private static HarborConnectionManager NewRecordingManager(TestDatabase testDb)
+        private static HarborConnectionManager NewRecordingManager(TestDatabase testDb, LoggingModule? logging = null)
         {
-            HarborConnectionManager manager = NewManager(testDb);
+            HarborConnectionManager manager = NewManager(testDb, logging);
             manager.Metrics = new HarborMetricsRecorder(testDb.Driver, Logging(), new Armada.Core.Settings.HarborServerSettings());
             return manager;
         }
@@ -827,6 +958,28 @@ namespace Test.Shared.Suites.Services
         private static List<long> Acks(HarborQueuedTransport transport)
         {
             return transport.Received.Select(HarborProtocol.Deserialize).OfType<HarborJobAck>().Select(ack => ack.LastJobSequence).ToList();
+        }
+
+        private static string Confirmed(List<HarborMessage> sent)
+        {
+            lock (sent) return String.Join(",", sent.OfType<HarborJobAck>().Select(ack => ack.LastJobSequence));
+        }
+
+        private static Webserver StartLinkServer(HarborConnectionManager manager, out Uri address)
+        {
+            int port = 0;
+            Webserver server = TestPorts.StartOnFreePorts(1, ports =>
+            {
+                WebserverSettings settings = new WebserverSettings { Hostname = "127.0.0.1", Port = ports[0] };
+                settings.WebSockets.Enable = true;
+                Webserver candidate = new Webserver(settings, ctx => ctx.Response.Send());
+                candidate.WebSocket("/harbor", new Armada.Server.HarborLinkEndpoint(manager, new Armada.Core.Settings.HarborServerSettings(), Logging()).HandleWebSocketAsync);
+                candidate.Start();
+                port = ports[0];
+                return candidate;
+            });
+            address = new Uri("ws://127.0.0.1:" + port + "/harbor");
+            return server;
         }
 
         private static HarborHandshake Handshake(string harborId, string epoch, params string[] liveJobIds)
