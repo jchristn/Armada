@@ -679,6 +679,13 @@ namespace Armada.Core.Models
         public MissionAssignmentBlocker? AssignmentBlocker { get; set; } = null;
 
         /// <summary>
+        /// Why this unfinished mission stands still, what comes next and the command for it. Computed by the server when a
+        /// single mission is read (not stored); null for finished missions and in list responses.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public MissionStanding? Standing { get; set; } = null;
+
+        /// <summary>
         /// What the mission's captain is doing right now (its latest tool call, text, or reasoning, read from its
         /// runtime's structured output). Computed by the server when a single mission is read and carried by the
         /// mission.changed and mission.activity WebSocket events (not stored); null when the captain is not running, its

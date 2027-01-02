@@ -4376,6 +4376,26 @@ free place, and null for other reasons; and
 `LastBlackBoxEntryId` names the mission's current [black box](#black-box) entry (`bbx_`) when it has failed, so a
 client finds the entry without knowing the black box routes.
 
+An unfinished mission also carries `Standing` (2.2.0), computed when it is read (not stored; a value sent on `POST` or `PUT` is
+ignored): why it stands still and what comes next. `Reason` is what Armada recorded, or null when it recorded nothing;
+`NextStep` is never empty; `Command` is the `armada` command of the next step, or null when there is none or the caller may not
+run it. `ReasonKey` with `ReasonParams`, and `NextStepKey` with `NextStepParams`, are the catalog key and its values, null for a
+text that exists in English only. For a stage that rests in `WorkProduced` because other stages follow it, the answer comes from
+those of them that the caller may read; the rest are not mentioned. The field is absent for `Complete`, `Failed` and `Cancelled` missions and in
+list responses. `armada status --work` prints it.
+
+```json
+"Standing": {
+  "Reason": "The stage after it was cancelled.",
+  "ReasonKey": "The stage after it was cancelled.",
+  "ReasonParams": null,
+  "NextStep": "Restart that stage, or cancel this one",
+  "NextStepKey": "Restart that stage, or cancel this one",
+  "NextStepParams": null,
+  "Command": "armada mission restart msn_abc"
+}
+```
+
 A mission whose captain is running also carries `Activity` when its runtime streams structured output (Claude Code and
 Codex missions; see [Mission progress streaming](CAPTAINS.md#mission-progress-streaming)): the captain's latest tool
 call, text, or reasoning, kept in memory while it runs (not stored). `Kind` is `ToolCall`, `Text`, or `Thinking`;
@@ -13458,6 +13478,7 @@ An atomic unit of work assigned to a captain.
 | `PromptTokens` | long? | null | Estimated tokens of those instructions (1.7.0); server-owned. Each launch also records a `mission.prompt_sized` event with the size of every section |
 | `AgentOutput` | string? | null | Accumulated agent stdout (architect marker parsing and pipeline handoff) |
 | `AssignmentBlocker` | object? | null | Why a `Pending` mission is still waiting for a captain; computed on single-mission reads, absent otherwise (see [GET /api/v1/missions/{id}](#get-apiv1missionsid)) |
+| `Standing` | object? | null | Why an unfinished mission stands still, the next step and its command (2.2.0); computed on single-mission reads, absent otherwise (see [GET /api/v1/missions/{id}](#get-apiv1missionsid)) |
 | `Activity` | object? | null | What the captain is doing now; only on single-mission reads while it runs |
 | `Waits`, `RestoredMissionIds`, `OverlapWarnings`, `BriefLintWarnings` | array? | null | Set only on the answers that are about them: recorded waits, a restart, and a dispatch |
 | `RoutingAdvice` | object? | null | Only in the answer to a dispatch: whether the mission was rerouted, or who suits it better |
