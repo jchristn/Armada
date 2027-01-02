@@ -5,11 +5,13 @@ namespace Armada.Core.Services
     using System.Linq;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Protocol;
 
     /// <summary>
     /// Builds the compact <see cref="RuntimeLoginUsageSummary"/> of a login from the latest usage snapshots of its
     /// captains: the newest snapshot's five-hour and weekly windows (whole-account windows only, not per-model ones), the
-    /// remaining percent and its band, and freshness. Thread safe for concurrent <see cref="Build"/> calls once configured.
+    /// remaining percent and its band, and freshness. An account with model groups (Antigravity) also gets each group's pair; the
+    /// login itself has no model, so its own numbers are those of the fullest window of any group. Thread safe for concurrent <see cref="Build"/> calls once configured.
     /// </summary>
     public class RuntimeLoginUsageSummaryBuilder
     {
@@ -111,6 +113,8 @@ namespace Armada.Core.Services
             summary.WeeklyUsedPercent = weekly?.UsedPercent;
             summary.WeeklyResetsUtc = weekly?.ResetsUtc;
 
+            summary.Groups = Groups(newest);
+
             double? used = Max(summary.FiveHourUsedPercent, summary.WeeklyUsedPercent);
             if (!used.HasValue || newest.Status != UsageSnapshotStatusEnum.Ok && !newest.ObservedUtc.HasValue) return summary;
             summary.RemainingPercent = 100 - used.Value;
@@ -124,11 +128,32 @@ namespace Armada.Core.Services
 
         #region Private-Methods
 
-        private static UsageWindow? Window(UsageSnapshotView snapshot, int minutes, List<string> names)
+        // One entry per model group in the order reported, or null for an account without groups.
+        private List<RuntimeLoginUsageGroup>? Groups(UsageSnapshotView snapshot)
+        {
+            if (snapshot.Windows == null) return null;
+            List<RuntimeLoginUsageGroup> groups = new List<RuntimeLoginUsageGroup>();
+            foreach (string? key in snapshot.Windows.Select(w => AntigravityModelGroups.Of(w)).Distinct(StringComparer.Ordinal))
+            {
+                if (key == null) continue;
+                UsageWindow? fiveHour = Window(snapshot, _FiveHourWindowMinutes, _FiveHourWindowNames, key);
+                UsageWindow? weekly = Window(snapshot, _WeeklyWindowMinutes, _WeeklyWindowNames, key);
+                groups.Add(new RuntimeLoginUsageGroup
+                {
+                    Key = key, Name = AntigravityModelGroups.DisplayName(key),
+                    FiveHourUsedPercent = fiveHour?.UsedPercent, FiveHourResetsUtc = fiveHour?.ResetsUtc,
+                    WeeklyUsedPercent = weekly?.UsedPercent, WeeklyResetsUtc = weekly?.ResetsUtc
+                });
+            }
+
+            return groups.Count == 0 ? null : groups;
+        }
+
+        private static UsageWindow? Window(UsageSnapshotView snapshot, int minutes, List<string> names, string? group = null)
         {
             if (snapshot.Windows == null) return null;
             return snapshot.Windows
-                .Where(w => w.Model == null && w.UsedPercent.HasValue
+                .Where(w => w.Model == null && (group == null || AntigravityModelGroups.Of(w) == group) && w.UsedPercent.HasValue
                     && (w.WindowMinutes.HasValue ? w.WindowMinutes == minutes : names.Any(n => !String.IsNullOrEmpty(n) && (w.Name ?? "").IndexOf(n, StringComparison.OrdinalIgnoreCase) >= 0)))
                 .OrderByDescending(w => w.UsedPercent)
                 .FirstOrDefault();

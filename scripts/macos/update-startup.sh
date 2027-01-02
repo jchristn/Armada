@@ -76,6 +76,8 @@ write_plist() {
     <true/>
     <key>KeepAlive</key>
     <true/>
+    <key>ExitTimeOut</key>
+    <integer>120</integer>
     <key>StandardOutPath</key>
     <string>$(xml_escape "$LOG_DIR")/launchd-stdout.log</string>
     <key>StandardErrorPath</key>

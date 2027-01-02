@@ -18,6 +18,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Runtimes;
     using Armada.Runtimes.Logins;
     using Armada.Runtimes.Usage;
+    using Armada.Server;
     using SyslogLogging;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
@@ -340,6 +341,232 @@ namespace Test.Shared.Suites.Services
                 return Task.CompletedTask;
             });
 
+            Add(cases, "antigravity_login_reads_its_own_limits_as_its_captains_launch", "An Antigravity login is read with its captains' arguments and environment, and gets its own numbers and key; the host default gets the host's", async token =>
+            {
+                if (OperatingSystem.IsWindows()) return;
+                using LoginTestDirectory root = new LoginTestDirectory();
+                using FakeAgyUsage agy = new FakeAgyUsage("ok");
+                UsageAccountResolver accounts = Accounts();
+                AntigravityUsageProbe probe = agy.Probe(accounts);
+                string directory = SignedInAntigravity(root, "antigravity");
+                UsageProbeResult own = await probe.CaptureAsync(AntigravityHost("rlg_agy", directory), token).ConfigureAwait(false);
+                AssertEqual(UsageSnapshotStatusEnum.Ok, own.Status, "the login reads: " + own.ErrorCode);
+                AssertEqual((double?)75.0, own.Windows.Single(w => w.Name == "gemini-5h").UsedPercent, "the login's own number");
+                string last = agy.UsageCalls().Single();
+                AssertContains("--gemini_dir " + directory + " --settings {\"modelProvider\":\"\"} --no-server usage --json", last, "the captain launch arguments come first, and no shared server is used");
+                AssertContains("force=true update=true ssh=yes", last, "file token storage, no auto-update, an SSH indicator");
+
+                UsageProbeHost hostDefault = AntigravityHost("rlg_host", null);
+                hostDefault.LoginMode = RuntimeLoginModeEnum.HostDefault;
+                UsageProbeResult host = await probe.CaptureAsync(hostDefault, token).ConfigureAwait(false);
+                AssertEqual((double?)1.0, host.Windows.Single(w => w.Name == "gemini-5h").UsedPercent, "the host default login reads the host's own account");
+                AssertFalse(agy.UsageCalls().Last().Contains("--gemini_dir", StringComparison.Ordinal), "with the host's own profile");
+                UsageProbeResult unbound = await probe.CaptureAsync(AntigravityHost(null, null), token).ConfigureAwait(false);
+                AssertEqual(3, new[] { own.AccountKey, host.AccountKey, unbound.AccountKey }.Where(k => !String.IsNullOrEmpty(k)).Distinct().Count(), "every login and the unbound host have their own key");
+            });
+
+            Add(cases, "antigravity_isolated_login_never_gets_the_host_account", "Without a sign-in, a directory or proven isolation, a login gets no numbers, usage is never asked and nothing is created", async token =>
+            {
+                if (OperatingSystem.IsWindows()) return;
+                using LoginTestDirectory root = new LoginTestDirectory();
+                string empty = root.Login("empty");
+                string missing = Path.Combine(root.Root, "missing");
+                using (FakeAgyUsage agy = new FakeAgyUsage("ok"))
+                {
+                    foreach (string? directory in new[] { empty, missing, null })
+                    {
+                        UsageProbeResult result = await agy.Probe(Accounts()).CaptureAsync(AntigravityHost("rlg_agy", directory), token).ConfigureAwait(false);
+                        AssertEqual(UsageSnapshotStatusEnum.AuthMissing, result.Status, directory ?? "no directory");
+                        AssertEqual(0, result.Windows.Count);
+                        AssertNull(result.AccountKey);
+                    }
+
+                    AssertEqual(0, agy.UsageCalls().Count, "agy, which would answer with the host account, is not asked");
+                }
+
+                AssertEqual(0, Directory.GetFileSystemEntries(empty).Length, "nothing is created in the login directory");
+                AssertFalse(Directory.Exists(missing), "a missing login directory is never created");
+
+                // An agy that ignores the isolation variables would answer with the host account even for a signed-in directory.
+                string signedIn = SignedInAntigravity(root, "signed-in");
+                using (FakeAgyUsage leaking = new FakeAgyUsage("leak"))
+                {
+                    UsageProbeResult result = await leaking.Probe(Accounts()).CaptureAsync(AntigravityHost("rlg_agy", signedIn), token).ConfigureAwait(false);
+                    AssertEqual("AccountIsolationUnavailable", result.ErrorCode);
+                    AssertEqual(0, result.Windows.Count);
+                    AssertEqual(0, leaking.UsageCalls().Count, "usage is not asked when the profile is not kept apart");
+                }
+
+                UsageProbeHost apiKey = AntigravityHost("rlg_key", signedIn);
+                apiKey.LoginMode = RuntimeLoginModeEnum.ApiKey;
+                UsageProbeResult key = await new AntigravityUsageProbe(Accounts(), "/nonexistent/armada-agy").CaptureAsync(apiKey, token).ConfigureAwait(false);
+                AssertEqual(UsageSnapshotStatusEnum.Unsupported, key.Status);
+                AssertEqual("ApiKeyMode", key.ErrorCode);
+            });
+
+            Add(cases, "antigravity_failures_are_told_apart", "Signed out, old versions, no agy, oversize and other failures each have their own status, and no output reaches the result", async token =>
+            {
+                if (OperatingSystem.IsWindows()) return;
+                using LoginTestDirectory root = new LoginTestDirectory();
+                string directory = SignedInAntigravity(root, "antigravity");
+                Dictionary<string, string> expected = new Dictionary<string, string>
+                {
+                    ["signedout"] = "AuthMissing/CredentialUnavailable", ["old"] = "Unsupported/RuntimeVersionUnsupported", ["nocommand"] = "Unsupported/RuntimeVersionUnsupported",
+                    ["oversize"] = "Failed/OversizeOutput", ["fail"] = "Failed/CommandFailed", ["garbage"] = "Failed/MalformedOutput"
+                };
+                foreach (KeyValuePair<string, string> entry in expected)
+                {
+                    using FakeAgyUsage agy = new FakeAgyUsage(entry.Key);
+                    UsageProbeResult result = await agy.Probe(Accounts()).CaptureAsync(AntigravityHost("rlg_agy", directory), token).ConfigureAwait(false);
+                    AssertEqual(entry.Value, result.Status + "/" + result.ErrorCode, entry.Key);
+                    AssertEqual(0, result.Windows.Count, entry.Key);
+                    AssertFalse((result.RawExcerpt ?? String.Empty).Contains("someone", StringComparison.Ordinal), entry.Key + " keeps the command's output out of the result");
+                    AssertFalse((result.RawExcerpt ?? String.Empty).Contains(root.Root, StringComparison.Ordinal), entry.Key + " keeps the path out of the result");
+                    if (entry.Value.StartsWith("Unsupported", StringComparison.Ordinal)) AssertContains("1.5.22", result.RawExcerpt ?? String.Empty, "the reason names the version to install");
+                    if (entry.Key == "old") AssertEqual(0, agy.UsageCalls().Count, "an old agy is not asked for a command it does not have");
+                }
+
+                UsageProbeResult absent = await new AntigravityUsageProbe(Accounts(), "/nonexistent/armada-agy").CaptureAsync(AntigravityHost("rlg_agy", directory), token).ConfigureAwait(false);
+                AssertEqual("Unsupported/RuntimeNotInstalled", absent.Status + "/" + absent.ErrorCode);
+            });
+
+            Add(cases, "antigravity_old_version_reaches_the_latest_view", "The first capture with an agy that is too old gives a latest view that names the version to install; a good capture clears it", async token =>
+            {
+                if (OperatingSystem.IsWindows()) return;
+                using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                await SeedTenantAsync(db).ConfigureAwait(false);
+                using LoginTestDirectory root = new LoginTestDirectory();
+                string directory = SignedInAntigravity(root, "antigravity");
+                RuntimeLogin login = await db.Driver.RuntimeLogins.CreateAsync(new RuntimeLogin { TenantId = TenantId, Name = "agy", Runtime = AgentRuntimeEnum.Antigravity, Mode = RuntimeLoginModeEnum.ConfigDirectory, ConfigDirectory = directory }, token).ConfigureAwait(false);
+                FakeRuntimeLoginReader reader = new FakeRuntimeLoginReader();
+                reader.Add(login);
+                Captain captain = AntigravityCaptain(null);
+                captain.LoginId = login.Id;
+                captain = await db.Driver.Captains.CreateAsync(captain, token).ConfigureAwait(false);
+                UsageAccessService access = new UsageAccessService(db.Driver, null!, null!);
+                AuthContext admin = AuthContext.Authenticated(TenantId, "usr_admin", true, true, "Test");
+
+                // The fixture's reset times are near this date; each capture is a minute after the one before.
+                DateTime captured = new DateTime(2026, 10, 31, 17, 0, 0, DateTimeKind.Utc);
+                foreach (string mode in new[] { "old", "nocommand", "ok", "old" })
+                {
+                    captured = captured.AddMinutes(1);
+                    using FakeAgyUsage agy = new FakeAgyUsage(mode);
+                    await CaptureAntigravityAsync(db, reader, agy, login, captain.Id, captured, token).ConfigureAwait(false);
+                    UsageSnapshotView view = (await access.LatestAsync(admin, new UsageQuery { TenantId = TenantId, CaptainId = captain.Id }).ConfigureAwait(false)).Objects.Single();
+                    AssertEqual(login.Id, view.LoginId, mode);
+                    AssertEqual("google", view.Provider, mode);
+                    if (mode == "ok")
+                    {
+                        AssertEqual(UsageSnapshotStatusEnum.Ok, view.Status);
+                        AssertNull(view.CapabilityReason, "nothing is missing after a good capture");
+                        AssertTrue(view.Windows.Count > 0, "and its limits are shown");
+                        continue;
+                    }
+
+                    AssertEqual("Unsupported/RuntimeVersionUnsupported", view.Status + "/" + view.ErrorCode, mode);
+                    AssertContains("install agy 1.5.22 or later", view.CapabilityReason ?? String.Empty, mode);
+                    AssertFalse(view.CapabilityReason!.Contains("someone", StringComparison.Ordinal), "the command's output is not shown");
+                }
+            });
+
+            Add(cases, "antigravity_timeout_ends_the_process_tree", "An agy that hangs is stopped at the host deadline with its child process", async token =>
+            {
+                if (OperatingSystem.IsWindows()) return;
+                using LoginTestDirectory root = new LoginTestDirectory();
+                using FakeAgyUsage agy = new FakeAgyUsage("hang");
+                UsageAccountResolver accounts = Accounts();
+                AntigravityUsageProbe probe = agy.Probe(accounts);
+                UsageProbeHostRunner runner = new UsageProbeHostRunner(Logging(), accounts, runtime => probe);
+                UsageProbeHost host = AntigravityHost("rlg_agy", SignedInAntigravity(root, "antigravity"));
+                host.TimeoutSeconds = 3;
+                UsageProbeResult result = await runner.CaptureAsync(host, token).ConfigureAwait(false);
+                AssertEqual("ProbeTimeout", result.ErrorCode);
+                AssertEqual(UsageSnapshotStatusEnum.Failed, result.Status);
+                int child = agy.ChildPid();
+                AssertTrue(child > 0, "the fake started a child");
+                bool gone = false;
+                for (int i = 0; i < 50 && !gone; i++)
+                {
+                    try
+                    {
+                        using System.Diagnostics.Process process = System.Diagnostics.Process.GetProcessById(child);
+                        gone = process.HasExited;
+                    }
+                    catch (ArgumentException) { gone = true; }
+                    if (!gone) await Task.Delay(100, token).ConfigureAwait(false);
+                }
+
+                AssertTrue(gone, "the child is stopped with the tree");
+            });
+
+            Add(cases, "antigravity_group_rule_in_routing_and_quota_holds", "A used-up Claude and GPT group blocks and holds only captains that may use it; no known model is judged by the tightest group", token =>
+            {
+                DateTime now = DateTime.UtcNow;
+                List<UsageWindow> windows = GroupWindows(now, geminiUsed: 30, claudeAndGptUsed: 100);
+                Captain gemini = AntigravityCaptain("gemini-4-neon-high");
+                Captain claude = AntigravityCaptain("claude-opus-5-5-high");
+                Captain unknown = AntigravityCaptain(null);
+                UsageSelectionSettings settings = new UsageSelectionSettings { Mode = UsageSelectionModeEnum.Enforce, Strategy = CaptainSelectionStrategyEnum.MostRemainingAllowance };
+                UsageSelectionEvaluation evaluation = UsageSelectionPolicy.Evaluate(new[] { claude, unknown, gemini }.Select(c => GroupCandidate(c, windows, now)).ToList(), settings, now);
+                AssertEqual(gemini.Id, evaluation.SelectedCaptainId, "the Gemini captain is chosen: " + evaluation.ReasonCode);
+                Dictionary<string, UsageSelectionCandidateResult> results = evaluation.Candidates.ToDictionary(c => c.Candidate.CaptainId);
+                AssertEqual((double?)70.0, results[gemini.Id].AvailablePercent, "judged by its own group");
+                AssertFalse(results[claude.Id].CanSelect, "its group is used up");
+                AssertFalse(results[unknown.Id].CanSelect, "no known model: the tightest group decides");
+
+                windows = GroupWindows(now, geminiUsed: 80, claudeAndGptUsed: 20);
+                evaluation = UsageSelectionPolicy.Evaluate(new[] { gemini, unknown, claude }.Select(c => GroupCandidate(c, windows, now)).ToList(), settings, now);
+                AssertEqual(claude.Id, evaluation.SelectedCaptainId, "lowest usage ranks by the captain's own group");
+                results = evaluation.Candidates.ToDictionary(c => c.Candidate.CaptainId);
+                AssertEqual((double?)80.0, results[claude.Id].AvailablePercent);
+                AssertEqual((double?)20.0, results[unknown.Id].AvailablePercent);
+
+                UsageProbeResult observation = new UsageProbeResult { Status = UsageSnapshotStatusEnum.Ok, Source = UsageCaptureSourceEnum.AppServer, CapturedUtc = now, AccountKey = "k", Windows = GroupWindows(now, 30, 100) };
+                AssertNotEqual(UsageQuotaActionEnum.Hold, UsageQuotaPolicy.Evaluate(gemini, observation, "k", 300, now).Action, "another group never holds a captain");
+                AssertEqual(UsageQuotaActionEnum.Hold, UsageQuotaPolicy.Evaluate(claude, observation, "k", 300, now).Action);
+                AssertEqual(UsageQuotaActionEnum.Hold, UsageQuotaPolicy.Evaluate(unknown, observation, "k", 300, now).Action);
+
+                // A scope this rule does not own stays as it was: not applied.
+                UsageSelectionCandidate other = GroupCandidate(gemini, new List<UsageWindow> { new UsageWindow { Name = "weekly", Scope = "project", UsedPercent = 10, Unit = "percent", WindowMinutes = 10080 } }, now);
+                AssertFalse(other.Windows.Single().ScopeApplies, "an unrelated scope still does not apply");
+                return Task.CompletedTask;
+            });
+
+            Add(cases, "antigravity_sibling_quarantine_stays_in_the_group", "A usage limit on an Antigravity captain holds siblings of its group and those with no known model, never the other group", async token =>
+            {
+                using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                await SeedTenantAsync(db).ConfigureAwait(false);
+                RuntimeLogin login = await db.Driver.RuntimeLogins.CreateAsync(new RuntimeLogin { TenantId = TenantId, Name = "agy", Runtime = AgentRuntimeEnum.Antigravity, Mode = RuntimeLoginModeEnum.HostDefault }, token).ConfigureAwait(false);
+                List<Captain> captains = new List<Captain>();
+                foreach (string? model in new[] { "claude-opus-5-5-high", "gpt-oss", "gemini-4-neon-high", null })
+                {
+                    Captain captain = AntigravityCaptain(model);
+                    captain.LoginId = login.Id;
+                    captains.Add(await CaptainAssignmentFixture.CreateAsync(db.Driver, captain).ConfigureAwait(false));
+                }
+
+                List<Captain> held = await RuntimeLoginSiblingQuarantine.QuarantineAsync(db.Driver, captains[3], "provider usage limit", DateTime.UtcNow.AddHours(1), token).ConfigureAwait(false);
+                AssertEqual(0, held.Count, "a limit of an unknown group holds no captain of a known group");
+                held = await RuntimeLoginSiblingQuarantine.QuarantineAsync(db.Driver, captains[0], "provider usage limit", DateTime.UtcNow.AddHours(1), token).ConfigureAwait(false);
+                AssertEqual(String.Join(",", new[] { captains[1].Id, captains[3].Id }.OrderBy(i => i, StringComparer.Ordinal)), String.Join(",", held.Select(c => c.Id).OrderBy(i => i, StringComparer.Ordinal)));
+                AssertEqual(CaptainStateEnum.Idle, (await db.Driver.Captains.ReadAsync(captains[2].Id, token).ConfigureAwait(false))!.State, "the Gemini captain keeps working");
+            });
+
+            Add(cases, "antigravity_summary_keeps_the_groups", "The compact login summary lists both groups and its own values are the fullest; other runtimes have no groups", token =>
+            {
+                DateTime now = DateTime.UtcNow;
+                RuntimeLoginUsageSummaryBuilder builder = new RuntimeLoginUsageSummaryBuilder();
+                UsageSnapshotView view = new UsageSnapshotView { Runtime = AgentRuntimeEnum.Antigravity, Status = UsageSnapshotStatusEnum.Ok, CapturedUtc = now, ObservedUtc = now, Windows = GroupWindows(now, 30, 90) };
+                view.Windows.Add(new UsageWindow { Name = "gemini-5h", Scope = "model-group:gemini", UsedPercent = null, Unit = "percent", WindowMinutes = 300 });
+                RuntimeLoginUsageSummary summary = builder.Build(new[] { view });
+                AssertEqual("Gemini Models|30|,Claude and GPT models|90|", String.Join(",", summary.Groups!.Select(g => g.Name + "|" + g.WeeklyUsedPercent + "|" + g.FiveHourUsedPercent)), "an unknown or absent window stays unknown");
+                AssertEqual((double?)90.0, summary.WeeklyUsedPercent, "the fullest window stands for the login");
+                view.Windows = new List<UsageWindow> { new UsageWindow { Name = "seven_day", UsedPercent = 5, Unit = "percent", WindowMinutes = 10080 } };
+                AssertNull(builder.Build(new[] { view }).Groups, "no groups without group windows");
+                return Task.CompletedTask;
+            });
+
             return new TestSuiteDescriptor(SuiteId, "Usage capture, keys and quota per runtime login", cases);
         }
 
@@ -355,6 +582,77 @@ namespace Test.Shared.Suites.Services
                 TenantId = TenantId, HostId = HostId, Runtime = AgentRuntimeEnum.ClaudeCode, LoginId = loginId,
                 LoginMode = RuntimeLoginModeEnum.ConfigDirectory, ConfigDirectory = directory, RenewalLeadMinutes = 30
             };
+        }
+
+        private static UsageProbeHost AntigravityHost(string? loginId, string? directory)
+        {
+            return new UsageProbeHost
+            {
+                TenantId = TenantId, HostId = HostId, Runtime = AgentRuntimeEnum.Antigravity, LoginId = loginId,
+                LoginMode = loginId == null ? null : RuntimeLoginModeEnum.ConfigDirectory, ConfigDirectory = directory, TimeoutSeconds = 20
+            };
+        }
+
+        private static string SignedInAntigravity(LoginTestDirectory root, string name)
+        {
+            string directory = root.Login(name);
+            string token = Path.Combine(directory, AntigravityLoginEnvironment.TokenFileRelativePath);
+            Directory.CreateDirectory(Path.GetDirectoryName(token)!);
+            File.WriteAllText(token, "synthetic");
+            return directory;
+        }
+
+        private static Captain AntigravityCaptain(string? model)
+        {
+            return new Captain("agy-" + Guid.NewGuid().ToString("N").Substring(0, 8)) { TenantId = TenantId, Runtime = AgentRuntimeEnum.Antigravity, Model = model, UsageCaptureEnabled = true };
+        }
+
+        private static async Task CaptureAntigravityAsync(TestDatabase db, FakeRuntimeLoginReader reader, FakeAgyUsage agy, RuntimeLogin login, string captainId, DateTime captured, CancellationToken token)
+        {
+            LoggingModule logging = Logging();
+            ArmadaSettings settings = new ArmadaSettings();
+            settings.UsageCapture = new UsageCaptureSettings { Enabled = true, MinimumIntervalSeconds = 60 };
+            UsageAccountResolver accounts = Accounts();
+            accounts.RuntimeLogins = reader;
+            AntigravityUsageProbe probe = agy.Probe(accounts, () => captured);
+            LocalHostCommandExecutor executor = new LocalHostCommandExecutor { UsageProbe = new UsageProbeHostRunner(logging, accounts, runtime => probe) };
+            UsageCaptureService service = new UsageCaptureService(db.Driver, settings, accounts, executor, null, logging, null, () => 1.0);
+            string fingerprint = UsageAccountResolver.CaptureFingerprint(UsageCaptureModeEnum.Auto, null, login.Id)!;
+            UsageCaptureGroup group = new UsageCaptureGroup
+            {
+                GroupKey = UsageAccountResolver.GroupKey(TenantId, HostId, AgentRuntimeEnum.Antigravity, fingerprint),
+                ConfigurationRevision = UsageAccountResolver.ConfigurationRevision(HostId, AgentRuntimeEnum.Antigravity, fingerprint),
+                TenantId = TenantId, HostId = HostId, Runtime = AgentRuntimeEnum.Antigravity, Mode = UsageCaptureModeEnum.Auto, EffectiveIntervalSeconds = 300,
+                LoginId = login.Id, LoginMode = login.Mode, ConfigDirectory = login.ConfigDirectory, MemberCaptainIds = new List<string> { captainId }
+            };
+            UsageCaptureAttempt attempt = await service.TryStartAsync(group, null, token).ConfigureAwait(false);
+            AssertTrue(attempt.Started, "the capture starts: " + attempt.SkippedReason);
+            await attempt.Completion!.WaitAsync(TimeSpan.FromSeconds(60), token).ConfigureAwait(false);
+        }
+
+        private static List<UsageWindow> GroupWindows(DateTime now, double geminiUsed, double claudeAndGptUsed)
+        {
+            return new List<UsageWindow>
+            {
+                new UsageWindow { Name = "gemini-weekly", Scope = "model-group:gemini", UsedPercent = geminiUsed, Unit = "percent", WindowMinutes = 10080, ResetsUtc = now.AddDays(3), ResetKind = UsageWindowResetKindEnum.Fixed },
+                new UsageWindow { Name = "3p-weekly", Scope = "model-group:3p", UsedPercent = claudeAndGptUsed, Unit = "percent", WindowMinutes = 10080, ResetsUtc = now.AddDays(3), ResetKind = UsageWindowResetKindEnum.Fixed }
+            };
+        }
+
+        private static UsageSelectionCandidate GroupCandidate(Captain captain, List<UsageWindow> windows, DateTime now)
+        {
+            string fingerprint = UsageAccountResolver.CaptureFingerprint(captain)!;
+            string revision = UsageAccountResolver.ConfigurationRevision(HostId, captain.Runtime, fingerprint);
+            UsageSelectionAccountEvidence evidence = new UsageSelectionAccountEvidence
+            {
+                CaptainId = captain.Id, HostId = HostId, Runtime = captain.Runtime, AccountKey = "k", Provider = "google", ConfigurationRevision = revision,
+                CaptureContextKey = UsageAccountResolver.CaptureContextKey(UsageAccountResolver.GroupKey(TenantId, HostId, captain.Runtime, fingerprint), revision),
+                CapturedUtc = now, ProbeStartedUtc = now, EffectiveFromUtc = now, Status = UsageSnapshotStatusEnum.Ok, Source = UsageCaptureSourceEnum.AppServer,
+                EffectiveIntervalSeconds = 300, WindowsJson = UsageWindowsJson.Serialize(windows)
+            };
+            UsageSelectionCandidate candidate = new UsageSelectionCandidate { CaptainId = captain.Id, Model = captain.Model, Capacity = 1 };
+            UsageSelectionEvidenceBuilder.Apply(candidate, captain, evidence, new List<UsageSelectionBudgetTotals>(), TenantId, true);
+            return candidate;
         }
 
         private static long InMinutes(int minutes)
@@ -394,6 +692,70 @@ namespace Test.Shared.Suites.Services
         private static void Add(List<TestCaseDescriptor> cases, string id, string name, Func<CancellationToken, Task> body)
         {
             cases.Add(new TestCaseDescriptor(suiteId: SuiteId, caseId: id, displayName: name, executeAsync: body, tags: new List<string> { TestTags.Positive }));
+        }
+
+        /// <summary>
+        /// A fake <c>agy</c> with the behavior that makes isolation matter: without forced file storage it answers any profile
+        /// with the host account. It records each <c>usage</c> call with the variables that decide the account.
+        /// </summary>
+        private sealed class FakeAgyUsage : IDisposable
+        {
+            private readonly string _Directory;
+            private readonly string _Executable;
+
+            public FakeAgyUsage(string mode)
+            {
+                _Directory = Path.Combine(Path.GetTempPath(), "armada-fake-agy-usage-" + Guid.NewGuid().ToString("N"));
+                Directory.CreateDirectory(_Directory);
+                _Executable = Path.Combine(_Directory, "agy");
+                string own = File.ReadAllText(Path.Combine(DashboardSource.RepoRoot(), "src", "Test.Shared", "Fixtures", "Usage", "antigravity-usage-v1.sanitized.json"));
+                File.WriteAllText(Path.Combine(_Directory, "own.json"), own);
+                File.WriteAllText(Path.Combine(_Directory, "host.json"), own.Replace("0.25", "0.99"));
+                string script = "#!/bin/sh\n"
+                    + "here='" + _Directory + "'\nmode='" + mode + "'\n"
+                    + "if [ \"$1\" = \"--version\" ]; then if [ $mode = old ]; then echo 1.5.18; else echo 1.6.7; fi; exit 0; fi\n"
+                    + "dir=''\nprev=''\nusage=''\nfor a in \"$@\"; do if [ \"$prev\" = \"--gemini_dir\" ]; then dir=\"$a\"; fi; if [ \"$a\" = usage ]; then usage=1; fi; prev=\"$a\"; done\n"
+                    + "if [ -n \"$dir\" ]; then mkdir -p \"$dir/antigravity-cli\"; fi\n"
+                    + "account=host\nif [ -n \"$dir\" ] && [ $mode != leak ] && [ \"$AGY_CLI_FORCE_FILE_TOKEN_STORAGE\" = true ]; then account=own; fi\n"
+                    + "if [ -n \"$usage\" ]; then ssh=no; if [ -n \"$SSH_CONNECTION\" ]; then ssh=yes; fi; echo \"$* force=$AGY_CLI_FORCE_FILE_TOKEN_STORAGE update=$AGY_CLI_DISABLE_AUTO_UPDATE ssh=$ssh\" >> \"$here/usage.txt\"; fi\n"
+                    + "if [ $account = own ] && [ ! -f \"$dir/antigravity-cli/antigravity-oauth-token\" ]; then echo 'Error: Please sign in to view available models.' >&2; exit 1; fi\n"
+                    + "if [ -z \"$usage\" ]; then echo gemini-4-neon-high; exit 0; fi\n"
+                    + "case $mode in\n"
+                    + "  signedout) echo 'Error: Please sign in to view account usage. someone' >&2; exit 1 ;;\n"
+                    + "  nocommand) echo 'Error: unexpected argument \"usage\" someone' >&2; exit 2 ;;\n"
+                    + "  fail) echo 'someone: backend failed' >&2; exit 5 ;;\n"
+                    + "  garbage) echo 'someone is not json' ;;\n"
+                    + "  oversize) head -c 70000 /dev/zero | tr '\\0' 'a' ;;\n"
+                    + "  hang) sleep 60 & echo $! > \"$here/child.pid\"; wait ;;\n"
+                    + "  *) cat \"$here/$account.json\" ;;\n"
+                    + "esac\n";
+                File.WriteAllText(_Executable, script);
+                if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(_Executable, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            }
+
+            public AntigravityUsageProbe Probe(UsageAccountResolver accounts, Func<DateTime>? clock = null)
+            {
+                return new AntigravityUsageProbe(accounts, _Executable, new AntigravityCompatibilityProbe(), clock ?? (() => new DateTime(2026, 10, 31, 17, 0, 0, DateTimeKind.Utc)));
+            }
+
+            public List<string> UsageCalls()
+            {
+                string path = Path.Combine(_Directory, "usage.txt");
+                return File.Exists(path) ? File.ReadAllLines(path).ToList() : new List<string>();
+            }
+
+            public int ChildPid()
+            {
+                string path = Path.Combine(_Directory, "child.pid");
+                return File.Exists(path) && Int32.TryParse(File.ReadAllText(path).Trim(), out int pid) ? pid : 0;
+            }
+
+            public void Dispose()
+            {
+                try { Directory.Delete(_Directory, true); }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+            }
         }
     }
 }

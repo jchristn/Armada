@@ -168,6 +168,17 @@ namespace Test.Shared.Suites.Services
                 AssertFalse(recorder.IsPartial, "the result covers the run");
             }));
 
+            cases.Add(Case("antigravity_model_comes_from_init_only", "Antigravity: the model is the one the init event names, and stays unknown when the stream names none", TestTags.Positive, () =>
+            {
+                ChatTurnTelemetryRecorder recorder = new ChatTurnTelemetryRecorder();
+                recorder.ObserveLine(AgentRuntimeEnum.Antigravity, "{\"event\":\"init\",\"init\":{\"model\":\"gemini-4-neon-high\",\"cwd\":\"/work\"}}");
+                AssertEqual("gemini-4-neon-high", recorder.Model);
+                ChatTurnTelemetryRecorder silent = new ChatTurnTelemetryRecorder();
+                silent.ObserveLine(AgentRuntimeEnum.Antigravity, "{\"event\":\"init\",\"init\":{\"cwd\":\"/work\"}}");
+                silent.ObserveLine(AgentRuntimeEnum.Antigravity, "{\"event\":\"result\",\"result\":{\"status\":\"SUCCESS\",\"response\":\"Done\",\"usage\":{\"input_tokens\":1,\"output_tokens\":1}}}");
+                AssertNull(silent.Model, "no model is guessed");
+            }));
+
             cases.Add(Case("pi_message_end_usage_sums_responses", "pi: each assistant message_end adds its usage and cost; message_update usage and reasoning are not added again", TestTags.Positive, () =>
             {
                 ChatTurnTelemetryRecorder fixture = new ChatTurnTelemetryRecorder(new ManualMonotonicTimeProvider());

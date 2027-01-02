@@ -76,6 +76,16 @@ describe('UsageOverTimeChart', () => {
     expect(legend.textContent).not.toContain('#');
   });
 
+  it('names the model group of each Antigravity line, so two weekly lines are told apart', () => {
+    const { container } = render(<UsageOverTimeChart limits={[
+      limitSeries('acct_a', 'host_a', [point(0, 30)], 'gemini-weekly'),
+      limitSeries('acct_a', 'host_a', [point(0, 90)], '3p-weekly'),
+    ]} tokens={[]} fromUtc={FROM} toUtc={TO} onSelectBucket={vi.fn()} />);
+    const legend = container.querySelector('.usage-chart-legend') as HTMLElement;
+    expect(within(legend).getByText('anthropic · Weekly (Gemini Models)')).toBeInTheDocument();
+    expect(within(legend).getByText('anthropic · Weekly (Claude and GPT models)')).toBeInTheDocument();
+  });
+
   it('distinguishes the same account on different hosts and keeps source numbers stable when reordered', () => {
     const sources = [limitSeries('acct_a', 'harbor_z', [point(0, 40)]), limitSeries('acct_a', 'harbor_a', [point(0, 20)])];
     const { container, rerender } = render(<UsageOverTimeChart limits={sources} tokens={[]} fromUtc={FROM} toUtc={TO} onSelectBucket={vi.fn()} />);
