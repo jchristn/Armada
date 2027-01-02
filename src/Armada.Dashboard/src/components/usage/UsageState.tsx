@@ -7,6 +7,8 @@ interface UsageStateProps {
   host?: string | null;
   /** Relative age of the last good observation (Failed). */
   age?: string | null;
+  /** What the server says about this observation; replaces the general hint, which may not apply to it (Unsupported). */
+  reason?: string | null;
   /** Shown for the error state. */
   onRetry?: () => void;
   /** Compact form for table cells: label only, hint in the title. */
@@ -14,9 +16,9 @@ interface UsageStateProps {
 }
 
 /** Text and next action for each distinct usage state. */
-export default function UsageState({ kind, host, age, onRetry, compact = false }: UsageStateProps) {
+export default function UsageState({ kind, host, age, reason, onRetry, compact = false }: UsageStateProps) {
   const { t } = useLocale();
-  const hint = t(USAGE_KIND_HINT[kind], { host: host || t('the captain host'), age: age || t('an unknown time') });
+  const hint = reason || t(USAGE_KIND_HINT[kind], { host: host || t('the captain host'), age: age || t('an unknown time') });
   if (compact) {
     return <span className={`usage-state usage-state-${kind}`} title={hint}>{t(USAGE_KIND_TEXT[kind])}</span>;
   }

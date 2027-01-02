@@ -39,7 +39,8 @@ namespace Test.Shared.Suites.Runtimes
             "Mux",
             "OpenCode",
             "ApiEndpoint",
-            "Custom"
+            "Custom",
+            "Antigravity"
         };
 
         private static readonly string[] RequiredEvidenceFields =
@@ -121,14 +122,14 @@ namespace Test.Shared.Suites.Runtimes
         {
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>();
 
-            cases.Add(new TestCaseDescriptor(SuiteId, "doc_records_all_eight_runtimes", "PROBE_INTERFACES.md carries interface, timestamp, auth mode, confidence and fixture evidence for each of the eight runtimes", (CancellationToken ct) =>
+            cases.Add(new TestCaseDescriptor(SuiteId, "doc_records_all_eight_runtimes", "PROBE_INTERFACES.md carries interface, timestamp, auth mode, confidence and fixture evidence for each of the eight phase 0 runtimes and Antigravity", (CancellationToken ct) =>
             {
                 Dictionary<string, string> sections = ReadDocSections();
                 List<string> problems = new List<string>();
 
                 foreach (string name in Enum.GetNames(typeof(AgentRuntimeEnum)))
                 {
-                    if (name == "Pi" || name == "Antigravity") continue;
+                    if (name == "Pi") continue;
                     if (!RequiredRuntimes.Contains(name)) problems.Add("AgentRuntimeEnum value " + name + " has no phase 0 evidence row");
                 }
 

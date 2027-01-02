@@ -4,13 +4,15 @@ namespace Armada.Core.Services
     using System.Collections.Generic;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Protocol;
 
     /// <summary>
     /// Decision D6: which usage observations may affect routing. Only a fresh, authoritative (status Ok and
     /// not a Derived estimate) observation for the captain's own account can hold or release a captain.
     /// Estimated, stale, failed, unsupported and missing-auth observations never quarantine or release.
     /// A window that names a model applies only to captains that run that model; an account-wide window
-    /// applies to every member. A window whose reset already passed is expired and cannot hold. A release
+    /// applies to every member. A window of an Antigravity model group applies to captains whose model is in the group, and to
+    /// captains whose group is not known. A window whose reset already passed is expired and cannot hold. A release
     /// requires every applicable reported window to be below its limit; it only ever clears a quota-owned
     /// hold (<see cref="UsageQuotaHold"/>). Pure: no I/O, no clock other than the supplied one.
     /// </summary>
@@ -118,6 +120,8 @@ namespace Armada.Core.Services
 
         private static bool AppliesTo(UsageWindow window, Captain captain)
         {
+            // A used-up model group never holds a captain whose model is in another group.
+            if (!AntigravityModelGroups.Applies(window, captain.Model)) return false;
             if (String.IsNullOrWhiteSpace(window.Model)) return true;
             if (String.IsNullOrWhiteSpace(captain.Model)) return false;
             return String.Equals(window.Model.Trim(), captain.Model!.Trim(), StringComparison.OrdinalIgnoreCase);

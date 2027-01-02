@@ -8060,6 +8060,21 @@ export interface RuntimeLoginUsageSummary {
   stale?: boolean;
   status?: UsageSnapshotView['status'] | null;
   snapshotCount?: number;
+  /**
+   * The same windows per model group, for an account with separate limits per group (Antigravity); null for every other
+   * runtime. The percents above are then the fullest of any group.
+   */
+  groups?: RuntimeLoginUsageGroup[] | null;
+}
+
+/** The windows of one model group of a login. Percents are 0 to 100, or null when unknown. */
+export interface RuntimeLoginUsageGroup {
+  key: string;
+  name: string;
+  fiveHourUsedPercent?: number | null;
+  fiveHourResetsUtc?: string | null;
+  weeklyUsedPercent?: number | null;
+  weeklyResetsUtc?: string | null;
 }
 
 /** POST /api/v1/runtime-logins/{id}/open-terminal. */

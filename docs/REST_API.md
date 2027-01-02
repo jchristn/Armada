@@ -5964,6 +5964,7 @@ login never counts here. A login with nothing captured under it yet has `Band` `
 | `Stale` | bool | The observation is older than twice its capture interval, the last capture failed, or there is none |
 | `Status` | string? | Status of the newest capture (`UsageSnapshotStatusEnum`) |
 | `SnapshotCount` | int | Account snapshots captured under the login |
+| `Groups` | array? | For an account with separate limits per model group (Antigravity), one entry per group: `Key`, `Name`, `FiveHourUsedPercent`, `FiveHourResetsUtc`, `WeeklyUsedPercent`, `WeeklyResetsUtc`. The percents above are then the fullest of any group. Null for every other runtime |
 
 #### RuntimeLoginOverview
 

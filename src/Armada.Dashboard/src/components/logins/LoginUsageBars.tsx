@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { useLocale } from '../../context/LocaleContext';
 import type { UsageWindow } from 'armada-ai-client/types/models';
 import { USAGE_LEVEL_TEXT, usageLevel } from '../../lib/usage';
@@ -14,7 +15,7 @@ interface LoginUsageBarsProps {
   compact?: boolean;
 }
 
-function UsageBar({ label, window, compact }: { label: string; window: UsageWindow | null; compact: boolean }) {
+function UsageBar({ label, group, window, compact }: { label: string; group?: string; window: UsageWindow | null; compact: boolean }) {
   const { t, formatDateTime, formatRelativeTime } = useLocale();
   const known = !!window && window.usedPercent !== null && window.usedPercent !== undefined && !Number.isNaN(window.usedPercent);
   const used = known ? Math.max(0, Math.min(100, window!.usedPercent as number)) : 0;
@@ -24,15 +25,17 @@ function UsageBar({ label, window, compact }: { label: string; window: UsageWind
   const reset = window?.resetsUtc
     ? t('Resets {{time}} ({{countdown}})', { time: formatDateTime(window.resetsUtc), countdown: formatRelativeTime(window.resetsUtc) })
     : t('Reset time not reported');
+  // The group is a heading above the two bars; the tooltip and the screen-reader name repeat it.
+  const fullLabel = group ? `${label} (${group})` : label;
   const valueText = known ? t('{{used}} used, {{left}} left', { used: pct(used), left: pct(left ?? 0) }) : t('Unknown');
   return (
-    <div className="login-usage-row" title={`${label}: ${valueText}. ${reset}`}>
+    <div className="login-usage-row" title={`${fullLabel}: ${valueText}. ${reset}`}>
       <span className="login-usage-label">{label}</span>
       {known ? (
         <span
           className={`login-usage-track usage-level-${level}`}
           role="progressbar"
-          aria-label={t('{{window}} usage', { window: label })}
+          aria-label={t('{{window}} usage', { window: fullLabel })}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={Math.round(used)}
@@ -55,7 +58,8 @@ function UsageBar({ label, window, compact }: { label: string; window: UsageWind
 
 /**
  * The five-hour and weekly windows of a login as two bars on one 0 to 100 scale, each with remaining percent as
- * text and a level word, and the snapshot's freshness. Unknown usage is shown as unknown, never as zero.
+ * text and a level word, and the snapshot's freshness. An account with limits per model group shows the pair of each group
+ * under the group's name. Unknown usage is shown as unknown, never as zero.
  */
 export default function LoginUsageBars({ headline, loading = false, failed = false, compact = false }: LoginUsageBarsProps) {
   const { t, formatRelativeTime, formatDateTime } = useLocale();
@@ -70,8 +74,13 @@ export default function LoginUsageBars({ headline, loading = false, failed = fal
   }
   return (
     <div className={`login-usage${compact ? ' login-usage-compact' : ''}`}>
-      <UsageBar label={t('5-hour')} window={headline.fiveHour} compact={compact} />
-      <UsageBar label={t('Weekly')} window={headline.weekly} compact={compact} />
+      {(headline.groups ?? [{ key: '', name: undefined, fiveHour: headline.fiveHour, weekly: headline.weekly }]).map((g) => (
+        <Fragment key={g.key}>
+          {g.name && <span className="login-usage-label">{g.name}</span>}
+          <UsageBar label={t('5-hour')} group={g.name} window={g.fiveHour} compact={compact} />
+          <UsageBar label={t('Weekly')} group={g.name} window={g.weekly} compact={compact} />
+        </Fragment>
+      ))}
       {/* Table rows show the check time only when it is stale (the tooltip has it otherwise), to keep rows short. */}
       {headline.capturedUtc && (!compact || headline.stale) && (
         <span className="login-usage-fresh text-dim" title={formatDateTime(headline.capturedUtc)}>
