@@ -27,6 +27,8 @@ function Host({ set }: { set: ConversationQuestionSet }) {
 
 const answered = (set: ConversationQuestionSet, answers: ConversationQuestionSet['answers'], by = 'usr_1') => ({ ...set, state: 'Answered', answers, closedByUserId: by });
 const send = () => screen.getByRole('button', { name: 'Send the answer' });
+const next = () => screen.getByRole('button', { name: 'Next' });
+const back = () => screen.getByRole('button', { name: 'Back' });
 const group = (name: RegExp) => screen.getByRole('group', { name });
 const other = (field: HTMLElement) => within(field).getByRole('textbox', { name: /^Other:/ });
 const closedError = () => new ApiError('These questions no longer wait: they were answered.', 409, { code: 'QuestionClosed' });
@@ -117,50 +119,320 @@ describe('a question of each kind', () => {
   });
 });
 
-describe('several questions on one card', () => {
+describe('questions one by one', () => {
   const four = questionSet([DATABASE, PLATFORMS, SHIP, NAME]);
+  const KEY = 'armada_ask_questions:cqs_1';
+  const kept = () => JSON.parse(sessionStorage.getItem(KEY)!);
 
-  it('has one Send, which waits for the last answer', () => {
-    render(<Host set={four} />);
-    expect(screen.getAllByRole('button', { name: 'Send the answer' })).toHaveLength(1);
-    const status = screen.getByRole('status');
+  function accept(set: ConversationQuestionSet) {
+    vi.mocked(answerConversationQuestions).mockImplementation(async (_c, _s, given) => ({ questionSet: answered(set, given), messageId: 'amg_10', turnId: 'trn_1' }));
+  }
+
+  /** Answers the first questions of `four` and goes on after each, up to the question with this number. */
+  function goTo(step: number) {
+    const answers = [
+      () => fireEvent.click(screen.getByRole('radio', { name: /SQLite/ })),
+      () => fireEvent.click(screen.getByRole('checkbox', { name: 'macOS' })),
+      () => fireEvent.change(other(group(/Ship today\?/)), { target: { value: 'Tomorrow' } }),
+    ];
+    answers.slice(0, step - 1).forEach((answer) => { answer(); fireEvent.click(next()); });
+  }
+
+  it('Q1: one question has no position, and one answer sends it', async () => {
+    const set = questionSet();
+    accept(set);
+    render(<Host set={set} />);
+    expect(screen.queryByText(/Question \d+ of \d+/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Next' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Back' })).not.toBeInTheDocument();
+    expect(document.body).toHaveFocus();
     fireEvent.click(screen.getByRole('radio', { name: /SQLite/ }));
+    fireEvent.click(send());
+    await waitFor(() => expect(answerConversationQuestions).toHaveBeenCalledWith('ath_1', 'cqs_1', [{ question: 1, choices: [1], text: null }]));
+    expect(answerConversationQuestions).toHaveBeenCalledTimes(1);
+  });
+
+  it('Q2: four questions come one at a time, Next waits for each answer, and one request sends all four', async () => {
+    accept(four);
+    render(<Host set={four} />);
+    const shown = (name: RegExp) => {
+      expect(screen.getAllByRole('group', { name: /^Question \d of 4/ })).toEqual([group(name)]);
+      expect(document.querySelectorAll('fieldset')).toHaveLength(1);
+      expect(screen.getByRole('button', { name: 'Dismiss' })).toBeEnabled();
+      expect(screen.queryByText(/questions answered/)).not.toBeInTheDocument();
+    };
+    shown(/^Question 1 of 4 .*Which database\?/);
+    // Nothing takes the focus when the card appears.
+    expect(document.body).toHaveFocus();
+    expect(back()).toBeDisabled();
+    expect(next()).toBeDisabled();
+    fireEvent.submit(next().closest('form')!);
+    shown(/^Question 1 of 4/);
+    const place = next();
+    fireEvent.click(screen.getByRole('radio', { name: /SQLite/ }));
+    fireEvent.click(next());
+
+    shown(/^Question 2 of 4 .*Which platforms\?/);
+    expect(group(/^Question 2 of 4/)).toHaveFocus();
+    expect(next()).toBeDisabled();
     fireEvent.click(screen.getByRole('checkbox', { name: 'macOS' }));
-    fireEvent.change(other(group(/Ship today\?/)), { target: { value: 'Tomorrow' } });
+    expect(next()).toBeEnabled();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'macOS' }));
+    expect(next()).toBeDisabled();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Linux' }));
+    fireEvent.click(next());
+
+    shown(/^Question 3 of 4 .*Ship today\?/);
+    expect(group(/^Question 3 of 4/)).toHaveFocus();
+    expect(next()).toBeDisabled();
+    fireEvent.click(screen.getByRole('radio', { name: /No/ }));
+    fireEvent.click(next());
+
+    shown(/^Question 4 of 4 .*What is it called\?/);
+    expect(group(/^Question 4 of 4/)).toHaveFocus();
+    expect(screen.queryByRole('button', { name: 'Next' })).not.toBeInTheDocument();
+    expect(send()).toBe(place);
     expect(send()).toBeDisabled();
-    expect(status).toHaveTextContent('3 of 4 questions answered');
     fireEvent.change(screen.getByRole('textbox', { name: 'Your answer' }), { target: { value: 'Harbor' } });
-    expect(send()).toBeEnabled();
+    expect(answerConversationQuestions).not.toHaveBeenCalled();
+    fireEvent.click(send());
+    expect(await screen.findByText('You answered these questions.')).toHaveFocus();
+    expect(vi.mocked(answerConversationQuestions).mock.calls).toEqual([['ath_1', 'cqs_1', [
+      { question: 1, choices: [1], text: null }, { question: 2, choices: [1], text: null }, { question: 3, choices: [2], text: null }, { question: 4, choices: [], text: 'Harbor' },
+    ]]]);
+    // A record shows all of them.
+    ['Which database?', 'Which platforms?', 'Ship today?', 'What is it called?'].forEach((text) => expect(screen.getByText(text)).toBeInTheDocument());
+  });
+
+  it('Q3: Back from question 3 keeps every answer, and the changed one is sent', async () => {
+    accept(four);
+    render(<Host set={four} />);
+    goTo(3);
+    fireEvent.change(other(group(/Ship today\?/)), { target: { value: 'Tomorrow' } });
+    fireEvent.click(back());
+    expect(group(/^Question 2 of 4 .*Which platforms\?/)).toHaveFocus();
+    expect(screen.getByRole('checkbox', { name: 'macOS' })).toBeChecked();
+    fireEvent.click(back());
+    expect(group(/^Question 1 of 4 .*Which database\?/)).toHaveFocus();
+    expect(screen.getByRole('radio', { name: /SQLite/ })).toBeChecked();
+    fireEvent.click(next());
     fireEvent.click(screen.getByRole('checkbox', { name: 'macOS' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Windows' }));
+    fireEvent.click(next());
+    expect(other(group(/^Question 3 of 4/))).toHaveValue('Tomorrow');
+    fireEvent.click(next());
+    fireEvent.change(screen.getByRole('textbox', { name: 'Your answer' }), { target: { value: 'Harbor' } });
+    fireEvent.click(send());
+    await waitFor(() => expect(vi.mocked(answerConversationQuestions).mock.calls).toEqual([['ath_1', 'cqs_1', [
+      { question: 1, choices: [1], text: null }, { question: 2, choices: [3], text: null }, { question: 3, choices: [], text: 'Tomorrow' }, { question: 4, choices: [], text: 'Harbor' },
+    ]]]));
+  });
+
+  it('Q4: Dismiss on question 2 closes the set without an answer', async () => {
+    vi.mocked(dismissConversationQuestions).mockResolvedValue({ ...four, state: 'Dismissed', closedByUserId: 'usr_1' });
+    render(<Host set={four} />);
+    goTo(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+    expect(await screen.findByText('These questions were dismissed without an answer.')).toHaveFocus();
+    expect(dismissConversationQuestions).toHaveBeenCalledWith('ath_1', 'cqs_1');
+    expect(answerConversationQuestions).not.toHaveBeenCalled();
+    // No result of an answer, so the page starts no turn.
+    expect(changed.mock.calls).toEqual([[expect.objectContaining({ state: 'Dismissed' }), undefined]]);
+    expect(sessionStorage).toHaveLength(0);
+  });
+
+  it.each([
+    ['answered', answered(four, [{ question: 1, choices: [2] }, { question: 2, choices: [3] }, { question: 3, choices: [1] }, { question: 4, text: 'Dock' }], 'usr_2'), 'Somebody else answered these questions.'],
+    ['dismissed', { ...four, state: 'Dismissed', closedByUserId: 'usr_2' }, 'These questions were dismissed without an answer.'],
+    ['superseded', { ...four, state: 'Superseded', closedByUserId: 'usr_2' }, 'A message was written instead, so these questions are closed.'],
+  ])('Q5: the set is %s elsewhere on question 2', (_name, closed, words) => {
+    render(<Host set={four} />);
+    goTo(2);
+    close(closed as ConversationQuestionSet);
+    expect(screen.getByText(words)).toHaveFocus();
+    ['Which database?', 'Which platforms?', 'Ship today?', 'What is it called?'].forEach((text) => expect(screen.getByText(text)).toBeInTheDocument());
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(answerConversationQuestions).not.toHaveBeenCalled();
+    expect(dismissConversationQuestions).not.toHaveBeenCalled();
+    expect(sessionStorage).toHaveLength(0);
+  });
+
+  it('Q6: a reload on question 3 goes on there, with the answers', async () => {
+    accept(four);
+    const { unmount } = render(<Host set={four} />);
+    goTo(3);
+    fireEvent.change(other(group(/Ship today\?/)), { target: { value: 'Tom' } });
+    expect(kept()).toEqual({ step: 3, drafts: [{ choices: [1], text: '' }, { choices: [2], text: '' }, { choices: [], text: 'Tom' }, { choices: [], text: '' }] });
+    unmount();
+    render(<Host set={four} />);
+    expect(other(group(/^Question 3 of 4 .*Ship today\?/))).toHaveValue('Tom');
+    expect(document.body).toHaveFocus();
+    fireEvent.click(next());
+    fireEvent.change(screen.getByRole('textbox', { name: 'Your answer' }), { target: { value: 'Harbor' } });
+    fireEvent.click(send());
+    await waitFor(() => expect(answerConversationQuestions).toHaveBeenCalledWith('ath_1', 'cqs_1', [
+      { question: 1, choices: [1], text: null }, { question: 2, choices: [2], text: null }, { question: 3, choices: [], text: 'Tom' }, { question: 4, choices: [], text: 'Harbor' },
+    ]));
+  });
+
+  it('keeps the step of Next and Back alone, without another change', () => {
+    const { unmount } = render(<Host set={four} />);
+    goTo(3);
+    expect(kept().step).toBe(3);
+    fireEvent.click(back());
+    expect(kept().step).toBe(2);
+    unmount();
+    render(<Host set={four} />);
+    expect(screen.getByRole('checkbox', { name: 'macOS' })).toBeChecked();
+  });
+
+  it('loads answers kept in the old form, at question 1', () => {
+    sessionStorage.setItem(KEY, JSON.stringify([{ choices: [2], text: '' }, { choices: [1, 3], text: 'soon' }, { choices: [], text: '' }, { choices: [], text: 'Harb' }]));
+    render(<Host set={four} />);
+    expect(within(group(/^Question 1 of 4/)).getByRole('radio', { name: /PostgreSQL/ })).toBeChecked();
+    fireEvent.click(next());
+    expect(screen.getAllByRole('checkbox').map((box) => (box as HTMLInputElement).checked)).toEqual([true, false, true]);
+    expect(other(group(/^Question 2 of 4/))).toHaveValue('soon');
+  });
+
+  it('a failed request on the last question keeps every answer, and Back takes the message away', async () => {
+    vi.mocked(answerConversationQuestions).mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    render(<Host set={four} />);
+    goTo(4);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Your answer' }), { target: { value: 'Harbor' } });
+    fireEvent.click(send());
+    expect(await screen.findByRole('alert')).toHaveFocus();
+    expect(within(group(/^Question 4 of 4/)).getByRole('textbox')).toHaveValue('Harbor');
+    fireEvent.click(back());
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(group(/^Question 3 of 4/)).toHaveFocus();
+    fireEvent.click(next());
+    accept(four);
+    fireEvent.click(send());
+    expect(await screen.findByText('You answered these questions.')).toBeInTheDocument();
+    expect(vi.mocked(answerConversationQuestions).mock.calls[1]).toEqual(vi.mocked(answerConversationQuestions).mock.calls[0]);
+  });
+
+  it('a double click on Next does not also send, where the last question has an answer already', async () => {
+    accept(four);
+    const user = userEvent.setup();
+    render(<Host set={four} />);
+    goTo(4);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Your answer' }), { target: { value: 'Harbor' } });
+    fireEvent.click(back());
+    await user.dblClick(next());
+    expect(group(/^Question 4 of 4/)).toBeInTheDocument();
+    expect(answerConversationQuestions).not.toHaveBeenCalled();
+    fireEvent.click(send());
+    await waitFor(() => expect(answerConversationQuestions).toHaveBeenCalledTimes(1));
+  });
+
+  it.each([
+    ['null', 'null', 1],
+    ['empty', '', 1],
+    ['whitespace', '   ', 1],
+    ['cut off', '{"step":3,"drafts":[', 1],
+    ['a number', '7', 1],
+    ['without answers', '{"step":3}', 1],
+    ['with the answers of another number of questions', '{"step":2,"drafts":[{"choices":[1],"text":""}]}', 1],
+    ['with an option that does not exist', '{"step":3,"drafts":[{"choices":[9],"text":""},{"choices":[1],"text":""},{"choices":[],"text":""},{"choices":[],"text":""}]}', 1],
+    ['without a step', '{"drafts":[{"choices":[1],"text":""},{"choices":[1],"text":""},{"choices":[],"text":""},{"choices":[],"text":""}]}', 1],
+    ['with a null step', '{"step":null,"drafts":[{"choices":[1],"text":""},{"choices":[1],"text":""},{"choices":[],"text":""},{"choices":[],"text":""}]}', 1],
+    ['with step 0', '{"step":0,"drafts":[{"choices":[1],"text":""},{"choices":[1],"text":""},{"choices":[],"text":""},{"choices":[],"text":""}]}', 1],
+    ['with a step past an unanswered question', '{"step":4,"drafts":[{"choices":[1],"text":""},{"choices":[],"text":"  "},{"choices":[1],"text":""},{"choices":[],"text":""}]}', 2],
+    ['with a step past the end', '{"step":99,"drafts":[{"choices":[1],"text":""},{"choices":[1],"text":""},{"choices":[1],"text":""},{"choices":[],"text":""}]}', 4],
+  ])('a kept entry that is %s opens a question that can be answered', (_name, entry, step) => {
+    sessionStorage.setItem(KEY, entry);
+    render(<Host set={four} />);
+    expect(Array.from(document.querySelectorAll('fieldset'))).toEqual([group(new RegExp(`^Question ${step} of 4`))]);
+    expect(screen.getByRole('button', { name: 'Dismiss' })).toBeEnabled();
+  });
+
+  it('while the answers are on their way nothing can be changed, left or sent again', async () => {
+    let finish: () => void = () => undefined;
+    vi.mocked(answerConversationQuestions).mockImplementation((_c, _s, given) => new Promise((resolve) => {
+      finish = () => resolve({ questionSet: answered(four, given), messageId: 'amg_10', turnId: 'trn_1' });
+    }));
+    render(<Host set={four} />);
+    goTo(4);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Your answer' }), { target: { value: 'Harbor' } });
+    const form = send().closest('form')!;
+    fireEvent.click(send());
+    expect(screen.getByRole('button', { name: 'Sending...' })).toBeDisabled();
+    expect(back()).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Dismiss' })).toBeDisabled();
+    expect(group(/^Question 4 of 4/)).toBeDisabled();
+    fireEvent.submit(form);
+    fireEvent.click(back());
+    expect(group(/^Question 4 of 4/)).toBeInTheDocument();
+    expect(dismissConversationQuestions).not.toHaveBeenCalled();
+    await act(async () => finish());
+    expect(screen.getByText('You answered these questions.')).toHaveFocus();
+    expect(answerConversationQuestions).toHaveBeenCalledTimes(1);
+  });
+
+  it('a failed Dismiss on question 2 stays there, with the answers, and can be tried again', async () => {
+    vi.mocked(dismissConversationQuestions).mockRejectedValueOnce(new ApiError('The server is busy.', 503, null));
+    render(<Host set={four} />);
+    goTo(2);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Linux' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('The server is busy.');
+    expect(group(/^Question 2 of 4/)).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Linux' })).toBeChecked();
+    expect(kept()).toMatchObject({ step: 2, drafts: [{ choices: [1] }, { choices: [1] }, {}, {}] });
+    vi.mocked(dismissConversationQuestions).mockResolvedValue({ ...four, state: 'Dismissed', closedByUserId: 'usr_1' });
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+    expect(await screen.findByText('These questions were dismissed without an answer.')).toBeInTheDocument();
+    expect(dismissConversationQuestions).toHaveBeenCalledTimes(2);
+  });
+
+  it('a set closed elsewhere before the event arrives is told after Send on the last question', async () => {
+    const theirs = answered(four, [{ question: 1, choices: [2] }, { question: 2, choices: [3] }, { question: 3, choices: [1] }, { question: 4, text: 'Dock' }], 'usr_2');
+    vi.mocked(answerConversationQuestions).mockRejectedValue(closedError());
+    vi.mocked(enumerateConversationMessages).mockResolvedValue({ messages: [questionMessage(theirs)], hasMore: true });
+    render(<Host set={four} />);
+    goTo(4);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Your answer' }), { target: { value: 'Harbor' } });
+    fireEvent.click(send());
+    expect(await screen.findByText('Nothing was sent, because the questions were already closed. Somebody else answered these questions.')).toHaveFocus();
+    expect(screen.getByText('Dock')).toBeInTheDocument();
+    expect(screen.queryByText('Harbor')).not.toBeInTheDocument();
+    expect(sessionStorage).toHaveLength(0);
+  });
+
+  it('Back works on a question without an answer, and what is half filled in stays', () => {
+    render(<Host set={four} />);
+    goTo(4);
     expect(send()).toBeDisabled();
+    fireEvent.click(back());
+    fireEvent.change(other(group(/^Question 3 of 4/)), { target: { value: '   ' } });
+    expect(next()).toBeDisabled();
+    fireEvent.click(back());
+    expect(group(/^Question 2 of 4/)).toHaveFocus();
+    fireEvent.click(next());
+    expect(other(group(/^Question 3 of 4/))).toHaveValue('   ');
+    expect(next()).toBeDisabled();
   });
 
   it('is filled in and sent with the keyboard alone', async () => {
     const set = questionSet([DATABASE, SHIP]);
-    vi.mocked(answerConversationQuestions).mockResolvedValue({ questionSet: answered(set, [{ question: 1, choices: [2] }, { question: 2, choices: [1] }]), messageId: 'amg_10' });
+    accept(set);
     const user = userEvent.setup();
     render(<Host set={set} />);
     await user.tab();
     await user.keyboard('[Space][ArrowDown]');
     expect(screen.getByRole('radio', { name: /PostgreSQL/ })).toBeChecked();
-    screen.getByRole('radio', { name: /Yes/ }).focus();
+    next().focus();
+    await user.keyboard('[Enter]');
+    expect(group(/^Question 2 of 2/)).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('radio', { name: /Yes/ })).toHaveFocus();
     await user.keyboard('[Space]');
     send().focus();
     await user.keyboard('[Enter]');
     await waitFor(() => expect(answerConversationQuestions).toHaveBeenCalledWith('ath_1', 'cqs_1', [{ question: 1, choices: [2], text: null }, { question: 2, choices: [1], text: null }]));
     expect(await screen.findByText('You answered these questions.')).toHaveFocus();
-  });
-
-  it('keeps what was filled in when the card goes away and comes back', () => {
-    const { unmount } = render(<Host set={four} />);
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Linux' }));
-    fireEvent.change(screen.getByRole('textbox', { name: 'Your answer' }), { target: { value: 'Harb' } });
-    unmount();
-    render(<Host set={four} />);
-    expect(screen.getByRole('checkbox', { name: 'Linux' })).toBeChecked();
-    expect(screen.getByRole('textbox', { name: 'Your answer' })).toHaveValue('Harb');
-    close({ ...four, state: 'Dismissed' });
-    expect(sessionStorage).toHaveLength(0);
   });
 });
 
@@ -321,12 +593,20 @@ describe('what each question belongs to', () => {
   it('keeps the choices of two single choices apart, and two cards too', () => {
     const second = questionSet([DATABASE], { id: 'cqs_2', messageId: 'amg_11' });
     render(<><Host set={questionSet([DATABASE, { ...DATABASE, question: 'Which one next year?' }])} /><AskQuestionCard message={questionMessage(second)} set={second} onChanged={changed} /></>);
-    const radios = screen.getAllByRole('radio');
-    expect(radios).toHaveLength(6);
-    [0, 3, 4].forEach((index) => fireEvent.click(radios[index]));
-    expect(radios.map((radio) => (radio as HTMLInputElement).checked)).toEqual([true, false, false, true, true, false]);
-    expect(new Set(radios.map((radio) => (radio as HTMLInputElement).name)).size).toBe(3);
-    expect(JSON.parse(sessionStorage.getItem('armada_ask_questions:cqs_2')!)).toEqual([{ choices: [1], text: '' }]);
+    const radios = () => screen.getAllByRole('radio') as HTMLInputElement[];
+    const checked = () => radios().map((radio) => radio.checked);
+    expect(radios()).toHaveLength(4);
+    const first = radios()[0].name;
+    fireEvent.click(radios()[0]);
+    fireEvent.click(radios()[2]);
+    expect(checked()).toEqual([true, false, true, false]);
+    fireEvent.click(next());
+    expect(checked()).toEqual([false, false, true, false]);
+    fireEvent.click(radios()[1]);
+    expect(new Set([first, ...radios().map((radio) => radio.name)]).size).toBe(3);
+    fireEvent.click(back());
+    expect(checked()).toEqual([true, false, true, false]);
+    expect(JSON.parse(sessionStorage.getItem('armada_ask_questions:cqs_2')!)).toEqual({ drafts: [{ choices: [1], text: '' }], step: 1 });
   });
 
   it('shows markup in questions and answers as text', () => {

@@ -1,13 +1,16 @@
 /*
  * The questions an executive asks in a conversation (docs/REST_API.md, "Questions in a conversation"): what the chat's
  * card shows, and sending or dismissing an answer. The first answer counts, so when somebody else was faster the card
- * shows theirs. The rules are the dashboard's own (@dashboard/lib/conversationQuestions).
+ * shows theirs. An open set shows one question at a time. The rules are the dashboard's own, also for the steps
+ * (@dashboard/lib/conversationQuestions).
  */
 
 import { answerConversationQuestions, apiErrorMessage, dismissConversationQuestions } from 'armada-ai-client';
 import {
-  ANSWER_TEXT_LIMIT, answersOf, draftsFor, isAnswered, isMultiple, isOpenSet, isQuestionClosedError, questionChoices, questionOutcome, QUESTION_STATE_TEXT, readQuestionSet,
+  ANSWER_TEXT_LIMIT, answersOf, backStep, canGoOn, draftsFor, isAnswered, isLastStep, isMultiple, isOpenSet, isQuestionClosedError, nextStep, questionChoices, questionOutcome,
+  QUESTION_STATE_TEXT, readQuestionSet, restoreQuestions,
 } from '@dashboard/lib/conversationQuestions';
+import type { QuestionProgress } from '@dashboard/lib/conversationQuestions';
 import type { ConversationMessage, ConversationQuestionAnswerResult, ConversationQuestionSet } from 'armada-ai-client/types/models';
 import { t, tf } from '../../i18n';
 import { translate } from './proposalAnswers';
@@ -74,6 +77,30 @@ export function questionsView(set: ConversationQuestionSet, speaker: string, me:
     busy: progress.busy ?? null,
     error: progress.error ?? '',
   };
+}
+
+/** Where a person goes from the question they are at. */
+export type QuestionsMove = 'next' | 'back';
+
+/** The question a person is at, and what the card offers there. */
+export interface QuestionStepView extends QuestionProgress {
+  /** Whether a question comes before it. */
+  back: boolean;
+  /** Whether it has an answer, so that Next or Send works. */
+  ready: boolean;
+  /** Whether Next is Send. */
+  last: boolean;
+}
+
+/**
+ * The question to show.
+ * @param kept What the page keeps for the card: the answers and the step, or the answers alone from a version without steps.
+ * @param move Where the person goes from there; nothing when the card opens or its answers change.
+ */
+export function questionStep(set: ConversationQuestionSet, kept: unknown, move?: QuestionsMove): QuestionStepView {
+  const { drafts, step: at } = restoreQuestions(set, kept);
+  const step = move === 'next' ? nextStep(set, drafts, at) : move === 'back' ? backStep(set, at) : at;
+  return { drafts, step, back: backStep(set, step) !== step, ready: canGoOn(set, drafts, step), last: isLastStep(set, step) };
 }
 
 /** What became of a request: the set as it is now, what the answer started, and what to say. */
