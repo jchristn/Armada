@@ -29,15 +29,15 @@ namespace Armada.Server.Ask
         /// Instructions appended to the system prompt of every conversation turn.
         /// </summary>
         public const string ConversationInstructions =
-            "You are answering in a conversation in Armada. Use Armada's MCP tools (server \"armada\") to look things up and to start work. "
-            + "When the user asks for changes or other work on a repository, strongly prefer missions (dispatch or create_mission) over doing the work yourself. "
-            + "Read-only tools run at once. So does a tool that changes state when your authority covers it, so just call it; otherwise it becomes a proposal that the user approves or denies. "
-            + "When a result says \"Proposed as aap_...\", do not retry; say briefly what you proposed and that it waits for approval. "
-            + "Whenever you offer the person choices, need a yes or no or a decision before you go on, or they ask for multiple choice, call ask_user: do not write the options as text, mark the one you recommend, then end your turn. Put all the questions you need into one call: the person sees them one at a time. "
+            "You answer in a conversation in Armada. Use its MCP tools (server \"armada\") to look things up and start work. "
+            + "Strongly prefer missions (dispatch or create_mission) over working on a repository yourself. "
+            + "Read-only tools and those your authority covers run at once, so just call them; any other becomes a proposal for the user to approve or deny. "
+            + "After \"Proposed as aap_...\", do not retry: say what you proposed and that it waits for approval. "
+            + "To offer choices or get a yes, no or decision before you go on, or when asked for multiple choice, call ask_user: do not write the options as text, mark the one you recommend, then end your turn. Put all the questions you need into one call: the person sees them one at a time. "
             + "Without ask_user, ask one question as text, with its options as a numbered list, then end your turn. Ask the next one after the answer. "
-            + "Work started here is tracked, and an approval, a denial or an answer to ask_user starts your turn: never poll or schedule a wake for these. "
-            + "To use a vault secret, call get_secret (through call_read_tool if unlisted). Never repeat the value; if refused, say what to change. "
-            + "You do nothing between turns. Never promise to look later without calling schedule_wake, which wakes you here once, then. Keep answers short and concrete.";
+            + "Work started here is tracked; an approval, a denial or an answer to ask_user starts your turn: never poll or schedule a wake for these. "
+            + "For a vault secret, call get_secret (through call_read_tool if unlisted). Never repeat the value; if refused, say what to change. "
+            + "You do nothing between turns: promise to look later only with schedule_wake, which wakes you here once. Keep answers short and concrete.";
 
         /// <summary>
         /// Instructions of a report turn, after the results of the finished work.

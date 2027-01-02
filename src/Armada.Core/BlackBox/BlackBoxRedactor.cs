@@ -43,7 +43,10 @@ namespace Armada.Core.BlackBox
         #region Private-Members
 
         private static readonly RegexOptions _Options = RegexOptions.Compiled | RegexOptions.CultureInvariant;
+        // Measured on the clock, not in work done: a process that the machine does not run for this long loses a rule that needs
+        // microseconds. So a rule gets a second try, and a text that is really too slow costs at most twice this limit.
         private static readonly TimeSpan _Timeout = TimeSpan.FromMilliseconds(250);
+        private const int _MaxTries = 2;
         private readonly List<BlackBoxRedactionRule> _Rules;
         // \u002B, \u0026, \u003C, \u003E or \u0027 that is an escape (not preceded by an escaped backslash).
         private static readonly Regex _HtmlSafeEscape = new Regex(@"(?<=(?<!\\)(?:\\\\)*)\\u00(?<hex>2[Bb]|26|3[CcEe]|27)", RegexOptions.Compiled | RegexOptions.CultureInvariant);
@@ -133,22 +136,13 @@ namespace Armada.Core.BlackBox
             }
             foreach (BlackBoxRedactionRule rule in _Rules)
             {
-                int count = 0;
-                try
-                {
-                    result = rule.Pattern.Replace(result, m =>
-                    {
-                        count++;
-                        Group keep = m.Groups["keep"];
-                        return keep.Success ? keep.Value + Marker : Marker;
-                    });
-                }
-                catch (RegexMatchTimeoutException)
+                if (!TryApply(rule, result, out string applied, out int count))
                 {
                     // Fail closed: text a rule could not finish reading may still hold what it looks for, so none of it is kept.
                     Record(report, rule.Name + "Timeout", 1);
                     return Marker;
                 }
+                result = applied;
                 if (count > 0) Record(report, rule.Name, count);
             }
             return result;
@@ -204,6 +198,34 @@ namespace Armada.Core.BlackBox
         private static BlackBoxRedactionRule Rule(string name, string pattern, RegexOptions extra = RegexOptions.None)
         {
             return new BlackBoxRedactionRule(name, new Regex(pattern, _Options | extra, _Timeout));
+        }
+
+        // False when the rule ran out of time on every try. Each try reads the whole text from the start and counts anew.
+        private static bool TryApply(BlackBoxRedactionRule rule, string text, out string applied, out int count)
+        {
+            for (int tries = 0; tries < _MaxTries; tries++)
+            {
+                int matches = 0;
+                try
+                {
+                    applied = rule.Pattern.Replace(text, m =>
+                    {
+                        matches++;
+                        Group keep = m.Groups["keep"];
+                        return keep.Success ? keep.Value + Marker : Marker;
+                    });
+                    count = matches;
+                    return true;
+                }
+                catch (RegexMatchTimeoutException)
+                {
+                    // Nothing of this try is used.
+                }
+            }
+
+            applied = Marker;
+            count = 0;
+            return false;
         }
 
         private static int Count(string text, string value)
