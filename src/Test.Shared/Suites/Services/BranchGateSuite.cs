@@ -48,7 +48,14 @@ namespace Test.Shared.Suites.Services
                 Case("undeletable_folder_does_not_hold_the_branch", "A dock folder that cannot be deleted gives the branch back, and the next stage starts", UndeletableFolderAsync),
                 Case("restart_waits_for_its_own_dock", "A restarted mission waits for the dock of its failed run instead of failing on it", RestartOwnDockAsync),
                 Case("interrupted_mission_gets_its_branch_back", "A mission that went back to Pending with its dock kept gets its branch back when the dock is clean, and waits when it is not", InterruptedOwnDockAsync),
-                Case("confirmed_release_requests_dispatch", "A confirmed release asks for a dispatch pass, and one that is still pending does not", ConfirmedReleaseRequestsDispatchAsync)
+                Case("confirmed_release_requests_dispatch", "A confirmed release asks for a dispatch pass, and one that is still pending does not", ConfirmedReleaseRequestsDispatchAsync),
+                Case("holder_text_is_parsed", "Git's refusal is read in its old and new words, other failures name no holder, and a path is shown relative to the docks folder", HolderTextAsync),
+                Case("older_harbor_refusal_waits", "An older Harbor that passes on git's own words gives the same wait, without the absolute path in them", OlderHarborAsync),
+                Case("branch_taken_again_is_repeated_once", "When another worktree takes the branch between the release and the repeated request, the mission waits for that one", TakenAgainAsync),
+                Case("other_failure_still_fails", "A provisioning failure with another cause is no wait for the branch and still ends at the limit, and an earlier wait does not count toward it", OtherFailureStillFailsAsync),
+                Case("shared_repository_and_tenants", "A dock of another vessel holds the branch in the same repository only, another organization's holder is not described or released, and a cancelled pass changes nothing", SharedRepositoryAsync),
+                Case("handed_on_work_releases", "Work still to land gives its dock to a child only when a later stage that did not fail took the branch over", HandedOnAsync),
+                Case("harbor_away_keeps_waiting", "While its Harbor is away, a mission keeps waiting for the branch and is not failed", HarborAwayAsync)
             };
             return new TestSuiteDescriptor(SuiteId, "Branch gate", cases);
         }
@@ -364,6 +371,183 @@ namespace Test.Shared.Suites.Services
             AssertEqual(before + 1, rig.Admiral.DispatchWakeRequests, "and wakes nobody");
         }
 
+        private static Task HolderTextAsync(CancellationToken token)
+        {
+            AssertEqual("/docks/app/one", GitWorktreeProvisioner.ParseBranchHolder("fatal: 'armada/x' is already used by worktree at '/docks/app/one'\n"), "git 2.42 and later");
+            AssertEqual("/docks/app/one", GitWorktreeProvisioner.ParseBranchHolder("fatal: 'armada/x' is already checked out at '/docks/app/one'\r\n"), "earlier git");
+            AssertEqual("/home/o'neil/app", GitWorktreeProvisioner.ParseBranchHolder("Preparing worktree\nfatal: 'x' is already used by worktree at '/home/o'neil/app'\nhint: it's elsewhere"), "a quote in the path, and one on the next line");
+            AssertEqual("C:/docks/app one", GitWorktreeProvisioner.ParseBranchHolder("Harbor h could not create a dock: fatal: 'x' is already used by worktree at 'C:/docks/app one'."), "inside a longer message");
+            foreach (string? other in new[] { null, "", "fatal: not a valid object name: 'armada/x'", "fatal: '/docks/app' already exists", "fatal: 'x' is already used by worktree at ''", "fatal: 'x' is already used by worktree at '/docks" })
+                AssertTrue(GitWorktreeProvisioner.ParseBranchHolder(other) == null, "no holder in: " + other);
+
+            AssertEqual("app/one", MissionBranchHolds.RelativePath("/h/docks", "/h/docks/app/one"));
+            AssertEqual("../code/app", MissionBranchHolds.RelativePath("/h/docks", "/h/code/app"));
+            AssertEqual("../code/app", MissionBranchHolds.RelativePath("C:\\h\\docks\\", "C:/h/code/app"), "either separator");
+            AssertEqual("app", MissionBranchHolds.RelativePath(null, "/Users/person/app"), "an unknown docks folder gives the last folder only");
+            AssertEqual("app", MissionBranchHolds.RelativePath("/srv/docks", "/Users/person/app"), "and so does one with nothing in common");
+            return Task.CompletedTask;
+        }
+
+        private static async Task OlderHarborAsync(CancellationToken token)
+        {
+            using Rig rig = await Rig.CreateAsync(harbor: true, failureLimit: 1).ConfigureAwait(false);
+            string refusal = new GitCommandException("git", new List<string> { "worktree", "add" }, 128, "", "fatal: 'armada/old' is already used by worktree at '/Users/person/private/app'").Message;
+            rig.Docks.BeforeProvision = _ => throw new DockProvisioningException(rig.Vessel.Id, "armada/old", "Harbor old could not create a dock for vessel app: " + refusal + ".");
+            Mission mission = await rig.MissionAsync("continue", branch: "armada/old").ConfigureAwait(false);
+            for (int i = 0; i < 3; i++) AssertFalse(await rig.AssignAsync(mission).ConfigureAwait(false));
+            AssertEqual(1, rig.Docks.Provisions, "the refusal is remembered");
+            mission = await rig.ReadAsync(mission).ConfigureAwait(false);
+            AssertEqual(MissionStatusEnum.Pending, mission.Status, "a refusal in git's own words is a wait");
+            MissionAssignmentBlocker blocker = (await rig.Missions.GetAssignmentBlockerAsync(mission).ConfigureAwait(false))!;
+            AssertEqual(Held, blocker.Reason.ToString());
+            AssertContains("worktree app ", blocker.Summary ?? "", "names the folder");
+            AssertFalse((blocker.Summary + String.Join(" ", blocker.Advice.Select(a => a.Text)) + mission.FailureReason).Contains("person", StringComparison.Ordinal), "the host's absolute path is not shown");
+        }
+
+        private static async Task TakenAgainAsync(CancellationToken token)
+        {
+            using Rig rig = await Rig.CreateAsync(harbor: true, failureLimit: 1).ConfigureAwait(false);
+            Dock dock = await rig.AbandonedDockAsync().ConfigureAwait(false);
+            string manual = Path.Combine(rig.Git.CodeRoot, "taken");
+            rig.Docks.BeforeProvision = async n =>
+            {
+                if (n == 2) await HarborDockGitFixture.GitAsync(rig.Git.Checkout, "worktree", "add", manual, dock.BranchName!).ConfigureAwait(false);
+            };
+            Mission mission = await rig.MissionAsync("continue", branch: dock.BranchName).ConfigureAwait(false);
+            AssertFalse(await rig.AssignAsync(mission).ConfigureAwait(false));
+            AssertEqual(2, rig.Docks.Provisions, "the request is repeated once and not again");
+            mission = await rig.ReadAsync(mission).ConfigureAwait(false);
+            AssertEqual(MissionStatusEnum.Pending, mission.Status);
+            MissionAssignmentBlocker blocker = (await rig.Missions.GetAssignmentBlockerAsync(mission).ConfigureAwait(false))!;
+            AssertEqual(Held, blocker.Reason.ToString());
+            AssertContains("../../code/taken", blocker.Summary ?? "", "the wait names the new holder");
+            AssertTrue(Directory.Exists(manual), "which is kept");
+
+            // A worktree that comes back after every release does not keep one attempt asking without end.
+            using Rig again = await Rig.CreateAsync(harbor: true, failureLimit: 1).ConfigureAwait(false);
+            Dock ghost = await again.AbandonedDockAsync().ConfigureAwait(false);
+            again.Docks.BeforeProvision = async n =>
+            {
+                if (n == 1 || n > 4) return;
+                await HarborDockGitFixture.GitAsync(again.Git.Checkout, "worktree", "add", ghost.WorktreePath!, ghost.BranchName!).ConfigureAwait(false);
+            };
+            Mission waiting = await again.MissionAsync("continue", branch: ghost.BranchName).ConfigureAwait(false);
+            AssertFalse(await again.AssignAsync(waiting).ConfigureAwait(false));
+            AssertEqual(2, again.Docks.Provisions, "one attempt asks twice at most, also when the second holder could be released");
+            AssertEqual(MissionStatusEnum.Pending, (await again.ReadAsync(waiting).ConfigureAwait(false)).Status, "and the mission does not fail for it");
+        }
+
+        private static async Task OtherFailureStillFailsAsync(CancellationToken token)
+        {
+            using Rig rig = await Rig.CreateAsync(harbor: true, failureLimit: 2).ConfigureAwait(false);
+            string branch = "armada/person/full";
+            await HarborDockGitFixture.GitAsync(rig.Git.Checkout, "checkout", "-b", branch).ConfigureAwait(false);
+            Mission mission = await rig.MissionAsync("continue", branch: branch).ConfigureAwait(false);
+            AssertFalse(await rig.AssignAsync(mission).ConfigureAwait(false));
+            AssertEqual(Held, await rig.ReasonAsync(mission).ConfigureAwait(false));
+            await HarborDockGitFixture.GitAsync(rig.Git.Checkout, "checkout", "main").ConfigureAwait(false);
+
+            rig.Docks.BeforeProvision = _ => throw new DockProvisioningException(rig.Vessel.Id, branch, "no space left on device");
+            AssertFalse(await rig.AssignAsync(mission).ConfigureAwait(false));
+            AssertEqual(MissionStatusEnum.Pending, (await rig.ReadAsync(mission).ConfigureAwait(false)).Status, "the wait before it did not count as a failure");
+            AssertTrue(await rig.ReasonAsync(mission).ConfigureAwait(false) != Held, "a full disk is not a held branch");
+            AssertFalse(await rig.AssignAsync(mission).ConfigureAwait(false));
+            mission = await rig.ReadAsync(mission).ConfigureAwait(false);
+            AssertEqual(MissionStatusEnum.Failed, mission.Status, "the limit still ends a mission that fails for another cause");
+            AssertContains("no space left", mission.FailureReason ?? "", "with that cause");
+        }
+
+        private static async Task SharedRepositoryAsync(CancellationToken token)
+        {
+            using Rig rig = await Rig.CreateAsync(harbor: false).ConfigureAwait(false);
+            Mission holder = await rig.MissionAsync("confidential title").ConfigureAwait(false);
+            Dock dock = await rig.DockForAsync(holder, MissionStatusEnum.Review).ConfigureAwait(false);
+            string branch = dock.BranchName!;
+            Vessel twin = await rig.Db.Vessels.CreateAsync(new Vessel("twin", rig.Git.Origin) { DefaultBranch = "main", LocalPath = rig.Vessel.LocalPath }).ConfigureAwait(false);
+            Vessel stranger = await rig.Db.Vessels.CreateAsync(new Vessel("stranger", rig.Git.Origin) { DefaultBranch = "main", LocalPath = Path.Combine(rig.Git.AdmiralData, "repos", "stranger.git") }).ConfigureAwait(false);
+            Mission next = await rig.Db.Missions.CreateAsync(new Mission("next", "next") { VesselId = twin.Id, BranchName = branch }).ConfigureAwait(false);
+
+            int provisions = rig.Docks.Provisions;
+            AssertFalse(await rig.Missions.TryAssignAsync(await rig.ReadAsync(next).ConfigureAwait(false), twin).ConfigureAwait(false), "another vessel on the same repository waits too");
+            AssertEqual(provisions, rig.Docks.Provisions, "without asking for a dock");
+            MissionAssignmentBlocker blocker = (await rig.Missions.GetAssignmentBlockerAsync(await rig.ReadAsync(next).ConfigureAwait(false)).ConfigureAwait(false))!;
+            AssertEqual(Held, blocker.Reason.ToString());
+            AssertContains(dock.Id, blocker.Summary ?? "");
+            MissionBranchHolds holds = rig.Missions.Context.BranchHolds;
+            AssertTrue(await holds.FindOnHostAsync(next, stranger, branch, null, token).ConfigureAwait(false) == null, "the same branch name in another repository holds nothing");
+            AssertTrue(await holds.FindOnHostAsync(next, twin, branch, "hbr_elsewhere", token).ConfigureAwait(false) == null, "nor does a dock on another host");
+
+            // The holder belongs to another organization: it still holds the branch, and the reader learns nothing about it.
+            TenantMetadata other = await rig.Db.Tenants.CreateAsync(new TenantMetadata { Name = "other" }).ConfigureAwait(false);
+            next.TenantId = other.Id;
+            dock = (await rig.Db.Docks.ReadAsync(dock.Id).ConfigureAwait(false))!;
+            dock.TenantId = Constants.DefaultTenantId;
+            await rig.Db.Docks.UpdateAsync(dock).ConfigureAwait(false);
+            MissionAssignmentBlocker foreign = MissionAdmissionEvaluator.BranchHeld((await holds.FindOnHostAsync(next, twin, branch, null, token).ConfigureAwait(false))!);
+            // The branch name is the reader's own, and a generated one has the id of its mission in it.
+            string shown = (foreign.Summary ?? "").Replace(branch, "", StringComparison.Ordinal) + " " + String.Join(" ", foreign.Advice.Select(a => a.Text + a.TargetId)) + String.Join(" ", foreign.BlockingMissionIds);
+            foreach (string secret in new[] { dock.Id, holder.Id, "confidential", rig.Git.Root }) AssertFalse(shown.Contains(secret, StringComparison.Ordinal), "shows " + secret + ": " + shown);
+
+            dock = (await rig.Db.Docks.ReadAsync(dock.Id).ConfigureAwait(false))!;
+            dock.Active = false;
+            await rig.Db.Docks.UpdateAsync(dock).ConfigureAwait(false);
+            BranchHolder kept = (await holds.FindAfterRefusalAsync(next, twin, branch, null, null, token).ConfigureAwait(false))!;
+            AssertFalse(kept.Released, "a worktree of another organization is never released for this one");
+            AssertTrue(Directory.Exists(dock.WorktreePath));
+
+            // A cancelled pass ends without touching the worktree, also for the organization that owns it.
+            Mission own = await rig.MissionAsync("own", branch: branch).ConfigureAwait(false);
+            using CancellationTokenSource cancelled = new CancellationTokenSource();
+            cancelled.Cancel();
+            bool threw = false;
+            try
+            {
+                await holds.FindAfterRefusalAsync(own, rig.Vessel, branch, null, null, cancelled.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                threw = true;
+            }
+
+            AssertTrue(threw, "cancellation is not read as a free branch");
+            AssertTrue(Directory.Exists(dock.WorktreePath));
+            AssertFalse((await rig.Db.Docks.ReadAsync(dock.Id).ConfigureAwait(false))!.Active, "and the row is as it was");
+            AssertTrue((await holds.FindAfterRefusalAsync(own, rig.Vessel, branch, null, null, token).ConfigureAwait(false))!.Released, "the same request without the cancellation releases it");
+        }
+
+        private static async Task HandedOnAsync(CancellationToken token)
+        {
+            foreach (MissionStatusEnum status in new[] { MissionStatusEnum.Pending, MissionStatusEnum.Cancelled, MissionStatusEnum.Failed })
+            {
+                using Rig rig = await Rig.CreateAsync(harbor: false).ConfigureAwait(false);
+                Voyage voyage = await rig.Db.Voyages.CreateAsync(new Voyage("handed on") { Status = VoyageStatusEnum.InProgress, LandingMode = LandingModeEnum.MergeQueue }).ConfigureAwait(false);
+                Mission holder = await rig.MissionAsync("holder", voyage: voyage).ConfigureAwait(false);
+                Dock dock = await rig.DockForAsync(holder, MissionStatusEnum.WorkProduced).ConfigureAwait(false);
+                Mission later = await rig.MissionAsync("later stage", branch: dock.BranchName, voyage: voyage, dependsOn: holder).ConfigureAwait(false);
+                later.Status = status;
+                await rig.Db.Missions.UpdateAsync(later).ConfigureAwait(false);
+                Mission child = await rig.MissionAsync("child", branch: dock.BranchName, voyage: voyage, parent: holder).ConfigureAwait(false);
+                bool released = status == MissionStatusEnum.Pending;
+                AssertEqual(released ? 1 : 0, await rig.Missions.Context.MissionHierarchyService.ReleaseContinuedBranchAsync(child, token).ConfigureAwait(false), "later stage " + status);
+                AssertEqual(!released, (await rig.Db.Docks.ReadAsync(dock.Id).ConfigureAwait(false))!.Active, "work that only this dock can land keeps it: " + status);
+            }
+        }
+
+        private static async Task HarborAwayAsync(CancellationToken token)
+        {
+            using Rig rig = await Rig.CreateAsync(harbor: true, failureLimit: 1).ConfigureAwait(false);
+            string branch = "armada/person/away";
+            await HarborDockGitFixture.GitAsync(rig.Git.Checkout, "checkout", "-b", branch).ConfigureAwait(false);
+            Mission mission = await rig.MissionAsync("continue", branch: branch).ConfigureAwait(false);
+            AssertFalse(await rig.AssignAsync(mission).ConfigureAwait(false));
+            AssertEqual(1, rig.Docks.Provisions);
+            rig.Harbor!.Dispose();
+            for (int i = 0; i < 2; i++) AssertFalse(await rig.AssignAsync(mission).ConfigureAwait(false));
+            AssertEqual(1, rig.Docks.Provisions, "a Harbor that is away is not asked");
+            AssertEqual(MissionStatusEnum.Pending, (await rig.ReadAsync(mission).ConfigureAwait(false)).Status);
+            AssertEqual(Held, await rig.ReasonAsync(mission).ConfigureAwait(false), "and its silence does not free the branch");
+        }
+
         private static TestCaseDescriptor Case(string caseId, string displayName, Func<CancellationToken, Task> body)
         {
             return new TestCaseDescriptor(suiteId: SuiteId, caseId: caseId, displayName: displayName, executeAsync: body, tags: new List<string> { TestTags.Reliability });
@@ -477,6 +661,7 @@ namespace Test.Shared.Suites.Services
         {
             internal DockService Inner { get; }
             internal Func<string, Task>? BeforeReclaim { get; set; }
+            internal Func<int, Task>? BeforeProvision { get; set; }
             internal int Provisions => _Provisions;
             private int _Provisions;
 
@@ -485,19 +670,21 @@ namespace Test.Shared.Suites.Services
             public Task<Dock?> ProvisionAsync(Vessel vessel, Captain captain, string branchName, string? missionId = null, CancellationToken token = default)
                 => ProvisionAsync(vessel, captain, branchName, missionId, null, token);
 
-            public Task<Dock?> ProvisionAsync(Vessel vessel, Captain captain, string branchName, string? missionId, string? baseBranch, CancellationToken token = default)
+            public async Task<Dock?> ProvisionAsync(Vessel vessel, Captain captain, string branchName, string? missionId, string? baseBranch, CancellationToken token = default)
             {
-                Interlocked.Increment(ref _Provisions);
-                return Inner.ProvisionAsync(vessel, captain, branchName, missionId, baseBranch, token);
+                int number = Interlocked.Increment(ref _Provisions);
+                if (BeforeProvision != null) await BeforeProvision(number).ConfigureAwait(false);
+                return await Inner.ProvisionAsync(vessel, captain, branchName, missionId, baseBranch, token).ConfigureAwait(false);
             }
 
             public Task<Dock> ProvisionOnHarborAsync(Vessel vessel, Captain captain, string branchName, string missionId, string harborId, CancellationToken token = default)
                 => ProvisionOnHarborAsync(vessel, captain, branchName, missionId, harborId, null, token);
 
-            public Task<Dock> ProvisionOnHarborAsync(Vessel vessel, Captain captain, string branchName, string missionId, string harborId, string? baseBranch, CancellationToken token = default)
+            public async Task<Dock> ProvisionOnHarborAsync(Vessel vessel, Captain captain, string branchName, string missionId, string harborId, string? baseBranch, CancellationToken token = default)
             {
-                Interlocked.Increment(ref _Provisions);
-                return Inner.ProvisionOnHarborAsync(vessel, captain, branchName, missionId, harborId, baseBranch, token);
+                int number = Interlocked.Increment(ref _Provisions);
+                if (BeforeProvision != null) await BeforeProvision(number).ConfigureAwait(false);
+                return await Inner.ProvisionOnHarborAsync(vessel, captain, branchName, missionId, harborId, baseBranch, token).ConfigureAwait(false);
             }
 
             public async Task<bool> ReclaimAsync(string dockId, string? tenantId = null, CancellationToken token = default, string? forceReason = null, [CallerMemberName] string caller = "")
