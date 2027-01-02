@@ -857,6 +857,97 @@ namespace Test.Shared.Suites.Services
                 await AssertThrowsAsync<GitCommandException>(async () => await git.ListConflictedFilesAsync(checkout), "git does fail in that folder");
             }));
 
+            cases.Add(CaseAsync("broken_dock_with_real_git_still_reads_the_checkout", "When real git cannot read the dock of a failed landing retry, one warning names the dock folder and the conflict in the target checkout is still recorded", TestTags.Negative, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync();
+                RealLandingFixture f = await RealLandingFixture.CreateAsync(testDb.Driver, LandingModeEnum.LocalMerge, "shared.txt", "mission version\n");
+                f.Repos.AdvanceMain("shared.txt", "target version\n");
+                await MarkLandingFailedAsync(testDb.Driver, f.Mission);
+                LoggingModule logging = VaultFixtures.Logging(out string log);
+                LandingService landing = new LandingService(logging, testDb.Driver, f.Settings, new GitService(logging));
+                string broken = "";
+                landing.OnPerformLanding = async (m, d) =>
+                {
+                    // The local merge stops with a conflict in the checkout, and the dock loses its git directory.
+                    await HarborDockGitFixture.GitAsync(f.Vessel.WorkingDirectory!, "fetch", "-q", "origin");
+                    await HarborDockGitFixture.GitAsync(f.Vessel.WorkingDirectory!, "reset", "-q", "--hard", "origin/main");
+                    await HarborDockGitFixture.TryGitAsync(f.Vessel.WorkingDirectory!, "-c", "user.name=Armada Test", "-c", "user.email=test@armada.local", "merge", "--no-edit", f.WorkCommit);
+                    broken = d.WorktreePath!;
+                    await File.WriteAllTextAsync(Path.Combine(broken, ".git"), "gitdir: ./missing-git-directory\n");
+                    throw new InvalidOperationException("synthetic landing failure");
+                };
+
+                AssertFalse(await landing.RetryLandingAsync(f.Mission.Id), "the retry fails");
+
+                string[] warnings = Array.FindAll((await File.ReadAllTextAsync(log)).Split('\n'), l => l.Contains("unable to list conflicted files", StringComparison.Ordinal));
+                AssertEqual(1, warnings.Length, "one warning, for the dock that could not be read");
+                AssertContains("of mission " + f.Mission.Id + " in " + broken + ": git failed (exit 128): ", warnings[0]);
+                Mission stored = (await testDb.Driver.Missions.ReadAsync(f.Mission.Id))!;
+                AssertEqual(MissionStatusEnum.LandingFailed, stored.Status);
+                AssertEqual("Landing retry failed with merge conflicts in: shared.txt", stored.FailureReason, "the files come from the checkout");
+                AssertEqual(MissionFailureKindEnum.LandingConflict, stored.FailureKind);
+            }));
+
+            cases.Add(CaseAsync("cancelled_retry_logs_the_git_error_without_secrets", "When a cancelled landing retry meets a checkout real git cannot read, the warning carries the git error, not the cancellation, and no remote credential", TestTags.Negative, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync();
+                RealLandingFixture f = await RealLandingFixture.CreateAsync(testDb.Driver, LandingModeEnum.MergeAndPush);
+                string checkout = TestTemp.NewDirectory("landing_corrupt");
+                await HarborDockGitFixture.GitAsync(checkout, "init", "-q");
+                await HarborDockGitFixture.GitAsync(checkout, "remote", "add", "origin", "https://user:synthetic-remote-secret@example.invalid/repo.git");
+                await File.WriteAllTextAsync(Path.Combine(checkout, ".git", "index"), "this is not an index");
+                f.Vessel.WorkingDirectory = checkout;
+                await testDb.Driver.Vessels.UpdateAsync(f.Vessel);
+                f.Mission.DockId = null;
+                await MarkLandingFailedAsync(testDb.Driver, f.Mission);
+                LoggingModule logging = VaultFixtures.Logging(out string log);
+                using CancellationTokenSource stopping = new CancellationTokenSource();
+                LandingService landing = new LandingService(logging, testDb.Driver, f.Settings, new GitService(logging));
+                landing.OnPerformLanding = (m, d) => { stopping.Cancel(); throw new InvalidOperationException("synthetic landing failure"); };
+
+                AssertFalse(await landing.RetryLandingAsync(f.Mission.Id, token: stopping.Token), "the retry fails");
+
+                AssertTrue(stopping.IsCancellationRequested, "the retry reached the landing");
+                string text = await File.ReadAllTextAsync(log);
+                string[] warnings = Array.FindAll(text.Split('\n'), l => l.Contains("unable to list conflicted files of mission " + f.Mission.Id + " in " + checkout + ": ", StringComparison.Ordinal));
+                AssertEqual(1, warnings.Length, "one warning names the mission and the folder");
+                AssertContains("git failed (exit 128): ", warnings[0], "the listing ran although the retry was cancelled");
+                AssertContains("index", warnings[0], "the warning carries what git said");
+                AssertFalse(text.Contains("synthetic-remote-secret", StringComparison.Ordinal), "no credential of the remote in the log");
+            }));
+
+            cases.Add(CaseAsync("conflict_listing_validates_and_cancels", "Both conflict listings refuse an empty path; a cancelled listing throws from ListConflictedFilesAsync and is an empty list from GetConflictedFilesAsync", TestTags.Negative, async () =>
+            {
+                GitService git = new GitService(CreateLogging());
+                foreach (string? path in new string?[] { null, "" })
+                {
+                    await AssertThrowsAsync<ArgumentNullException>(async () => await git.ListConflictedFilesAsync(path!));
+                    await AssertThrowsAsync<ArgumentNullException>(async () => await git.GetConflictedFilesAsync(path!));
+                }
+
+                string checkout = TestTemp.NewDirectory("landing_cancelled");
+                await HarborDockGitFixture.GitAsync(checkout, "init", "-q");
+                AssertEqual(0, (await git.ListConflictedFilesAsync(checkout)).Count, "the folder is readable");
+                using CancellationTokenSource stopping = new CancellationTokenSource();
+                stopping.Cancel();
+                bool cancelled = false;
+                try { await git.ListConflictedFilesAsync(checkout, stopping.Token); }
+                catch (OperationCanceledException) { cancelled = true; }
+                AssertTrue(cancelled, "the cancellation reaches the caller");
+                AssertEqual(0, (await git.GetConflictedFilesAsync(checkout, stopping.Token)).Count);
+            }));
+
+            cases.Add(CaseAsync("unlisted_changelog_conflict_is_still_resolved", "When git cannot list the conflicted files of a landing merge, the CHANGELOG resolver still runs and the merge lands", TestTags.Negative, async () =>
+            {
+                RecordingChangelogExecutor executor = new RecordingChangelogExecutor("/nonlocal/dock") { FailListing = true };
+                GitService git = new GitService(CreateLogging(), executor);
+                GitCommitMergeResult result = await git.MergeCommitAsync("/nonlocal/dock", "abc123", null, "landing");
+                AssertEqual(1, executor.FailedListings, "the listing failed once");
+                AssertEqual(GitCommitMergeOutcomeEnum.Merged, result.Outcome, result.Message);
+                AssertTrue(executor.Shells.Count > 0, "the resolver ran");
+                AssertFalse(executor.Aborted, "a resolved conflict is not aborted");
+            }));
+
             cases.Add(CaseAsync("absent_branch_logs_no_failed_check", "When the branch check of a landing answers that the branch is absent, no warning claims that the check failed", TestTags.Negative, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync();
@@ -960,6 +1051,8 @@ namespace Test.Shared.Suites.Services
             private readonly string _Dock;
             public List<string> Shells { get; } = new List<string>();
             public bool Aborted { get; private set; }
+            public bool FailListing { get; set; } = false;
+            public int FailedListings { get; private set; }
 
             public RecordingChangelogExecutor(string dock) { _Dock = dock; }
 
@@ -978,6 +1071,13 @@ namespace Test.Shared.Suites.Services
                 {
                     result.ExitCode = 1;
                     result.StandardError = "Merge conflict in CHANGELOG.md";
+                }
+                else if (FailListing && args.StartsWith("diff --name-only -z"))
+                {
+                    // Only the listing of GitService asks for -z; the resolver reads the files itself.
+                    FailedListings++;
+                    result.ExitCode = 128;
+                    result.StandardError = "fatal: synthetic listing failure";
                 }
                 else if (args.StartsWith("diff --name-only")) result.StandardOutput = args.Contains("-z") ? "CHANGELOG.md\0" : "CHANGELOG.md\n";
                 else if (args == "merge --abort") Aborted = true;
