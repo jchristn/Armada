@@ -338,6 +338,94 @@ namespace Test.Shared.Suites.Services
                 AssertEqual<int?>(Environment.ProcessId, (await db.Missions.ReadAsync(fresh.Id).ConfigureAwait(false))!.ProcessId, "the other agent goes on");
             }));
 
+            cases.Add(CaseAsync("launch_that_reports_late_is_monitored_again", "An agent whose process id arrives after its launch was held works on; a later real stall stops it and is recovered once", TestTags.Reliability, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                DatabaseDriver db = testDb.Driver;
+                ArmadaSettings settings = CreateSettings();
+                settings.MaxRecoveryAttempts = 3;
+                StallTestFixture fixture = await StallTestFixture.CreateAsync(db, settings, DateTime.UtcNow.AddMinutes(-139)).ConfigureAwait(false);
+                await RequeueAsync(db, fixture).ConfigureAwait(false);
+                fixture.Processes.Tracked = _ => true;
+                int launches = 0;
+                fixture.Captains.OnLaunchAgent = async (Captain c, Mission m, Dock d) =>
+                {
+                    if (++launches == 1)
+                    {
+                        for (int minutes = 11; minutes <= 41; minutes += 15)
+                        {
+                            fixture.Admiral.Time = ClockAt(DateTime.UtcNow.AddMinutes(minutes));
+                            await fixture.Admiral.HealthCheckAsync().ConfigureAwait(false);
+                        }
+                        AssertEqual(1, await CountEventsAsync(db, m.Id, "captain.stop_unconfirmed").ConfigureAwait(false), "the recovery waits with one report");
+                        AssertEqual(1, launches, "and launches nothing");
+                        fixture.Admiral.Time = ClockAt(DateTime.UtcNow);
+                    }
+                    return 4242 + launches;
+                };
+                Mission pending = (await db.Missions.ReadAsync(fixture.Mission.Id).ConfigureAwait(false))!;
+                Vessel vessel = (await db.Vessels.ReadAsync(pending.VesselId!).ConfigureAwait(false))!;
+                AssertTrue(await fixture.Admiral.Missions.TryAssignAsync(pending, vessel).ConfigureAwait(false), "the launch ends well after all");
+
+                await fixture.Admiral.HealthCheckAsync().ConfigureAwait(false);
+                Mission running = (await db.Missions.ReadAsync(pending.Id).ConfigureAwait(false))!;
+                AssertEqual(MissionStatusEnum.InProgress, running.Status);
+                AssertEqual<int?>(4243, running.ProcessId, "the late process id is stored");
+                AssertEqual(1, launches, "the agent goes on alone");
+
+                fixture.Admiral.Time = ClockAt(running.StartedUtc!.Value.AddMinutes(settings.StallThresholdMinutes).AddSeconds(30));
+                await fixture.Admiral.HealthCheckAsync().ConfigureAwait(false);
+                Mission recovered = (await db.Missions.ReadAsync(pending.Id).ConfigureAwait(false))!;
+                AssertEqual(1, fixture.Stopped.Count, "a real stall stops the agent first");
+                AssertEqual(2, launches, "and recovers the mission once; status " + recovered.Status + ", attempts " + recovered.StallRecoveryAttempts + ", " + recovered.FailureReason);
+                AssertEqual<int?>(4244, recovered.ProcessId);
+            }));
+
+            cases.Add(CaseAsync("launching_mission_beside_a_silent_one", "Of two missions of one captain, the one whose launch is under way is left alone while the silent one waits for its stop and is then recovered once", TestTags.Reliability, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                DatabaseDriver db = testDb.Driver;
+                StallTestFixture fixture = await StallTestFixture.CreateAsync(db, CreateSettings(), DateTime.UtcNow.AddMinutes(-20)).ConfigureAwait(false);
+                fixture.Processes.Tracked = _ => true;
+                Captain owner = (await db.Captains.ReadAsync(fixture.Captain.Id).ConfigureAwait(false))!;
+                owner.MaxConcurrency = 2;
+                await db.Captains.UpdateAsync(owner, updateConcurrency: true).ConfigureAwait(false);
+                Mission launching = await db.Missions.CreateAsync(new Mission("Being launched") { VesselId = fixture.Mission.VesselId, StallRecoveryAttempts = 1, LastHeartbeatUtc = DateTime.UtcNow.AddMinutes(-139) }).ConfigureAwait(false);
+                AssertTrue(await db.Captains.TryClaimAsync(owner.Id, launching.Id, fixture.Mission.DockId).ConfigureAwait(false), "the captain takes a second mission");
+                launching = (await db.Missions.ReadAsync(launching.Id).ConfigureAwait(false))!;
+                launching.Status = MissionStatusEnum.Assigned;
+                launching.CaptainId = owner.Id;
+                launching.DockId = fixture.Mission.DockId;
+                launching.LaunchIntentUtc = DateTime.UtcNow;
+                await db.Missions.UpdateAsync(launching).ConfigureAwait(false);
+                List<string?> stops = new List<string?>();
+                List<string?> launched = new List<string?>();
+                fixture.Captains.OnStopAgent = (Captain c) =>
+                {
+                    stops.Add(c.Assignment?.Id);
+                    if (stops.Count == 1) throw new InvalidOperationException("the agent did not confirm");
+                    return Task.CompletedTask;
+                };
+                fixture.Captains.OnLaunchAgent = (Captain c, Mission m, Dock d) => { launched.Add(m.Id); return Task.FromResult(4242); };
+
+                await fixture.Admiral.HealthCheckAsync().ConfigureAwait(false);
+                await fixture.Admiral.HealthCheckAsync().ConfigureAwait(false);
+                AssertEqual(0, launched.Count, "nothing is launched while the stop is not confirmed");
+                AssertEqual(fixture.Mission.Id, String.Join(",", stops), "only the silent agent is asked to stop, once within the backoff");
+
+                fixture.Admiral.Time = ClockAt(DateTime.UtcNow.AddMinutes(2));
+                await fixture.Admiral.HealthCheckAsync().ConfigureAwait(false);
+                fixture.Admiral.Time = ClockAt(DateTime.UtcNow);
+                await fixture.Admiral.HealthCheckAsync().ConfigureAwait(false);
+                AssertEqual(fixture.Mission.Id, String.Join(",", launched), "the confirmed stop is followed by one relaunch");
+                AssertEqual(2, stops.Count);
+                Mission untouched = (await db.Missions.ReadAsync(launching.Id).ConfigureAwait(false))!;
+                AssertEqual(MissionStatusEnum.Assigned, untouched.Status, "the launch goes on");
+                AssertEqual(1, untouched.StallRecoveryAttempts, "and spends nothing");
+                AssertEqual(0, await CountEventsAsync(db, launching.Id, "captain.stalled").ConfigureAwait(false));
+                AssertEqual(0, await CountEventsAsync(db, launching.Id, "captain.stop_unconfirmed").ConfigureAwait(false));
+            }));
+
             cases.Add(CaseAsync("agent_that_outlived_the_admiral_is_judged_by_its_calls", "An agent left from before an Admiral restart is not stalled while it works unseen, its calls count, and silence ends it at the tool limit", TestTags.Reliability, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
