@@ -141,6 +141,30 @@ export function blockerSection(mission: Mission): DetailSection | undefined {
   return { kind: 'text', title: humanize(blocker.reason), text: text || humanize(blocker.reason), tone: 'warn' };
 }
 
+/** A sentence of the standing in the display language; a key that the catalog lacks shows the English text as it came. */
+function standingText(english: string | null | undefined, key: string | null | undefined, params: Record<string, string> | null | undefined): string {
+  if (!english || !key || t(key) === key) return english ?? '';
+  return serverWords(t, { key, params }, english);
+}
+
+/**
+ * Why the mission stands still, what comes next and the command for it, as the server says it. Undefined for a finished
+ * mission or an older server. What the blocker section or the failure section of the same page already says is left out.
+ */
+export function standingSection(mission: Mission): DetailSection | undefined {
+  const standing = mission.standing;
+  if (!standing) return undefined;
+  const blocker = blockerSection(mission) ? mission.assignmentBlocker : undefined;
+  const reasonShown = standing.reason === blocker?.summary || standing.reason === mission.failureReason;
+  const nextStepShown = (blocker?.advice ?? []).some((a) => a.text === standing.nextStep);
+  const rows = [
+    { label: 'Reason', value: reasonShown ? '' : standingText(standing.reason, standing.reasonKey, standing.reasonParams) },
+    { label: 'Next step', value: nextStepShown ? '' : standingText(standing.nextStep, standing.nextStepKey, standing.nextStepParams) },
+    { label: 'Command', value: standing.command ?? '', code: true },
+  ].filter((row) => row.value);
+  return rows.length ? { kind: 'fields', rows } : undefined;
+}
+
 /**
  * The mission page. logTail is the end of the log for a running mission; history is its attempt history; work is what
  * workSections.ts says about its plan, who does it and its artifacts.
@@ -191,6 +215,8 @@ export function missionPage(mission: Mission, store: OpsStore, logTail: string |
   ];
   const blocker = blockerSection(mission);
   if (blocker) sections.push(blocker);
+  const standing = standingSection(mission);
+  if (standing) sections.push(standing);
   const blockerReason = blocker ? (mission.assignmentBlocker?.reason as string | undefined) : undefined;
   if (blockerReason === 'HarborLacksRuntimeLogins') actions.splice(actions.length - 2, 0, { label: 'Open Harbors', command: 'armada.page.open', args: ['/configuration?tab=harbors'] });
   else if (isLoginReason(blockerReason)) actions.splice(actions.length - 2, 0, { label: 'Open Logins', command: 'armada.page.open', args: ['/captains?tab=logins'] });
