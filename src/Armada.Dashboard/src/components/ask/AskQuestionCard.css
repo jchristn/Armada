@@ -4,6 +4,9 @@
 .ask-question-form .choice-list { margin: 0; }
 .ask-question-form .form-group { margin: 0; }
 .ask-question-form textarea { width: 100%; resize: vertical; }
+/* Next and Back put the focus on the whole question. */
+.ask-question-form .choice-list:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.ask-question-position { display: block; margin-bottom: 0.25rem; font-size: 0.8rem; font-weight: 400; color: var(--text-dim); }
 .ask-question-header { display: block; margin-bottom: 0.15rem; font-size: 0.75rem; font-weight: 600; color: var(--text-dim); }
 .ask-question-text { display: block; font-size: 0.95rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 .ask-question-hint { display: block; margin-top: 0.15rem; font-size: 0.8rem; font-weight: 400; color: var(--text-dim); }
