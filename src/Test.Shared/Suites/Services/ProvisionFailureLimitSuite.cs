@@ -259,6 +259,33 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(MissionStatusEnum.Failed, (await h.FailAsync().ConfigureAwait(false)).Status, "the second failure reaches the limit of 2");
             }));
 
+            foreach (bool restart in new[] { false, true })
+            {
+                cases.Add(Case("long_branch_wait_keeps_count_" + (restart ? "after_restart" : "without_restart"), "A two-day branch wait preserves the provisioning count " + (restart ? "across a restart" : "in the same service"), async () =>
+                {
+                    using Harness h = await Harness.CreateAsync(2, 2, "armada/held").ConfigureAwait(false);
+                    AssertEqual(MissionStatusEnum.Pending, (await h.FailAsync().ConfigureAwait(false)).Status);
+                    h.Git.Refusal = () => Harness.Held("/data/docks/app/holder");
+                    AssertEqual(MissionStatusEnum.Pending, (await h.FailAsync().ConfigureAwait(false)).Status);
+                    MissionLaunchFailure kept = (await h.StoredAsync().ConfigureAwait(false))!;
+                    AssertEqual(1, kept.IdenticalProvisionFailures, "the wait keeps the first failure");
+                    AssertEqual(0, kept.Count, "the wait imposes no launch backoff");
+
+                    // Age the actual production expiry by two days instead of waiting two wall-clock days.
+                    // A count stored without a short expiry will remain live after this adjustment.
+                    RecoveryStateEntry row = (await h.Db.RecoveryState.ReadAsync(RecoveryStateKinds.LaunchFailure, h.Mission.Id).ConfigureAwait(false))!;
+                    row.ExpiresUtc = row.ExpiresUtc.AddDays(-2);
+                    row.LastUpdateUtc = row.LastUpdateUtc.AddDays(-2);
+                    await h.Db.RecoveryState.UpsertAsync(row).ConfigureAwait(false);
+                    if (restart) await h.RestartAsync().ConfigureAwait(false);
+
+                    h.Git.Refusal = Harness.DiskFull;
+                    Mission second = await h.FailAsync().ConfigureAwait(false);
+                    AssertEqual(MissionStatusEnum.Failed, second.Status, "the second identical failure still reaches the limit after the long wait");
+                    AssertContains("2 time(s) in a row", second.FailureReason ?? "");
+                }));
+            }
+
             cases.Add(Case("setting_is_read_from_json", "MaxIdenticalProvisionFailures in a settings file: omitted keeps 8, explicit values win, values out of range are clamped, and null or text is refused", () =>
             {
                 AssertEqual(8, JsonSerializer.Deserialize<ArmadaSettings>("{}")!.MaxIdenticalProvisionFailures, "omitted");
